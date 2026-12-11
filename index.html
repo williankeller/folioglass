@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folioglass · A private research assistant for your portfolio</title>
+<meta name="description" content="Folioglass is a Chrome side panel that turns your Robinhood pages into a clear picture of your portfolio: what moved your money, what deserves a look, what dividends are coming. Calculated on your computer, with optional local AI. Read-only, never trades.">
+<meta property="og:title" content="Folioglass">
+<meta property="og:description" content="A private research assistant for your portfolio, in Chrome's side panel. Works with Robinhood. Read-only, never trades.">
+<meta property="og:image" content="assets/demo-poster.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face { font-family: 'Inter'; src: url('assets/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Space Grotesk'; src: url('assets/fonts/space-grotesk.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('assets/fonts/ibm-plex-mono-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('assets/fonts/ibm-plex-mono-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+
+:root {
+  /* Selfprint tokens, as in the extension */
+  --ground: #ffffff;
+  --sand-50: #faf7f1;
+  --sand-100: #f4eee3;
+  --sand-200: #e9dfce;
+  --sand-300: #d8cab2;
+  --ink: #1e1a15;
+  --muted: #554b3f;
+  --secondary: #4a4238;
+  --umber: #6f5433;
+  --umber-hover: #4a3720;
+  --up: #2c5d8a;
+  --down: #9a3f16;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--umber); text-underline-offset: 3px; }
+a:hover { color: var(--umber-hover); }
+img, video { display: block; max-width: 100%; }
+.wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
+.label { font: 500 12px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(38px, 5.4vw, 60px); }
+h2 { font-size: clamp(28px, 3.4vw, 38px); }
+h3 { font-size: 20px; letter-spacing: -0.01em; }
+p { margin: 0; }
+.lede { font-size: 19px; color: var(--secondary); max-width: 34em; }
+
+/* Header */
+header.site { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand-200); }
+header.site .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 18px var(--font-heading); color: var(--ink); text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+nav.top { display: flex; gap: 26px; align-items: center; font-size: 14.5px; }
+nav.top a { color: var(--secondary); text-decoration: none; }
+nav.top a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font: 500 15px var(--font-body); text-decoration: none; border: 1px solid transparent; }
+.btn.primary { background: var(--ink); color: var(--ground); }
+.btn.primary:hover { background: #000; color: var(--ground); }
+.btn.outline { border-color: var(--sand-300); color: var(--ink); background: var(--ground); }
+.btn.outline:hover { background: var(--sand-100); color: var(--ink); }
+nav.top .btn { height: 38px; padding: 0 16px; font-size: 14px; }
+@media (max-width: 720px) { nav.top a:not(.btn) { display: none; } }
+
+/* Hero */
+.hero { padding: 72px 0 88px; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
+.hero h1 { margin-bottom: 22px; }
+.hero .lede { margin-bottom: 30px; }
+.hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 500 12px var(--font-mono); letter-spacing: .04em; color: var(--secondary); background: var(--sand-50); border: 1px solid var(--sand-200); border-radius: 999px; padding: 5px 12px; }
+.device { justify-self: center; width: min(380px, 100%); border-radius: var(--radius-panel); border: 1px solid var(--sand-300); background: var(--sand-50); padding: 10px; box-shadow: 0 30px 60px -30px rgba(30, 26, 21, .35); }
+.device video { width: 100%; border-radius: 12px; aspect-ratio: 400 / 860; background: var(--ground); }
+.device figcaption { font: 400 12px var(--font-mono); color: var(--muted); text-align: center; padding: 8px 4px 2px; }
+@media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-top: 48px; } }
+
+/* Principle */
+.band { background: var(--sand-50); border-top: 1px solid var(--sand-200); border-bottom: 1px solid var(--sand-200); padding: 72px 0; }
+.principle { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: start; }
+.principle h2 { margin-bottom: 16px; }
+.steps { display: grid; gap: 14px; counter-reset: s; }
+.step { background: var(--ground); border: 1px solid var(--sand-200); border-radius: var(--radius-card); padding: 18px 20px 18px 62px; position: relative; }
+.step::before { counter-increment: s; content: counter(s); position: absolute; left: 18px; top: 16px; width: 28px; height: 28px; border-radius: 50%; background: var(--umber); color: var(--ground); font: 500 13px/28px var(--font-mono); text-align: center; }
+.step h3 { font-size: 17px; margin-bottom: 4px; }
+.step p { color: var(--secondary); font-size: 15px; }
+@media (max-width: 900px) { .principle { grid-template-columns: 1fr; gap: 28px; } }
+
+/* Features */
+section.features { padding: 88px 0 40px; }
+.section-head { max-width: 40em; margin-bottom: 48px; }
+.section-head h2 { margin-bottom: 14px; }
+.feature { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding: 40px 0; border-top: 1px solid var(--sand-200); }
+.feature:nth-child(even) .shot { order: -1; }
+.feature h3 { font-size: 26px; margin-bottom: 12px; }
+.feature p { color: var(--secondary); margin-bottom: 12px; }
+.feature ul { margin: 0; padding-left: 20px; color: var(--secondary); display: grid; gap: 6px; }
+.shot { justify-self: center; width: min(360px, 100%); border-radius: var(--radius-card); border: 1px solid var(--sand-300); overflow: hidden; background: var(--ground); box-shadow: 0 24px 48px -32px rgba(30, 26, 21, .4); }
+.shot.card { width: min(380px, 100%); }
+@media (max-width: 900px) { .feature { grid-template-columns: 1fr; gap: 28px; } .feature:nth-child(even) .shot { order: 0; } }
+
+/* Grid of smaller features */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px 0 88px; }
+.tile { background: var(--sand-50); border: 1px solid var(--sand-200); border-radius: var(--radius-card); padding: 22px; }
+.tile h3 { font-size: 17px; margin-bottom: 8px; }
+.tile p { color: var(--secondary); font-size: 15px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+/* Privacy */
+.privacy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 36px; }
+.privacy .tile { background: var(--ground); }
+@media (max-width: 720px) { .privacy { grid-template-columns: 1fr; } }
+
+/* Install */
+section.install { padding: 88px 0; }
+.install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+pre { margin: 0; background: var(--ink); color: #f4eee3; border-radius: var(--radius-card); padding: 20px 22px; font: 400 14px/1.7 var(--font-mono); overflow-x: auto; }
+pre .c { color: #a8987f; }
+ol.how { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: var(--secondary); }
+ol.how strong { color: var(--ink); font-weight: 600; }
+code { font: 400 .92em var(--font-mono); background: var(--sand-100); padding: 1px 6px; border-radius: 6px; }
+pre code { background: none; padding: 0; }
+@media (max-width: 900px) { .install-grid { grid-template-columns: 1fr; } }
+
+footer { border-top: 1px solid var(--sand-200); padding: 40px 0 56px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: grid; gap: 14px; }
+footer .links { display: flex; gap: 22px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="">Folioglass</a>
+    <nav class="top" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/williankeller/folioglass">GitHub</a>
+      <a class="btn primary" href="#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="label">Chrome side panel · Open source · Works with Robinhood</p>
+        <h1>Understand your portfolio, privately.</h1>
+        <p class="lede">Folioglass reads the Robinhood pages you're already signed in to and turns them into a clear picture: what you own, what moved your money and why, what deserves a closer look, and what dividends are coming. Everything is calculated on your computer.</p>
+        <div class="actions">
+          <a class="btn primary" href="#install">Install Folioglass</a>
+          <a class="btn outline" href="https://github.com/williankeller/folioglass">View on GitHub</a>
+        </div>
+        <div class="pills" aria-label="Highlights">
+          <span class="pill">Read-only, never trades</span>
+          <span class="pill">Local AI, optional</span>
+          <span class="pill">No servers, no accounts</span>
+          <span class="pill">MIT licensed</span>
+        </div>
+      </div>
+      <figure class="device">
+        <video src="assets/demo.mp4" poster="assets/demo-poster.png" autoplay muted loop playsinline preload="metadata" aria-label="Folioglass demo: reading a portfolio, the dividend calendar, Thinking of adding more, a flag looked into, and Ask's suggestions"></video>
+        <figcaption>Made-up numbers from the test fixtures, never a real account</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap principle">
+      <div>
+        <p class="label">How it stays honest</p>
+        <h2>Code computes. The model explains.</h2>
+        <p class="lede" style="margin-top:16px">Every number you see comes from plain code reading Robinhood's pages. The AI, if you turn it on, only puts those numbers into words, and it's checked before you see it.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Read</h3><p>Folioglass opens Robinhood in its own tab and reads the page text, the same pages you see. It never signs in for you or touches order buttons.</p></div>
+        <div class="step"><h3>Calculate</h3><p>Allocation, concentration, what moved your money, returns, dividends and flags are worked out by code, with exact numbers and the conclusions they support.</p></div>
+        <div class="step"><h3>Check</h3><p>When the local model rewords something, every number must match the facts and it can't contradict code's conclusions. If it fails, you see code's version instead.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="label">Features</p>
+        <h2>The questions you have about your portfolio, answered in one place.</h2>
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Snapshot</p>
+          <h3>What moved your money, in dollars</h3>
+          <p>Account value, today, allocation against your own targets, and a summary of what changed since your last visit.</p>
+          <ul>
+            <li>Price moves separated from your buys, sells and deposits.</li>
+            <li>How much of the move was the whole market.</li>
+            <li>Your largest company, counting what your ETFs hold.</li>
+          </ul>
+        </div>
+        <img class="shot" src="assets/shots/snapshot.png" alt="Snapshot tab: account value, today's change, a summary of what moved your money, and allocation against targets" loading="lazy" width="400" height="860">
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Flags</p>
+          <h3>What deserves a look, and why</h3>
+          <p>Concentration, big drops, positions far below what you paid, upcoming earnings, drift from your targets. Small stuff that doesn't matter at your account size stays quiet.</p>
+          <ul>
+            <li><strong>Look into it</strong> gathers the facts from the holding's page: your return, its 52-week range, next earnings, headlines.</li>
+            <li>Things to weigh and a next step. Never trade instructions.</li>
+          </ul>
+        </div>
+        <img class="shot" src="assets/shots/flags.png" alt="Flags tab: a flagged holding opened with Look into it, showing the facts, things worth considering and related headlines" loading="lazy" width="400" height="860">
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Thinking of adding more?</p>
+          <h3>What $100 more would actually change</h3>
+          <p>Pick a holding and an amount. Folioglass works out your new share of the portfolio, whether you'd need a deposit, your new average cost and dividend income, then lays out points for and against.</p>
+          <ul>
+            <li>Concentration lines, your target allocation, overlap with your ETFs.</li>
+            <li>Dividend yield against the 10-year Treasury, with optional web research.</li>
+            <li>No verdict: the decision stays yours.</li>
+          </ul>
+        </div>
+        <img class="shot card" src="assets/shots/add-more.png" alt="Thinking of adding more card: the numbers, points for, points against and timing for adding $100 to KO" loading="lazy">
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Dividends</p>
+          <h3>What's coming in the next 90 days</h3>
+          <p>Payments Robinhood has confirmed, plus estimates from each holding's own schedule, clearly labeled. Yield on cost for every dividend payer.</p>
+        </div>
+        <img class="shot card" src="assets/shots/dividends.png" alt="Dividends card: expected payments over the next 90 days, confirmed and estimated, and yield on cost" loading="lazy">
+      </div>
+
+      <div class="feature">
+        <div>
+          <p class="label">Ask</p>
+          <h3>Questions you might be wondering about</h3>
+          <p>A local AI model answers in plain English and can open your Robinhood pages, or click a period on a stock's chart, to find out. Suggestions come from your own numbers, and it remembers what you asked before so it can follow up.</p>
+        </div>
+        <img class="shot" src="assets/shots/ask.png" alt="Ask tab: suggested questions written from the portfolio, shown as unsent messages" loading="lazy" width="400" height="860">
+      </div>
+    </div>
+
+    <div class="wrap grid">
+      <div class="tile"><h3>Weekly digest</h3><p>The first time you open the panel each week: the week's change, biggest movers, dividends received and allocation drift.</p></div>
+      <div class="tile"><h3>Returns &amp; income</h3><p>Total return on what you paid, per-holding returns, dividends this month and year, stock-lending income.</p></div>
+      <div class="tile"><h3>History</h3><p>Small snapshots saved in your browser, so Folioglass can compare you with yesterday, last week and last month.</p></div>
+      <div class="tile"><h3>ETF look-through</h3><p>How much of a company you own through VOO, VTI, QQQ and other funds, added to what you hold directly.</p></div>
+      <div class="tile"><h3>Web research, opt-in</h3><p>Recent headlines from the Google News feed and the 10-year yield from Treasury.gov. No API key, no sign-up.</p></div>
+      <div class="tile"><h3>Claude Code tools</h3><p>A local bridge gives Claude Code read-only portfolio tools, calculated exactly like the panel.</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="privacy">
+    <div class="wrap">
+      <div class="section-head" style="margin-bottom:0">
+        <p class="label">Privacy and safety</p>
+        <h2>It runs on your computer and it can't trade.</h2>
+      </div>
+      <div class="privacy">
+        <div class="tile"><h3>No servers, no accounts, no analytics</h3><p>Folioglass talks to robinhood.com in your own tab. Snapshots live in your browser's storage, and you can clear them any time.</p></div>
+        <div class="tile"><h3>Nothing about your account leaves your computer</h3><p>The AI model runs inside Chrome on your graphics card. Web research is off by default and sends only search words built from tickers.</p></div>
+        <div class="tile"><h3>Read-and-advise only</h3><p>It never places orders, moves money or changes settings. A guard stops anything that looks like an order or transfer button.</p></div>
+        <div class="tile"><h3>You sign in yourself</h3><p>Folioglass never sees or types your password. It works in its own tab group, with a frame on the page while it reads.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="wrap install-grid">
+      <div>
+        <p class="label">Install</p>
+        <h2 style="margin-bottom:16px">Load it from source in a few minutes.</h2>
+        <p class="lede" style="margin-bottom:24px">Folioglass isn't in the Chrome Web Store yet. You need Node.js 18+ and Chrome.</p>
+        <ol class="how">
+          <li>Clone and install (copies the AI library and fonts into the extension).</li>
+          <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong>.</li>
+          <li>Click <strong>Load unpacked</strong> and choose the <code>extension/</code> folder.</li>
+          <li>Pin Folioglass, open the side panel and click <strong>Launch Robinhood</strong>.</li>
+        </ol>
+      </div>
+      <pre><code><span class="c"># get Folioglass</span>
+git clone https://github.com/williankeller/folioglass.git
+cd folioglass
+npm install
+
+<span class="c"># then load extension/ in chrome://extensions</span>
+<span class="c"># to update later:</span>
+git pull &amp;&amp; npm install</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://github.com/williankeller/folioglass">GitHub</a>
+      <a href="https://github.com/williankeller/folioglass/blob/main/docs/features.md">Features in detail</a>
+      <a href="https://github.com/williankeller/folioglass/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://github.com/williankeller/folioglass/blob/main/LICENSE">MIT License</a>
+    </div>
+    <p>Folioglass is an independent open-source project, not affiliated with, endorsed by or connected to Robinhood Markets, Inc. It's a research tool, not financial advice: it shows facts and things worth checking, never recommendations to buy or sell.</p>
+  </div>
+</footer>
+<script>
+  // Reduced motion: no autoplay; the visitor starts the demo with the controls.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const v = document.querySelector('.device video');
+    v.removeAttribute('autoplay'); v.pause(); v.controls = true;
+  }
+</script>
+</body>
+</html>
