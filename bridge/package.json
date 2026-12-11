@@ -1,0 +1,21 @@
+{
+  "name": "folioglass-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local bridge: exposes the Folioglass extension's tools as an MCP server (stdio).",
+  "type": "module",
+  "bin": {
+    "folioglass-bridge": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ws": "^8.23.2"
+  },
+  "license": "MIT"
+}

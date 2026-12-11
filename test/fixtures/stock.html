@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><title>AAPL - Test Fixture</title>
+<style>body{font-family:sans-serif;margin:20px} .card{border:1px solid #ccc;padding:12px;margin:10px 0;width:320px} #spacer{height:1500px}</style>
+</head><body>
+<nav><a href="/">Home</a> <a href="/account/history">History</a> <a href="/stocks/MSFT">MSFT</a></nav>
+<h1>Apple</h1>
+<p>Price <span id="price">$190.12</span></p>
+<div class="card">
+  <h2>Buy AAPL</h2>
+  <label>Shares <input id="shares" name="shares" placeholder="0"></label>
+  <button id="review" onclick="document.getElementById('status').textContent='Order reviewed: '+document.getElementById('shares').value">Review Order</button>
+  <div id="status"></div>
+</div>
+<button id="tab-news" onclick="document.getElementById('news').hidden=false">Show news</button>
+<div id="news" hidden>News: nothing happened today.</div>
+<div id="spacer"></div>
+<p id="bottom">Bottom of page</p>
+<script>console.log('fixture loaded'); </script>
+</body></html>

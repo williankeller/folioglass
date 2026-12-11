@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "folioglass": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["bridge/server.js"]
+    }
+  }
+}

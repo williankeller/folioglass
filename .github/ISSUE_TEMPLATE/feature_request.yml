@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to understand or check about your portfolio?
+      description: The question or problem, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How Folioglass could help. Remember it is read-and-advise only; it will never place orders or move money.
+  - type: textarea
+    id: where
+    attributes:
+      label: Where the data comes from
+      description: Which Robinhood page shows what this needs, if you know.

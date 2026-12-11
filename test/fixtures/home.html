@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Investing | Robinhood (test fixture)</title>
+<style>body{font-family:sans-serif;margin:20px} aside{float:right;width:260px} a{display:block;margin:6px 0}</style>
+</head>
+<body>
+<!-- Made-up numbers in the structure of Robinhood's classic home page (Dec 2026):
+     the account value's text is an animated digit ticker, its aria-label is clean;
+     the day change has a triangle icon whose shape gives the direction. -->
+<nav><a href="/">Investing</a><a href="/crypto">Crypto</a><a href="/account">Account</a></nav>
+<main>
+  <p>Individual</p>
+  <h2 aria-label="$1,970.36">$<span>1</span>,<span>9</span><span>7</span><span>0</span>.<span>3</span><span>6</span>9876543210-$,.£S</h2>
+  <div aria-label="$51.25 (2.05%) Today">
+    <span><svg height="16" role="img" viewBox="0 0 16 16" width="16"><path d="M14 3 8 13 2 3h12Z"></path></svg></span>
+    <span>$51.25 (2.05%)</span><span>Today</span>
+  </div>
+  <p>Buying power</p>
+  <p>$45.00</p>
+</main>
+<!-- Like the real page, the holdings list scrolls on its own and only renders the rows in
+     view (ZZZ appears only after scrolling the list), and crypto renders a moment late. -->
+<aside role="grid" id="list" style="height:220px;overflow-y:auto;position:relative">
+  <div>Cryptocurrencies</div>
+  <div id="crypto-rows"></div>
+  <div>Stocks</div>
+  <div id="stock-rows" style="position:relative"></div>
+</aside>
+<style>aside a span{display:block} #stock-rows a{position:absolute;left:0;right:0;height:84px;margin:0}</style>
+<script>
+  console.log('home fixture loaded');
+  const STOCKS = [
+    ['VTI', '2.5 shares', '$300.00', '-2.40%'],
+    ['AAPL', '3 shares', '$190.12', '-1.20%'],
+    ['KO', '4 shares', '$70.00', '+0.40%'],
+    ['ZZZ', '10 shares', '$12.50', '-6.50%'],
+  ];
+  const ROW = 90;
+  const list = document.getElementById('list');
+  const box = document.getElementById('stock-rows');
+  box.style.height = `${STOCKS.length * ROW}px`;
+  function render() {
+    const top = list.scrollTop - box.offsetTop;
+    box.innerHTML = STOCKS.map((s, i) => (i * ROW + ROW > top && i * ROW < top + list.clientHeight)
+      ? `<a href="/stocks/${s[0]}?source=lists_section_position" style="top:${i * ROW}px"><span>${s.join('</span><span>')}</span></a>`
+      : '').join('');
+  }
+  list.addEventListener('scroll', render);
+  render();
+  setTimeout(() => {
+    document.getElementById('crypto-rows').innerHTML =
+      '<a href="/crypto/BTC"><span>BTC</span><span>0.004</span><span>$50,000.00</span><span>-3.10%</span></a>';
+    render();
+  }, 1500);
+</script>
+</body>
+</html>

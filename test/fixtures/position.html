@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>KO - $70.00 | Robinhood (test fixture)</title></head>
+<body>
+<!-- The chart's period buttons and the change line under the price (Robinhood's layout, made-up numbers). -->
+<div id="chg"><span id="chg-amt">-$0.30 (-0.43%)</span><br><span id="chg-label">Today</span></div>
+<div class="periods"><button>1D</button><button>1W</button><button>1M</button><button>3M</button><button>YTD</button><button>1Y</button><button>5Y</button><button>MAX</button></div>
+<button id="review-order">Review order</button>
+<script>
+  const CHG = { '1D': ['-$0.30 (-0.43%)', 'Today'], '1W': ['+$1.10 (+1.60%)', 'Past week'], '1M': ['+$2.40 (+3.55%)', 'Past month'],
+    '3M': ['+$4.00 (+6.06%)', 'Past 3 months'], YTD: ['+$8.50 (+13.82%)', 'Year to date'], '1Y': ['+$9.10 (+14.94%)', 'Past year'],
+    '5Y': ['+$21.00 (+42.86%)', 'Past 5 years'], MAX: ['+$69.10 (+7677.78%)', 'Max time'] };
+  for (const b of document.querySelectorAll('.periods button')) b.onclick = () => setTimeout(() => {
+    document.getElementById('chg-amt').textContent = CHG[b.textContent][0];
+    document.getElementById('chg-label').textContent = CHG[b.textContent][1];
+  }, 300);
+  document.getElementById('review-order').onclick = () => { document.title = 'ORDER CLICKED'; };
+</script>
+<!-- Made-up numbers in the text layout of a Robinhood stock page with a position (Dec 2026). -->
+<pre>Coca-Cola
+$70.00
+1D
+1W
+Your market value
+$280.00
+Today's return
+		-$1.20 (-0.43%)
+Total return
+		+$40.00 (+16.67%)
+Your average cost
+$60.00
+Shares		4
+Portfolio diversity		14.21%
+About
+A beverage company.
+Key statistics
+Market cap
+300.00B
+Price-Earnings ratio
+25.10
+Dividend yield
+2.90%
+52 Week high
+$75.00
+52 Week low
+$58.00
+News
+Show more
+Example Wire2h
+Coca-Cola raises its outlook
+KO
+0.40%
+Earnings
+$0.70
+$0.68
+Q1 FY26
+Q2 FY26
+Estimated
+$0.72 per share
+Actual
+Expected Feb 10, Pre-Market
+History
+Show more
+Coca-Cola Stock Lending Payment
+Individual · Dec 2
++$0.01
+Dividends from Coca-Cola
+Individual · Dec 1
++$2.04
+Dividends from Coca-Cola
+Individual · Sep 15
++$1.98
+People also own
+PepsiCo
+$150.00
+-1.00%</pre>
+<script>console.log('fixture loaded');</script>
+</body>
+</html>
