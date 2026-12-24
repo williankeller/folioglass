@@ -156,8 +156,22 @@ export function lookDraft(look) {
   return [...look.considerations, look.nextStep ? `Next step: ${look.nextStep}` : null].filter(Boolean).join(' ');
 }
 
-/** The question "Ask about it" starts with. */
-export function askQuestion(flag) {
+/** The question "Ask about it" starts with. ai: whether a model is ready to discuss it. */
+export function askQuestion(flag, { ai = true } = {}) {
+  if (!ai) {
+    // AI off: the number behind the flag, which the calculator can work out.
+    const s = flag.symbol;
+    if (s && flag.id.startsWith('earnings:')) return `When does ${s} report earnings?`;
+    if (s && flag.id.startsWith('cost:')) return `How much am I down on ${s} since I bought it?`;
+    if (s && flag.id.startsWith('drop:')) return `How much am I down on ${s} today?`;
+    if (s) return `How big is ${s} in my portfolio?`;
+    if (flag.id.startsWith('target:')) return 'How far off my targets am I?';
+    if (flag.id.startsWith('group-drop:')) return flag.group === 'Crypto' ? 'How is my crypto doing today?' : `How are my ${flag.group === 'ETFs' ? 'ETFs' : 'stocks'} doing today?`;
+    if (flag.id === 'crypto-share') return 'How much crypto do I have?';
+    if (flag.id === 'low-cash') return 'How much cash do I have?';
+    if (flag.id === 'tiny-positions') return 'Which holdings are under 1%?';
+    return 'How spread out is my portfolio?';
+  }
   if (flag.symbol) {
     if (flag.id.startsWith('earnings:')) return `${flag.symbol} reports earnings soon. What should I know before then?`;
     if (flag.id.startsWith('cost:')) return `${flag.symbol} is below what I paid. What should I consider?`;

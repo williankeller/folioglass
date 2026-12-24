@@ -1,10 +1,17 @@
-// Ask tab and model settings: chat with the local model, which reads
-// Robinhood pages through the read-only research tools.
+// Ask tab and model settings. Code answers every question it can, with the
+// working (data/calculator.js); the local model, when it's on, takes the ones
+// that need explaining and reads Robinhood pages through the read-only
+// research tools.
 
 import * as engine from '../llm/engine.js';
 import { research, stripLeadIn, routeQuestion } from '../llm/research.js';
 import { webEnabled, holdingNews, marketNews, tenYearYield } from '../lib/web.js';
-import { suggestions, remember, symbolsIn, memoryContext, followUps } from '../data/suggest.js';
+import { suggestions, remember, symbolsIn, memoryContext, followUps, GENERAL } from '../data/suggest.js';
+import { workOut, isForModel, nextMemory } from '../data/asking.js';
+import { calculate, makeBook } from '../data/calculator.js';
+import { asOf } from '../data/history.js';
+import { renderAnswer } from './answer.js';
+import { SIGNED_OUT } from './views.js';
 import { renderMarkdown } from './markdown.js';
 import { checkAnswer, answerNote } from '../data/portfolio.js';
 import { parseStockPage, stockFactsBlock, periodInQuestion } from '../data/positions.js';
@@ -13,14 +20,6 @@ import { checkClaims, withoutSentences } from '../data/conclusions.js';
 const $ = (id) => document.getElementById(id);
 
 const ASKED_KEY = 'folioglassAsked';
-
-// Fallback suggestions before Folioglass has read the portfolio.
-const SUGGESTIONS = [
-  'How spread out is my portfolio?',
-  'What moved my account today?',
-  'What did I buy or sell lately?',
-  'Tell me about my biggest holding.',
-];
 
 /**
  * browser: read-only helpers (browse.js). views: portfolioText() for the
@@ -159,7 +158,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
       box.append(c);
     };
     // Code-only: Snapshot, Flags, History and the Claude Code bridge work without a model.
-    card('off', 'Off (code only)', 'No download', 'Snapshot, Flags, History and Claude Code work fully. Ask and smoother wording need a model.',
+    card('off', 'Off (code only)', 'No download', 'Snapshot, Flags, History and Ask’s calculator all work. A model adds explanations (why, news, pros and cons) and smoother wording.',
       (selected) => (selected ? [mk('span', 'badge in-use', 'In use')] : []));
     for (const [id, m] of Object.entries(engine.MODELS)) {
       card(id, m.name, `${m.size} download · about ${m.vram} graphics memory`, m.blurb, (selected) => [
@@ -176,7 +175,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     const status = $('model-status');
     status.className = s.status === 'error' || s.status === 'unsupported' ? 'error' : s.status === 'ready' ? 'ok-line' : 'muted';
     status.textContent = {
-      off: 'AI is off: Folioglass works from code alone. Pick a model above to turn on Ask and smoother wording.',
+      off: 'AI is off. Ask still works out money questions, with the steps. Pick a model above for explanations and smoother wording.',
       unsupported: `${engine.UNSUPPORTED} Folioglass still works fully without it (code only).`,
       idle: 'Pick a model above.',
       checking: `Checking for ${name}…`,
@@ -248,7 +247,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     chip.style.setProperty('--p', `${Math.round((s.status === 'loading' ? s.progress : 0) * 100)}%`);
     $('model-chip-text').textContent = off ? 'AI off' : name;
     chip.title = off
-      ? 'Folioglass is working from code alone (Snapshot, Flags, History). Click to turn on AI answers.'
+      ? 'Ask works out money questions without AI. Click to turn on a model that can also explain and discuss.'
       : loading
         ? `Loading ${name}${s.status === 'loading' ? ` (${Math.round(s.progress * 100)}%)` : ''}. You can keep using Folioglass. Click for model settings.`
         : `${name} is running on your graphics card in this browser. Nothing leaves your browser. Click for model settings.`;
@@ -263,7 +262,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     box.hidden = !show;
     if (!show) return;
     const m = engine.MODELS[recommended];
-    $('ai-offer-text').textContent = `Folioglass works without AI. Turn on AI answers to ask questions and get smoother summaries: ${m.name} (${m.size}) fits this computer and downloads in the background while you keep reading.`;
+    $('ai-offer-text').textContent = `Ask works out money questions without AI. Turn on AI to also discuss them (why something moved, the news, pros and cons) and get smoother summaries: ${m.name} (${m.size}) fits this computer and downloads in the background while you keep reading.`;
   }
   $('ai-offer-on').onclick = async () => {
     const id = recommended ?? engine.DEFAULT_MODEL;
@@ -319,11 +318,223 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     $('ask-send').hidden = busy;
     $('ask-stop').hidden = !busy;
     $('question').disabled = busy;
-    for (const c of document.querySelectorAll('#chips .chip, .follow-ups .chip')) c.disabled = busy;
+    for (const c of document.querySelectorAll('#chips .chip, .follow-ups .chip, .calc-do')) c.disabled = busy;
   }
 
+  // ---- The calculator: every question goes here first ---------------------------
+
+  let itMeans = null; // the holding "it" refers to, from the last answer
+  const charts = {}; // chart periods read lately: { 'KO:1Y': { amount, pct, label } | null }
+  let chartsAt = 0;
+  const modelReady = () => engine.getState().status === 'ready';
+
+  /** The promise, or an AbortError as soon as the user stops. */
+  const orStop = (promise, signal) => new Promise((resolve, reject) => {
+    const stop = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, { once: true });
+    promise.then(resolve, reject);
+  });
+
+  /** One line while something is being read, with a bar when it has parts. */
+  function progressLine(out) {
+    const line = Object.assign(document.createElement('div'), { className: 'step transient' });
+    const text = document.createElement('span');
+    const bar = Object.assign(document.createElement('progress'), { hidden: true });
+    bar.setAttribute('aria-label', 'Pages read');
+    line.append(text, bar);
+    return {
+      say(t, done = null, total = null) {
+        if (!line.isConnected) out.append(line);
+        if (text.textContent !== t) text.textContent = t;
+        bar.hidden = total == null;
+        if (total != null) { bar.max = total; bar.value = done; }
+        out.scrollIntoView({ block: 'end' });
+      },
+      quiet: () => text.setAttribute('aria-live', 'off'), // the count changes every few seconds
+      done: () => line.remove(),
+    };
+  }
+
+  function calcReads(signal, progress) {
+    return {
+      home: () => {
+        progress.say('Reading your Robinhood home page…');
+        return orStop(views.readHomeForAsk(signal), signal);
+      },
+      chart: async (symbol, period) => {
+        progress.say(`Reading ${symbol}’s ${period} chart on Robinhood…`);
+        try {
+          const r = await orStop(browser.run('chart_period', { symbol, period }), signal);
+          onTabsChanged();
+          return r.change && { amount: r.change.amount_per_share, pct: r.change.percent, label: r.change.label };
+        } catch (e) {
+          if (e.name === 'AbortError') throw e;
+          if (/not signed in/i.test(e.message)) getSession()?.noteSignedOut();
+          return null;
+        }
+      },
+      details: async () => {
+        progress.say(`Reading what you paid and your History, about ${views.detailsSeconds()} seconds…`);
+        const timer = setInterval(() => {
+          const d = views.detailsProgress();
+          if (!d) return;
+          progress.quiet();
+          progress.say(`Reading ${d.current === 'History' ? 'your History page' : d.current ?? 'your holdings'} (${Math.min(d.done + 1, d.total)} of ${d.total})… This moves the Folioglass tab.`, d.done, d.total);
+        }, 300);
+        signal.addEventListener('abort', () => browser.stopReading().catch(() => {}), { once: true });
+        try {
+          return await orStop(views.loadDetails({ signal }), signal);
+        } finally {
+          clearInterval(timer);
+        }
+      },
+    };
+  }
+
+  /** What a model could add to a declined question, or how to get one. Null when it can't help. */
+  function aiHint(r, memory) {
+    if (!r.parts.some((p) => isForModel(p, r.book, memory))) return null;
+    const s = engine.getState();
+    const settings = { label: 'Open AI settings', run: () => showView('settings') };
+    switch (s.status) {
+      case 'unsupported': return null;
+      case 'off': return { text: 'Turning on AI lets you discuss questions like this. It runs in your browser.', action: { ...settings, label: 'Turn on AI' } };
+      case 'not-downloaded': return { text: 'An AI model can discuss questions like this once it’s downloaded.', action: settings };
+      case 'error': return { text: 'The AI model couldn’t load, so it can’t discuss this.', action: settings };
+      default: return { text: 'The AI model is still loading. Ask again when it’s ready to discuss this.' };
+    }
+  }
+
+  /**
+   * Answers with the calculator, reading what it needs. What it can't answer goes
+   * to the model if one is ready and the question needs explaining, not a number.
+   * out: the bubble of an earlier try at this question, to answer again in place.
+   */
+  async function answer(question, opts = {}, { out = null, memory = itMeans, mayReadDetails = false } = {}) {
+    if (!out) {
+      bubble('user', question);
+      out = bubble('assistant');
+    }
+    out.replaceChildren();
+    out.className = 'msg assistant calc pending';
+    controller = new AbortController();
+    const { signal } = controller;
+    setBusy(true);
+    const progress = progressLine(out);
+    let r = null;
+    try {
+      await orStop(views.ready, signal);
+      if (Date.now() - chartsAt > 5 * 60e3) { for (const k of Object.keys(charts)) delete charts[k]; chartsAt = Date.now(); }
+      r = await workOut(question, { memory, numbers: views.numbers, reads: calcReads(signal, progress), charts, mayReadDetails });
+    } catch (e) {
+      const stopped = e?.name === 'AbortError';
+      if (!stopped) console.error(e);
+      out.append(Object.assign(document.createElement('p'), { className: stopped ? 'step' : 'error', textContent: stopped ? 'Stopped. Your question is still in the box below.' : `Something went wrong while working this out (${e.message}).` }));
+    } finally {
+      progress.done();
+      out.classList.remove('pending');
+      controller = null;
+      setBusy(false);
+    }
+    const box = $('question');
+    // Keep the question in the box, unless the user has typed something else there since.
+    const kept = pendingOpts?.q;
+    const keep = () => {
+      if (!box.value || box.value === kept) box.value = question;
+      if (box.value.trim() === question) pendingOpts = { q: question, opts };
+    };
+    if (!r) { keep(); box.focus(); return; }
+
+    itMeans = nextMemory(r, r.book, memory);
+    const forModel = modelReady() ? r.parts.filter((p) => isForModel(p, r.book, memory)) : [];
+    const answered = r.parts.filter((p) => p.status === 'answered');
+    if (forModel.length && !answered.length) {
+      // Nothing to calculate: the model takes the whole question, in this conversation's place.
+      out.remove();
+      if (box.value.trim() === question) box.value = '';
+      return ask(question, { ...opts, shown: true });
+    }
+
+    for (const d of document.querySelectorAll('#chat .calc-work[open]')) d.open = false; // only the newest stays open
+    const signedOut = r.problems.includes(SIGNED_OUT);
+    const again = (label) => ({ label, run: () => { if (!controller) answer(question, opts, { out, memory, mayReadDetails: true }); } });
+    const seconds = `about ${views.detailsSeconds()} seconds`;
+    const readAt = r.details?.readAt;
+    const usedDetails = answered.length > 0 && ['details', 'returns', 'activity'].some((k) => r.used.has(k)) && readAt;
+    renderAnswer(out, r, {
+      skip: forModel,
+      warnings: [
+        ...(answered.length && r.problems.length ? [`${r.problems.join('. ')}. ${r.stale ? `These are the numbers saved ${asOf(r.snap.readAt)}.` : ''}`.trim()] : []),
+        ...(answered.length && r.doubts.length ? [`These numbers may be incomplete. ${r.doubts.join(' ')}`] : []),
+      ],
+      reasons: {
+        home: signedOut ? `${SIGNED_OUT}, so I can’t read your numbers. Sign in yourself on Robinhood’s page, then ask again.` : r.problems.length ? `${r.problems.join('. ')}.` : null,
+        details: r.tried.has('details') ? (r.problems.length ? `${r.problems.join('. ')}.` : 'I just read those pages, and it wasn’t there.') : null,
+      },
+      asOf: answered.length ? `Home page read ${asOf(r.snap.readAt)}${usedDetails ? `. Returns and History read ${asOf(readAt)}` : ''}.` : null,
+      actions: [
+        signedOut ? { label: 'Go to the sign-in tab', run: () => getSession()?.launch() } : null,
+        r.detailsNeeded ? again(`${readAt ? 'Read returns & income again' : 'Read returns & income'}, ${seconds}`)
+          : usedDetails && !signedOut && Date.now() - readAt > 3600e3 ? again(`Read these again, ${seconds}`) : null,
+        r.parts.some((p) => p.need?.targets) ? { label: 'Set your targets', run: () => { showView('settings'); $('target-ETFs').scrollIntoView({ block: 'center' }); $('target-ETFs').focus(); } } : null,
+      ].filter(Boolean),
+      aside: modelReady() ? null : aiHint(r, memory),
+    });
+
+    const held = views.heldSymbols?.() ?? [];
+    const ctx = views.askContext?.() ?? {};
+    const symbols = symbolsIn(question, held, ctx.names);
+    asked = remember(asked, question, { symbols });
+    saveAsked();
+    // What code worked out is part of the conversation the model sees.
+    if (answered.length) history.push({ role: 'user', content: question }, { role: 'assistant', content: answered.map((p) => p.headline).join(' ') });
+    if (r.status === 'answered' && !forModel.length) {
+      if (box.value.trim() === question) box.value = '';
+      const about = itMeans?.sym ? [itMeans.sym] : symbols;
+      addFollowUps(out, followUps(about, { analysis: ctx.analysis, lookThrough: ctx.lookThrough, web: await webEnabled().catch(() => false), ai: modelReady() }), question, answered.map((p) => p.headline));
+    } else if (!forModel.length) keep(); // a decline never loses the question
+    else if (box.value.trim() === question) box.value = '';
+    renderChips();
+    out.scrollIntoView({ block: out.offsetHeight > $('content').clientHeight ? 'start' : 'end' });
+    box.focus();
+    if (box.value && (box.value === question || box.value === kept)) box.select(); // typing replaces it
+
+    if (forModel.length) {
+      const rest = forModel.map((p) => p.question).join(' ');
+      return ask(rest, {
+        ...opts,
+        shown: true,
+        asked: question,
+        route: opts.route ?? (() => routeQuestion(question)),
+        context: [opts.context, `The user asked: "${question}". Folioglass’s calculator already answered part of it, shown above your reply: ${answered.map((p) => p.headline).join(' ')} Reply only to the rest: "${rest}". Don’t repeat or recalculate those numbers.`].filter(Boolean).join('\n\n'),
+      });
+    }
+  }
+
+  /** shown: headlines just given; a follow-up with the same answer adds nothing. */
+  function addFollowUps(out, questions, question, shown) {
+    const book = makeBook(views.numbers());
+    const next = questions.filter((q) => q.toLowerCase() !== question.toLowerCase() && canAnswer(q)
+      && !calculate(q, book).parts.some((p) => shown.includes(p.headline)));
+    if (!next.length) return;
+    const row = Object.assign(document.createElement('div'), { className: 'chips follow-ups' });
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Follow-up questions');
+    row.append(...next.map((q) => chipFor(q, null, 'chip small')));
+    out.append(row);
+  }
+
+  /** Whether a suggested question gets an answer: from the calculator (perhaps after a read), or from the model. */
+  function canAnswer(q) {
+    if (modelReady()) return true;
+    const r = calculate(q, makeBook(views.numbers()));
+    return r.status === 'answered' || !!r.need;
+  }
+
+  /** The model's answer. opts.shown: the question is already in the chat. */
   async function ask(question, opts = {}) {
-    bubble('user', question);
+    if (!opts.shown) bubble('user', question);
     const out = bubble('assistant');
     out.classList.add('pending');
     controller = new AbortController();
@@ -336,9 +547,10 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
       const held = views.heldSymbols?.() ?? [];
       const route = routeQuestion(question, held);
       const routed = route.symbol?.toUpperCase();
-      const symbols = [...new Set([...symbolsIn(question, held, ctxNow.names), ...(routed && held.includes(routed) ? [routed] : [])])];
+      const whole = opts.asked ?? question; // the calculator may have answered part of it
+      const symbols = [...new Set([...symbolsIn(whole, held, ctxNow.names), ...(routed && held.includes(routed) ? [routed] : [])])];
       const earlier = history.length ? null : memoryContext(asked);
-      asked = remember(asked, question, { symbols });
+      asked = remember(asked, whole, { symbols });
       saveAsked();
       // Web research (opt-in): for news, market or "should I add" questions, code
       // fetches headlines and the 10-year yield first and passes them as data.
@@ -439,24 +651,14 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     }
   }
 
-  let pendingOpts = null; // routing for a question kept in the box until the model is ready
+  let pendingOpts = null; // { q, opts }: context for a question that's still in the box
 
-  function submit(q, fromInput = false, opts = {}) {
+  function submit(q, opts = {}) {
     if (controller) return;
     showView('ask');
-    // Without a usable model, say why here and keep the question, instead of jumping away.
-    const s = engine.getState();
-    if (['off', 'unsupported', 'not-downloaded', 'error'].includes(s.status)) {
-      if (q) $('question').value = q;
-      pendingOpts = opts;
-      showModelNeeded(s);
-      return;
-    }
-    $('model-needed').hidden = true;
     if (!q) return $('question').focus();
-    if (fromInput) $('question').value = '';
     for (const c of $('chips').children) c.setAttribute('aria-pressed', String(c.dataset.q === q));
-    ask(q, opts);
+    answer(q, opts);
   }
 
   // ---- Suggestions: written by code from the portfolio and from earlier questions ----
@@ -485,9 +687,9 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     const ctx = views.askContext?.() ?? {};
     const web = await webEnabled().catch(() => false);
     if (v !== chipsVersion) return; // a newer render started
-    const list = ctx.analysis ? suggestions({ ...ctx, asked, web }) : [];
+    const list = ctx.analysis ? suggestions({ ...ctx, asked, web, ai: modelReady(), canAnswer }) : [];
     const chips = $('chips');
-    chips.replaceChildren(...(list.length ? list.map((s) => chipFor(s.q, s.why)) : SUGGESTIONS.map((q) => chipFor(q))));
+    chips.replaceChildren(...(list.length ? list.map((s) => chipFor(s.q, s.why)) : GENERAL.map((q) => chipFor(q))));
     $('chips-title').textContent = 'You might be wondering';
     // Recent questions, to ask again.
     const recent = asked.slice(0, 6);
@@ -511,37 +713,31 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     setTimeout(() => { $('ask-forget').textContent = 'Forget my Ask questions'; }, 2500);
   };
 
-  function showModelNeeded(s) {
-    const info = engine.MODELS[s.model];
-    const name = info?.name ?? 'The local model';
-    $('model-needed-text').textContent = {
-      off: 'AI answers are off, so Ask can’t answer yet. Snapshot and Flags work without it; turn on a model in Settings (it downloads once, in the background). Your question stays in the box below.',
-      unsupported: `${engine.UNSUPPORTED} Your question is kept in the box below.`,
-      'not-downloaded': `${name} isn’t downloaded yet, so it can’t answer. Download it once in Settings (${info?.size ?? ''}); your question stays in the box below.`,
-      error: `${name} couldn’t load${s.error ? ` (${s.error})` : ''}. Open model settings to retry; your question stays in the box below.`,
-    }[s.status];
-    $('model-needed-open').hidden = s.status === 'unsupported';
-    $('model-needed-open').textContent = s.status === 'off' ? 'Turn on AI' : 'Open model settings';
-    $('model-needed').hidden = false;
-  }
-  $('model-needed-open').onclick = () => showView('settings');
-  // When the model becomes ready, the note goes away (the question is still in the box).
-  engine.subscribe((st) => { if (st.status === 'ready') $('model-needed').hidden = true; });
+  // Suggestions depend on whether a model can explain things.
+  let couldExplain = modelReady();
+  engine.subscribe(() => {
+    if (modelReady() === couldExplain) return;
+    couldExplain = modelReady();
+    renderChips();
+  });
 
   $('ask-form').onsubmit = (e) => {
     e.preventDefault();
-    const opts = pendingOpts ?? {};
+    const q = $('question').value.trim();
+    const opts = pendingOpts?.q === q ? pendingOpts.opts : {};
     pendingOpts = null;
-    submit($('question').value.trim(), true, opts);
+    submit(q, opts);
   };
   $('ask-stop').onclick = () => controller?.abort();
   $('ask-clear').onclick = () => {
     history.length = 0;
+    itMeans = null;
+    pendingOpts = null;
     $('chat').replaceChildren();
     for (const c of $('chips').children) c.setAttribute('aria-pressed', 'false');
   };
   return {
     /** Ask from elsewhere in the panel (e.g. "Chat about it"). */
-    askAbout: (q, opts) => submit(q, false, opts),
+    askAbout: (q, opts) => submit(q, opts),
   };
 }

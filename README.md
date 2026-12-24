@@ -39,10 +39,12 @@ screenshots, all with made-up numbers.
   for Ask. No API key or sign-up.
 - **Weekly digest.** The first time you open the panel each week: the week's change, biggest
   movers, dividends received and allocation drift.
-- **Ask.** Questions about your portfolio in plain English, answered by a local AI model that can
-  open and read your Robinhood pages (optional). It suggests questions worth asking from your own
-  numbers (your biggest mover, upcoming earnings, a holding far below what you paid), remembers
-  what you asked before to follow up, and offers follow-ups after each answer.
+- **Ask.** Money questions in plain English ("how much have I made on KO?", "what if NVDA fell
+  20%?"), worked out by code from your own numbers, with the steps. No AI or download needed. When
+  it can't work something out, it says why instead of guessing. A local AI model (optional) can
+  take the questions that need explaining, like why something moved. Ask also suggests questions
+  from your own numbers (your biggest mover, upcoming earnings, a holding far below what you
+  paid), remembers what you asked before, and offers follow-ups after each answer.
 - **History.** Small snapshots saved in your browser, so Folioglass can compare you with yesterday,
   last week and last month.
 - **Claude Code.** Optional read-only tools so Claude Code (or any MCP client) can research your
@@ -95,8 +97,9 @@ expected: it uses Chrome's DevTools protocol for screenshots and for the (guarde
 
 ### Optional: the local AI model
 
-Folioglass works fully without AI. To ask questions in plain English, open **Settings** (the gear)
-→ **AI**, and download a model once. It stays in your browser:
+Folioglass works without AI, and Ask answers money questions without it. A model adds explanations
+and discussion in Ask, and smoother Summary wording. Open **Settings** (the gear) → **AI**, and
+download one once. It stays in your browser:
 
 | Model | Download | Graphics memory | Notes |
 |---|---|---|---|
@@ -122,7 +125,8 @@ The repo includes a small local bridge that gives Claude Code read-only portfoli
   `"Coca-Cola" KO stock`, plus fixed market searches. Never amounts, your holdings list or anything
   you type. Turning it off gives the sites' access back.
 - **Your data stays in this Chrome profile.** Snapshots (about 2 KB each: values, shares, prices)
-  live in the browser's IndexedDB, and Ask's last 40 questions in Chrome's extension storage
+  and Returns & income reads (what you paid, and about a year of History items) live in the
+  browser's IndexedDB, and Ask's last 40 questions in Chrome's extension storage
   (**Forget my Ask questions** clears them). Page text is never stored. **Settings → History → Clear
   history** deletes them.
 - **It can't trade.** The panel and the AI model only read pages. A guard also stops clicks on

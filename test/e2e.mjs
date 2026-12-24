@@ -45,11 +45,13 @@ async function step(name, fn) {
 const tmp = mkdtempSync(join(tmpdir(), 'folioglass-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=robinhood.com',
   '-keyout', join(tmp, 'key.pem'), '-out', join(tmp, 'cert.pem')], { stdio: 'ignore' });
+let special = {}; // path -> page, for one step
 const server = createServer({ key: readFileSync(join(tmp, 'key.pem')), cert: readFileSync(join(tmp, 'cert.pem')) },
   (req, res) => {
     const path = new URL(req.url, 'https://x').pathname;
+    if (special[path]?.redirect) { res.writeHead(302, { location: special[path].redirect }); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/html' });
-    res.end({ '/': homeFixture, '/stocks/KO': positionFixture, '/account/history': historyFixture }[path] ?? fixture);
+    res.end({ ...special }[path] ?? { '/': homeFixture, '/stocks/KO': positionFixture, '/account/history': historyFixture }[path] ?? fixture);
   });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
@@ -304,6 +306,201 @@ await step('Thinking of adding more: code works it out, web research stays off b
   await p.close();
 });
 
+await step('Ask works money questions out with AI off, reading what it needs', async () => {
+  const id = new URL(sw.url()).host;
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const open = async () => {
+    await p.goto(`chrome-extension://${id}/sidepanel/panel.html`);
+    await p.click('#tab-ask');
+    await p.waitForSelector('#chips .chip');
+  };
+  const last = p.locator('#chat .msg.assistant').last();
+  const settled = () => p.waitForFunction(() => document.querySelector('#chat .msg.assistant') && !document.querySelector('#chat .pending'), null, { timeout: 90000 });
+  const ask = async (q) => {
+    await p.fill('#question', q);
+    await p.click('#ask-send');
+    await settled();
+    return last.innerText();
+  };
+  // As if just installed: nothing saved, AI off.
+  await open();
+  await p.evaluate(async () => { const s = await import('../data/store.js'); await s.clearSnapshots(); await s.clearDetails(); });
+  await sw.evaluate(() => chrome.storage.local.remove('folioglassAsked'));
+  await open();
+  assert.equal(await p.locator('#model-chip-text').innerText(), 'AI off');
+
+  // The first question reads the home page by itself.
+  let text = await ask('whats my balance');
+  assert.match(text, /Your account is worth \$1,970\.36\./);
+  assert.match(text, /How I worked it out/);
+  assert.match(text, /Home page read today \d/);
+  assert.doesNotMatch(text, /Returns and History read/);
+  assert.equal(await p.inputValue('#question'), '', 'an answered question leaves the box');
+
+  text = await ask('how much KO do I have');
+  assert.match(text, /You have 4 shares of KO, worth \$280\.00\./); // 4 x $70
+  assert.equal(await p.locator('.calc-work[open]').count(), 1, 'only the newest working is open');
+
+  // What it cost: one button for the long read, then the answer in the same place.
+  text = await ask('how much have I made on KO');
+  assert.match(text, /haven’t read yet/);
+  assert.equal(await p.inputValue('#question'), 'how much have I made on KO', 'a decline keeps the question');
+  const read = last.getByRole('button', { name: /^Read returns & income, about \d+ seconds$/ });
+
+  // Stop works partway, and saves nothing.
+  await read.click();
+  await p.waitForFunction(() => /\(2 of 6\)/.test(document.querySelector('#chat .pending')?.innerText ?? ''), null, { timeout: 30000 });
+  await p.click('#ask-stop');
+  await settled();
+  assert.match(await last.innerText(), /Stopped/);
+  assert.equal(await p.evaluate(async () => (await import('../data/store.js')).latestDetails()), null);
+
+  await ask('how much have I made on KO');
+  await read.click();
+  await settled();
+  text = await last.innerText();
+  assert.match(text, /You’re up \$40\.00 \(\+16\.7%\) on KO since you bought\./); // $280 now, 4 x $60 paid
+  assert.match(text, /Returns and History read today/);
+  assert.doesNotMatch(text, /may be incomplete/, 'other holdings’ pages don’t matter here');
+  assert.equal(await p.inputValue('#question'), '');
+
+  // The saved read has every History item, and how far back it's complete.
+  const saved = await p.evaluate(async () => (await import('../data/store.js')).latestDetails());
+  assert.equal(saved.activity.length, 11);
+  assert.deepEqual(Object.keys(saved.activity[0]).sort(), ['amount', 'date', 'kind', 'name', 'price', 'shares', 'status', 'symbol']);
+  assert.equal(saved.income.coversSince, new Date(2025, 11, 16).getTime(), 'the oldest item is Dec 15, 2025; that day may be cut off');
+  assert.equal(saved.income.reachedStart, false);
+  assert.equal(saved.income.interestThisYear, 0);
+  assert.equal(saved.holdings.KO.name, 'Coca-Cola');
+
+  // Dividends in the fixture: Dec 4 $0.30, Dec 1 $2.04, Apr 1 $1.90 (each the latest such day), Dec 15, 2025 $1.85.
+  const today = new Date();
+  const year = today.getFullYear();
+  const total = [[11, 4, 0.3], [11, 1, 2.04], [3, 1, 1.9]].filter(([m, d]) => new Date(year, m, d) <= today).reduce((n, x) => n + x[2], year === 2025 ? 1.85 : 0);
+  text = await ask('how much did I get in dividends this year?');
+  assert.ok(text.includes(`$${total.toFixed(2)} in dividends`), text);
+
+  text = await ask('what was my last buy');
+  assert.match(text, /Dec 5.*bought 0\.055 Microsoft at \$181\.82 for \$10\.00/);
+
+  // Pages without a position (the other fixtures): no total rather than a partial one, and no endless re-reading.
+  text = await ask('whats my total return');
+  assert.match(text, /a total would be wrong/);
+  assert.doesNotMatch(text, /\+\$40\.00/);
+
+  // Something it can't answer: says so, keeps the question, and never calls a model.
+  text = await ask('Should I sell KO?');
+  assert.match(text, /That’s a decision, not a calculation/);
+  assert.equal(await p.inputValue('#question'), 'Should I sell KO?');
+
+  // "it" is the holding just asked about; clearing the conversation forgets it.
+  text = await ask('how much is it up today');
+  assert.match(text, /KO is up 0\.40% today, \+\$1\.12 on your \$280\.00\./); // 280 - 280/1.004
+  // A chart period comes from Robinhood's own chart.
+  text = await ask('how much is KO up over the past year');
+  assert.match(text, /KO’s price is up 14\.94% \(\+\$9\.10 a share\)/);
+  await p.click('#ask-clear');
+  text = await ask('how much is it up today');
+  assert.match(text, /not sure which holding you mean/);
+
+  // Targets are set in Settings.
+  await ask('How far off my targets am I?');
+  await last.getByRole('button', { name: 'Set your targets' }).click();
+  assert.equal(await p.locator('#view-settings').isVisible(), true);
+  await p.click('#tab-ask');
+
+  // Every suggestion gets an answer, or the one button.
+  for (const q of await p.locator('#chips .chip').evaluateAll((xs) => xs.map((x) => x.dataset.q))) {
+    await p.click('#ask-clear');
+    await p.locator('#chips .chip', { hasText: q }).click();
+    await settled();
+    assert.ok(await last.locator('.calc-head').count() || await last.getByRole('button', { name: /^Read returns/ }).count(), `${q}: ${await last.innerText()}`);
+  }
+
+  // A read saved by an older version lacks the History items: it asks for a new one.
+  await p.evaluate(async () => {
+    const s = await import('../data/store.js');
+    const { activity, ...d } = await s.latestDetails();
+    await s.clearDetails();
+    await s.saveDetails({ ...d, income: { dividendsThisYear: 99, dividendsThisMonth: 99, lendingThisYear: 0, pending: [], coversSince: d.income.coversSince } });
+  });
+  await open();
+  text = await ask('how much did I get in dividends this year?');
+  assert.doesNotMatch(text, /\$99/);
+  assert.match(text, /Read returns & income again, about/);
+  assert.deepEqual(errors, []);
+  await p.close();
+});
+
+await step('full history: scrolls back to the account’s first deposit, or a year, and says which', async () => {
+  // A list that loads 10 more items each time it's scrolled to the bottom: one a day, the last a deposit.
+  const lazy = (n) => `<!doctype html><meta charset="utf-8"><title>Account | Robinhood</title><style>p{height:60px;margin:0}</style><h1>History</h1><p>Recent</p><div id="l"></div><script>
+    const N = ${n}; let shown = 0;
+    const day = (i) => new Date(Date.now() - i * 86400e3).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const more = () => { for (let k = 0; k < 10 && shown < N; k++, shown++) l.insertAdjacentHTML('beforeend', '<p>' + (shown === N - 1 ? 'Deposit to individual from Checking' : 'Coca-Cola market buy') + '<br>Individual · ' + day(shown) + '<br>$1.00</p>'); };
+    more(); more();
+    addEventListener('scroll', () => { if (innerHeight + scrollY > document.documentElement.scrollHeight - 200) setTimeout(more, 300); });
+  </script>`;
+  const daysAgo = (n) => { const d = new Date(Date.now() - n * 86400e3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  try {
+    special = { '/account/history': lazy(55) };
+    const young = await run('account_activity', { full_history: true });
+    assert.equal(young.full_history.length, 55);
+    assert.equal(young.reached_account_start, true);
+    assert.equal(young.complete_since, daysAgo(54));
+    assert.deepEqual(young.full_history[0], { kind: 'buy', company: 'Coca-Cola', date: daysAgo(0), amount: 1, shares: null, price: null, status: 'done' });
+
+    special = { '/account/history': lazy(600) };
+    const old = await run('account_activity', { full_history: true });
+    assert.equal(old.reached_account_start, false);
+    assert.ok(old.complete_since <= daysAgo(365), old.complete_since);
+    assert.ok(old.full_history.length < 600, 'stops once a year is covered');
+  } finally {
+    special = {};
+  }
+});
+
+await step('Ask when signed out: says so, keeps the saved numbers clearly dated, never a blank', async () => {
+  const id = new URL(sw.url()).host;
+  const p = await ctx.newPage();
+  await p.goto(`chrome-extension://${id}/sidepanel/panel.html`);
+  await p.click('#tab-ask');
+  // Saved numbers from an hour ago, and Robinhood now asks to sign in.
+  await p.evaluate(async () => {
+    const s = await import('../data/store.js');
+    const r = await s.latestSnapshot();
+    await s.clearSnapshots();
+    await s.saveSnapshot({ ...r, readAt: Date.now() - 3600e3, buyingPower: r.cash });
+  });
+  special = { '/': { redirect: '/login' }, '/login': '<title>Log in</title><p>Log in to Robinhood</p>' };
+  const ask = async (q) => {
+    await p.fill('#question', q);
+    await p.click('#ask-send');
+    await p.waitForFunction(() => document.querySelector('#chat .msg.assistant') && !document.querySelector('#chat .pending'), null, { timeout: 60000 });
+    return p.locator('#chat .msg.assistant').last().innerText();
+  };
+  try {
+    await p.reload();
+    await p.click('#tab-ask');
+    let text = await ask('whats my balance');
+    assert.match(text, /You’re signed out of Robinhood\. These are the numbers saved (today|yesterday)/);
+    assert.match(text, /\$1,970\.36/);
+    await p.evaluate(async () => (await import('../data/store.js')).clearSnapshots());
+    await p.reload();
+    await p.click('#tab-ask');
+    text = await ask('whats my balance');
+    assert.match(text, /signed out of Robinhood, so I can’t read your numbers/);
+    assert.equal(await p.inputValue('#question'), 'whats my balance');
+  } finally {
+    special = {};
+  }
+  await run('navigate', { url: 'https://robinhood.com/?classic=1' });
+  await p.close();
+});
+
 await step('MCP bridge: list tools and call one end to end', async () => {
   const { Client } = await import(pathToFileURL(join(root, 'bridge/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js')).href);
   const { StdioClientTransport } = await import(pathToFileURL(join(root, 'bridge/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js')).href);
@@ -427,6 +624,8 @@ await step('MCP bridge: list tools and call one end to end', async () => {
     assert.equal(act.pending_dividends.length, 2);
     assert.equal(act.recent_trades.length, 2);
     assert.deepEqual(act.layout_warnings, []);
+    // Item by item only when asked for by name.
+    assert.ok(!('full_history' in act) && !('full_history' in ko));
 
     // Hourly refresh (opt-in) runs on its alarm and records what it did.
     await sw.evaluate(() => chrome.storage.local.set({ autoSnapshot: { enabled: true }, autoSnapshotLast: null }));
