@@ -176,6 +176,10 @@ It covers your balance, holdings and mix, gains and cost, today's moves, changes
 dividends and other income, trades and deposits, targets, earnings dates, what your funds hold,
 and "what if" sums. "It" means the holding you last asked about, until **Clear conversation**.
 
+How a question is put doesn't matter much: greetings, "can you pull up", hurried spelling and
+roundabout wording are read the same way. When a question has two honest readings ("how is NVDA
+doing": today, or since you bought?), the answer gives both and says which is which.
+
 What it reads on the way (`data/asking.js`), each at most once per question, with **Stop**:
 
 - your home page, when the saved numbers are more than 5 minutes old;

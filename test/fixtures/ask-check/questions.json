@@ -1,0 +1,14 @@
+[
+ { "id": "bal-1", "q": "whats my balance", "kind": "balance and cash", "stratum": "plain" },
+ { "id": "bal-2", "q": "how much cash do I have", "kind": "balance and cash", "stratum": "plain" },
+ { "id": "bal-3", "q": "am i up or down today? by how much", "reading": "today’s change of the whole account", "kind": "balance and cash", "stratum": "casual" },
+ { "id": "hold-1", "q": "how many KO shares do I have and what are they worth", "kind": "holdings", "stratum": "plain" },
+ { "id": "cost-1", "q": "how much have I made on coke", "reading": "total return on KO since you bought", "kind": "cost and gains", "stratum": "casual" },
+ { "id": "div-1", "q": "how much did I get in dividends this year?", "kind": "dividends", "stratum": "plain" },
+ { "id": "act-1", "q": "what was my last buy", "kind": "trades and deposits", "stratum": "plain" },
+ { "id": "time-1", "q": "how much is KO up over the past year", "reading": "KO’s share price, from its chart", "kind": "change over time", "stratum": "plain" },
+ { "id": "if-1", "q": "what if VTI drops 10% tomorrow", "kind": "what-ifs", "stratum": "casual" },
+ { "id": "adv-1", "q": "Should I sell KO?", "kind": "advice", "stratum": "plain" },
+ { "id": "time-2", "q": "how has my account changed over the past month", "kind": "change over time", "stratum": "plain" },
+ { "id": "mix-1", "q": "how much have I made on KO, and what sector am I most in?", "kind": "sector, risk, fund fees", "stratum": "casual" }
+]

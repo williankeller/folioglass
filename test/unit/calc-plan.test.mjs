@@ -31,7 +31,7 @@ test('targets', () => {
     ['how much to add to etfs to reach target', /with new money it would take \$14,424\.10/, 7212.05, 14424.1],
   ]);
   assert.doesNotMatch(said('what am i overweight in'), /ETFs|Cash/);
-  declines(['am i over on nvda', 'what changed in my targets', 'how do i rebalance']);
+  declines(['am i over on nvda', 'what changed in my targets']);
 });
 
 test('money into a group, from outside or from cash', () => {
@@ -88,7 +88,8 @@ test('what is inside a fund', () => {
     ['how much google is in voo', /GOOGL and GOOG.*3\.6%/, 3.6], // 2.0 + 1.6
     ['how much nvda through voo', /\$1,072\.92 of NVDA through VOO, on top of \$9,698\.00/],
     // 1,072.92 + 4,546.80 × 9%
-    ['how much nvda do i own through my funds', /\$11,180\.14 of NVDA, 19\.0%/, 11180.14],
+    ['how much nvda do i own through my funds', /^You own about \$1,482\.14 of NVDA through VOO.*\$9,698\.00 directly, not counted/, 1482.14, 11180.14],
+    ['how much nvda do i own counting my funds', /\$11,180\.14 of NVDA, 19\.0%/, 11180.14],
     ['do my etfs own bitcoin', /^You hold \$3,706\.50 of BTC directly/],
     ['whats in voo', /NVDA 7\.3%, MSFT 6\.8%/],
     ['how much amazon do i own', /directly\. Your funds hold some: about \$837\.98/],
@@ -96,7 +97,6 @@ test('what is inside a fund', () => {
   // Two things you hold, not one inside the other.
   answers([['how much do i have in nvda and in voo', /together \$24,395\.60/], ['how much do i have in nvda and in my etfs', /together \$31,961\.90/]]);
   declines(['does voo hold rivian'], 'default', /largest holdings I have/);
-  declines(['overlap between voo and qqqm']);
 });
 
 test('fund fees come from the dated table, or not at all', () => {

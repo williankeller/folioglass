@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folioglass private check</title>
+  <link rel="stylesheet" href="../sidepanel/panel.css">
+  <link rel="stylesheet" href="check.css">
+</head>
+<body>
+  <header class="hdr">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19"><polyline points="4 17 9 12 12.5 15 19.5 8"/><polyline points="14.5 8 19.5 8 19.5 13"/></svg>
+      </span>
+      <span class="name">Private check</span>
+    </div>
+    <button id="to-read" class="text-btn" type="button" hidden>What was read</button>
+  </header>
+
+  <main id="content">
+    <section class="view" id="view-read">
+      <div class="card" id="intro">
+        <h3>Check Ask on your own account</h3>
+        <p>Folioglass reads your Robinhood pages, then shows you its answers one at a time. You say whether each is right.</p>
+        <p class="muted small-text">This page makes no network requests. Only your own Robinhood tab is online, and your numbers, marks and notes stay in this Chrome.</p>
+      </div>
+      <div class="card rh-card" id="rh-card" data-state="idle" aria-live="polite">
+        <div class="rh-head">
+          <span class="rh-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          </span>
+          <div>
+            <h3 id="rh-title">Robinhood</h3>
+            <p id="rh-text" class="muted"></p>
+          </div>
+        </div>
+        <button id="rh-launch" class="btn primary" type="button">Launch Robinhood</button>
+      </div>
+      <div class="card" id="read-card" hidden>
+        <h3 id="read-title">Read your account</h3>
+        <p id="read-text"></p>
+        <p id="read-now" class="muted small-text" role="status" hidden></p>
+        <progress id="read-bar" aria-label="Pages read" hidden></progress>
+        <p id="read-error" class="error-card" role="alert" hidden></p>
+        <div class="row">
+          <button id="read-go" class="btn primary" type="button">Read everything</button>
+          <button id="read-stop" class="btn" type="button" hidden>Stop</button>
+        </div>
+      </div>
+      <div class="card" id="report-card" hidden>
+        <h3>What could be read</h3>
+        <ul id="report" class="report"></ul>
+        <p id="report-targets" class="small-text muted" hidden>You haven’t set targets, so questions about them will be declined. <button id="set-targets" class="text-btn" type="button">Set them in Folioglass</button></p>
+        <details id="report-raw" hidden>
+          <summary>The exact warnings, for your eyes only</summary>
+          <ul id="report-warnings"></ul>
+        </details>
+        <div class="row">
+          <button id="report-copy" class="btn" type="button">Copy this list</button>
+        </div>
+        <p class="muted small-text">The copied list has no amounts, tickers or company names.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-ask" hidden>
+      <div class="place"><span id="place" class="card-title"></span><span id="left" class="small-text muted"></span></div>
+      <progress id="bar" aria-label="Questions marked"></progress>
+      <div class="card compare">
+        <p><strong>Compare with</strong> <span id="look"></span></p>
+        <button id="open" class="btn small" type="button">Show this page <kbd>O</kbd></button>
+      </div>
+      <h2 id="q" class="msg user" tabindex="-1"></h2>
+      <p id="reading" class="small-text muted" hidden></p>
+      <div id="answer" class="msg assistant calc"></div>
+      <div id="sum" class="card sum" hidden></div>
+      <div class="under">
+        <button id="again" class="text-btn" type="button">Prices moved? Read the home page again</button>
+      </div>
+      <p id="again-text" class="small-text muted" role="status" hidden></p>
+      <label class="field"><span>Note, optional, kept on this computer <kbd>N</kbd></span>
+        <input id="note" type="text" autocomplete="off" maxlength="500">
+      </label>
+      <div><button id="finish" class="text-btn" type="button">See the counts so far</button></div>
+    </section>
+
+    <section class="view" id="view-end" hidden>
+      <div class="card">
+        <h3 id="end-title" tabindex="-1">The counts</h3>
+        <dl id="totals" class="totals"></dl>
+        <div id="meaning"></div>
+        <div class="row" id="rest-row" hidden><button id="look-rest" class="btn small" type="button">Look at the rest too</button></div>
+      </div>
+      <div class="card" id="groups"></div>
+      <div class="card">
+        <h3>Send the counts</h3>
+        <p>This is the whole text that gets copied. It has no questions, tickers, amounts or notes.</p>
+        <pre id="counts" tabindex="0" aria-label="The text that gets copied"></pre>
+        <div class="row"><button id="counts-copy" class="btn primary" type="button">Copy the counts</button></div>
+      </div>
+      <div class="card" id="wording-card">
+        <h3>Also send how the wrong ones were worded?</h3>
+        <p>Only if you want to. It helps fix them. Every number, ticker and company name is replaced. Read all of it first, and take out anything you’d rather keep to yourself.</p>
+        <div class="row"><button id="wording-show" class="btn" type="button">Show me the wording</button></div>
+        <div id="wording" hidden>
+          <textarea id="wording-text" rows="8" aria-label="The wording that gets copied" spellcheck="false"></textarea>
+          <div class="row"><button id="wording-copy" class="btn" type="button">Copy this wording</button></div>
+        </div>
+      </div>
+      <p class="muted small-text">Never paste numbers or pictures of your account into a chat or an issue.</p>
+      <div><button id="restart" class="text-btn" type="button">Delete my marks and notes</button></div>
+    </section>
+  </main>
+
+  <footer class="ftr" id="foot-read" hidden>
+    <button id="start" class="btn primary" type="button"></button>
+  </footer>
+  <footer class="ftr" id="foot-ask" hidden>
+    <div id="choices" class="choices" role="group" aria-label="Your mark"></div>
+    <div class="under">
+      <button id="undo" class="text-btn" type="button">Undo the last one <kbd>U</kbd></button>
+      <button id="skip" class="text-btn" type="button">Skip, doesn’t apply to me <kbd>3</kbd></button>
+    </div>
+  </footer>
+  <footer class="ftr" id="foot-end" hidden>
+    <div class="under">
+      <button id="end-undo" class="text-btn" type="button">Undo the last one <kbd>U</kbd></button>
+      <button id="carry-on" class="btn primary" type="button" hidden></button>
+    </div>
+  </footer>
+  <script type="module" src="check.js"></script>
+</body>
+</html>

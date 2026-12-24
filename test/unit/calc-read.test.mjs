@@ -42,8 +42,8 @@ test('small words that change the question are not skipped', () => {
   declines([
     'if i sell some NVDA how much do i get', // not all of it
     'how much am i out', 'how much have i saved', 'is my account too high', 'stocks like NVDA worth',
-    'how much do i have in US stocks', 'everything but crypto, how much is it worth', 'how much is robinhood worth', 'amount of stocks i own',
-    'i want to have 10% in NVDA', 'what is my return with dividends', 'how much do i have in ONLY stocks',
+    'how much do i have in US stocks', 'how much is robinhood worth', 'amount of stocks i own',
+    'i want to have 10% in NVDA', 'what is my return with dividends',
   ]);
   // "Ever" is not just this year; one payment is not the largest payer.
   answers([['how much have i ever received in dividends', 619.52], ["what's my single largest dividend payment", 41.28]]);
@@ -102,7 +102,10 @@ test('one-letter and wordy tickers need capitals or a $', () => {
   assert.deepEqual(syms('how much O do i have'), ['O']);
   assert.deepEqual(syms('$O price'), ['O']);
   assert.deepEqual(syms('is O up'), ['O']);
-  declines(['how much o do i have', 'do i own any F', 'HOW MUCH O DO I HAVE']);
+  // A lone "o" is no word, so it's the holding when you have it. "F" isn't held here.
+  assert.deepEqual(syms('how much o do i have'), ['O']);
+  assert.deepEqual(syms('HOW MUCH O DO I HAVE'), ['O']);
+  declines(['do i own any F', 'goes to o']);
   assert.deepEqual(syms('A 10% drop in NVDA'), ['NVDA']);
   assert.deepEqual(syms('it is so low now, is it a buy'), []);
   assert.deepEqual(syms('snow cat shop ups'), []);

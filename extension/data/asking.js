@@ -6,6 +6,7 @@
 
 import { calculate, makeBook } from './calculator.js';
 import { readQuestion } from './calc-read.js';
+import { plain as inPlainWords } from './calc-phrase.js';
 
 export const FRESH_MS = 5 * 60e3; // the same as Snapshot's numbers for the model
 const JUST_READ_MS = 10 * 60e3;
@@ -32,7 +33,7 @@ export function currentDetails(details, snap) {
 export function isForModel(part, book, memory = null) {
   if (part.status === 'answered' || part.id || part.need || part.readings) return false;
   if (['advice', 'unknown-words', 'unclear'].includes(part.code)) return true;
-  const q = readQuestion(part.question, book, memory);
+  const q = readQuestion(inPlainWords(part.question), book, memory);
   return q.has('WHY', 'NEWS') || (q.has('STATS') && q.syms.length === 1); // P/E of one stock is on its page
 }
 
@@ -110,7 +111,7 @@ export async function workOut(question, { memory = null, numbers, reads, charts 
 /** What "it" means after this question: the one holding it was about, or nothing if it named several. */
 export function nextMemory(result, book, memory = null) {
   if (result.status === 'answered') return result.memory ?? null;
-  const { syms } = readQuestion(result.question, book, memory);
+  const { syms } = readQuestion(inPlainWords(result.question), book, memory);
   if (!syms.length) return result.memory ?? memory;
   return syms.length === 1 ? { sym: syms[0].symbol } : null;
 }

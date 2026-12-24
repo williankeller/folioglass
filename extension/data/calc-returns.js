@@ -3,21 +3,22 @@
 
 import { contributions } from './moves.js';
 import { r2, money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, num, needHome, needAllReturns, costOf, notHeld, Decline } from './calc-kit.js';
+import { incomeThisYear } from './calc-income.js';
 import { WHATIFS, KIND, isNow, asRead, groupWord, words, exclusion, saysBut, heldOne, priced, account, costMaybe } from './calc-whatif.js';
 
-const retStep = (r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`;
+export const retStep = (r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`;
 const NOT_COUNTED = 'Dividends and shares you already sold aren’t included, the same as Robinhood’s total return.';
-const strictStocks = (q) => /individual|single|regular/i.test(q.text);
-const sumOf = (rows, k) => r2(rows.reduce((n, r) => n + r2(r[k]), 0));
-const up = (n) => `${upDown(n)} ${money(Math.abs(n))}`;
+export const strictStocks = (q) => /individual|single|regular/i.test(q.text);
+export const sumOf = (rows, k) => r2(rows.reduce((n, r) => n + r2(r[k]), 0));
+export const up = (n) => `${upDown(n)} ${money(Math.abs(n))}`;
 
 /** What was paid and gained on every holding still held (all of them, or it declines), narrowed to a kind. */
-function rowsIn(book, groupName) {
+export function rowsIn(book, groupName) {
   const rows = needAllReturns(book).rows.filter((r) => book.held(r.symbol)).map((r) => ({ ...r, kind: heldOne(book, r.symbol).kind }));
   return groupName ? rows.filter((r) => r.kind === KIND[groupName]) : rows;
 }
 /** Today's move of every holding, or a decline when one is missing: a total would look complete. */
-function movesToday(book) {
+export function movesToday(book) {
   const a = needHome(book);
   const none = a.positions.filter((p) => p.changePct == null).map((p) => p.symbol);
   if (none.length) throw new Decline('missing', `Robinhood didn’t show today’s change for ${joinAnd(none)}.`, { need: { home: true } });
@@ -120,7 +121,7 @@ function totalReturn(q, book) {
   const wantsCost = q.has('COST', 'INVESTED');
   const wantsGain = q.has('GAIN', 'LOSS') || !wantsCost;
   const s = book.snap.today;
-  const vague = !g && !out.label && /^(HAVE )?GAIN( PORTFOLIO| HOLDINGS)?$/.test(q.tags) && /\bdoing\b/i.test(q.text) && s;
+  const vague = !g && !out.label && s && /^(HOWMUCH )?(HAVE )?((PORTFOLIO|HOLDINGS|TOTAL) )?(GAIN|LOSS)( PORTFOLIO| HOLDINGS)?( (GAIN|LOSS))?$/.test(q.tags) && words(q).every((t) => !['GAIN', 'LOSS'].includes(t.tag) || /^(doing.*|up|down|up or down|perform|performing.*)$/.test(t.low));
   const down = rows.filter((r) => r.totalReturn < 0).sort((x, y) => x.totalReturn - y.totalReturn).map((r) => ({ symbol: r.symbol, dollars: r.totalReturn, pct: r.totalReturnPct }));
   const lost = sumOf(down, 'dollars');
   const main = `${up(ret)} (${spct(p)}) on ${what}, since you bought`;
@@ -144,6 +145,11 @@ function totalReturn(q, book) {
   const etfs = g === 'Stocks' && !out.label && !strictStocks(q) ? rowsIn(book).filter((r) => r.kind !== 'crypto') : [];
   const notes = [NOT_COUNTED];
   if (etfs.length > rows.length) notes.push(`Counting your ETFs too, it’s ${wantsCost && !wantsGain ? money(sumOf(etfs, 'cost')) : `${signed(sumOf(etfs, 'totalReturn'))} (${spct((sumOf(etfs, 'totalReturn') / sumOf(etfs, 'cost')) * 100)})`}.`);
+  // "What have I earned" can mean the income too: say it on its own.
+  if (!g && !out.label && !wantsCost && !q.has('LOSS') && words(q).some((t) => /^(earn|earned|make|made|making)$/.test(t.low))) {
+    const got = incomeThisYear(book);
+    if (got > 0) { headline += ` Apart from that, you received ${money(got)} this year in dividends, interest and stock lending.`; values.push(usd('Income this year', got)); }
+  }
   if (vague) { headline += ` Today: ${signed(s.amount)} (${spct(s.pct, 2)}).`; values.push(usd('Today', s.amount)); }
   return { headline, values, steps: [...rows.map(retStep), `Added up: ${signed(ret)} on ${money(cost)} paid = ${spct(p, 2)}`], notes, source: asRead(book) };
 }
@@ -208,7 +214,7 @@ function gainShare(q, book) {
 
 // ---- Today --------------------------------------------------------------------------------
 
-function todayMove(q, book) {
+export function todayMove(q, book) {
   const a = needHome(book);
   if (q.syms.length) {
     const ps = q.syms.map((s) => ({ s, p: heldOne(book, s.symbol) }));
@@ -224,7 +230,8 @@ function todayMove(q, book) {
     const steps = rows.flatMap(({ p, dollars, before }) => [`Yesterday’s value: ${money(p.value)} ÷ (1 ${p.changePct < 0 ? '−' : '+'} ${pct(Math.abs(p.changePct), 2)}) = ${money(before)}`, `${money(p.value)} − ${money(before)} = ${signed(dollars)}`]);
     if (rows.length === 1) {
       const [{ p, symbol, dollars }] = rows;
-      return { headline: `${symbol} is ${upDown(p.changePct)} ${pct(Math.abs(p.changePct), 2)} today${q.has('PRICE') ? `, at ${money(p.price)}` : ''}: ${signed(dollars)} on your ${money(p.value)}.`, values: [per(`${symbol} today`, p.changePct), usd(`${symbol} today`, dollars), ...(q.has('PRICE') ? [usd(`${symbol} price`, p.price)] : [])], steps };
+      const was = p.price / (1 + p.changePct / 100);
+      return { headline: `${symbol} is ${upDown(p.changePct)} ${pct(Math.abs(p.changePct), 2)} today${q.has('PRICE') ? `, at ${money(p.price)}, from ${money(was)}` : ''}: ${signed(dollars)} on your ${money(p.value)}.`, values: [per(`${symbol} today`, p.changePct), usd(`${symbol} today`, dollars), ...(q.has('PRICE') ? [usd(`${symbol} price`, p.price), { label: 'Change in the price', v: p.price - was, unit: 'usd' }, usd('Price before', was)] : [])], steps };
     }
     const t = sumOf(rows, 'dollars');
     return { headline: `Today: ${joinAnd(rows.map((r) => `${r.symbol} ${signed(r.dollars)} (${spct(r.pct, 2)})`))}. Together ${signed(t)}.`, values: [usd('Together', t), ...rows.flatMap((r) => [usd(`${r.symbol} today`, r.dollars), per(`${r.symbol} today`, r.pct)])], steps };
@@ -239,7 +246,9 @@ function todayMove(q, book) {
     const notes = [];
     const wide = all.filter((i) => i.kind !== 'crypto');
     if (name === 'Stocks' && !strictStocks(q) && wide.length > items.length) notes.push(`Counting your ETFs too, it’s ${signed(sumOf(wide, 'dollars'))}.`);
-    return { headline: `Your ${groupWord(name, 'individual')} ${name === 'Crypto' ? 'is' : 'are'} ${up(t)} (${spct(g.changePct, 2)}) today.`, values: [usd('Today', t), per('Today', g.changePct)], steps: items.map((i) => `${i.symbol} ${signed(i.dollars)} (${spct(i.pct, 2)})`), notes };
+    // "My stocks" is often everything you hold, so say that as well.
+    const all1 = name === 'Stocks' && !strictStocks(q) && all.length > items.length ? book.snap.today : null;
+    return { headline: `Your ${groupWord(name, 'individual')} ${name === 'Crypto' ? 'is' : 'are'} ${up(t)} (${spct(g.changePct, 2)}) today.${all1 ? ` Your whole account is ${up(all1.amount)} (${spct(all1.pct, 2)}).` : ''}`, values: [usd('Today', t), per('Today', g.changePct), ...(all1 ? [usd('Whole account today', all1.amount), per('Whole account today', all1.pct)] : [])], steps: items.map((i) => `${i.symbol} ${signed(i.dollars)} (${spct(i.pct, 2)})`), notes };
   }
   const s = book.snap.today;
   if (!s) throw new Decline('missing', 'I couldn’t find today’s change on the home page.', { need: { home: true } });
@@ -444,7 +453,7 @@ const OWN = [
     read: (q) => `your ${q.has('AVGCOST', 'AVG') ? 'average cost for' : q.has('COST', 'INVESTED') ? 'cost and return on' : 'return on'} ${joinAnd(q.syms.map((s) => s.symbol))} since you bought`, run: holdingReturn,
     if: (q) => pctOfReturn(q) && pickOnly(q) && !(q.has('PCT') && q.has('PORTFOLIO')) && !(q.has('PCT') && q.has('COST', 'INVESTED', 'AVG', 'AVGCOST') && !q.has('GAIN', 'LOSS'))
       && (!q.has('AVG') || !q.has('GAIN', 'LOSS') || q.has('COST', 'PRICE')) && !(q.syms.length > 1 && q.has('MORE', 'LESS', 'THAN', 'BIGGEST', 'SMALLEST', 'DIFF', 'WHICH') && (q.has('COST', 'AVGCOST', 'AVG', 'WORTH') || !q.has('GAIN', 'LOSS')))
-      && (!q.has('LIST') || EACH.test(q.lower)) && !(q.has('PRICE') && !q.has('AVG', 'COST', 'AVGCOST')) && !/\bhow far\b/.test(q.lower) && !/\b(does|do) (?!i |we )[^ ]+ pay\b/.test(q.lower) && !(q.syms.length === 1 && q.has('WHICH', 'COMPANY')) },
+      && (!q.has('LIST') || EACH.test(q.lower)) && !(q.has('PRICE') && !q.has('AVG', 'COST', 'AVGCOST')) && !/\bhow far\b/.test(q.lower) && !/\b(does|do|did|has|have|will) (?!i |we )[^ ]+(?: [^ ]+)? (?:pay|paid)\b/.test(q.lower) && !(q.syms.length === 1 && q.has('WHICH', 'COMPANY')) },
   { id: 'from-cost', need: 'SYM COST|AVGCOST|AVG|LOSS|OVER|UNDER', may: 'COST AVGCOST PRICE HOWMUCH OFF SINCEBUY', uses: 'AVG OVER UNDER PCT', rank: 1, time: () => false, read: (q) => `${q.syms[0].symbol}’s price against your average cost`, run: fromCost,
     if: (q) => q.has('COST', 'AVGCOST') && (/\bhow far\b/.test(q.lower) || q.has('OVER', 'UNDER', 'OFF')) },
   { id: 'how-is', need: 'SYM', may: 'TIME GAIN LOSS TOTAL HOWMUCH SINCEBUY', time: isNow, rank: 5, read: (q) => `how ${q.syms[0].symbol} is doing`, run: howIs, if: (q) => (q.time && (q.tags === 'SYM TIME' || (bothPeriods(q) && q.has('GAIN', 'LOSS')))) || (q.tags === 'SYM' && /^(how|hows)( is| s| are| has)?( my)? [^ ]+( [^ ]+)?$/.test(q.lower) && !/\b(much|many)\b/.test(q.lower)) },

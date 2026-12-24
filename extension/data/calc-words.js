@@ -25,7 +25,7 @@ export const FILLER = new Set((
  */
 export const CONCEPTS = {
   // Phrases that mean nothing here, though their words might.
-  FILL: 'work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me',
+  FILL: 'in other words|work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me',
   // Known words that together mean something no calculation covers: always declined.
   ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|anything but|nothing but|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
@@ -36,18 +36,29 @@ export const CONCEPTS = {
   HOWLONG: 'how long|how long since|how long has it been since|how long ago|how many days since|how many days ago|how many days has it been since|days since',
   EVER: 'ever|since the beginning|since inception|since day one|since forever|of all time',
   WHICH: 'which|which one|which ones|who',
+  WHERE: 'where|wheres',
+  // "Second biggest": only calculations that count places read it.
+  // Deposits, or dividends and interest: an answer gives each.
+  MONEYIN: 'money came in|money come in|money comes in|money coming in|came in',
+  SUMMARY: 'summary',
+  NTH: 'second|2nd|third|3rd|fourth|4th|fifth|5th',
+  // Asked for fun: the answer is the account's value.
+  RICH: 'millionaire|a millionaire|multimillionaire|a multimillionaire|billionaire|a billionaire|rich|wealthy|broke',
+  // Somewhere this can't see: an answer has to say so.
+  BANK: 'bank balance|bank account|bank accounts|bank account balance|bank account balances|bank balances',
+  CLOSE: 'closing price|closing prices|close price|closing|close at|closed at|close out at|closed out at',
   WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
   SHOULD: 'should|should i|recommend|recommendation|advice|advise|suggest|good idea|bad idea|smart to|wise to|better to|worth buying|worth selling|worth it|too late to|good time to|safe to',
   LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|by position|per stock|by stock|per company|by company|per ticker|by ticker',
 
-  WORTH: 'worth|value|valued|values|market value|total value|balance|worth of',
-  PRICE: 'price|prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
+  WORTH: 'worth|value|bal|balances|the market value|valued|values|market value|total value|balance|worth of',
+  PRICE: 'price|prices|selling for|sells for|selling at|sells at|goes for|going price|asking price|the market price|trading price|market price|price per share|price a share|per share|stock rate|stock rates|share rate|share rates|stock quote|stock quotes|quotes|share cost|stock cost|share prices|stock prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
   SHARES: 'share|shares|unit|units|coin|coins',
   HAVE: 'have|have got|i\'ve got|own|owned|hold|held|got|sitting in|sitting on|tied up|parked',
   HOLDINGS: 'holding|holdings|position|positions|investment|investments|stocks i own|stocks do i own|things i own|names|assets|tickers',
   PORTFOLIO: 'portfolio|portfolios|account|accounts|everything|whole portfolio|entire portfolio|total portfolio|whole account|entire account|total account|net worth|nest egg|all my money',
   TOTAL: 'total|totals|in total|altogether|all together|all told|overall|combined|in all|together|sum|added up|add up|adds up|aggregate|collectively',
-  CASH: 'cash|buying power|uninvested|uninvested cash|available cash|cash balance|spare cash|idle cash|dry powder|available to invest|available to trade|cash on hand|left to invest|left to spend',
+  CASH: 'cash|buying power|uninvested|uninvested cash|available cash|cash balance|spare cash|idle cash|dry powder|available to invest|available to trade|cash on hand|available balance|available funds|available money|left to invest|left to spend',
   INVESTED: 'invested|invested in|in the market',
   PCT: '%|percent|percentage|percents|pct|share of|weight|weighting|weighted|allocation|allocated|proportion|fraction|how big a part|how large a part|how big|what part of|portion|slice|make up|makes up|represent|represents|in percent|percent of|percentage of|how big of a part|made up of|take up|takes up|accounts for|account for',
   MIX: 'split between|mix between|divided between|mix|split|asset allocation|asset mix|spread|how is my portfolio split|divided',
@@ -55,11 +66,11 @@ export const CONCEPTS = {
   COST: 'cost|costs|paid|pay|cost basis|basis|total cost|spent|spend|spending|put into|put in|purchase price|principal|original investment|initial investment',
   AVG: 'average|avg|mean|on average',
   AVGCOST: 'new average|new average cost|new average price|new cost basis|average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
-  GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|gone up or down|go up or down|went up or down|goes up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
-  LOSS: 'loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
+  GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|doing good|doing well|doing great|doing fine|doing ok|doing okay|doing alright|performing well|performing good|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|gone up or down|go up or down|went up or down|goes up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
+  LOSS: 'doing bad|doing badly|doing poorly|doing terribly|performing badly|performing poorly|loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
   WINNERS: 'winner|winners|gainer|gainers|best performer|best performers|best performing|top performer|top performers|top performing|best stock|best investment|best holding|best position|best pick',
   WORSTS: 'worst performer|worst performers|worst performing|worst stock|worst investment|worst holding|worst position|biggest loser|biggest losers|worst pick',
-  BREAKEVEN: 'break even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
+  BREAKEVEN: 'get me back to even|gets me back to even|getting back to even|get to be even|to be even|break even|broken even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
   SINCEBUY: 'since i bought|since buying|since i bought it|since i bought them|since purchase|since i started|since i opened|since i got|since i invested|since i first bought|on what i paid|from what i paid|vs what i paid|versus what i paid|compared to what i paid|over what i paid|against what i paid|all time|all-time|lifetime|to date',
   PRICEGAIN: 'price gains|actual price gains|actual gains|actual gain|real gains|market gains|from the market|from price changes|from price moves|from prices',
   UNREALIZED: 'unrealized|unrealised|paper|on paper',
@@ -84,8 +95,8 @@ export const CONCEPTS = {
   IT: 'it|them|they|one|ones',
 
   IF: 'if|what if|suppose|supposing|say|assuming|assume|imagine|let\'s say|lets say|in case|scenario|were to|hypothetically|what happens|what would happen',
-  FALL: 'fall|falls|fell|drop|drops|dropped|crash|crashes|crashed|tank|tanks|tanked|decline|declines|declined|decrease|decreases|goes down|go down|went down|sinks|plunges|plunged|loses|lost another|corrects|correction|pulls back|dip|dips|dipped|slides|slips|tumbles|dropping|falling|falls by|craters|dumps|sheds',
-  RISE: 'rise|rises|rose|goes up|go up|went up|increase|increases|increased|climbs|climbed|jump|jumps|jumped|rally|rallies|rallied|gains another|surges|surged|soars|grows|grow|goes up by|rising|pops|popped|moons|appreciates|gained another|rebounds|bounces',
+  FALL: 'fall|falls|fell|drop|drops|dropped|crash|crashes|crashed|tank|tanks|tanked|decline|declines|declined|decrease|decreases|goes down|go down|went down|sinks|plunges|plunged|loses|lost another|corrects|correction|pulls back|dip|dips|dipped|slides|slips|tumbles|dropping|falling|falls by|decreasing|declining|sinking|plummeting|slipping|sliding|craters|dumps|sheds',
+  RISE: 'rise|rises|rose|goes up|go up|went up|increase|increases|increased|climbs|climbed|jump|jumps|jumped|rally|rallies|rallied|gains another|surges|surged|soars|grows|grow|goes up by|rising|increasing|climbing|growing|going up|pops|popped|moons|appreciates|gained another|rebounds|bounces',
   DOUBLE: 'double|doubles|doubled|2x|doubling',
   TRIPLE: 'triple|triples|tripled|3x',
   HALVE: 'halve|halves|halved|cut in half|cuts in half|gets cut in half|falls by half|drops by half|fell by half|falls in half|drops in half|lost half|loses half|lose half|dropped by half|dropped in half|half its value|halving|lost half its value|loses half its value|lose half its value',
@@ -133,7 +144,7 @@ export const CONCEPTS = {
   LOTS: 'lot|lots|tax lot|tax lots',
   LONGTERM: 'long term|long-term|short term|short-term',
 
-  EARNINGS: 'earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
+  EARNINGS: 'earning report|earning reports|earning date|earning dates|earning call|earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
   FEES: 'costing me|costing|fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',
   THROUGH: 'through|contain|contains|once you count|if you count|when you count|counting|once i count|if i count|via|indirectly|indirect|inside|hidden|exposure|exposed|exposed to|overlap|overlaps|overlapping|including funds|including etfs|counting funds|counting etfs|including my etfs|including my funds|counting my etfs|counting my funds|looking through|look through|look-through|underlying|really own|actually own|true exposure|total exposure',
   DIRECT: 'direct|directly|outright',
@@ -160,13 +171,12 @@ export const GROUPS = {
  */
 export const MORE_CONCEPTS = [
   ['FREE', 'idle|sitting idle|available|free|unused|undeployed|on the sidelines|to spend|to play with|to work with|just sitting there'],
-  ['RANK', 'rank|ranks|ranked|ranking|sort|sorted|by size|by value|by weight|biggest to smallest|largest to smallest|highest to lowest|smallest to biggest|smallest to largest'],
-  ['NTH', 'second|2nd|third|3rd|fourth|4th|fifth|5th'],
-  ['BIGGEST', 'most big|most large|heaviest in'],
-  ['SMALLEST', 'most little|most small|littlest|tiniest'],
+  ['RANK', 'order my|rank|ranks|ranked|ranking|sort|sorted|by size|by value|by weight|biggest to smallest|largest to smallest|highest to lowest|smallest to biggest|smallest to largest'],
+  ['BIGGEST', 'most big|most large|heaviest in|most valuable'],
+  ['SMALLEST', 'most little|most small|littlest|tiniest|least valuable'],
   ['RATIO', 'ratio|ratios|divided by|/'],
   ['TIMES', 'how many times bigger|how many times larger|how many times more|how many times as big|how many times the size|times bigger|times larger|times as big|times the size|twice|twice as big as|twice as much as|twice as much|twice as big|twice the size of'],
-  ['TOOMUCH', 'too much|too big|too large|too heavy|too high|too exposed|overexposed|too many eggs|a lot|alot|a big part|a large part|a big chunk|a large chunk|a big position|a large position|a big share|too big a part|too big of a part|too large a part|too big a position'],
+  ['TOOMUCH', 'too reliant|too dependent|too invested|overinvested|over invested|overloaded|heavy|too much|too big|too large|too heavy|too high|too exposed|overexposed|too many eggs|a lot|alot|a big one|a big part|a large part|a big chunk|a large chunk|a big position|a large position|a big share|too big a part|too big of a part|too large a part|too big a position'],
   ['SPREAD', 'too much in one stock|too much in one holding|too much in one company|too much in one place|too much in one position|too much in a single stock|too much in one thing|in one stock|in one company'],
   ['HHI', 'hhi|herfindahl|herfindahl index'],
   ['MEASURE', 'express|expressed|convert|converted|in terms of|measured in|denominated in|equivalent|equivalent to|equal|equal to|equals'],
@@ -177,8 +187,16 @@ export const MORE_CONCEPTS = [
   ['TOWARD', 'bring|bringing|raise|raising|shrink|shrinking'],
   ['NEED', 'what would it take|what does it take|what will it take'],
   ['THROUGH', 'including my index funds|counting my index funds|once you look through|if you look through|when you look through'],
-  ['COMMON', 'in common|share the same|same stocks|same companies'],
-  ['FILL', 'according to'],
+  ['FEES', 'charge|charges'],
+  ['OFF', 'unbalanced|imbalanced|out of line|lopsided'],
+  ['COMMON', 'similar|the same|same|in common|share the same|same stocks|same companies'],
+  ['FILL', 'according to|stuff'],
+  ['CASH', 'bp'],
+  ['INVESTED', 'deployed|capital deployed|capital is deployed|put to work'],
+  ['HOLDINGS', 'position size|position sizes'],
+  ['WORTH', 'size of'],
+  ['TOTAL', 'put together'],
+  ['PORTFOLIO', 'port|folio|acct|whole port|entire port'],
   ['CHEAP', 'cheapest|cheaper|least expensive|less expensive'],
   ['EXPENSIVE', 'most expensive|priciest|more expensive|costliest'],
   ['AVG', 'blended|weighted average'],
@@ -202,6 +220,7 @@ export const NOT_HERE = [
   ['american companies|foreign companies|foreign stocks|international stocks|international companies|emerging markets|developed markets|by country|which country|which countries', 'Robinhood’s pages don’t say which country a holding is from, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
   ['bonds|bond funds|bond fund|bond etf|bond etfs|fixed income|treasuries', 'I can’t tell bond funds from stock funds. Name the fund, and I’ll tell you what you have in it.'],
   ['large cap|large caps|mid cap|mid caps|small cap|small caps|growth stocks|value stocks|blue chip|blue chips|penny stocks|meme stocks', 'Robinhood’s pages don’t say what size or style a holding is, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
+  ['gold|silver|commodities', 'I can’t tell which funds hold gold or other commodities. Name the fund, and I’ll tell you what you have in it.'],
   ['options|call options|put options|covered call|covered calls|option contracts', 'I can’t read options, only stocks, ETFs, crypto and cash.'],
   ['rmd|rmds|required minimum distribution', 'I can’t work out required withdrawals: they depend on your age and last year’s balance. I can work out a percent of your account.'],
   ['overvalued|undervalued|fair value|intrinsic value', 'I can’t say what a price should be. I can tell you the price now, and how it compares with what you paid.'],
@@ -209,13 +228,13 @@ export const NOT_HERE = [
 
 /** Names and nicknames -> tickers (the first one held wins). */
 export const NAMES = {
-  AAPL: 'apple|apple stock|appl|aple', MSFT: 'microsoft|msoft', NVDA: 'nvidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet',
-  AMZN: 'amazon', 'META FB': 'meta|facebook|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk',
+  AAPL: 'apple|apple computer|apple inc|apple stock|appl|aple', MSFT: 'microsoft|msoft|micro soft', NVDA: 'nvidia|n vidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet',
+  AMZN: 'amazon', 'META FB': 'meta|facebook|face book|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk',
   JPM: 'jpmorgan|jp morgan|jpmorgan chase|chase', V: 'visa', MA: 'mastercard', UNH: 'unitedhealth|united health|unitedhealthcare', LLY: 'eli lilly|lilly',
   JNJ: 'johnson & johnson|johnson and johnson|j&j', PG: 'procter & gamble|procter and gamble|p&g', XOM: 'exxon|exxon mobil|exxonmobil', CVX: 'chevron',
-  WMT: 'walmart|wal-mart', COST: 'costco', HD: 'home depot|the home depot', KO: 'coke|coca cola|coca-cola|cocacola|cola', PEP: 'pepsi|pepsico', MCD: 'mcdonalds|mcdonald\'s|mcdonald',
-  SBUX: 'starbucks', DIS: 'disney|walt disney|disney stock', NFLX: 'netflix', AMD: 'advanced micro devices', INTC: 'intel', MU: 'micron', QCOM: 'qualcomm', CSCO: 'cisco',
-  ORCL: 'oracle', CRM: 'salesforce', ADBE: 'adobe', IBM: 'ibm', PLTR: 'palantir|palentir|palantier', SNOW: 'snowflake', UBER: 'uber', LYFT: 'lyft', ABNB: 'airbnb', SHOP: 'shopify',
+  WMT: 'walmart|wal mart|wal-mart', COST: 'costco', HD: 'home depot|the home depot', KO: 'coke|coca cola|coca-cola|cocacola|cola', PEP: 'pepsi|pepsico', MCD: 'mcdonalds|mcdonald\'s|mcdonald',
+  SBUX: 'starbucks|star bucks', DIS: 'disney|walt disney|disney stock', NFLX: 'netflix|net flix', AMD: 'advanced micro devices', INTC: 'intel', MU: 'micron', QCOM: 'qualcomm', CSCO: 'cisco',
+  ORCL: 'oracle', CRM: 'salesforce', ADBE: 'adobe', IBM: 'ibm', PLTR: 'palantir|palantir technologies|palentir|palantier', SNOW: 'snowflake', UBER: 'uber', LYFT: 'lyft', ABNB: 'airbnb', SHOP: 'shopify',
   'XYZ SQ': 'block inc', PYPL: 'paypal|pay pal', COIN: 'coinbase', HOOD: 'robinhood stock|robinhood shares|hood', SOFI: 'sofi', RIVN: 'rivian', LCID: 'lucid', F: 'ford|ford motor', GM: 'general motors',
   BA: 'boeing', GE: 'general electric|ge aerospace', CAT: 'caterpillar', DE: 'deere|john deere', UPS: 'united parcel', FDX: 'fedex', NKE: 'nike', LULU: 'lululemon', TGT: 'target corp|target stock|target corporation',
   LOW: 'lowes|lowe\'s', T: 'at&t|att', VZ: 'verizon', TMUS: 't-mobile|tmobile|t mobile', BAC: 'bank of america|bofa', WFC: 'wells fargo', C: 'citi|citigroup|citibank', GS: 'goldman|goldman sachs',
@@ -264,7 +283,7 @@ export const FIXABLE = new Set((
   'difference together combined altogether performance performed performing performer performers diversified concentrated concentration rebalance harvest benchmark outperform outperformed breakdown individual ' +
   'company companies market exposure indirectly directly currently robinhood overall everything uninvested available contributions contributed ' +
   'january february march april august september october november december monday tuesday wednesday thursday friday saturday sunday today yesterday tomorrow month months quarter quarterly monthly annual annually ' +
-  'since because double triple halved dropped recently latest previous'
+  'current balance since because double triple halved dropped recently latest previous'
 ).split(' '));
 
 /**
@@ -273,7 +292,7 @@ export const FIXABLE = new Set((
  * Run it again after adding to FIXABLE or NAMES.
  */
 const LOOKALIKES = (
-  'goggle mont intl int\'l carnaval preformed different either match modern leading reality mouth prime stick prince shape connected stuck loves prize chose shame pride shock transition boring landing ' +
+  'currant goggle mont intl int\'l carnaval preformed different either match modern leading reality mouth prime stick prince shape connected stuck loves prize chose shame pride shock transition boring landing ' +
   'translation precious shake shore earning correctly boxing invented shade sticks combine companion valve deer hardest contributing concentrate scare stack cease marc ' +
   'socks prizes shades spelling shapes portions sharks corrected lily shane traders amen collector stare traces marsh vague shave companions positioned warnings shores ' +
   'contributor mouths translations ample adore macdonald princes shale swelling contributors drafting scares shakes currents deported earrings esther goodman vale sock ' +
