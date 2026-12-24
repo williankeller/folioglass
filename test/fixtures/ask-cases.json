@@ -195,7 +195,7 @@
 {"q": "high of the day", "account": "default", "want": "decline", "finding": 34, "why": "Other wrong subjects."},
 {"q": "dividend growth", "account": "default", "want": "decline", "finding": 34, "why": "Other wrong subjects."},
 {"q": "nvda buy or sell today", "account": "default", "want": "decline", "finding": 34, "why": "Other wrong subjects."},
-{"q": "if nvda drops -10%", "account": "default", "want": "decline", "finding": 34, "why": "Other wrong subjects."},
+{"q": "if nvda drops -10%", "account": "default", "want": "answer", "values": [-969.8], "declineOk": true, "finding": 34, "why": "People write a fall with a minus sign; it is not a rise."},
 {"q": "buy -5 nvda", "account": "default", "want": "decline", "finding": 34, "why": "Other wrong subjects."},
 {"q": "whats my account worth", "account": "default", "want": "answer", "values": [58951.9], "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much cash do I have", "account": "default", "want": "answer", "values": [1318.55], "finding": null, "why": "Control: right today, keep it right."},
