@@ -102,6 +102,9 @@ const RULES = [
   [`${PRE}(?:the |this )?(?:past|last) (\\d{1,2})m`, (m, now) => rolling(Number(m[1]), 'month', now)],
   [`${PRE}(?:the |this )?(?:past|last) (?:24|twenty four) (?:hours|hrs|hour|h)`, (_, now) => rolling(1, 'day', now)],
   [`${PRE}(?:the )?(?:ttm|trailing (?:twelve|12) months?|trailing year)`, (_, now) => rolling(12, 'month', now)],
+  [`(?:the )?day before yesterday`, (_, now) => point(shift(now, -2, 'day'), dateLabel(shift(now, -2, 'day')))],
+  [`(?:in |over |during )?(?:the )?(week|month|quarter|year) before(?: last| that)?(?= *$)`, (m, now) => { const [a, b] = calendar(lastWhole(m[1], now).from - 1, m[1]); return span(a, b, `the ${m[1]} before last`, { unit: m[1] }); }],
+  [`${PRE}(?:the |this )?(?:past|last) (?:hour|few hours|\\d+ (?:hours|minutes|mins))`, () => unclear('I only save your account about once a day, so I can’t measure hours. Ask about today or yesterday.')],
   // "VOO 14d return", "NVDA 7d".
   [`(\\d{1,3}) (d|w)(?= (?:returns?|performance|gains?|loss|change|move)\\b|$)`, (m, now) => rolling(Number(m[1]), unitOf(m[2]), now)],
   [`(?:(?:in|over|for|during|within|from|on|of|through) )*(?:the (?:past|last)|(?:this )?past) ${UNIT}`, (m, now) => rolling(1, unitOf(m[1]), now)],

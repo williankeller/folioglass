@@ -39,7 +39,7 @@ const WHEN = 'I’m not sure which day you mean. Name a date or a period.';
 /** "The highest value my account has ever had": a high or low is about the past anyway. */
 const isHigh = (c) => c.has('PEAK', 'TROUGH') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && c.has('PORTFOLIO') && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS'));
 /** Asking how things stood ("how much cash did I have") needs a day; asking what happened doesn't. */
-const pastOk = (c) => isHigh(c) || c.has('TIME') || c.has(...EVENTS) || !c.has(...STATES) || WHEN;
+const pastOk = (c) => isHigh(c) || (c.has('WHEN') && c.has('BIGGEST', 'SMALLEST')) || c.has('TIME') || c.has(...EVENTS) || !c.has(...STATES) || WHEN;
 const maybeOk = (c) => c.next === 'you' || c.next === 'like' || /\b(can|could) i (please )?(see|know|check|look)\b/.test(c.s) || c.has(...WHATIFS) || NOT_YET;
 
 /**

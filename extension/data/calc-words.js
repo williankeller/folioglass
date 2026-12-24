@@ -121,10 +121,10 @@ export const CONCEPTS = {
 
   DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',
   INCOME: 'income|passive income|passively',
-  RECEIVED: 'gave|gave me|give|gives|produce|produced|produces|producing|kick off|kicks off|kicked off|throw off|throws off|threw off|spit out|spits out|received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
+  RECEIVED: 'send me|sends me|sent me|hit my account|hits my account|land in my account|landed in my account|land|landed|lands|arrive|arrived|arrives|come through|came through|gave|gave me|give|gives|produce|produced|produces|producing|kick off|kicks off|kicked off|throw off|throws off|threw off|spit out|spits out|received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
   EXPECTED: 'yet to come|still to come|left to come|to come|going forward|moving forward|expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future|should i expect|should i be getting|should i receive|can i expect|do i expect',
   // Paid, or about to be, but not in the account yet.
-  PENDING: 'pending|not yet received|not received yet|not yet paid|not paid yet|haven\'t received|havent received|yet to be paid|yet to receive|declared',
+  PENDING: 'pending|confirmed|not yet received|not received yet|not yet paid|not paid yet|haven\'t received|havent received|yet to be paid|yet to receive|declared',
   YIELD: 'yield|yields|yielding|dividend yield|dividend yields|dividend rate',
   ONCOST: 'yield on cost|on cost',
   PERYEAR: 'per year|a year|yearly|annual|annually|each year|every year|/year|/yr|per annum|annualized',

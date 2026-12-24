@@ -268,9 +268,11 @@ function answerParts(pieces, book, memory) {
     const own = q.has('IF') && !IF_NOT.test(text);
     let asked = text;
     let r;
+    // "When is the next KO dividend and how much is it": the dividend, not the shares.
+    const ofFlow = i > 0 && before && /^\W*(?:and )?(?:how much|when)(?: is| was| will)? (?:it|that)(?: be)?\W*$/i.test(text) && readQuestion(before, book).has('DIVIDEND', 'DEPOSIT', 'WITHDRAW', 'INTEREST');
     if (IF_NOT.test(text)) r = leans(text, 'This part depends on the answer before it. Ask it in full.');
-    else if (bare(q) && i > 0) {
-      asked = `${before ?? ''} ${text}`;
+    else if ((bare(q) || ofFlow) && i > 0) {
+      asked = ofFlow ? before : `${before ?? ''} ${text}`;
       r = before && !lost ? answerOne(asked, book, mem) : leans(text);
       if (r.status !== 'answered') r = leans(text, 'This part depends on the question before it. Ask it in full.');
     }

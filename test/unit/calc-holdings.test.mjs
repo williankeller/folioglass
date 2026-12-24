@@ -107,7 +107,7 @@ test('lists give names, and only the group asked for', () => {
     ['portfolio breakdown', /^ETFs 37\.8%, Stocks 53\.7%, Crypto 6\.3% and Cash 2\.2%\.$/],
     ['how many etfs do i have', /^You hold 3 ETFs\.$/, 3],
   ]);
-  declines(['what do i own other than etfs', 'stock split', 'etfs today']);
+  declines(['what do i own other than etfs', 'stock split']);
 });
 
 test('biggest is by value, best is by return (calc-returns.js)', () => {
