@@ -132,14 +132,14 @@
           </div>
         </div>
         <div id="ai-offer" class="card ai-offer" hidden>
-          <p class="card-title">Optional: AI answers</p>
+          <p class="card-title">Optional: AI explanations</p>
           <p id="ai-offer-text"></p>
           <div class="row">
             <button id="ai-offer-on" class="btn primary small" type="button">Turn on AI</button>
             <button id="ai-offer-later" class="text-btn" type="button">Not now</button>
           </div>
         </div>
-        <p class="note-sm">Numbers read from the page and calculated by code. The model only explains them.</p>
+        <p class="note-sm">Numbers are read from the page and calculated by code. AI, if you turn it on, only explains them.</p>
       </section>
       <section class="view" id="view-flags" role="tabpanel" aria-labelledby="tab-flags" hidden>
         <div id="flags-list" class="stack"></div>
@@ -147,10 +147,6 @@
       </section>
 
       <section class="view" id="view-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
-        <div id="model-needed" class="card model-needed" role="status" hidden>
-          <p id="model-needed-text"></p>
-          <button id="model-needed-open" class="btn small" type="button">Open model settings</button>
-        </div>
         <p id="chips-title" class="card-title chips-title">You might be wondering</p>
         <div id="chips" class="chips" aria-label="Suggested questions"></div>
         <details id="ask-recent" class="ask-recent" hidden>
@@ -167,7 +163,7 @@
         <div class="card">
           <h4>AI</h4>
           <p class="ai-sub">In this browser</p>
-          <p class="muted small-text">Folioglass’s own model. It runs on your graphics card inside Chrome and writes the Ask answers and the Summary wording. Nothing leaves your computer.</p>
+          <p class="muted small-text">Folioglass’s own model. Optional: Ask works out money questions without it. A model adds explanations in Ask and smoother Summary wording. It runs on your graphics card inside Chrome, and nothing leaves your computer.</p>
           <p id="gpu-info" class="muted small-text"></p>
           <div id="model-cards" class="model-cards" role="radiogroup" aria-label="Local model"></div>
           <div class="model-state" role="status">

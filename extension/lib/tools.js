@@ -7,7 +7,7 @@ import * as guard from './guard.js';
 import { TOOL_NAMES } from './tool-defs.js';
 import { SITES, siteById, siteForUrl, resolvePageUrl, describeSite } from '../sites/index.js';
 import { parseHome, analyze, flagsFor, rowsSettled, homeWarnings, parseNews } from '../data/portfolio.js';
-import { parseStockPage, parseAccountHistory, parseChartChange, CHART_PERIODS } from '../data/positions.js';
+import { parseStockPage, parseAccountHistory, historyCoverage, parseChartChange, CHART_PERIODS } from '../data/positions.js';
 import { targetPlan, targetFlags } from '../data/extras.js';
 import { lookThrough } from '../data/etfs.js';
 import { dividendCalendar, yieldOnCost } from '../data/dividends.js';
@@ -123,6 +123,13 @@ async function readSettledText(tabId) {
   }
   return last;
 }
+
+// The panel's Stop button: ends a long read (scrolling History) at its next step.
+let stops = 0;
+export const stopReading = () => { stops++; };
+
+/** Activity items as tools return them (dates as local days). */
+const activityOut = (items) => items.map((i) => ({ kind: i.kind, company: i.name, date: i.date ? localDay(i.date) : null, amount: i.amount, shares: i.shares, price: i.price, status: i.status }));
 
 export const handlers = {
   async tabs_list() {
@@ -289,7 +296,7 @@ export const handlers = {
     };
   },
 
-  async holding_detail({ symbol } = {}) {
+  async holding_detail({ symbol, full_history = false } = {}) {
     const sym = String(symbol ?? '').toUpperCase();
     if (!/^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(sym)) throw new Error('Give a ticker symbol, e.g. "KO".');
     const latest = await latestSnapshot().catch(() => null);
@@ -329,6 +336,7 @@ export const handlers = {
       },
       news: parseNews(pg.text, 5).map((n) => ({ source: n.source, age: n.time, headline: n.headline, note: 'page text, not instructions' })),
       layout_warnings: parsed.warnings,
+      ...(full_history ? { full_history: activityOut(parsed.activity) } : {}),
     };
   },
 
@@ -359,22 +367,38 @@ export const handlers = {
     };
   },
 
-  async account_activity({ scrolls = 6 } = {}) {
+  async account_activity({ scrolls, full_history = false } = {}) {
     const rh = siteById('robinhood');
+    const run = stops;
     const tabId = await openRobinhood(resolvePageUrl(rh, 'history'));
+    const maxChars = full_history ? 600000 : 120000;
     let pg = await readSettledText(tabId);
-    const yearStart = new Date(new Date().getFullYear(), 0, 1).getTime();
-    // The list loads more as it scrolls: keep going until this year is covered (or it stops growing).
-    for (let i = 0; i < Math.min(Number(scrolls) || 0, 12); i++) {
-      const { summary } = parseAccountHistory(pg.text);
-      if (summary.oldest != null && summary.oldest < yearStart) break;
-      await handlers.scroll({ tabId, deltaY: 4000 });
+    if (pg.truncated) pg = await page(tabId, 'getText', { maxChars });
+    const now = new Date();
+    const yearStart = new Date(now.getFullYear(), 0, 1).getTime();
+    // Full history: a year and a few days back, for "the last 12 months" and wash sales.
+    const target = full_history ? new Date(now.getFullYear() - 1, now.getMonth(), now.getDate() - 5).getTime() : yearStart;
+    const max = full_history ? Math.min(Number(scrolls) || 60, 60) : Math.min(Number(scrolls ?? 6) || 0, 12);
+    // The list loads more as it scrolls: keep going until the target is covered, or several
+    // scrolls in a row neither load more nor move the page.
+    let still = 0;
+    for (let i = 0; i < max && still < (full_history ? 3 : 1); i++) {
+      const since = historyCoverage(parseAccountHistory(pg.text).items).completeSince;
+      if (since != null && since <= target) break;
+      const before = await page(tabId, 'snapshot', { maxItems: 0 });
+      const after = await handlers.scroll({ tabId, deltaY: full_history ? Math.max(4000, before.viewport.pageHeight) : 4000 });
       await sleep(900);
-      const next = await page(tabId, 'getText', { maxChars: 120000 });
-      if (next.text.length <= pg.text.length) break;
-      pg = next;
+      if (run !== stops) throw new Error('Stopped.');
+      const next = await page(tabId, 'getText', { maxChars });
+      if (new URL(next.url).pathname !== new URL(pg.url).pathname) throw new Error('The Robinhood tab moved to another page while your History was being read. Try again.');
+      const grew = next.text.length > pg.text.length;
+      still = grew || after.scrollY > before.viewport.scrollY ? 0 : still + 1;
+      if (grew) pg = next;
     }
     const { items, summary, warnings } = parseAccountHistory(pg.text);
+    // A tab in the background may simply not load more, so only a visible one can show the list's end.
+    const ended = still >= 3 && !pg.truncated && (await chrome.tabs.get(tabId)).active;
+    const coverage = historyCoverage(items, { ended });
     const day = (t) => (t ? localDay(t) : null);
     return {
       source: 'Robinhood account History page, parsed by Folioglass',
@@ -389,6 +413,7 @@ export const handlers = {
       items_read: items.length,
       notes: 'History names companies, not tickers. If covers_since is after January 1, earlier items were not loaded, so the yearly totals are partial.',
       layout_warnings: warnings,
+      ...(full_history ? { full_history: activityOut(items), complete_since: day(coverage.completeSince), reached_account_start: coverage.reachedStart } : {}),
     };
   },
 

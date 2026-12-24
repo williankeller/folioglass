@@ -159,7 +159,32 @@ Each flag has these actions (`data/flagactions.js`):
 
 ## Ask
 
-Ask routes each question to the likely Robinhood page first (a ticker, history, dividends, tax,
+**The calculator answers first** (`data/calculator.js`), with AI off or on. It reads the question,
+works out the answer from your own numbers and shows how it read the question, the steps, the
+source and when the numbers were read. It only answers when it can account for every word;
+otherwise it says what it couldn't do and keeps your question in the box. A question it answered
+is never sent to the model.
+
+It covers your balance, holdings and mix, gains and cost, today's moves, changes over a period,
+dividends and other income, trades and deposits, targets, earnings dates, what your funds hold,
+and "what if" sums. "It" means the holding you last asked about, until **Clear conversation**.
+
+What it reads on the way (`data/asking.js`), each at most once per question, with **Stop**:
+
+- your home page, when the saved numbers are more than 5 minutes old;
+- a stock's chart period, for "how much is KO up this year";
+- *Returns & income* (what you paid, and your History), after you click the button: it takes about
+  2.5 seconds per holding and moves the Folioglass tab. It is kept for later questions.
+
+If you're signed out or a page can't be read, Ask says so, and dates any saved numbers it uses. If
+the holdings don't add up to your account value, the answer says the numbers may be incomplete.
+Totals over a period are only given when your History was read back that far: Folioglass scrolls it
+back about a year, or to the account's first deposit.
+
+**With a model**, questions that need explaining (why, news, pros and cons) go to it. The rest of
+this section is about those.
+
+Ask routes each one to the likely Robinhood page first (a ticker, history, dividends, tax,
 crypto...), so the model starts with the right data. Portfolio-wide questions get the computed
 numbers and the same conclusions Snapshot shows (`data/conclusions.js`). Answers that contradict
 those conclusions, or use numbers that aren't in the facts, are flagged.
@@ -191,7 +216,8 @@ chat (the fact that prompted each is in its tooltip):
 - follow-ups on holdings you asked about before ("Anything new with KO since I asked on Dec 9?").
 
 A move has to matter at your account size, there's one suggestion per holding, and holdings you
-ask about often rank higher.
+ask about often rank higher. With AI off, each of these becomes a question the calculator can answer
+("How much am I up on AAPL today?").
 
 **Question memory.** Ask keeps your last 40 questions from the past 60 days, with the holdings
 they named, in this browser only (`folioglassAsked` in Chrome's extension storage). It uses them for
@@ -203,8 +229,8 @@ you left off. **Settings → History → Forget my Ask questions** clears them.
 it: its latest news (with web research on), how it has done since you bought it, how much you own
 through your ETFs, its next dividend.
 
-Without a model (the default, **AI off**), Snapshot, Flags, the calendar and the digest all work;
-Ask explains that it needs a model and offers to download one.
+Without a model (the default, **AI off**), all of Folioglass works, including Ask's calculator. Only
+explaining and discussing need one.
 
 ## History
 

@@ -83,6 +83,7 @@ const ITS = /\bits (?=(?:dividends?|divs?|yield|price|value|cost|earnings|return
 
 function answerOne(text, book, memory) {
   const q = readQuestion(text, book, memory);
+  q.previous = memory?.sym ?? null;
   // "What's its dividend" is about the holding in the last answer, not the whole account.
   if (ITS.test(text) && !q.syms.length && !q.groups.length && !q.has('PORTFOLIO', 'HOLDINGS', 'BIGGEST', 'SMALLEST', 'CASH', 'WHICH')) {
     if (!memory?.sym) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');

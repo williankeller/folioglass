@@ -27,7 +27,7 @@ export const CONCEPTS = {
   // Phrases that mean nothing here, though their words might.
   FILL: 'work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|over there|for me',
   // Known words that together mean something no calculation covers: always declined.
-  ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|all but|everything but|anything but|nothing but|everything except|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
+  ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|anything but|nothing but|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
   AFTERTAX: 'after tax|after taxes|before tax|before taxes|pre-tax|pretax|after-tax|net of tax',
   HOWMUCH: 'how much|how big is the|how big a|how large is the|how much money|how many dollars',
@@ -38,7 +38,7 @@ export const CONCEPTS = {
   WHICH: 'which|which one|which ones|who',
   WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
   SHOULD: 'should|should i|recommend|recommendation|advice|advise|suggest|good idea|bad idea|smart to|wise to|better to|worth buying|worth selling|worth it|too late to|good time to|safe to',
-  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|per stock|by stock|per company|by company|per ticker|by ticker',
+  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|by position|per stock|by stock|per company|by company|per ticker|by ticker',
 
   WORTH: 'worth|value|valued|values|market value|total value|balance|worth of',
   PRICE: 'price|prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
@@ -54,7 +54,7 @@ export const CONCEPTS = {
 
   COST: 'cost|costs|paid|pay|cost basis|basis|total cost|spent|spend|spending|put into|put in|purchase price|principal|original investment|initial investment',
   AVG: 'average|avg|mean|on average',
-  AVGCOST: 'average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
+  AVGCOST: 'new average|new average cost|new average price|new cost basis|average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
   GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
   LOSS: 'loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
   WINNERS: 'winner|winners|gainer|gainers|best performer|best performers|best performing|top performer|top performers|top performing|best stock|best investment|best holding|best position|best pick',
@@ -74,6 +74,11 @@ export const CONCEPTS = {
   UNDER: 'under|below|less than|smaller than|lower than|at most',
   DIFF: 'difference|gap|difference between|how much more|how much bigger|how much less',
   NOT: 'not|ignoring|ignore|not counting|not including|leave out|leaving out|leave|leaving|don\'t|dont|never|isn\'t|aren\'t|didn\'t|no|none|without|excluding|exclude|except|besides|other than|apart from|minus|aside from|outside of|ex|non',
+  // "Everything but NVDA": everything, leaving out what comes next.
+  EXCEPT: 'all but|everything but|everything except|all except|everything except for|all except for',
+  STAY: 'stays flat|stay flat|stays the same|stay the same|stays put|stay put|holds steady|hold steady|unchanged|doesn\'t change|don\'t change|flat',
+  NEED: 'need|needs|needed|need to|needs to|must|required',
+  ENOUGH: 'enough|enough cash|enough money|enough buying power|short|left over|leftover|left',
   ALL: 'all|any|all of|all my|entire|whole|full',
   OTHER: 'other|others|another|rest|remaining|remainder|else|instead',
   IT: 'it|them|they|one|ones',
