@@ -5,7 +5,7 @@ import { contributions } from './moves.js';
 import { r2, money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, num, needHome, needAllReturns, needActivity, costOf, day, notHeld, Decline } from './calc-kit.js';
 import { AMOUNTS } from './calc-amounts.js';
 import { GROWTH } from './calc-growth.js';
-import { incomeThisYear } from './calc-income.js';
+import { incomeThisYear } from './calc-flows.js';
 import { WHATIFS, KIND, isNow, asRead, groupWord, words, every, exclusion, saysBut, heldOne, priced, account, costMaybe } from './calc-whatif.js';
 
 export const retStep = (r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`;

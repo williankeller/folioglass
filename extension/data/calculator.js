@@ -383,7 +383,7 @@ function twoPeriods(text, book, memory) {
   const q = readQuestion(text, book, memory);
   const at = q.tokens.filter((t) => t.tag === 'TIME');
   if (at.length !== 2 || q.unknown.length || q.note || q.has('WASH', 'IF', 'DOUBLE', 'TRIPLE', 'HALVE') || !(q.has('MORE', 'LESS', 'DIFF', 'THAN') || /\bcompare[sd]?\b/i.test(text))) return null;
-  // Two moves of the account or a holding are compared in calc-history.js.
+  // Two moves of the account or a holding are compared in calc-versus.js.
   if (candidates(q)[0]?.c.id === 'compare-periods') return null;
   const i = text.toLowerCase().indexOf(at[0].text.toLowerCase());
   const j = i < 0 ? -1 : text.toLowerCase().indexOf(at[1].text.toLowerCase(), i + at[0].text.length);

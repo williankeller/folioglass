@@ -8,7 +8,8 @@ import { r2, money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, n
 import { KIND, isNow, asRead, groupWord, words, exclusion, heldOne, costMaybe, account } from './calc-whatif.js';
 import { rowsIn, movesToday, todayMove, retStep, sumOf, strictStocks, up } from './calc-returns.js';
 import { rankedIn, priceOf } from './calc-holdings.js';
-import { nextDividend, lastDividend } from './calc-income.js';
+import { nextDividend } from './calc-dividends.js';
+import { lastDividend } from './calc-flows.js';
 
 const lows = (q, tag) => q.tokens.filter((t) => t.tag === tag).map((t) => t.low);
 const every = (q, tag, re) => lows(q, tag).every((w) => re.test(w));
