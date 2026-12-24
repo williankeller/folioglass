@@ -234,7 +234,7 @@ test('weights: a group, a count of shares, and new money', () => {
 
 test('money put in or taken out', () => {
   answers([['add 500', 59451.9], ['whats left in my account if i take out 1000', [57951.9, 318.55]], ['can i take out 2000', 681.45, /^Not from cash alone/], ['if i deposit 5000 whats my balance', 63951.9], ['to 60k', 1048.1], ['goal 100000', 41048.1]]);
-  declines(['i added 500', 'did i add 500', 'i took out 300', 'invest 500', 'to 10%', 'my target is 10%']);
+  declines(['i added 500', 'did i add 500', 'i took out 300', 'invest 500', 'i put 500 in voo how much is it now', 'to 10%', 'my target is 10%']);
 });
 
 test('a price for the account, or for a gain', () => {

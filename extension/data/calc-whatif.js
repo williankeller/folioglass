@@ -498,7 +498,7 @@ export const each1 = (p) => (p.kind === 'crypto' ? 'a coin' : 'a share');
 const PAST = /\b(did|bought|sold|paid|spent|purchased)\b/;
 export const isIf = (q) => /\b(if|suppose|supposing|say|assuming|assume|imagine)\b/.test(q.lower);
 /** Asked about a trade not made yet: "bought" only counts after "if". */
-export const ahead = (q) => (isIf(q) || !PAST.test(q.lower)) && !/\bdid (i|we)\b/.test(q.lower);
+export const ahead = (q) => (isIf(q) || !PAST.test(q.lower)) && !/\bdid (i|we)\b/.test(q.lower) && (isIf(q) || !/(^|\b(so|and|that|when|after) )(i|we) put\b/.test(q.lower));
 
 /**
  * An amount as { shares, dollars } at a price. "Buy 1000 of NVDA" could be
