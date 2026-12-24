@@ -79,3 +79,49 @@ test('a word that changes the answer is only accepted where it is acted on', () 
     for (const tag of c.allowed) if (SENSITIVE.has(tag)) assert.ok(needed.has(tag) || promised.has(tag), `${c.id} takes ${tag}`);
   }
 });
+
+const then = (first, q) => calculate(q, book, calculate(first, book).memory);
+test('a short follow-up keeps the period, the group and the side', () => {
+  for (const [first, q, want] of [
+    ['best stock this month', 'and worst', /NVDA lost you the most this month/], ['best stock this month', 'what about last week', /most last week/], ['top 3 stocks this month', 'and the bottom 3', /this month/],
+    ['how are my etfs doing', 'which is best', /^VOO made you the most since you bought/], ['how is nvda today', 'and overall', /\$5,993\.52.*since you bought/],
+    ['how much did i make on apple', 'and this month?', /^AAPL is up 3\.1% this month/], ['how much did i make this month', 'and on apple', /^AAPL is up 3\.1% this month/],
+    ['dividends this year', 'and interest', /\$11\.86 in interest this year/], ['dividends this year', 'and from ko', /KO paid you \$89\.74/], ['what did i buy this month', 'and sell', /sold nothing this month/],
+    ['if nvda drops 20% how much do i lose', 'what about 50%', /\$4,849\.00/], ['largest deposit', 'when was it', /Apr 10, 2026/], ['what’s my best stock', 'when did i buy it', /^NVDA buys/],
+  ]) assert.match(say(then(first, q)), want, `${first} -> ${q}`);
+  // A question of its own isn't changed by the one before it.
+  assert.match(say(then('best stock this month', 'how much cash do i have')), /1,318\.55/);
+  assert.match(say(then('dividends this year', 'whats my balance')), /58,951\.90/);
+});
+
+test('a second part is about what the first one was about', () => {
+  parts('VOO, SCHD and QQQM how much total and how much gain', [22263.9, 4637.3]);
+  parts('how much is in stocks, and how much am i up', [31662.95, 10917.02]);
+  parts('which stock is my worst and how much is it worth', [-327.6, 1006.2]);
+  parts('two more shares of VOO, what’s my average', [467.2]); // (24 x 455.10 + 2 x 612.40) / 26
+  parts('5 shares of nvda, what’s that worth', [932.5]);
+  // What a sale made isn't what everything you hold made.
+  for (const q of ['what did i sell last month and did i make money', 'what did i buy last month and how much am i up', 'when did i sell disney and did i make money']) {
+    const r = calculate(q, book);
+    assert.equal(r.status, 'partial', q);
+    assert.ok(!/16,682/.test(say(r)), say(r));
+  }
+});
+
+test('a period older than the snapshots: why, and the part that was saved', () => {
+  const r = calculate('did i beat the market this year', book);
+  assert.equal(r.status, 'partial');
+  assert.match(say(r), /only start Nov 6, 2026.*Only from Nov 6, 2026 on: your account is/);
+  assert.ok(!/\b(Yes|No)\b/.test(say(r)), 'a part gets no verdict on the whole');
+  const none = calculate('how much did i make last month', makeBook({ ...makeAccount(NOW), records: [] }));
+  assert.equal(none.status, 'partial');
+  assert.match(say(none), /The income from then I can see: you earned \$77\.65/); // 74.78 + 2.80 + 0.07
+  assert.equal(calculate('how much did i make in 2024', book).status, 'declined');
+});
+
+test('pending, received and paid', () => {
+  parts('what dividends are pending', [22.95]);
+  assert.match(say(parts('have i received the ko dividend yet', [[22.95, 89.74]])), /^Not yet.*due Dec 23, 2026/);
+  assert.match(say(parts('is the ko dividend still pending', [22.95])), /^Yes/);
+  assert.match(say(calculate('pending trades', book)), /No trade is pending/);
+});

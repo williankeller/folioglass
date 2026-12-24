@@ -202,3 +202,53 @@ test('an old read of History is not an empty period', () => {
   declines(['what did I buy this month', 'dividends this month', 'how much did I deposit this year', 'last trade', 'trades today'], old, /last read your History page on Nov 26, 2026/);
   answers([['dividends last quarter', 30], ['dividends in october', 25]], old);
 });
+
+test('dividends and income, cut other ways', () => {
+  // This year: AAA 10 + 10 + 10 + 12 = 42, FND 20 + 20 + 20 + 25 = 85, together 127. Interest 2 + 3 = 5.
+  answers([
+    ['interest and dividends together this year', [132, 127, 5]],
+    ['what percent of my dividends come from AAA', [42 / 127 * 100, 42, 127]],
+    ['how much of my dividends is from etfs', [85, 127]],
+    ['dividends without AAA this year', [85, 42]],
+    ['dividends from etfs vs stocks this year', [85, 42, 43], /ETFs paid \$43\.00 more/],
+    ['which month paid me the most', 25, /October 2026 paid you the most/],
+    ['best dividend month this year', 25],
+    ['is my dividend income over 100', 127, /^Yes/],
+    ['is my dividend income over $400', 127, /^No/],
+    ['do i make more than 30 a quarter in dividends', 31.5, /^Yes/], // 126 a year at today's yields
+    ['which holdings don’t pay a dividend', 1, /ZIP/],
+    ['what percent of my account is in dividend stocks', [2600 / 3000 * 100, 2600]],
+    ['if i sell AAA how much income do i lose', [42, 84]],
+    ['are my dividends growing', [50, 12, 8], /^Yes/], // AAA's 12 against its 8 a year before; FND has no payment that old
+    ['how often does AAA pay', 4, /every three months/],
+    ['does AAA pay monthly', 4, /^No/],
+    ['how much does AAA pay me per quarter', [42, 10.5]],
+    ['dividend per share AAA', 2.1], // 3% of 70
+    ['annual dividend on 100 shares of AAA', 210],
+  ]);
+  // Near misses: a price, a purchase, or something that isn't known.
+  declines(['dividend growth', 'what if AAA cut its dividend', 'will my dividends grow', 'how often should i check']);
+});
+
+test('a holding that pays isn’t one you paid for', () => {
+  answers([
+    ['how much did AAA pay', 42, /^AAA paid you/], ['AAA paid how much', 42, /^AAA paid you/], ['total paid by AAA', 42, /^AAA paid you/], ['who paid the most', 85, /^FND/],
+    ['what did i pay for AAA', 1000, /^You paid/], ['how much have i paid for AAA', 1000, /^You paid/], ['paid AAA', 1000, /^You paid/],
+    ['when did AAA last pay', 12, /Dec 1, 2026/], ['who paid me last', 12, /AAA/], ['did AAA pay me yet', [12, 42], /last dividend came Dec 1, 2026/],
+  ]);
+});
+
+test('trades, asked other ways', () => {
+  // The last buy: 6 AAA at $60, at $70 now.
+  answers([
+    ['is my last AAA buy up', [60, 60, 70], /^Yes/], ['is my last buy down', 60, /^No/],
+    ['highest price i paid for AAA', 60, /Nov 4, 2026/], ['lowest price i bought AAA at', 50, /Jan 6, 2026/],
+    ['list my AAA buys', [560, 10], /Nov 4, 2026 bought 6 AAA at \$60\.00.*Jan 6, 2026 bought 4 AAA at \$50\.00/],
+    ['number of AAA buys', 2], ['how many sales did i make', 2], ['proceeds from the ZIP sale', 150], ['sold ZIP at what price', 30],
+    ['how much did i pay for the QRS i sold', 300],
+    ['first deposit this year', 1000, /Jan 5, 2026/], ['days since my last deposit', [300, 43]], ['did i withdraw more than i deposited this year', [1800, 200], /^No/],
+  ]);
+  declines(['did i buy AAA at the top', 'did i sell ZIP at the bottom'], book, /You (bought|sold) at \$/);
+  declines(['how much did i pay for the ZIP i sold'], book, /which lots/);
+  declines(['proceeds of selling all my AAA']); // a what-if, not a sale that happened
+});

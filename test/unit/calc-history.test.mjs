@@ -178,3 +178,34 @@ test('gaps: the snapshot used is said, or it is too far off', () => {
   const old = makeBook(account((a) => { a.now = NOW + 2 * 86400e3; }));
   declines(['did I beat the market today'], old, /last read your account on Dec 16, 2026/);
 });
+
+test('a period alone, and two periods against each other', () => {
+  answers([
+    ['yesterday', -32], ['this week', 2], ['since yesterday', 8], ['today', 8],
+    ['how much am i up since yesterday', 8], ['how much is VOO up since yesterday', 20], // 10 x (110 - 108), not from the day before
+    ['was yesterday worse', [-32, 8, -40], /^Yes\. /], ['did i lose more yesterday than today', -40, /^Yes\. /], ['compare today and yesterday', [8, -32, 40]],
+    ['on the 14th', [26, 1876], /Dec 14, 2026/],
+  ]);
+  declines(['tomorrow', 'next week', 'what should i do today']);
+});
+
+test('a part of a move, and a limit on it', () => {
+  // Since Dec 9's close: VOO 10 x (110 - 103) = 70, AAA 10 x (46 - 49) = -30.
+  answers([
+    ['how much of my gain since dec 10 is from VOO', [70, 40, 175]], ['how much of my gain since dec 10 is from AAA', [-30, 40], /against the gain/],
+    ['did i lose more than 20 yesterday', -32, /^Yes: /], ['did i lose more than 50 yesterday', -32, /^No: /], ['did i lose more than 1% yesterday', -32 / 1876 * 100, /^Yes: /],
+    ['how much did AAA cost me yesterday', -12], ['what beat AAA since dec 10', 1, /VOO/],
+  ]);
+  declines(['did i lose more than 5 yesterday'], book); // dollars or percent?
+});
+
+test('the account’s value over many days', () => {
+  answers([
+    ['average account value this week', (1876 + 1844 + 1852) / 3], ['how many days was my account over 1800', [4, 11]], ['when did my account cross 1800', 1850, /Dec 13, 2026/],
+    ['last time my account was under 1700', 1660, /Dec 12, 2026/], ['has my account ever been over 2000', [0, 1876], /^No: /], ['last time i was this high', 1876, /Dec 14, 2026/],
+    ['how much do i need to get back to my peak', [24, 24 / 1852 * 100]], ['worst week', 2, /Dec 14, 2026/], ['best week', 50, /Dec 7, 2026 to Dec 13, 2026/],
+    ['highest price of AAA', [51, 46], /Dec 10, 2026/], ['how far is VOO from its low', [100, 110]],
+  ]);
+  declines(['AAA all time high'], book, /all-time high, only the prices I saved/);
+  declines(['best month'], book, /two whole months/);
+});

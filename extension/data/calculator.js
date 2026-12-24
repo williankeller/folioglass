@@ -185,7 +185,7 @@ function sameAbout(text, before, book) {
   if (!q.tokens.length || q.tokens.length > 3 || q.unknown.length || q.note) return null;
   const tags = q.tokens.map((t) => t.tag);
   const only = (...list) => tags.every((t) => list.includes(t));
-  if (!lead && !only('TIME') && !(only('HOWMUCH', 'PCT') && q.has('PCT')) && !(q.tokens.length === 1 && /^(?:best|worst|overall|all time)$/.test(q.tokens[0].low)) && !(only('WHICH', 'IT', 'BIGGEST', 'SMALLEST') && q.has('WHICH'))) return null;
+  if (!lead && !only('TIME') && !(only('WHEN', 'IT') && q.has('WHEN')) && !(only('HOWMUCH', 'PCT') && q.has('PCT')) && !(q.tokens.length === 1 && /^(?:best|worst|overall|all time)$/.test(q.tokens[0].low)) && !(only('WHICH', 'IT', 'BIGGEST', 'SMALLEST') && q.has('WHICH'))) return null;
   // After "what's my balance", "today?" asks how today went.
   if (tags.length === 1 && q.time?.today && !old.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS', ...FLOWS)) return old.syms.length === 1 ? `how did ${old.syms[0].text} do today` : null;
   const again = bareText(before);
@@ -193,6 +193,8 @@ function sameAbout(text, before, book) {
   const swap = (s, was, now) => { const at = s.toLowerCase().indexOf(was.toLowerCase()); return at < 0 ? null : s.slice(0, at) + now + s.slice(at + was.length); };
   // "And overall?", after a question about a period.
   if (only('TOTAL', 'SINCEBUY')) return time ? swap(before, time, old.has(...FLOWS) ? 'all time' : 'since i bought') : null;
+  // "When was it?", after "largest deposit".
+  if (only('WHEN', 'IT') && q.has('WHEN')) return `${again} when`;
   if (only('HOWMUCH', 'PCT') && q.has('PCT')) return `${again} in percent`;
   // "Which is best?", after "how are my ETFs doing": of those, in the same time.
   if (q.has('WHICH') && only('WHICH', 'IT', 'BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS')) {

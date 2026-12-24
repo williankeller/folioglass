@@ -27,8 +27,8 @@ const is = (c, many = false) => (c.now ? (many ? 'are' : 'is') : many ? 'were' :
 
 /** Deposits and shares can't be told from gains when the snapshot's parts don't add up to the account. */
 function needWhole(c, book) {
-  if (addsUp(c.base) && addsUp(c.end)) return;
-  if (c.end.cash == null || c.base.cash == null) throw new Decline('missing', 'I couldn’t read your buying power in one of the snapshots, so the change in your account would be wrong.', { need: { home: true } });
+  if (c && addsUp(c.base) && addsUp(c.end)) return;
+  if (c && (c.end.cash == null || c.base.cash == null)) throw new Decline('missing', 'I couldn’t read your buying power in one of the snapshots, so the change in your account would be wrong.', { need: { home: true } });
   throw new Decline('not-in-data', `Your holdings and buying power don’t add up to your account value (${money(book.snap?.accountValue ?? 0)}), which happens with margin or something I can’t read. So I can’t say how the account as a whole changed.`);
 }
 function needSure(c, sym = null) {
@@ -323,11 +323,11 @@ function reading(q, r, book) {
     const split = was && last !== r ? splitsBetween(r, last, book.records)[`${was.kind}:${sym}`] : null;
     if (split && !split.sure) throw new Decline('not-in-data', `It looks like ${sym} split its shares since then, but I can’t be sure how, so its price and shares then could mislead you.`);
     const p = split ? { ...was, quantity: was.quantity * split.factor, price: was.price / split.factor } : was;
-    const said = split ? `, counted in today’s shares: ${sym} split since` : '';
-    if (q.has('PRICE', 'CLOSE')) return p ? { text: `${sym} was at ${money(p.price)}${said}`, short: money(p.price), values: [usd(`${sym} price`, p.price)] } : null;
+    const note = split ? { note: `${sym} split its shares since then, so this is counted in today’s shares.` } : {};
+    if (q.has('PRICE', 'CLOSE')) return p ? { ...note, text: `${sym} was at ${money(p.price)}`, short: money(p.price), values: [usd(`${sym} price`, p.price)] } : null;
     if (!p) return { text: `you held no ${sym}`, short: 'nothing', values: [usd(`${sym} value`, 0)] };
     const v = p.quantity * p.price;
-    return { text: `your ${sym} was worth ${money(v)} (${qty(p.quantity)} at ${money(p.price)}${said})`, short: `${money(v)} (${qty(p.quantity)} at ${money(p.price)})`, values: [usd(`${sym} value`, v), num('Shares', p.quantity), usd('Price', p.price)] };
+    return { ...note, text: `your ${sym} was worth ${money(v)} (${qty(p.quantity)} at ${money(p.price)})`, short: `${money(v)} (${qty(p.quantity)} at ${money(p.price)})`, values: [usd(`${sym} value`, v), num('Shares', p.quantity), usd('Price', p.price)] };
   }
   if (q.has('CASH')) {
     if (!addsUp(r)) return null;
@@ -356,7 +356,7 @@ function valueOn(q, book) {
     const r = inside.at(-1);
     const v = reading(q, r, book);
     if (!v) throw new Decline('not-in-data', missing);
-    return { headline: `${cap(v.text)} on ${day(r.readAt)}.`, values: v.values, steps: [`Last snapshot saved that day, at ${new Date(r.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: ${v.short}`], notes: q.has('CLOSE') ? ['That’s the last price I saved that day, not the official closing price.'] : [], source: saved };
+    return { headline: `${cap(v.text)} on ${day(r.readAt)}.`, values: v.values, steps: [`Last snapshot saved that day, at ${new Date(r.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: ${v.short}`], notes: [...(q.has('CLOSE') ? ['That’s the last price I saved that day, not the official closing price.'] : []), ...(v.note ? [v.note] : [])], source: saved };
   }
   // A week or a month has no single value: give its start and its end.
   const [a, b] = [inside[0], inside.at(-1)];
@@ -364,7 +364,7 @@ function valueOn(q, book) {
   const [x, y] = [reading(q, a, book), reading(q, b, book)];
   if (!x || !y) throw new Decline('not-in-data', missing);
   const same = a === b || daysApart(a.readAt, b.readAt) === 0;
-  return { headline: same ? `${cap(y.text)} on ${day(b.readAt)}, the only day I saved ${periodText(t)}.` : `${cap(x.text)} on ${day(a.readAt)} and ${y.short} on ${day(b.readAt)}.`, values: same ? y.values : [...y.values, ...x.values], steps: [`First snapshot ${periodText(t)}: ${day(a.readAt)}, ${x.short}`, `Last one: ${day(b.readAt)}, ${y.short}`], notes: same ? [] : ['You asked about more than a day, so this is the start and the end of it.'], source: saved };
+  return { headline: same ? `${cap(y.text)} on ${day(b.readAt)}, the only day I saved ${periodText(t)}.` : `${cap(x.text)} on ${day(a.readAt)} and ${y.short} on ${day(b.readAt)}.`, values: same ? y.values : [...y.values, ...x.values], steps: [`First snapshot ${periodText(t)}: ${day(a.readAt)}, ${x.short}`, `Last one: ${day(b.readAt)}, ${y.short}`], notes: [...(same ? [] : ['You asked about more than a day, so this is the start and the end of it.']), ...(x.note ?? y.note ? [x.note ?? y.note] : [])], source: saved };
 }
 
 // ---- Highs, lows and days ---------------------------------------------------------------------
@@ -388,6 +388,34 @@ function highLow(q, book) {
   const parts = both ? [one(false), one(true)] : [one(q.has('TROUGH') || (q.has('SMALLEST') && !q.has('PEAK')))];
   const atIt = (/^\W*(am|is|are) .*\b(at|near)\b/i.test(q.text) || /^\W*is (this|it|that)\b/i.test(q.text)) && !both ? (parts[0].headline.includes('there now') ? 'Yes. ' : 'No. ') : '';
   return { headline: atIt + parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: parts.flatMap((p) => p.steps), notes: [`My snapshots start ${day(book.records[0].readAt)}, so this can’t see an earlier high or low. Deposits count too.`], source: saved };
+}
+
+/** The highest or lowest price a holding had in the saved snapshots, in today's shares. */
+function priceHighLow(q, book) {
+  const { symbol } = q.syms[0];
+  const p = heldOrSay(book, symbol);
+  if (!p) return notHeld(symbol);
+  oneOf(book, symbol);
+  const last = book.records.at(-1);
+  const rows = [];
+  for (const r of book.records) {
+    if (q.time && (r.readAt < q.time.from || r.readAt > q.time.to)) continue;
+    const x = r.positions.find((y) => y.symbol === symbol);
+    if (!x) continue;
+    const split = r === last ? null : splitsBetween(r, last, book.records)[`${x.kind}:${symbol}`];
+    if (split && !split.sure) throw new Decline('not-in-data', `It looks like ${symbol} split its shares, but I can’t be sure how, so its past prices could mislead you.`);
+    rows.push({ at: r.readAt, v: x.price / (split?.factor ?? 1) });
+  }
+  if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved prices of ${symbol} for that yet.`);
+  if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved prices of ${symbol} only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
+  const low = q.has('TROUGH', 'SMALLEST');
+  const best = rows.reduce((x, r) => ((low ? r.v < x.v : r.v > x.v) ? r : x));
+  // An all-time high is the market's, and the saved prices don't reach it.
+  if (/\ball[- ]time\b|\bath\b|\brecord\b/i.test(q.text)) throw new Decline('not-in-data', `I don’t have ${symbol}’s all-time ${low ? 'low' : 'high'}, only the prices I saved. The ${low ? 'lowest' : 'highest'} since ${day(rows[0].at)} is ${money(best.v)}, on ${day(best.at)}.`);
+  const diff = p.price - best.v;
+  const there = Math.abs(diff) < 0.005;
+  const yes = /^\W*(?:is|are)\b/i.test(q.text) && /\bat\b/i.test(q.text) ? (there ? 'Yes. ' : 'No. ') : '';
+  return { headline: `${yes}The ${low ? 'lowest' : 'highest'} price of ${symbol} I’ve saved ${q.time ? periodText(q.time) : `since ${day(rows[0].at)}`} is ${money(best.v)}, on ${day(best.at)}. It’s ${there ? 'there now' : `at ${money(p.price)} now, ${money(Math.abs(diff))} (${pct(Math.abs((diff / best.v) * 100))}) ${diff < 0 ? 'below' : 'above'} that`}.`, values: [usd(low ? 'Low' : 'High', best.v), date('Date', best.at), usd('Price now', p.price), per(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff / best.v) * 100)], steps: [`${money(p.price)} − ${money(best.v)} = ${signed(diff)}`], notes: ['Only prices from when I read your account, about once a day: the real high or low can be further out.'], source: saved };
 }
 
 /** "Biggest one day loss": one day out of all of them, not the last one. */
@@ -573,9 +601,10 @@ function versus(q, book) {
   };
 }
 
-/** Which holdings did better, or worse, than a broad fund: over a period, or since you bought. */
+/** Which holdings did better, or worse, than one of them or the market fund: over a period, or since you bought. */
 function betterThanFund(q, book) {
-  const f = benchOf(q, book);
+  if (q.syms.length && !heldOrSay(book, q.syms[0])) throw new Decline('not-in-data', `You don’t hold ${q.syms[0].symbol}, so I don’t have its price change.`);
+  const f = q.syms[0]?.symbol ?? benchOf(q, book);
   if (!f || !heldOrSay(book, f)) throw new Decline('not-in-data', NO_FUND);
   const g = q.groups[0];
   let rows; let w; let notes; let src;
@@ -652,7 +681,12 @@ const whoseOf = (q) => q.syms[0]?.symbol ?? (q.groups[0] ? `your ${NAMED[q.group
 /** "This month", "yesterday": the period alone asks how the account did in it. */
 function justPeriod(q, book) {
   if (!q.time.today) {
-    const r = accountChange(q, book);
+    let r;
+    try { r = accountChange(q, book); } catch (e) {
+      // With margin the whole account can't be compared, but what prices did still can.
+      if (!(e instanceof Decline) || e.historyStart || e.need) throw e;
+      return accountChange({ ...q, has: (...t) => t.includes('GAIN') || q.has(...t) }, book);
+    }
     if (q.time.kind !== 'point') return r;
     const { totalAfter } = changeOver(book, q.time);
     return { ...r, headline: `${r.headline} It ended that day at ${money(totalAfter)}.`, values: [...r.values, usd('Value then', totalAfter)] };
@@ -852,11 +886,13 @@ function bestWeek(q, book) {
   needHome(book);
   const unit = lows(q, 'PERIODS')[0].replace(/s$/, '').replace('yr', 'year');
   if (!book.records.length) throw new Decline('not-in-data', 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.');
+  if (book.analysis.state === 'uncovered') needWhole(null, book);
   const rows = [];
+  let skipped = 0;
   const first = book.records[0].readAt;
   for (let [a, b] = calendar(book.now, unit); b >= first && rows.length < 400; [a, b] = calendar(shift(a, -1, 'day'), unit)) {
     if (q.time && (b < q.time.from || a > q.time.to)) continue;
-    try { const m = moveOver(q, book, { kind: 'span', from: a, to: Math.min(b, book.now), unit, label: `the ${unit} of ${day(a)}` }); rows.push({ from: a, to: Math.min(b, book.now), open: b > book.now, ...m }); } catch (e) { if (!(e instanceof Decline)) throw e; }
+    try { const m = moveOver(q, book, { kind: 'span', from: a, to: Math.min(b, book.now), unit, label: `the ${unit} of ${day(a)}` }); rows.push({ from: a, to: Math.min(b, book.now), open: b > book.now, ...m }); } catch (e) { if (!(e instanceof Decline)) throw e; if (a > first) skipped += 1; }
   }
   const have = rows.length ? ` All I have is ${joinAnd(rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`))}.` : '';
   if (rows.length < 2) throw new Decline('not-in-data', `My snapshots start ${day(first)}, so I don’t have two whole ${unit}s to compare yet.${have}`);
@@ -866,7 +902,7 @@ function bestWeek(q, book) {
   };
   const end = endOf(q);
   const parts = end === 'both' ? [one(false), one(true)] : [one(end === 'worst')];
-  return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [`Of the ${rows.length} ${unit}s I have from start to end, since ${day(first)}.`], source: saved };
+  return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [`Of the ${rows.length} ${unit}s I have from start to end, since ${day(first)}.${skipped ? ` ${plural(skipped, unit)} had too few snapshots to count.` : ''}`], source: saved };
 }
 
 /** "What did I own a month ago" asks for a list, which I don't give for the past. */
@@ -908,7 +944,7 @@ const partOfMove = (q) => (q.has('SHAREOF') || PART.test(q.lower)) && !(q.syms.l
 /** Whose side a comparison is on: "who did better, me or VOO" is about you, not your holdings. */
 const meSide = (q) => /\b(?:me|i|my (?:whole |entire |total )?(?:account|portfolio))\b (?:or|vs\.?|versus|against|and|than)\b|\b(?:or|vs\.?|versus|against|than) (?:me|i|my (?:whole |entire |total )?(?:account|portfolio))\b/.test(q.lower);
 /** "What beat VOO", "did anything beat the market": which holdings did. */
-const whatBeat = (q) => /^(?:so |and |but |ok )?(?:(?:did|does|do|has|have|is|are) )?(?:what|whats|what else|anything|any|any of|something|everything|all)\b/.test(q.lower) && !/^what (?:if|percent|percentage|share|did i|did my|has my|have i)\b/.test(q.lower);
+const whatBeat = (q) => /^(?:so |and |but |ok )?(?:(?:did|does|do|has|have|is|are) )?(?:what|whats|what else|which|who|anything|any|any of|something|everything|all)\b/.test(q.lower) && !/^what (?:if|percent|percentage|share|did i|did my|has my|have i)\b/.test(q.lower);
 const onlyTags = (q, ...tags) => q.tokens.every((t) => tags.includes(t.tag));
 const amountIsMoney = (n) => n.unit === 'usd' || (n.unit === 'plain' && n.v >= 20);
 const hasOther = (t) => !!t && (t.today || t.yesterday || /^(this|last) (week|month|quarter|year)$/.test(t.label));
@@ -933,12 +969,14 @@ export const HISTORY = [
     if: (q) => (q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && q.nums[0].v >= 1000)) && !(q.has('OVER') && q.has('UNDER')) && (
       (q.has('HOWMANY') && q.has('DAY') && q.has('OVER', 'UNDER')) || (q.has('LAST') && q.has('OVER', 'UNDER') && /\blast time\b|\blast (?:over|under|above|below)\b/.test(q.lower))
       || (YES(q) && q.has('EVER') && (q.has('OVER', 'UNDER') || CROSSED.test(q.text))) || (q.has('WHEN') && !q.has('LAST') && CROSSED.test(q.text) && /\b(?:did|was|were|first|date|have)\b/.test(q.lower))) },
+  { id: 'price-high-low', need: 'SYM PEAK|TROUGH|BIGGEST|SMALLEST', may: 'PRICE HOWMUCH PEAK TROUGH EVER HAVE REACH OFF TIME CHANGE', uses: 'BIGGEST SMALLEST WHEN OVER UNDER PCT', time: (t) => past(t) && t.kind === 'span', rank: 3, read: (q) => `the ${q.has('TROUGH', 'SMALLEST') ? 'lowest' : 'highest'} price of ${q.syms[0].symbol} I’ve saved`, run: priceHighLow,
+    if: (q) => (q.has('PEAK', 'TROUGH') || ((q.has('PRICE') || /\b(?:has|have) (?:been|gone)\b/.test(q.lower)) && /\b(?:highest|lowest)\b/.test(q.lower))) && !(q.has('PEAK', 'BIGGEST') && q.has('TROUGH', 'SMALLEST')) && !/\b(?:i|we)\b/.test(q.lower) },
   { id: 'last-this', need: 'LAST PEAK|TROUGH', may: 'PORTFOLIO WORTH PEAK TROUGH HAVE', uses: 'WHEN', rank: 3, read: (q) => `when your account was last this ${q.has('TROUGH') ? 'low' : 'high'}`, run: lastThis, if: (q) => /\bthis (?:low|high)\b/.test(q.lower) && !(q.has('PEAK') && q.has('TROUGH')) },
   { id: 'back-to-peak', need: 'PEAK NEED|REBALANCE|RISE|REACH|BREAKEVEN|GAIN|OFF', may: 'HOWMUCH PORTFOLIO WORTH GAIN EVER REBALANCE NEED RISE REACH BREAKEVEN HAVE', uses: 'PCT MORE', rank: 3, read: () => 'how far your account is from its highest saved value', run: backTo, if: (q) => /\bback\b|\bneed|\bhave to\b|\bmust\b|\brecover\b/.test(q.lower) },
   { id: 'make-back', need: 'BREAKEVEN|NEED LOSS|FALL TIME', may: 'HOWMUCH PORTFOLIO BREAKEVEN NEED GAIN LOSS RISE', uses: 'PCT', time: (t) => !t.future, rank: 4, read: (q) => `what it takes to make back ${q.time.today ? 'today' : when(q)}`, run: backTo, if: (q) => /\b(?:back|recover|even)\b/.test(q.lower) },
   { id: 'best-week', need: 'PERIODS BIGGEST|SMALLEST', may: 'PORTFOLIO SYM GROUP GAIN LOSS CHANGE TIME EVER HAVE HOWMUCH', uses: 'BIGGEST SMALLEST WHICH WHEN', syms: [0, 1], groups: [0, 1], time: (t) => past(t) && t.kind === 'span', rank: 3, read: (q) => `your ${endOf(q)} ${lows(q, 'PERIODS')[0]}`, run: bestWeek, if: (q) => ['best', 'worst', 'both'].includes(endOf(q)) && !(q.syms.length && q.groups.length) && lows(q, 'PERIODS').length === 1 },
-  { id: 'what-beat', need: 'BENCH|SYM BEAT|THAN|OVER|UNDER', may: `${T} HOLDINGS GROUP COMPANY BENCH SYM BEAT SINCEBUY`, uses: 'THAN MORE LESS OVER UNDER', syms: [0, 1], groups: [0, 1], time: (t) => !t.future, rank: 5, read: (q) => `holdings against ${q.syms[0]?.symbol ?? 'the market fund you hold'}, ${q.time ? (q.time.today ? 'today' : when(q)) : 'since you bought'}`, run: betterThanFund,
-    if: (q) => whatBeat(q) && !meSide(q) && !q.has('WORTH', 'PORTFOLIO') && (q.has('BEAT') || (direction(q) !== null && q.has('GAIN', 'RISE', 'FALL', 'LOSS'))) && (q.has('BENCH') || BROAD_FUNDS.includes(q.syms[0]?.symbol)) },
+  { id: 'what-beat', need: 'BENCH|SYM BEAT|THAN|OVER|UNDER', may: `${T} HOLDINGS GROUP COMPANY BENCH SYM BEAT SINCEBUY`, uses: 'THAN MORE LESS OVER UNDER WHICH LIST', syms: [0, 1], groups: [0, 1], time: (t) => !t.future, rank: 5, read: (q) => `holdings against ${q.syms[0]?.symbol ?? 'the market fund you hold'}, ${q.time ? (q.time.today ? 'today' : when(q)) : 'since you bought'}`, run: betterThanFund,
+    if: (q) => whatBeat(q) && !meSide(q) && !q.has('WORTH', 'PORTFOLIO') && (q.has('BEAT') || (direction(q) !== null && q.has('GAIN', 'RISE', 'FALL', 'LOSS'))) },
   { id: 'account-change', need: 'TIME', may: `${T} PRICEGAIN DEPOSIT`, uses: 'NOT THAN DIFF PCT', rank: 2, time: past, read: (q) => `how your account changed ${when(q)}`, run: accountChange,
     if: (q) => (q.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'PRICEGAIN') || (q.has('THAN') && q.has('PORTFOLIO', 'WORTH', 'HAVE')) || (q.has('PORTFOLIO') && /^\W*(how'?s|how (is|are|was|has))\b/i.test(q.text) && !q.has('WORTH', 'HAVE', 'HOWMUCH'))) && (!q.has('DIFF') || q.has('THAN')) && !anything(q) && thanOk(q) && (!q.has('NOT') || (q.has('DEPOSIT') && !lows(q, 'NOT').some((w) => /never|don|didn|isn|aren/.test(w)) ))
       && (!q.has('PCT') || !q.has('DEPOSIT') || q.has('NOT')) && !lows(q, 'GAIN').some((w) => /^(earned|earn)$/.test(w)) },

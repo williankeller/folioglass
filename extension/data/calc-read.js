@@ -390,7 +390,7 @@ function inContext(list, s, book) {
   if (/^(what|whats)( is)? up$|^how (are|have) you( been)?( doing)?( today)?$/.test(s)) unclear('Ask about your balance, a holding, dividends, trades or a “what if”.');
 
   // "How did I do", "how has NVDA done": the verb asks for the gain.
-  if (/\bhow\b/.test(s) && !has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'IF')) {
+  if (/\bhow\b/.test(s) && !(/\bhow many\b/.test(s) && has('TRADE', 'BUY', 'SELL')) && !has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'IF')) {
     const at = tokens.findIndex((t, i) => t.tag === 'FILL' && !/how$/.test(tokens[i - 1]?.low ?? 'how') && (t.low === 'done' || (t.low === 'do' && /\b(did|does|do)\b.*\bdo\b/.test(s) && tokens.slice(0, i).some((x) => /^(did|does|do)$/.test(x.low)))));
     if (at >= 0) tokens = tokens.map((t, i) => (i === at ? { ...t, tag: 'GAIN' } : t));
   }

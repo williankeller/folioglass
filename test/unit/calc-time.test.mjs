@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.TZ = 'America/New_York'; // a zone with daylight saving time
-const { timeAt, shift, calendar } = await import('../../extension/data/calc-time.js');
+const { timeAt, shift, calendar, forChange } = await import('../../extension/data/calc-time.js');
 
 const two = (n) => String(n).padStart(2, '0');
 const show = (t) => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
@@ -209,4 +209,17 @@ test('until a coming date', () => {
     'by january': '2026-12-16 2026-12-31',
     'before november': 'unclear', // the one just gone, or next year's?
   });
+});
+
+test('halves, trailing spans and a price change since yesterday', () => {
+  check(NOW, {
+    h1: '2026-01-01 2026-06-30', 'h2 2025': '2025-07-01 2025-12-31', 'in the first half of 2026': '2026-01-01 2026-06-30',
+    'ttm': '2025-12-16 2026-12-16', 'trailing 12 months': '2025-12-16 2026-12-16', '14 d': '2026-12-02 2026-12-16',
+    'this month to date': '2026-12-01 2026-12-16', 'before one month': '2026-11-16 2026-11-16', 'by eoy': '2026-12-16 2026-12-31',
+  });
+  // Yesterday's dividend is "since yesterday"; a price moves since yesterday's close.
+  const { time } = timeAt(['since', 'yesterday'], 0, NOW);
+  assert.equal(show(time.from), '2026-12-15');
+  assert.equal(show(forChange(time).from), '2026-12-16');
+  assert.equal(forChange(timeAt(['this', 'week'], 0, NOW).time).from, calendar(NOW, 'week')[0]);
 });
