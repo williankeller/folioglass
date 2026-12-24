@@ -6,7 +6,8 @@
 //
 // A calculation: { id, need, may, syms, groups, nums, time, if, rank, read, run }.
 //   need   groups of tags that must be present: "SYM WORTH|HOWMUCH"
-//   may    other tags it understands; any other tag rules it out
+//   may    other tags that change nothing about its answer; any other tag rules it out
+//   uses   tags that would change the answer, which its `if` or `run` acts on
 //   syms/groups/nums   how many it takes: a number or [min, max] (default: what `need` says)
 //   time   whether it can handle the question's period (default: no period)
 //   if     anything else that must hold
@@ -25,11 +26,18 @@ import { PLAN } from './calc-plan.js';
 
 export { makeBook } from './calc-book.js';
 
+/**
+ * Tags that change what the right answer is. A calculation may only accept one
+ * under `uses`, as a promise that it acts on it; listing one in `may` does
+ * nothing, so a forgotten one leads to a decline and not to a wrong answer.
+ */
+export const SENSITIVE = new Set('NOT OTHER HALF CASH BIGGEST SMALLEST MORE LESS OVER UNDER FIRST LAST AVG PERMONTH PERYEAR DIRECT REALIZED THAN DIFF LIST HOWMANY WHEN PCT MOVERS DOUBLE TRIPLE HALVE TOZERO BUY SELL IF EXPECTED TAX DAY'.split(' '));
+
 const prepare = (c) => {
   const need = c.need.split(' ').map((g) => g.split('|'));
   const count = (tag) => need.filter((g) => g.length === 1 && g[0] === tag).length;
   const range = (v, tag) => (v == null ? [count(tag), count(tag)] : Array.isArray(v) ? v : [v, v]);
-  return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
+  return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ').filter((t) => !SENSITIVE.has(t)), ...(c.uses ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
 };
 export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN].map(prepare);
 
