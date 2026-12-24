@@ -37,14 +37,17 @@ export const needHome = (book) => {
 };
 export const needReturns = (book, sym = null) => {
   needHome(book);
-  if (!book.returns?.rows.length) throw new Decline('missing', 'This needs what you paid for each holding, which I haven’t read yet.', { need: { details: true } });
+  if (sym && book.staleReturn(sym)) throw new Decline('missing', book.staleReturn(sym), { need: { details: true } });
+  if (!book.returns?.rows.length && !book.symbols.some((s) => book.staleReturn(s))) throw new Decline('missing', 'This needs what you paid for each holding, which I haven’t read yet.', { need: { details: true } });
   if (sym && !book.returnOf(sym)) throw new Decline('missing', `I haven’t read what you paid for ${sym} yet.`, { need: { details: true } });
   return book.returns;
 };
-/** The returns of every holding, only when every holding was read (a partial total would look complete). */
+/** The returns of every holding, only when every holding was read as it is now (a partial total would look complete). */
 export const needAllReturns = (book) => {
   const r = needReturns(book);
   const missing = book.symbols.filter((s) => !book.returnOf(s));
+  const stale = missing.find((s) => book.staleReturn(s));
+  if (stale) throw new Decline('missing', book.staleReturn(stale), { need: { details: true } });
   if (missing.length) throw new Decline('missing', `I’m missing what you paid for ${joinAnd(missing)}, so a total would be wrong.`, { need: { details: true } });
   return r;
 };
@@ -53,10 +56,17 @@ export const needDetails = (book, what) => {
   if (!book.details) throw new Decline('missing', `This needs ${what}, which I haven’t read yet.`, { need: { details: true } });
   return book.details;
 };
-/** History items from the account's History page, complete back to `from`. */
-export const needActivity = (book, from, what) => {
+/**
+ * History items from the account's History page, complete from `from` (null: no
+ * need) to `to`. The page is only complete up to the day it was read, so a
+ * period that runs past that day needs a new read.
+ */
+export const needActivity = (book, from, what, to = book.now) => {
   needDetails(book, 'your History page');
   if (!book.activity) throw new Decline('missing', 'This needs your History page, which I haven’t read in full yet.', { need: { details: true } });
+  if (startOf(Math.min(to, book.now)) > startOf(book.details.readAt)) {
+    throw new Decline('missing', `I last read your History page on ${day(book.details.readAt)}, so anything since then would be missing.`, { need: { details: true } });
+  }
   if (from != null && (book.activitySince == null || startOf(book.activitySince) > from)) {
     throw new Decline('not-in-data', `Your History page was only read back to ${book.activitySince ? day(book.activitySince) : 'an unknown date'}, so ${what} would be incomplete.`);
   }
@@ -64,12 +74,28 @@ export const needActivity = (book, from, what) => {
 };
 const startOf = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 
+/**
+ * The holding, or null if it isn't held. sym: a ticker, or the question's token.
+ * With the token, "bitcoin" is the coin even when a stock or fund is also BTC.
+ */
 export const heldOrSay = (book, sym) => {
   needHome(book);
-  const p = book.held(sym);
-  const row = p && book.analysis.positions.find((x) => x.symbol === sym && x.kind === p.kind);
-  return row ?? null;
+  const symbol = sym?.symbol ?? sym;
+  const all = book.heldAll(symbol);
+  if (all.length < 2) return all[0] ?? null;
+  const coin = sym?.symbol && sym.low && sym.low !== symbol.toLowerCase() && sym.low !== `$${symbol.toLowerCase()}` ? all.find((p) => p.kind === 'crypto') : null;
+  if (coin) return coin;
+  throw new Decline('unclear', `You hold a coin and a ${all.some((p) => p.kind === 'etf') ? 'fund' : 'stock'} that are both ${symbol}. For the coin, write its name.`);
 };
+/** For answers about the whole account: only when holdings plus cash are all of it. */
+export const needWhole = (book) => {
+  const a = needHome(book);
+  if (a.state === 'margin' || a.state === 'no-cash') return a.cash; // declines, saying why
+  if (a.state === 'uncovered') throw new Decline('not-in-data', `Your holdings and cash come to ${money(a.total - a.unread)}, but Robinhood shows ${money(a.total)}. ${money(a.unread)} is in something I couldn’t read (options, for example), so this would be wrong.`);
+  return a;
+};
+/** What to add to an answer about "your holdings" when some of the account wasn't read. */
+export const unreadNote = (a) => (a.unread > 0 ? [`${money(a.unread)} of your account is in something I couldn’t read on the home page (options, for example), so it isn’t counted here.`] : []);
 export const notHeld = (sym) => ({ headline: `You don’t hold any ${sym}.`, values: [{ label: `${sym} value`, v: 0, unit: 'usd' }], steps: [`${sym} isn’t among the holdings on your Robinhood home page.`] });
 
 /** Average cost of a holding, in dollars per share. */

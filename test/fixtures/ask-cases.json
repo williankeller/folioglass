@@ -231,7 +231,7 @@
 {"q": "is voo worth more than nvda", "account": "default", "want": "answer", "values": [4999.6], "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much more dividend", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much is my portfolio in euros", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
-{"q": "how much is my portfolio worth without crypto", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
+{"q": "how much is my portfolio worth without crypto", "account": "default", "want": "answer", "values": [55245.4], "finding": null, "why": "58,951.90 less 3,706.50 in crypto."},
 {"q": "what is my account worth after tax", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much have I made per share on nvda", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much is in my roth ira", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},

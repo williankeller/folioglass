@@ -48,6 +48,9 @@ const maybeOk = (c) => c.next === 'you' || c.next === 'like' || /\b(can|could) i
  */
 const SOMETIMES = table({
   still: (c) => !c.has('IF'),
+  // "Buy it back", "buy NVDA again".
+  back: (c) => c.has('BUY') && c.end,
+  again: (c) => c.has('BUY'),
   yet: (c) => c.end,
   ever: isHigh,
   both: (c) => /\bboth\b.*\band\b/.test(c.s),

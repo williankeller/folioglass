@@ -30,6 +30,7 @@ extension/
     flagactions.js       "Look into it": facts, considerations, next step
     dividends.js         dividend calendar and yield on cost
     etfs.js              ETF holdings dataset and look-through
+    fund-fees.js         what funds charge a year, with each source
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
     tickers.js           words and abbreviations in capitals that aren't tickers
