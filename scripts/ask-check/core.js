@@ -60,6 +60,10 @@ export function screenFor(r) {
   if (/History page/.test(p.source ?? '')) return at('history');
   if (/^(From each|Each) holding/.test(p.source ?? '')) return sym ? stock(sym, r) : at('returns');
   if (/targets/.test(p.source ?? '')) return at('targets');
+  // No screen named above: what the calculation is called says enough.
+  if (/^(what-if|rebalance|income-(if|swap|goal))|^(times-shares|dividend-change|dividends-buy|make-back|sell-cost|to-share)$/.test(p.id)) return at('sums');
+  if (/dividend|income|payout|paid|pays/.test(p.id)) return at('history');
+  if (/^fund|inside/.test(p.id)) return at('funds');
   return at('home');
 }
 function stock(sym, r, look = `${sym}’s page: its price at the top, then “Your market value”, “Shares”, “Your average cost” and “Total return”. Earnings and dividends are further down. ${MOVES}`) {

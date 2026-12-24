@@ -102,6 +102,7 @@ test('every answer has a screen, and one holding’s questions stay together', a
   assert.equal(await key('how much have i deposited this year?'), 'history');
   assert.equal(await key('how has my account changed over the past week'), 'saved');
   assert.equal(await key('if NVDA fell 30% what would that do to my whole account'), 'sums');
+  assert.equal(await key('if my account grows 7% a year what is it worth in 10 years'), 'sums', 'a kind without a screen of its own');
   assert.equal(await key('Do I own any Amazon?'), 'funds');
   assert.equal(await key('should I sell NVDA?'), 'declined');
   const chart = core.screenFor(await ask('how much is KO up over the past year', account, { 'KO:1Y': { amount: 9.1, pct: 14.94, label: 'Past year' } }));
