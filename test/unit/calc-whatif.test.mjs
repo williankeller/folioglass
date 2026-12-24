@@ -167,3 +167,90 @@ test('accounts whose numbers don’t add up', () => {
   assert.ok(!/gain|loss/.test(shown(ask('sell everything', 'same-ticker'))));
   answers([['if google drops 20%', -572]], 'goog-googl');
 });
+
+test('what-ifs without the small words', () => {
+  answers([
+    ['btc at 200k?', 4693.5], // 0.042 x (200,000 − 88,250)
+    ['btc to 150000 profit', 2593.5],
+    ['aapl to 300', [803.6, 8400]], // 28 x 28.70
+    ['tesla to 1000', 2594], // 5 x 518.80
+    ['nvda -10%', -969.8], ['all -10%', -5763.34], ['btc +25% new total', 59878.53], ['market down 10', -5392.69],
+    ['if btc 10x', 33358.5], // nine times 3,706.50 more
+    ['if btc goes up 5k', 210], ['if ko goes up 50 cents', 22.5], ['if nvda drops a dollar', -52],
+    ['if nvda drops another 10% how much left', 8728.2, /^Your NVDA would be worth/],
+  ]);
+  declines(['if nvda drops 10', 'schd to 200', 'voo to 30', 'nvda down 10% today', 'is nvda down 10%', 'nvda was at 200', 'nvda dropped 10%', 'btc 0.1', 'nvda 52', '-10%']);
+});
+
+test('buying up to a number of shares, and down to one', () => {
+  answers([
+    ['how much I must buy to have 50 shares of KO', [5, 350.75], /^Buy 5 more KO/],
+    ['buy enough voo to have 30', [6, 3674.4]], ['how much btc to have 0.1', [0.058, 5118.5]], ['how many more ko to get to 100', 55], ['buy apple until i have 30', [2, 542.6]],
+    ['to have 100 shares of schd how many do i need', 0, /^You already have 110 SCHD, 10 more/],
+    ['sell ko to have 20 shares', [25, 1753.75], /^Sell 25 KO/],
+    ['buy 50 ko', 3507.5], // 50 more, as said
+  ]);
+  declines(['do i have 50 shares of ko', 'when did i have 50 shares of ko']);
+});
+
+test('another share, and money turned into shares', () => {
+  answers([
+    ['can i afford another share of voo', [612.4, 706.15], /^Yes/], ['can i buy a whole bitcoin', 88250, /^No/], ['do i have enough for another apple share', 271.3, /^Yes/], ['can i get another share of schd', 27.45, /^Yes/],
+    ["two more shares of VOO, what's my average", 467.2], // (10,922.40 + 1,224.80) ÷ 26
+    ['if i buy 500 of voo how many shares is that', 0.81646], ['how much btc can i buy with 1000', 0.011331], ['how much voo for 50 bucks', 0.081646],
+    ['buy 500 of btc whats my new average', 64591.49], // 500 bitcoins would be $44 million: dollars
+    ['AAPL cost basis after buying 5 @ 271.3', [196.04, 6469.3]], // (5,112.80 + 1,356.50) ÷ 33
+  ]);
+  declines(['buy 1000 of schd whats my average', 'how much nvda did i buy for 500', 'can i afford a house', 'how much nvda is in 1000 of voo', 'did i buy another share of voo']);
+});
+
+test('one holding for another', () => {
+  answers([
+    ['sell all my nvda for btc', [9698, 0.109892], /which buys 0\.109892 BTC/], ['sell half my tesla for voo', 1203], ['if i put my nvda money in btc how much btc', 0.109892], ['move all my dis into schd', 1006.2], ['convert my cash to btc', 0.014941],
+    ['1 share of nvda in btc', 0.002113], ['0.01 btc in dollars', 882.5], ['msft 11 shares at 484.20 total', 5326.2],
+    ['sell 10 NVDA and buy VOO with proceeds, new weights', [13.28738, 28.09511]], // 7,833.00 and 16,562.60 of 58,951.90
+  ]);
+  declines(['i swapped nvda for voo last week', 'swap voo', 'buy nvda and voo', 'which should i swap for voo']);
+});
+
+test('selling a side, for a sum, or for what was paid', () => {
+  answers([
+    ['sell all the losers how much cash', [2725.2, 4043.75]], ['if i get rid of all my winners', [54908.15, 17146.12]], ['if i dump dis and O how much loss do i realize', -464.1], ['sell 0.02 btc whats left', 0.022, /^You’d have 0\.022 BTC left/],
+    ['how much btc should i sell to get my initial investment back', [2578.8, 1127.7]], ['sell enough nvda to get 2000', 10.723861], ['how much disney to sell to get my money back', 327.6, /wouldn’t get it back/],
+  ]);
+  declines(['what was the total gain from the TSLA sale', 'should i sell my losers', 'did i sell any losers', 'what did i realize on dis']);
+});
+
+test('weights: a group, a count of shares, and new money', () => {
+  answers([
+    ['how much would I have to sell of stocks to hit 40%', 8082.19], // 31,662.95 − 23,580.76
+    ['get crypto to 10%', 2431.88], // (5,895.19 − 3,706.50) ÷ 0.9: more than the cash there is
+    ['NVDA at 10% weight means how many shares', [3802.81, 31.609598]], ['shares of VOO to reach 30%', 4268.53],
+    ['how much new money to bring NVDA under 15% without selling', 5701.43], // 9,698 ÷ 0.15 − 58,951.90
+    ["if I add 5000 cash what's NVDA's weight", 15.164522], // 9,698 ÷ 63,951.90
+  ]);
+  declines(['nvda is 10% of my portfolio', 'voo at 10% off']);
+});
+
+test('money put in or taken out', () => {
+  answers([['add 500', 59451.9], ['whats left in my account if i take out 1000', [57951.9, 318.55]], ['can i take out 2000', 681.45, /^Not from cash alone/], ['if i deposit 5000 whats my balance', 63951.9], ['to 60k', 1048.1], ['goal 100000', 41048.1]]);
+  declines(['i added 500', 'did i add 500', 'i took out 300', 'invest 500', 'i put 500 in voo how much is it now', 'to 10%', 'my target is 10%']);
+});
+
+test('a price for the account, or for a gain', () => {
+  answers([
+    ['how much does nvda need to go up for me to have 60k', 206.66], // 186.50 + 1,048.10 ÷ 52
+    ['how much do i need nvda to rise to make 1000', 205.73], // 186.50 + 1,000 ÷ 52
+    ['what btc price makes my bitcoin worth 5000', 119047.62], ['btc needs to be what price for my stack to be worth 10k', 238095.24],
+    ['how much does nvda need to reach 200', 7.238606],
+  ]);
+});
+
+test('a dividend raised or cut, and an amount a share', () => {
+  answers([
+    ['What if SCHD cut its dividend in half?', [57.07, 114.14]], // 3,019.50 x 3.78%
+    ['if realty income cut its dividend by 25% how much less would i get', -24.24], ['if ko raises its dividend 5%', 4.59],
+    ['if ko raises its dividend by 5 cents a share', [2.25, 9]], ['ko pays 0.51 a share how much is that for me', 22.95], ['if apple rises by $5 a share how much do i gain', 140],
+  ]);
+  declines(['did schd cut its dividend', "if nvda's dividend goes to 10 cents a share"]);
+});

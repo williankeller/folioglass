@@ -42,8 +42,8 @@ test('small words that change the question are not skipped', () => {
   declines([
     'if i sell some NVDA how much do i get', // not all of it
     'how much am i out', 'how much have i saved', 'is my account too high', 'stocks like NVDA worth',
-    'how much do i have in US stocks', 'everything but crypto, how much is it worth', 'how much is robinhood worth', 'amount of stocks i own',
-    'i want to have 10% in NVDA', 'what is my return with dividends', 'how much do i have in ONLY stocks',
+    'how much do i have in US stocks', 'how much is robinhood worth', 'amount of stocks i own',
+    'i want to have 10% in NVDA', 'what is my return with dividends',
   ]);
   // "Ever" is not just this year; one payment is not the largest payer.
   answers([['how much have i ever received in dividends', 619.52], ["what's my single largest dividend payment", 41.28]]);
@@ -69,7 +69,7 @@ test('"how did I do" asks for the gain', () => {
 });
 
 test('a company’s own results, prices and costs are told apart', () => {
-  declines(['how much does nvidia make', 'how much did tesla make last quarter', 'how much am i up per share on NVDA']);
+  declines(['how much does nvidia make', 'how much did tesla make last quarter']);
   answers([['how much did NVDA make me', 5993.52], ['how much does NVDA cost', 186.5], ['how much did NVDA cost me', 3704.48], ['how much is a share of NVDA', 186.5], ['how much is a NVDA share', 186.5], ['how much is one bitcoin', 88250], ['what did i pay a share for NVDA', 71.24]]);
 });
 
@@ -102,7 +102,10 @@ test('one-letter and wordy tickers need capitals or a $', () => {
   assert.deepEqual(syms('how much O do i have'), ['O']);
   assert.deepEqual(syms('$O price'), ['O']);
   assert.deepEqual(syms('is O up'), ['O']);
-  declines(['how much o do i have', 'do i own any F', 'HOW MUCH O DO I HAVE']);
+  // A lone "o" is no word, so it's the holding when you have it. "F" isn't held here.
+  assert.deepEqual(syms('how much o do i have'), ['O']);
+  assert.deepEqual(syms('HOW MUCH O DO I HAVE'), ['O']);
+  declines(['do i own any F', 'goes to o']);
   assert.deepEqual(syms('A 10% drop in NVDA'), ['NVDA']);
   assert.deepEqual(syms('it is so low now, is it a buy'), []);
   assert.deepEqual(syms('snow cat shop ups'), []);

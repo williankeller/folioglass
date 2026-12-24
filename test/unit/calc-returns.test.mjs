@@ -42,7 +42,7 @@ test('one holding, several together, and compared', () => {
     ['is nvda above what i paid', 115.26, /above/],
     ['how much is my apple stock up today and overall', [63.28, 2483.6]],
   ]);
-  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'what is my return with dividends', 'is nvda up more than 100%', 'how much am i up today and overall']);
+  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'what is my return with dividends', 'how much am i up today and overall']);
 });
 
 test('a loss that isn’t one is said plainly, with what is down', () => {
@@ -135,4 +135,38 @@ test('every dollar figure in a headline is in its values or its steps', () => {
     const known = new Set([...dollars(p.steps.join(' ')), ...p.values.map((v) => `$${Math.abs(v.v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)]);
     for (const x of dollars(p.headline)) assert.ok(known.has(x), `${q}: ${x} in "${p.headline}"`);
   }
+});
+
+test('what a company paid is never what you paid', () => {
+  for (const q of ['how much did KO pay', 'has ko paid', 'what does realty income pay', 'who paid the most', 'total paid by O all time']) assert.doesNotMatch(shown(ask(q)), /You paid/, q);
+  answers([['how much did i pay for ko', 2650.5], ['total paid for apple', 5112.8], ['i paid how much for disney', 1333.8]]);
+});
+
+test('each or every, but only one side', () => {
+  for (const q of ['every loser i own', 'each of my losers', 'every stock im down on', 'every holding at a loss', 'how much did each loser lose', 'which of my stocks have I made a loss on', 'what stocks did i lose money on', 'losses excluding winners']) { answers([[q, -464.1]]); assert.doesNotMatch(shown(ask(q)), /NVDA/, q); }
+  answers([['each winner', 17146.12], ['every stock that is up today', 148.6], ['total unrealized gains excluding losers', 17146.12], ['is there anything thats not down today', 148.6]]);
+  // All of them: the question asks for each one's number.
+  answers([['how much is each stock up', [16682.02, -327.6]], ['each holding up or down today', [-331.73, 63.28]]]);
+});
+
+test('a share of today', () => {
+  answers([["what % of today's loss is from NVDA", 70.355409], ["contribution of NVDA to today's change", 70.355409], ["what percent of today's drop came from nvda", 70.355409], ["how much of my loss today is from my etfs", -136.83], ['how much do i need to make back what i lost today', 331.74], ["contribution to today's P&L by position", [63.28, -233.39]]]);
+  assert.match(shown(ask('what portion of my gain today is apple')), /^None of it/);
+});
+
+test('yes or no, with a limit or a place', () => {
+  for (const [q, re] of [['did i lose more than 1% today', /^No/], ['am i down less than 1% today', /^Yes/], ['did i lose more than 500 today', /^No/], ['is nvda up more than 100%', /^Yes/], ['have i made more than 10000 overall', /^Yes/], ['did apple go up more than 1% today', /^No/],
+    ['is btc my best performer', /^No: BTC is 4th best of 12 in dollars .* 5th best/], ['is disney my worst stock', /^Yes/], ['is nvda my best stock', /^In dollars yes, in percent no/]]) assert.match(shown(ask(q)), re, q);
+  declines(['did i spend more than 500 today', 'am i up more than 3 stocks']);
+});
+
+test('one against another, a part of the gain, the last buy, a share', () => {
+  answers([
+    ['btc or voo who did better for me', [3775.2, 1127.7]], ['did crypto do better than stocks today', [-69.48, -125.42]], ['return % on stocks vs ETFs', [10917.02, 4637.3]],
+    ['what is 15% of my total gain', 2502.3], ['what is 20% of my nvda gain', 1198.7],
+    ['how much is my last nvda buy down', 32.4], // 4 x (186.50 − 178.40)
+    ['gain per share on AAPL', 88.7], ['AAPL cost basis per share', 182.6], ['unrealized on btc', 1127.7], ['I am winning or losing?', 16682.02], ['how much has nvda cost me today', -233.39], ['today', -331.74],
+    ['why am i down', [-233.39, -327.6]],
+  ]);
+  declines(['which is better nvda or apple', 'which is better to buy nvda or voo']);
 });

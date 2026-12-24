@@ -165,7 +165,7 @@ test('arithmetic on a percent', () => {
     ['if i lose 20%, what rate of return do i need to break even?', 25], ['if my portfolio drops 50% how much does it need to gain to recover', 100], ['after a 20% loss what gain do i need to break even', 25], ['how much gain to recover from a 20% loss', 25], ['if a stock falls 25% how much does it have to go up to get back to even', 100 / 3], ['my portfolio is down 20%, what do i need to get back to even', 25],
     ['if i invest $500 and it goes up 20% how much do i have', 100, 600], ['if i put $1000 in and it drops 15% how much do i lose', 150, 850], ['what is $1000 after a 60% gain', 600, 1600], ['what is 15% of 2000', 300], ['what’s 3% of $58,000', 1740],
   ]);
-  declines(['if i lose 20% in nvda what do i need to break even', 'if i lose 20% a year how long to recover', 'if i lose 20% then lose 10% what gain do i need to break even', 'if i invest 1000 and it goes up 10% every year how much do i have', 'if i invest 10000 at 7% a year how much will i have in 10 years', 'if i invest $1000 a month and it goes up 10%', 'if i had invested $1000 and it went up 60% what would i have', 'if i invest $1000 and it goes up 10% and then drops 10%', 'what is 10% more than 500', 'what’s 10% of my dividends']);
+  declines(['if i lose 20% in nvda what do i need to break even', 'if i lose 20% a year how long to recover', 'if i lose 20% then lose 10% what gain do i need to break even', 'if i invest 1000 and it goes up 10% every year how much do i have', 'if i invest $1000 a month and it goes up 10%', 'if i had invested $1000 and it went up 60% what would i have', 'if i invest $1000 and it goes up 10% and then drops 10%', 'what is 10% more than 500', 'what’s 10% of my dividends']);
 });
 
 test('buying with a sum, and transactions by size', () => {
@@ -180,7 +180,7 @@ test('money coming in, the biggest item, lists', () => {
   answers([['what money came in this month', 791.8, 750, 41.8], ['how much money did i receive last month', 577.65, 500, 77.65], ['largest transaction this month', 750], ['smallest transaction last month', 0.07], ['how many purchases did i make in november', 2, 1127.15], ['show me everything i bought in november', 1127.15],
     ['which of my stocks are doing badly', -327.6, -136.5, 2], ['what stocks are up today', 5], ['is my balance above 60000', /^No/], ['do i have at least 50000 in my account', /^Yes/]]);
   assert.doesNotMatch(say(calculate('which of my stocks are doing badly', book)), /NVDA/);
-  declines(['what’s my best transaction', 'is everything i bought up', 'how much did my trades came in', 'is nvda over 5000', 'what’s the difference between a stock and an etf', 'how much is a dollar worth', 'remind me to check my stocks', 'when will my money come in']);
+  declines(['what’s my best transaction', 'is everything i bought up', 'how much did my trades came in', 'what’s the difference between a stock and an etf', 'how much is a dollar worth', 'remind me to check my stocks', 'when will my money come in']);
 });
 
 test('awkward accounts say what they can', () => {

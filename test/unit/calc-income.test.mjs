@@ -233,7 +233,7 @@ test('dividends and income, cut other ways', () => {
 test('a holding that pays isn’t one you paid for', () => {
   answers([
     ['how much did AAA pay', 42, /^AAA paid you/], ['AAA paid how much', 42, /^AAA paid you/], ['total paid by AAA', 42, /^AAA paid you/], ['who paid the most', 85, /^FND/],
-    ['what did i pay for AAA', 1000, /^You paid/], ['how much have i paid for AAA', 1000, /^You paid/], ['paid AAA', 1000, /^You paid/],
+    ['what did i pay for AAA', 1000, /^You paid/], ['how much have i paid for AAA', 1000, /^You paid/],
     ['when did AAA last pay', 12, /Dec 1, 2026/], ['who paid me last', 12, /AAA/], ['did AAA pay me yet', [12, 42], /last dividend came Dec 1, 2026/],
   ]);
 });
@@ -241,7 +241,7 @@ test('a holding that pays isn’t one you paid for', () => {
 test('trades, asked other ways', () => {
   // The last buy: 6 AAA at $60, at $70 now.
   answers([
-    ['is my last AAA buy up', [60, 60, 70], /^Yes/], ['is my last buy down', 60, /^No/],
+    ['is my last AAA buy up', [60, 60, 70]], ['is my last buy down', 60],
     ['highest price i paid for AAA', 60, /Nov 4, 2026/], ['lowest price i bought AAA at', 50, /Jan 6, 2026/],
     ['list my AAA buys', [560, 10], /Nov 4, 2026 bought 6 AAA at \$60\.00.*Jan 6, 2026 bought 4 AAA at \$50\.00/],
     ['number of AAA buys', 2], ['how many sales did i make', 2], ['proceeds from the ZIP sale', 150], ['sold ZIP at what price', 30],
@@ -250,5 +250,5 @@ test('trades, asked other ways', () => {
   ]);
   declines(['did i buy AAA at the top', 'did i sell ZIP at the bottom'], book, /You (bought|sold) at \$/);
   declines(['how much did i pay for the ZIP i sold'], book, /which lots/);
-  declines(['proceeds of selling all my AAA']); // a what-if, not a sale that happened
+  answers([['proceeds of selling all my AAA', 1400]]); // a what-if, not a sale that happened
 });

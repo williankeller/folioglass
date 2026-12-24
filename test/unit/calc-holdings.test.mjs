@@ -35,7 +35,7 @@ test('the account, cash and what is invested', () => {
     ['how much of my portfolio is invested', /97\.8%/], // 57,633.35 / 58,951.90
     ['how much do i have invested', /\$57,633\.35\. You paid \$40,951\.33/],
   ]);
-  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how is my portfolio', 'how much of my own money is in here', 'how much cash is in etfs', 'how much is my cash worth in bitcoin']);
+  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how is my portfolio', 'how much of my own money is in here', 'how much cash is in etfs']);
 });
 
 test('a price, and what you have, are told apart', () => {
@@ -85,7 +85,7 @@ test('comparing two or more, whichever way round', () => {
     ['nvda vs my etfs', /ETFs are worth more/, 22263.9, 9698],
     ['is the price of nvda higher than apple', /^No, AAPL.*\$271\.30/],
   ]);
-  declines(['which is better nvda or apple', 'what percent more is voo than nvda', 'is nvda bigger today than voo', 'nvda minus apple', 'is nvda worth more than rivian']);
+  declines(['which is better nvda or apple', 'is nvda bigger today than voo', 'is nvda worth more than rivian']);
 });
 
 test('adding up only what sits side by side, and nothing twice', () => {
@@ -96,7 +96,6 @@ test('adding up only what sits side by side, and nothing twice', () => {
     ['how many shares of nvda and aapl do i have', /^52 NVDA and 28 AAPL\.$/],
   ]);
   declines(['how much in nvda and my stocks'], 'default', /count it twice/);
-  declines(['how many voo is nvda worth', 'how much is my nvda worth in apple shares']);
 });
 
 test('lists give names, and only the group asked for', () => {
@@ -122,7 +121,7 @@ test('biggest is by value, best is by return (calc-returns.js)', () => {
     ['which etf is best', /VOO.*\+\$3,775\.20/, 3775.2], // 24 × (612.40 − 455.10)
     ['two worst stocks', /DIS −\$327\.60.*O −\$136\.50/, -327.6, -136.5],
   ]);
-  declines(['top stocks today', 'top 3 holdings excluding voo', 'biggest holding last month']);
+  declines(['top stocks today', 'biggest holding last month']);
 });
 
 test('over and under', () => {

@@ -140,7 +140,7 @@ function answerOne(text, book, memory) {
   // "Which stock is my worst": "it" is the one named in the answer.
   const first = !q.syms.length && !q.nums.length && q.has('BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS') && !(q.has('BIGGEST', 'WINNERS') && q.has('SMALLEST', 'WORSTS')) ? r.values?.[0]?.label.split(' ')[0] : null;
   const about = r.about ?? (first && book.held(first) ? first : null);
-  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : about, syms: q.syms.length > 1 ? q.syms.map((s) => s.symbol) : null, group: !q.syms.length && q.groups.length === 1 ? q.groups[0] : null, text } };
+  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : about, syms: q.syms.length > 1 ? q.syms.map((s) => s.symbol) : null, group: !q.syms.length && q.groups.length === 1 && !q.has('NOT', 'EXCEPT') ? q.groups[0] : null, text } };
 }
 
 // ---- More than one question at once ----------------------------------------------------
