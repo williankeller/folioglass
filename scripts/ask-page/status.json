@@ -1,15 +1,23 @@
 {
+  "tests": [
+    { "name": "Practice questions, mostly from real people", "right": 228, "wrong": 8, "declined": 92, "of": 328,
+      "note": "Collected from Stack Exchange and open question sets, many of them written for bank assistants. Tested on the same made-up account. This is practice, so the calculator gets adjusted to it." }
+  ],
   "known": [
-    "Questions with “before or after” in them, such as whether earnings come before the next dividend.",
-    "A question that uses two different dates or periods at once.",
-    "Fund fees, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
-    "Real people’s phrasing is still untested. Expect it to decline a lot more than on the 60 questions."
+    "Ordinary questions in words it doesn’t know yet, which it declines. This is the main gap.",
+    "“How is QQQM doing?” gives your gain since you bought, when you may mean today.",
+    "Comparing two periods, such as this week against last week.",
+    "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
+    "It hasn’t been tried on a real Robinhood account yet."
   ],
   "needs": [
     { "title": "Ten questions you’d really ask", "text": "The boxes below. This takes about five minutes and matters most." },
     { "title": "A session on your own account", "text": "The final check compares answers with your real Robinhood screens. It runs on your computer and the numbers stay there. I’ll give you the steps when it’s ready." },
-    { "title": "Permission for a few websites", "text": "Reddit and Stack Exchange for real people’s questions, and Hugging Face for the current AI model, so I can compare the two. You’ll get a prompt in the chat." },
     { "title": "Marks on bad answers", "text": "If an answer above is wrong, press “This is wrong”. Those reports go straight into the next round." }
   ],
-  "log": ["First working version: about 45 kinds of question, each answered with its working or declined with a reason."]
+  "log": [
+    "Second version. A deliberate attack on the first one found 198 misread questions; the ones kept as checks now all pass. It handles “everything except”, amounts in dollars, stock splits, margin accounts, old readings and questions with several parts, and knows what 65 funds charge.",
+    "The calculator now answers in the extension’s Ask tab with AI off, tested on made-up Robinhood pages.",
+    "First working version."
+  ]
 }

@@ -33,7 +33,7 @@ const rows = score(QUESTIONS, makeAccount(NOW));
 const n = (m) => rows.filter((r) => r.mark === m).length;
 status.tests = [
   { name: 'Our own 60 questions, made-up account', right: n('right'), wrong: n('wrong'), declined: n('declined'), of: rows.length,
-    note: 'Eight of these can’t be answered from the data, and declining them counts as right. The calculator was adjusted while looking at these questions, so this only shows that it works, not how well it handles real people.' },
+    note: 'Seven of these can’t be answered from the data, and declining them counts as right. The calculator was adjusted while looking at these questions, so this only shows that it works, not how well it handles real people.' },
   ...(status.tests ?? []),
 ];
 writeFileSync(join(out, 'status.json'), `${JSON.stringify(status, null, 1)}\n`);

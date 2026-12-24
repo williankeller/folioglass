@@ -398,7 +398,7 @@ await step('Ask works money questions out with AI off, reading what it needs', a
 
   // "it" is the holding just asked about; clearing the conversation forgets it.
   text = await ask('how much is it up today');
-  assert.match(text, /KO is up 0\.40% today, \+\$1\.12 on your \$280\.00\./); // 280 - 280/1.004
+  assert.match(text, /KO is up 0\.40% today: \+\$1\.12 on your \$280\.00\./); // 280 - 280/1.004
   // A chart period comes from Robinhood's own chart.
   text = await ask('how much is KO up over the past year');
   assert.match(text, /KO’s price is up 14\.94% \(\+\$9\.10 a share\)/);
