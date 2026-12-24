@@ -144,7 +144,7 @@ test('leaving something out', () => {
     ['how much do i have in etfs excluding voo', /\$7,566\.30/, 7566.3],
     ['how much is my average position', /\$4,802\.78/], // 57,633.35 / 12
   ]);
-  declines(['how much nvda do i have not counting voo', 'how much is my crypto without voo']);
+  declines(['how much nvda do i have not counting voo', 'how much is my crypto without voo', 'how much are my etfs worth not']);
 });
 
 test('buying power that can’t be cash is never called cash', () => {

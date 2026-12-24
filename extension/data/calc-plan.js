@@ -79,7 +79,7 @@ function losses(q, book) {
   const total = rows.reduce((n, r) => n + r.totalReturn, 0);
   return {
     headline: rows.length ? `${joinAnd(rows.map((r) => `${r.symbol} is down ${money(-r.totalReturn)}`))} against your average cost${rows.length > 1 ? `, ${money(-total)} together` : ''}.`
-      : q.syms.length ? `${joinAnd(all.map((r) => `${r.symbol} is up ${money(r.totalReturn)}`))} against your average cost, so there’s no loss to harvest.` : `None of your ${name} are below what you paid, so there are no losses to harvest.`,
+      : q.syms.length ? `${joinAnd(all.map((r) => `${r.symbol} is up ${money(r.totalReturn)}`))} against your average cost, so there’s no loss to harvest.` : `None of your ${name} ${name === 'crypto' ? 'is' : 'are'} below what you paid, so there are no losses to harvest.`,
     values: [usd('Unrealized losses', total), num('Holdings', rows.length), ...rows.map((r) => usd(r.symbol, r.totalReturn))],
     steps: rows.map((r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`),
     notes: ['Based on average cost. Single lots inside a holding with a gain could still be at a loss, and I can’t see lots.', 'A loss doesn’t count if you buy the same thing 30 days before or after selling (a wash sale).', ...(q.groups[0] === 'Stocks' ? ['Your ETFs aren’t counted here.'] : [])],
