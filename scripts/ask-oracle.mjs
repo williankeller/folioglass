@@ -202,8 +202,8 @@ const ORACLE = {
   'risk-1': () => missing(nowhere(/beta/i)),
   // no sectors
   'risk-2': () => missing(nowhere(/sector/i)),
-  // no fund fees
-  'risk-3': () => missing(nowhere(/expense|fee/i)),
+  // QQQM's value x its yearly fee, 0.15% on invesco.com
+  'risk-3': () => A([usd((val('QQQM') * 0.15) / 100)], ['QQQM']),
   // -10% of the largest holding
   'risk-4': () => A([usd(-0.1 * val(bySize[0]))], [bySize[0]]),
   // the two largest added; over the total
