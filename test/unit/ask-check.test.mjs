@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build, checkQuestions } from '../../scripts/ask-check.mjs';
+import { build, checkQuestions, into, remove } from '../../scripts/ask-check.mjs';
 import { makeAccount } from '../fixtures/ask-account.mjs';
 import { QUESTIONS, NOW } from '../fixtures/ask-60.mjs';
 
@@ -107,7 +108,7 @@ test('every answer has a screen, and one holding’s questions stay together', a
   assert.equal(chart.key, 'stock:KO');
   assert.match(chart.look, /1Y selected/);
   const bare = { ...account, records: account.records.slice(-1) };
-  assert.match(core.screenFor(await ask('how has my account changed over the past month', bare)).look, /only started saving/);
+  assert.match(core.screenFor(await ask('how has my account changed over the past month', bare)).look, /needs a snapshot/);
   assert.equal(core.screenFor(await ask('how much bitcoin do i have')).open.page, 'crypto');
 
   const items = core.plan(await Promise.all(QUESTIONS.map((q) => item({ id: q.id, q: q.q }))));
@@ -180,4 +181,79 @@ test('what could be read: says what’s missing, with no amounts, tickers or nam
   assert.match(text, /Another problem/);
   assert.doesNotMatch(text, /\$|\d[.,]\d|KO|NVDA|robinhood\.com|Coca/);
   assert.equal(core.readReport({ records: [], snap: null, details: null })[0].text, 'not read yet');
+});
+
+// ---- Into a folder that's already loaded -------------------------------------------------
+
+const questionsFile = join(root, 'test/fixtures/ask-check/questions.json');
+/** Every file with its content, to compare a folder before and after. */
+const contents = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true }).map(String).filter((f) => !f.startsWith('.git') && statSync(join(dir, f)).isFile()).sort().map((f) => [f, readFileSync(join(dir, f)).toString('base64')]));
+/** A Folioglass project on another version: one file differs, one is missing, one is its own. */
+function project(name, { git = false } = {}) {
+  const dir = join(tmp, name);
+  cpSync(join(root, 'extension'), join(dir, 'extension'), { recursive: true });
+  writeFileSync(join(dir, 'extension/data/portfolio.js'), '// an older version\n');
+  rmSync(join(dir, 'extension/sidepanel/details.js'));
+  writeFileSync(join(dir, 'extension/data/only-here.js'), '// not in the new version\n');
+  const run = (...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
+  if (git) { execFileSync('git', ['init', '-q', dir]); run('add', '-A'); run('commit', '-qm', 'x'); }
+  return { dir, ext: join(dir, 'extension'), git: run };
+}
+
+test('--into brings the check and the current files; --remove puts back exactly what was there', () => {
+  const { dir, ext, git } = project('used', { git: true });
+  const before = contents(dir);
+  const r = into(questionsFile, dir); // the project folder is enough
+  assert.equal(r.replaced, 2, 'the manifest and the older file');
+  assert.equal(readFileSync(join(ext, 'data/portfolio.js'), 'utf8'), readFileSync(join(root, 'extension/data/portfolio.js'), 'utf8'));
+  assert.ok(existsSync(join(ext, 'check/check.js')) && existsSync(join(ext, 'sidepanel/details.js')));
+  const m = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'));
+  assert.match(m.content_security_policy.extension_pages, /connect-src 'none'/);
+  assert.deepEqual(m.optional_host_permissions, ['<all_urls>'], 'what the owner allowed isn’t taken back');
+  assert.throws(() => into(questionsFile, dir), /already in this folder/);
+  remove(ext);
+  assert.deepEqual(contents(dir), before);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.throws(() => remove(ext), /nothing to take out/);
+});
+
+test('--into refuses, changing nothing, when something could be lost', () => {
+  const refuses = ({ dir }, re) => { const before = contents(dir); assert.throws(() => into(questionsFile, dir), re); assert.deepEqual(contents(dir), before); };
+  const a = project('dirty', { git: true });
+  writeFileSync(join(a.ext, 'data/only-here.js'), '// my change to a file the check leaves alone\n');
+  into(questionsFile, a.dir);
+  remove(a.dir);
+  writeFileSync(join(a.ext, 'data/portfolio.js'), '// my change\n');
+  refuses(a, /aren’t saved in git[\s\S]*data\/portfolio\.js$/);
+  const old = project('old');
+  writeFileSync(join(old.ext, 'data/store.js'), 'const VERSION = 1;\n');
+  refuses(old, /too old/);
+  const newer = project('newer');
+  writeFileSync(join(newer.ext, 'data/store.js'), 'const VERSION = 99;\n');
+  refuses(newer, /newer than the check/);
+  const other = join(tmp, 'other-extension');
+  mkdirSync(other);
+  writeFileSync(join(other, 'manifest.json'), '{"name":"Something else"}');
+  refuses({ dir: other }, /isn’t a Folioglass folder/);
+});
+
+test('--remove leaves files it didn’t add, and stops when one was changed since', () => {
+  const { dir, ext } = project('changed');
+  const before = contents(dir);
+  into(questionsFile, dir);
+  writeFileSync(join(ext, 'check/mine.txt'), 'mine');
+  writeFileSync(join(ext, 'data/portfolio.js'), '// edited since\n');
+  const now = contents(dir);
+  assert.throws(() => remove(dir), /changed after the check was added[\s\S]*data\/portfolio\.js/);
+  assert.deepEqual(contents(dir), now, 'all or nothing');
+  cpSync(join(root, 'extension/data/portfolio.js'), join(ext, 'data/portfolio.js'));
+  rmSync(join(ext, 'check/core.js')); // as after an interruption: some of it already undone
+  remove(dir);
+  assert.deepEqual(contents(dir), { ...before, [join('extension', 'check', 'mine.txt')]: Buffer.from('mine').toString('base64') });
+});
+
+test('the check only adds to what’s saved: nothing it loads clears the history', () => {
+  const src = readFileSync(join(out, 'check/check.js'), 'utf8');
+  assert.doesNotMatch(src, /clearSnapshots|clearDetails|deleteDatabase|local\.clear|indexedDB/);
+  assert.deepEqual(src.match(/storage\.local\.remove\([^)]*\)/g), ['storage.local.remove(KEY)'], 'only its own marks');
 });

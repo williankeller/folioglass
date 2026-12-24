@@ -15,7 +15,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/unit/*.test.mjs && node test/e2e.mjs && node test/ask-check.mjs",
+    "test": "node --test test/unit/*.test.mjs && node test/e2e.mjs && node test/ask-check.mjs && node test/ask-check-into.mjs",
     "bridge": "node bridge/server.js",
     "postinstall": "npm --prefix bridge install && node scripts/vendor.mjs",
     "vendor": "node scripts/vendor.mjs",
