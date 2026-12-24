@@ -1,0 +1,134 @@
+// Shared pieces for Ask's calculations: how a calculation is declared, how it
+// declines, formatting, and the period arithmetic over saved snapshots.
+// Pure functions, no browser APIs.
+
+import { fmtMoney, fmtPct } from './portfolio.js';
+import { compare, toRecord } from './history.js';
+import { dateLabel, DAY_MS } from './calc-time.js';
+
+export const r2 = (x) => Math.round((x + Number.EPSILON * Math.sign(x)) * 100) / 100;
+export const money = (n) => fmtMoney(r2(n));
+export const signed = (n) => `${r2(n) > 0 ? '+' : ''}${fmtMoney(r2(n))}`;
+export const pct = (n, digits = 1) => fmtPct(n, false, digits);
+export const spct = (n, digits = 1) => fmtPct(n, true, digits);
+export const upDown = (n) => (r2(n) < 0 ? 'down' : 'up');
+export const qty = (n) => Number(n.toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6 });
+export const joinAnd = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+export const plural = (n, one, many = `${one}s`) => `${qty(n)} ${n === 1 ? one : many}`;
+export const day = dateLabel;
+export { fmtMoney, fmtPct, DAY_MS };
+
+/**
+ * Why there is no answer. code: 'missing' (the data hasn't been read: `need`
+ * says what to read), 'not-in-data', 'unclear', 'advice', 'unknown-words'.
+ */
+export class Decline extends Error {
+  constructor(code, message, extra = {}) {
+    super(message);
+    this.code = code;
+    Object.assign(this, extra);
+  }
+}
+
+export const needHome = (book) => {
+  if (!book.analysis) throw new Decline('missing', 'I haven’t read your Robinhood home page yet, so there are no numbers to work from.', { need: { home: true } });
+  return book.analysis;
+};
+export const needReturns = (book, sym = null) => {
+  needHome(book);
+  if (!book.returns?.rows.length) throw new Decline('missing', 'This needs what you paid for each holding, which I haven’t read yet.', { need: { details: true } });
+  if (sym && !book.returnOf(sym)) throw new Decline('missing', `I haven’t read what you paid for ${sym} yet.`, { need: { details: true } });
+  return book.returns;
+};
+/** The returns of every holding, only when every holding was read (a partial total would look complete). */
+export const needAllReturns = (book) => {
+  const r = needReturns(book);
+  const missing = book.symbols.filter((s) => !book.returnOf(s));
+  if (missing.length) throw new Decline('missing', `I’m missing what you paid for ${joinAnd(missing)}, so a total would be wrong.`, { need: { details: true } });
+  return r;
+};
+export const needDetails = (book, what) => {
+  needHome(book);
+  if (!book.details) throw new Decline('missing', `This needs ${what}, which I haven’t read yet.`, { need: { details: true } });
+  return book.details;
+};
+/** History items from the account's History page, complete back to `from`. */
+export const needActivity = (book, from, what) => {
+  needDetails(book, 'your History page');
+  if (!book.activity) throw new Decline('missing', 'This needs your History page, which I haven’t read in full yet.', { need: { details: true } });
+  if (from != null && (book.activitySince == null || startOf(book.activitySince) > from)) {
+    throw new Decline('not-in-data', `Your History page was only read back to ${book.activitySince ? day(book.activitySince) : 'an unknown date'}, so ${what} would be incomplete.`);
+  }
+  return book.activity.filter((a) => a.status === 'done');
+};
+const startOf = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+
+export const heldOrSay = (book, sym) => {
+  needHome(book);
+  const p = book.held(sym);
+  const row = p && book.analysis.positions.find((x) => x.symbol === sym && x.kind === p.kind);
+  return row ?? null;
+};
+export const notHeld = (sym) => ({ headline: `You don’t hold any ${sym}.`, values: [{ label: `${sym} value`, v: 0, unit: 'usd' }], steps: [`${sym} isn’t among the holdings on your Robinhood home page.`] });
+
+/** Average cost of a holding, in dollars per share. */
+export const costOf = (book, sym) => {
+  needReturns(book, sym);
+  const r = book.returnOf(sym);
+  if (r.averageCost == null || r.shares == null) throw new Decline('missing', `Robinhood’s page didn’t show your average cost for ${sym}.`, { need: { details: true } });
+  return r;
+};
+
+export const usd = (label, v) => ({ label, v: r2(v), unit: 'usd' });
+export const per = (label, v) => ({ label, v, unit: 'pct' });
+export const num = (label, v) => ({ label, v, unit: 'count' });
+export const date = (label, v) => ({ label, v, unit: 'date' });
+
+// ---- Periods over saved snapshots ---------------------------------------------------
+
+const latestRecord = (book) => (book.snap ? toRecord(book.snap) : book.records.at(-1) ?? null);
+
+/**
+ * The two snapshots that bracket a period: the last one saved at or before its
+ * start, and the last one at or before its end (or now). Declines if the saved
+ * history doesn't reach that far, or the nearest snapshot is too far away.
+ */
+export function bracket(book, time) {
+  needHome(book);
+  const cur = latestRecord(book);
+  const all = book.records.filter((r) => r.readAt < cur.readAt).concat(cur);
+  // "Last 7 days" means exactly 7 x 24 hours, as on Snapshot; calendar periods start at midnight.
+  const unitDays = { day: 1, week: 7 }[time.unit];
+  const target = time.rolling && unitDays ? cur.readAt - time.n * unitDays * DAY_MS : time.from;
+  const at = (t) => { let best = null; for (const r of all) if (r.readAt <= t) best = r; return best; };
+  const base = at(target);
+  const end = time.to >= cur.readAt ? cur : at(time.to);
+  if (!base || !end) {
+    const first = all[0];
+    throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(target)}. I save one each time you open Folioglass, so this fills in over time.`, { historyStart: first.readAt });
+  }
+  const length = Math.max(DAY_MS, (time.to >= cur.readAt ? cur.readAt : time.to) - target);
+  const slack = Math.max(3 * DAY_MS, length * 0.1);
+  if (target - base.readAt > slack || Math.min(time.to, cur.readAt) - end.readAt > slack) {
+    throw new Decline('not-in-data', `The closest snapshot I saved to ${day(target)} is from ${day(base.readAt)}, too far off to give you a reliable number.`);
+  }
+  if (base === end) throw new Decline('not-in-data', `I only have one snapshot for ${time.label}, so there’s nothing to compare it with.`);
+  return { base, end, now: end === cur };
+}
+
+/** compare() over a period, plus the return from prices alone (deposits and trades taken out). */
+export function changeOver(book, time) {
+  const { base, end, now } = bracket(book, time);
+  const c = compare(base, end);
+  return { ...c, base, end, now, pricePct: c.totalBefore > 0 ? (c.priceEffect / c.totalBefore) * 100 : null };
+}
+export const spanText = (c) => `${day(c.from)} to ${c.now ? 'now' : day(c.to)}`;
+export const recordTotal = (r) => r.positions.reduce((n, p) => n + p.quantity * p.price, 0) + Math.max(0, r.cash ?? 0);
+
+/** The chart period on Robinhood's page that matches a period in words, or null. */
+export function chartPeriod(time) {
+  if (!time) return null;
+  if (time.rolling) return { 'day:1': '1D', 'week:1': '1W', 'day:7': '1W', 'month:1': '1M', 'day:30': '1M', 'month:3': '3M', 'day:90': '3M', 'quarter:1': '3M', 'year:1': '1Y', 'month:12': '1Y', 'year:5': '5Y' }[`${time.unit}:${time.n}`] ?? null;
+  if (time.unit === 'year' && time.label.startsWith('this')) return 'YTD';
+  return null;
+}

@@ -1,0 +1,177 @@
+// The words Ask's calculator understands: every phrase maps to one concept, and
+// company names map to tickers. A word that isn't here is unknown, and a
+// question with an unknown word is declined (calc-read.js), so adding a word
+// here is a promise that every calculation allowing its concept reads it right.
+// Pure data, no browser APIs.
+
+/** Words that carry no meaning for the calculation. Nothing that could change an answer belongs here. */
+export const FILLER = new Set((
+  'a an the i im me my mine myself we our is are was were be been being am do does did done doing of in on at to for from by with ' +
+  'and as it\'s its there here this that these those what whats tell show give let know see want like would could can you your ' +
+  'please pls hey hi hello ok okay thanks thank just really actually so well um right now currently presently moment atm already ' +
+  'exactly roughly approximately about around has had into robinhood folioglass quick question wondering curious ' +
+  'find out check look looking figure calculate compute work number amount money dollars dollar usd bucks buck far still yet ever ' +
+  'question help understand explain also then how but some too thing things single saved sitting myself comes come once anything if\'s'
+).split(' '));
+
+/**
+ * concept -> phrases (lower case, longest match wins). One phrase belongs to
+ * one concept; calculations say which concepts they need and which they allow.
+ */
+export const CONCEPTS = {
+  // Phrases that mean nothing here, though their words might.
+  FILL: 'thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|over there|for me',
+  HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
+  AFTERTAX: 'after tax|after taxes|before tax|before taxes|pre-tax|pretax|after-tax|net of tax',
+  HOWMUCH: 'how much|how big is the|how big a|how large is the|how much money|how many dollars',
+  HOWMANY: 'how many|number of|count of',
+  WHEN: 'when|what day|what date|which day|which date|how soon|how long until',
+  HOWLONG: 'how long',
+  WHICH: 'which|which one|which ones|who',
+  WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
+  SHOULD: 'should|should i|recommend|recommendation|advice|advise|suggest|good idea|bad idea|smart to|wise to|better to|worth buying|worth selling|worth it|too late to|good time to|safe to',
+  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one',
+
+  WORTH: 'worth|value|valued|values|market value|total value|balance|worth of',
+  PRICE: 'price|prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
+  SHARES: 'share|shares|unit|units|coin|coins',
+  HAVE: 'have|have got|i\'ve got|own|owned|hold|held|got|sitting in|sitting on|tied up|parked',
+  HOLDINGS: 'holding|holdings|position|positions|investment|investments|stocks i own|stocks do i own|things i own|names|assets|tickers',
+  PORTFOLIO: 'portfolio|portfolios|account|accounts|everything|whole portfolio|entire portfolio|total portfolio|whole account|entire account|total account|net worth|nest egg|all my money',
+  TOTAL: 'total|totals|in total|altogether|all together|all told|overall|combined|in all|together|sum|added up|add up|adds up|aggregate|collectively',
+  CASH: 'cash|buying power|uninvested|uninvested cash|available cash|cash balance|spare cash|idle cash|dry powder|available to invest|available to trade|cash on hand|left to invest|left to spend',
+  INVESTED: 'invested|invested in|in the market',
+  PCT: '%|percent|percentage|percents|pct|share of|weight|weighting|weighted|allocation|allocated|proportion|fraction|how big a part|how large a part|how big|what part of|portion|slice|make up|makes up|represent|represents|in percent|percent of|percentage of|how big of a part|made up of|take up|takes up|accounts for|account for',
+  MIX: 'mix|split|asset allocation|asset mix|spread|how is my portfolio split|divided',
+
+  COST: 'cost|costs|paid|pay|cost basis|basis|total cost|spent|spend|spending|put into|put in|purchase price|principal|original investment|initial investment',
+  AVG: 'average|avg|mean|on average',
+  AVGCOST: 'average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
+  GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
+  LOSS: 'loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
+  WINNERS: 'winner|winners|gainer|gainers|best performer|best performers|best performing|top performer|top performers|top performing|best stock|best investment|best holding|best position|best pick',
+  WORSTS: 'worst performer|worst performers|worst performing|worst stock|worst investment|worst holding|worst position|biggest loser|biggest losers|worst pick',
+  BREAKEVEN: 'break even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
+  SINCEBUY: 'since i bought|since buying|since i bought it|since i bought them|since purchase|since i started|since i opened|since i got|since i invested|since i first bought|on what i paid|from what i paid|vs what i paid|versus what i paid|compared to what i paid|over what i paid|against what i paid|all time|all-time|lifetime|to date',
+  UNREALIZED: 'unrealized|unrealised|paper|on paper',
+  REALIZED: 'realized|realised',
+
+  BIGGEST: 'biggest|largest|top|most|highest|best|max|maximum|greatest|main|heaviest|number one|#1',
+  SMALLEST: 'smallest|lowest|least|worst|tiniest|min|minimum|bottom',
+  MORE: 'more|bigger|larger|higher|greater|better',
+  LESS: 'less|smaller|lower|fewer|worse',
+  THAN: 'than|versus|vs|vs.|compared to|compared with|compare|compares|against|relative to|or',
+  OVER: 'over|above|at least|exceed|exceeds|bigger than|more than|larger than|greater than|higher than',
+  UNDER: 'under|below|less than|smaller than|lower than|at most',
+  DIFF: 'difference|gap|difference between|how much more|how much bigger|how much less',
+  NOT: 'not|ignoring|ignore|not counting|not including|leave out|leaving out|leave|leaving|don\'t|dont|never|isn\'t|aren\'t|didn\'t|no|none|without|excluding|exclude|except|besides|other than|apart from|minus|aside from|outside of|ex|non',
+  ALL: 'all|any|all of|all my|entire|whole|full',
+  OTHER: 'other|others|another|rest|remaining|remainder|else|instead',
+  IT: 'it|them|they|one|ones',
+
+  IF: 'if|what if|suppose|supposing|say|assuming|assume|imagine|let\'s say|lets say|in case|scenario|were to|hypothetically|what happens|what would happen',
+  FALL: 'fall|falls|fell|drop|drops|dropped|crash|crashes|crashed|tank|tanks|tanked|decline|declines|declined|decrease|decreases|goes down|go down|went down|sinks|plunges|plunged|loses|lost another|corrects|correction|pulls back|dip|dips|dipped|slides|slips|tumbles|dropping|falling|falls by|craters|dumps|sheds',
+  RISE: 'rise|rises|rose|goes up|go up|went up|increase|increases|increased|climbs|climbed|jump|jumps|jumped|rally|rallies|rallied|gains another|surges|surged|soars|grows|grow|goes up by|rising|pops|popped|moons|appreciates|gained another|rebounds|bounces',
+  DOUBLE: 'double|doubles|doubled|2x|doubling',
+  TRIPLE: 'triple|triples|tripled|3x',
+  HALVE: 'halve|halves|halved|cut in half|cuts in half|gets cut in half|falls by half|drops by half|fell by half|falls in half|drops in half|lost half|loses half|lose half|dropped by half|dropped in half|half its value|halving|lost half its value|loses half its value|lose half its value',
+  TOZERO: 'goes to zero|go to zero|went to zero|goes to 0|went to 0|go to 0|zero|worthless|goes bankrupt|went bankrupt|bankrupt|wiped out|goes bust|went bust',
+  REACH: 'hit|hits|reach|reaches|reached|gets to|get to|goes to|go to|went to|got to|climbs to|falls to|drops to|rises to|fell to|dropped to|rose to|goes back to|returns to',
+  HALF: 'half|half of|half my|50/50',
+
+  BUY: 'buy|buys|bought|buying|purchase|purchased|purchases|add|adding|added|invest|investing|put|putting|throw|goes into|go into|goes in|buy back|buy it back|buy them back|bought back|bought into|buy more|bought more|add to|pick up|picked up|afford',
+  SELL: 'sell|sells|sold|selling|sale|sales|unload|dump|get rid of|cash out|liquidate|trim|trimmed|sold off|sell off|sell all',
+  TRADE: 'trade|trades|traded|order|orders|transaction|transactions|activity|history|moves|buys and sells|buy or sell|bought or sold|buy and sell|bought and sold|bought/sold|buy/sell',
+  LAST: 'last|latest|most recent|recent|recently|lately|last time|previous|most recently',
+  FIRST: 'first|first time|earliest|originally|initially',
+  DEPOSIT: 'money i added|money i put in|money i deposited|me adding money|adding money|added money|new money|deposit|depositing|deposits|deposited|transferred in|transfer in|contribute|contributed|contributions|contribution|added to my account|put into my account|put in my account|put into robinhood|put in robinhood|moved money in|funded|added cash|transferred into',
+  WITHDRAW: 'withdraw|withdrew|withdrawal|withdrawals|withdrawn|took out|taken out|take out|transferred out|pulled out|cashed out',
+  INTEREST: 'interest|interest payments|interest earned',
+  LENDING: 'stock lending|lending|securities lending|share lending|lending income',
+
+  DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',
+  INCOME: 'income|passive income|passively',
+  RECEIVED: 'received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
+  EXPECTED: 'expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future',
+  YIELD: 'yield|yields|yielding|dividend yield|dividend yields|dividend rate',
+  ONCOST: 'yield on cost|on cost',
+  PERYEAR: 'per year|a year|yearly|annual|annually|each year|every year|/year|/yr|per annum|annualized',
+  PERMONTH: 'per month|a month|monthly|each month|every month|/month|/mo',
+
+  CHANGE: 'change|changed|changes|move|moved|moving|swing|swung|fluctuate|difference since|gone',
+  MOVERS: 'mover|movers|biggest move|biggest moves|biggest mover|biggest movers|big moves|moved the most|moved my account|moved my portfolio|moving my portfolio|driving|drove|dragging|dragged|hurt|hurting|helped|helping|contributed most|contributed the most',
+  PEAK: 'peak|high|the high|that high|its high|highest saved value|highest saved|all time high|all-time high|ath|highest point|high point|record high|highest value|highest it\'s been|highest its been|high water mark',
+  TROUGH: 'lowest point|low point|lowest value|bottomed',
+  DAY: 'day|days|single day',
+  BENCH: 's&p|s&p 500|s&p500|s and p|s and p 500|s&p index|sp500|sp 500|snp 500|snp500|snp|the market|market|index|the index|benchmark|spx|stock market|broader market|the stock market|overall market',
+  BEAT: 'beat|beating|beats|outperform|outperforming|outperformed|underperform|underperforming|underperformed|keeping up with|keep up with|doing better than|do better than|did better than|done better than|lagging|trailing|better than|worse than|ahead of',
+
+  TARGET: 'what i set|i set|what i wanted|target|targets|target allocation|goal|goals|my plan|desired allocation',
+  OFF: 'off|drift|drifted|off target|off track|on target|on track|out of balance|out of whack|balanced|over target|under target|overweight|underweight|away',
+  REBALANCE: 'rebalance|rebalancing|get back to|back to|get back on target|bring back',
+
+  TAX: 'tax|taxes|taxed|taxable|owe|irs|capital gains|capital gain|capital gains tax|cap gains',
+  HARVEST: 'tax loss harvest|tax loss harvesting|tax-loss harvesting|tax-loss harvest|harvest|harvesting|harvestable|write off|deduct|deduction',
+  WASH: 'wash sale|wash sales|wash sale rule|wash-sale|wash-sales|wash rule|wash',
+  LOTS: 'lot|lots|tax lot|tax lots',
+  LONGTERM: 'long term|long-term|short term|short-term',
+
+  EARNINGS: 'earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
+  FEES: 'fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',
+  THROUGH: 'through|once you count|if you count|when you count|counting|once i count|if i count|via|indirectly|indirect|inside|hidden|exposure|exposed|exposed to|overlap|overlaps|overlapping|including funds|including etfs|counting funds|counting etfs|including my etfs|including my funds|counting my etfs|counting my funds|looking through|look through|look-through|underlying|really own|actually own|true exposure|total exposure',
+  DIRECT: 'direct|directly|outright',
+  COMPANY: 'company|companies|business|businesses',
+  SPREAD: 'diversified|diversification|diverse|concentrated|concentration|spread out|top heavy|top-heavy|eggs in one basket|too much in one|all in one|risky|risk',
+  RANGE: '52 week high|52-week high|52 week low|52-week low|52 week range|52-week range|year high|yearly high|52wk high|52wk low',
+  STATS: 'pe|p/e|pe ratio|p/e ratio|beta|market cap|eps|volume|volatility|sharpe|sharpe ratio|alpha|standard deviation|rsi|moving average|price target|analyst|analysts|rating|ratings',
+  NEWS: 'news|headline|headlines',
+};
+
+/** What a group word means. 'stocks' alone is looser than the Stocks group: see calc-read.js. */
+export const GROUPS = {
+  ETFs: 'etf|etfs|fund|funds|index fund|index funds|index etf|index etfs|exchange traded funds|mutual funds',
+  Stocks: 'stock|stocks|individual stocks|single stocks|equities|equity|individual stock|individual companies|single stock|regular stocks',
+  Crypto: 'crypto|cryptos|cryptocurrency|cryptocurrencies|crypto holdings|digital assets|crypto currency',
+};
+
+/** Names and nicknames -> tickers (the first one held wins). */
+export const NAMES = {
+  AAPL: 'apple|apple stock|appl|aple', MSFT: 'microsoft|msoft', NVDA: 'nvidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet|googl',
+  AMZN: 'amazon', 'META FB': 'meta|facebook|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk|brkb|brk b|brk.b',
+  JPM: 'jpmorgan|jp morgan|jpmorgan chase|chase', V: 'visa', MA: 'mastercard', UNH: 'unitedhealth|united health|unitedhealthcare', LLY: 'eli lilly|lilly',
+  JNJ: 'johnson & johnson|johnson and johnson|j&j', PG: 'procter & gamble|procter and gamble|p&g', XOM: 'exxon|exxon mobil|exxonmobil', CVX: 'chevron',
+  WMT: 'walmart|wal-mart', COST: 'costco', HD: 'home depot|the home depot', KO: 'coke|coca cola|coca-cola|cocacola|cola', PEP: 'pepsi|pepsico', MCD: 'mcdonalds|mcdonald\'s|mcdonald',
+  SBUX: 'starbucks', DIS: 'disney|walt disney|disney stock', NFLX: 'netflix', AMD: 'advanced micro devices', INTC: 'intel', MU: 'micron', QCOM: 'qualcomm', CSCO: 'cisco',
+  ORCL: 'oracle', CRM: 'salesforce', ADBE: 'adobe', IBM: 'ibm', PLTR: 'palantir|palentir|palantier', SNOW: 'snowflake', UBER: 'uber', LYFT: 'lyft', ABNB: 'airbnb', SHOP: 'shopify',
+  'XYZ SQ': 'block inc', PYPL: 'paypal|pay pal', COIN: 'coinbase', HOOD: 'robinhood stock|robinhood shares|hood', SOFI: 'sofi', RIVN: 'rivian', LCID: 'lucid', F: 'ford|ford motor', GM: 'general motors',
+  BA: 'boeing', GE: 'general electric|ge aerospace', CAT: 'caterpillar', DE: 'deere|john deere', UPS: 'united parcel', FDX: 'fedex', NKE: 'nike', LULU: 'lululemon', TGT: 'target corp|target stock|target corporation',
+  LOW: 'lowes|lowe\'s', T: 'at&t|att', VZ: 'verizon', TMUS: 't-mobile|tmobile|t mobile', BAC: 'bank of america|bofa', WFC: 'wells fargo', C: 'citi|citigroup|citibank', GS: 'goldman|goldman sachs',
+  MS: 'morgan stanley', AXP: 'american express|amex', PFE: 'pfizer', MRNA: 'moderna', MRK: 'merck', ABBV: 'abbvie', BMY: 'bristol myers|bristol myers squibb', CVS: 'cvs', AMGN: 'amgen', GILD: 'gilead',
+  O: 'realty income|realty', MO: 'altria', PM: 'philip morris', KHC: 'kraft heinz|kraft', GIS: 'general mills', SO: 'southern company', DUK: 'duke energy', NEE: 'nextera|nextera energy',
+  GME: 'gamestop|game stop', AMC: 'amc', BB: 'blackberry', NOK: 'nokia', SPOT: 'spotify', RBLX: 'roblox', U: 'unity', SNAP: 'snapchat', PINS: 'pinterest', ROKU: 'roku', DKNG: 'draftkings|draft kings',
+  TSM: 'tsmc|taiwan semi|taiwan semiconductor', ASML: 'asml', ARM: 'arm holdings', SMCI: 'super micro|supermicro', DELL: 'dell', HPQ: 'hp inc', NIO: 'nio', BABA: 'alibaba', JD: 'jd.com', 'NVO': 'novo nordisk|novo',
+  CCL: 'carnival', DAL: 'delta airlines|delta air lines', AAL: 'american airlines', UAL: 'united airlines', LUV: 'southwest airlines', MSTR: 'microstrategy', IONQ: 'ionq', RKLB: 'rocket lab', ASTS: 'ast spacemobile',
+  BTC: 'bitcoin|bitcoins|bit coin', ETH: 'ethereum|ether|etherium', SOL: 'solana', DOGE: 'dogecoin|doge coin', LTC: 'litecoin', ADA: 'cardano', XRP: 'ripple', SHIB: 'shiba inu|shiba|shib', AVAX: 'avalanche', LINK: 'chainlink',
+  'VOO SPY IVV SPLG SPYM': 's&p 500 etf|s&p 500 fund|s&p fund|s&p etf|s&p 500 index fund|sp500 etf|sp500 fund|s&p index fund|vanguard s&p 500|vanguard s&p|vanguard 500|s&p 500 etfs',
+  'VTI ITOT SCHB': 'total market fund|total market etf|total stock market|total stock market etf|vanguard total market|total market',
+  'QQQM QQQ': 'nasdaq fund|nasdaq etf|nasdaq 100 fund|nasdaq 100 etf|nasdaq-100 fund|qqqs',
+  SCHD: 'schwab dividend|schwab dividend etf|schwab us dividend', JEPI: 'jepi', VXUS: 'vanguard international', BND: 'vanguard bond',
+};
+
+/** Tickers that are also everyday words: only read as tickers in capitals or with a $. */
+export const WORDY_TICKERS = new Set(('A ALL AN ANY ARE AS AT BE BIG BY C CAN CAR CASH COST D DAY DO E EAT EOD F FOR FAST FUN FUND GAIN GO GOLD GOOD GROW HAS HE HOLD HOPE HOUR I IF IN IT ' +
+  'J K KEY L LIFE LOVE LOW M MA MAIN MAN ME MO MS MY NEXT NICE NOW O OK ON ONE OPEN OR OUT PAY PER PLAY R REAL ROCK RUN S SAFE SAVE SEE SHOP SO SPOT T TAX TELL TIP TOP TRUE TWO U UP US V VERY W WELL WE WORK X Y Z ' +
+  'LINK SNAP COIN HOOD ARM UNIT DOW NET AI AM PM TV DE GE HD CAT UPS HAVE ELSE SUM OF THE TO BUY SELL LOT').split(' '));
+
+/** Capitals that are never tickers here. */
+export const NOT_TICKERS = new Set(('ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA UK EU ' +
+  'JAN FEB MAR APR MAY JUN JUL AUG SEP SEPT OCT NOV DEC MON TUE WED THU FRI SAT SUN').split(' '));
+
+/** Everyday words one letter away from a word above: never "corrected" into it. */
+export const REAL_WORDS = new Set(('house houses horse there where here were wear year years like life live love home some same come done gone cone tone bone stone phone clock block black back ' +
+  'stick stack shock share shore short start state store story stare spare score scare chase cheap cheat those these whose close loose lease least cease case cash cast cost host post past fast ' +
+  'found round sound pound mound bound wound hound funds finds minds winds kinds binds bonds ponds bands lands hands sands goods woods foods moods roads loads toads coats boats goats fees feet free tree three ' +
+  'trade grade shade spade trace brace grace place plane plant plans plays price prize pride bride drive rice nice slice voice choice check chick thick think thing sting string spring strong wrong along among ' +
+  'maker taker baker later water rates dates gates hates mates notes votes rotes lots pots dots hots cots bots debit credit edit audit limit option options bond bonds loan loans rent bill bills budget card cards bank savings save ' +
+  'salary retire retirement college kids wife husband car mortgage inflation margin call calls put puts strike expire expiry premium leverage leveraged short shorting hedge hedging split splits merger spinoff ' +
+  'euro euros pounds yen peso pesos canadian rupees tomorrow weather sector sectors sold solid gold silver told bold cold hold mold fold').split(' '));

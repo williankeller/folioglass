@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folioglass Ask trial</title>
+<meta name="claude:search" content="A trial page for Folioglass Ask with AI turned off. Type a money question about a made-up 12-holding portfolio and get the exact answer with its working, or a plain reason why it can't be answered. Also shows the test score so far and collects ten questions for the final check. White and sand page with a large question box. Also: portfolio calculator demo, no-AI question answering.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Space+Grotesk:wght@500..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191510);--sand:light-dark(#f4eee3,#26201a);--sand2:light-dark(#faf7f1,#1f1a14);--line:light-dark(#d8cab2,#4a4034);--ink:light-dark(#1e1a15,#f4eee3);--soft:light-dark(#554b3f,#c4b7a4);--umber:light-dark(#6f5433,#d9b583);--on:light-dark(#fff,#1e1a15);--down:light-dark(#9a3f16,#f0a27c);--up:light-dark(#2c5d8a,#93c1ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0}a{color:var(--umber)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+.sand{background:var(--sand)}
+.soft{color:var(--soft)}.small{font-size:14px}
+.top{display:grid;gap:14px}
+form.ask{display:flex;gap:10px;margin-top:10px}
+input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 16px;width:100%}
+.ask input{font-size:18px;min-height:56px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{white-space:nowrap;flex:none;background:var(--umber);border-color:var(--umber);color:var(--on)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-weight:500;font-size:14px;text-align:left}
+#log{display:grid;gap:16px;margin-top:20px}
+.qa{border-radius:20px;background:var(--bg);border:1px solid var(--line);padding:18px 20px;display:grid;gap:10px}
+.qa .q{font-weight:600;color:var(--soft)}
+.qa .a{font:500 clamp(19px,2.4vw,24px)/1.35 'Space Grotesk',system-ui,sans-serif;overflow-wrap:anywhere}
+.qa.no .a{font:400 17px/1.5 Inter,sans-serif}
+.qa ol{margin:0;padding-left:20px;font-size:15px;font-variant-numeric:tabular-nums}.qa li{padding:2px 0;overflow-wrap:anywhere}
+.tag{font-size:14px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row button{font-size:14px;padding:0 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px}
+.bar{display:flex;height:56px;border-radius:14px;overflow:hidden;margin:18px 0 12px;background:var(--line)}
+.bar i{display:block;border-right:2px solid var(--bg)}
+.hold{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 24px;font-size:15px;font-variant-numeric:tabular-nums}
+.hold div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.score{display:flex;height:64px;border-radius:14px;overflow:hidden;margin:16px 0 10px;font-weight:600}
+.score span{display:grid;place-items:center;white-space:nowrap;overflow:hidden}
+.big{font:600 clamp(40px,7vw,72px)/1 'Space Grotesk',sans-serif}
+ul.plain{margin:10px 0 0;padding-left:20px}ul.plain li{padding:4px 0}
+.ten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:10px;margin:16px 0}
+@media(max-width:560px){form.ask{flex-direction:column}}
+</style>
+</head>
+<body>
+<section class="band sand"><div class="top">
+  <h1>Ask about your money, with AI off</h1>
+  <p class="soft">This runs the calculator that goes into the extension. The portfolio is made up; no real account is involved.</p>
+  <form class="ask" id="form"><input id="q" autocomplete="off" aria-label="Your question" placeholder="How much have I made on NVDA?"><button class="main" id="go">Work it out</button></form>
+  <div class="chips" id="chips"></div>
+</div><div id="log" aria-live="polite"></div></section>
+
+<section class="band"><div>
+  <h2 id="ptitle">The made-up portfolio</h2>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div class="hold" id="hold"></div>
+  <p class="soft small" id="pnote" style="margin-top:12px"></p>
+</div></section>
+
+<section class="band sand"><div class="cols">
+  <div><h2>Score so far</h2><div id="score"></div></div>
+  <div><h2>What it still gets wrong</h2><ul class="plain" id="known"></ul></div>
+</div></section>
+
+<section class="band"><div>
+  <h2>What I need from you</h2>
+  <div class="cols" style="margin-top:16px"><div id="needs"></div><div id="needs2"></div></div>
+  <h2 style="margin-top:36px;font-size:22px">Ten questions you’d really ask</h2>
+  <p class="soft" style="margin-top:8px;max-width:70ch">Write them the way you’d type them, typos and all. They go into the final sealed check. Only the helper that keeps the sealed set opens them; whoever builds the calculator doesn’t. So don’t try these same ones in the box above.</p>
+  <form id="ten"><div class="ten" id="tenbox"></div><div class="row"><button class="main" id="tensave">Save my questions</button><span class="soft" id="tenmsg" role="status"></span></div></form>
+</div></section>
+
+<section class="band sand"><div><h2>What changed</h2><ul class="plain" id="logbook"></ul></div></section>
+
+<script type="module">
+import { calculate, makeBook } from './data/calculator.js';
+import { makeAccount } from './ask-account.js';
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const account = makeAccount(Date.now());
+const book = makeBook(account);
+const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+let memory = null;
+
+// ---- Asking ----
+const EXAMPLES = ['whats my balance', 'How much am I up on Tesla?', 'If NVDA fell 30%, what would I lose?', 'how much nvidia do i own counting my funds', 'What dividends should I expect over the next 90 days?', 'am i beating the s&p over the last 30 days', 'how far off my targets am i', 'whens apple earnings', 'Should I sell Disney?'];
+$('chips').append(...EXAMPLES.map((x) => { const b = el('button', x); b.type = 'button'; b.onclick = () => ask(x); return b; }));
+let dbp = Promise.resolve(null);
+function ask(text) {
+  const r = calculate(text, book, memory);
+  if (r.memory) memory = r.memory;
+  const card = el('article', null, `qa${r.status === 'declined' ? ' no' : ''}`);
+  card.append(el('p', text, 'q'));
+  for (const p of r.parts) {
+    card.append(el('p', p.headline ?? p.reason, 'a'));
+    if (p.reading) card.append(el('p', `Read as: ${p.reading}`, 'tag'));
+    for (const [a, b] of p.corrections ?? []) card.append(el('p', `Read “${a}” as “${b}”`, 'tag'));
+    if (p.steps?.length) { const o = el('ol'); o.append(...p.steps.map((s) => el('li', s))); card.append(o); }
+    for (const n of [...(p.notes ?? []), ...(p.source ? [`Source: ${p.source}`] : [])]) card.append(el('p', n, 'tag'));
+  }
+  const row = el('div', null, 'row');
+  const msg = el('span', '', 'tag');
+  for (const [label, kind] of [['This is wrong', 'wrong'], ['It should have answered', 'should-answer']]) {
+    if (kind === 'should-answer' && r.status === 'answered') continue;
+    if (kind === 'wrong' && r.status === 'declined') continue;
+    const b = el('button', label); b.type = 'button';
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const db = await dbp;
+        if (!db) throw 0;
+        await db.collection('flags').doc(`f${Date.now()}`).set({ kind, q: text, got: r.parts.map((p) => p.headline ?? p.reason).join(' | '), at: Date.now() });
+        msg.textContent = 'Noted. It will be looked at in the next round.';
+      } catch { b.disabled = false; msg.textContent = 'Couldn’t save that here. Tell me in the chat instead.'; }
+    };
+    row.append(b);
+  }
+  row.append(msg); card.append(row);
+  $('log').prepend(card);
+}
+$('form').onsubmit = (e) => { e.preventDefault(); const t = $('q').value.trim(); if (!t) return $('q').focus(); ask(t); $('q').value = ''; };
+ask('How much am I up on Tesla, and what did I pay on average?');
+
+// ---- The portfolio ----
+const a = book.analysis;
+$('ptitle').textContent = `The made-up portfolio: ${a.positions.length} holdings, ${usd(a.total)}`;
+const TONES = ['#6f5433', '#8a6d49', '#a58862', '#bda27d', '#d0b998'];
+$('bar').append(...a.positions.map((p, i) => { const s = el('i'); s.style.width = `${p.pct}%`; s.style.background = TONES[i % 5]; return s; }));
+$('hold').append(...a.positions.map((p) => { const d = el('div'); d.append(el('strong', p.symbol), el('span', `${usd(p.value)}`)); return d; }), (() => { const d = el('div'); d.append(el('strong', 'Cash'), el('span', usd(a.cash))); return d; })());
+$('pnote').textContent = 'Saved snapshots go back 40 days and the trade history about a year. Targets are ETFs 50%, stocks 40%, crypto 5%, cash 5%. Dates follow today’s date.';
+
+// ---- Score and notes, written by scripts/ask-page.mjs ----
+const S = await (await fetch('./status.json')).json();
+{
+  const box = $('score');
+  for (const t of S.tests) {
+    box.append(el('p', t.name, 'soft'), el('p', `${t.right} of ${t.of}`, 'big'));
+    const bar = el('div', null, 'score');
+    for (const [k, bg, fg] of [['right', 'var(--umber)', 'var(--on)'], ['declined', 'var(--line)', 'var(--ink)'], ['wrong', 'var(--down)', 'var(--bg)']]) {
+      if (!t[k]) continue;
+      const s = el('span', t[k] / t.of > 0.12 ? `${t[k]} ${k}` : String(t[k])); s.style.cssText = `flex:${t[k]};background:${bg};color:${fg}`; s.title = `${t[k]} ${k}`; bar.append(s);
+    }
+    box.append(bar, el('p', `${t.right} right, ${t.wrong} wrong, ${t.declined} declined. ${t.note}`, 'small soft'));
+    box.lastChild.style.marginBottom = '24px';
+  }
+  $('known').append(...S.known.map((x) => el('li', x)));
+  for (const [i, n] of S.needs.entries()) { const d = el('div'); d.style.marginBottom = '18px'; d.append(el('strong', n.title), el('p', n.text)); $(i % 2 ? 'needs2' : 'needs').append(d); }
+  $('logbook').append(...S.log.map((x) => el('li', x)));
+}
+
+// ---- Ten questions ----
+$('tenbox').append(...Array.from({ length: 10 }, (_, i) => { const t = el('input'); t.id = `t${i + 1}`; t.setAttribute('aria-label', `Question ${i + 1}`); t.placeholder = `Question ${i + 1}`; t.autocomplete = 'off'; return t; }));
+dbp = (async () => { try { return await globalThis.claude?.use?.('db') ?? null; } catch { return null; } })();
+dbp.then(async (db) => { if (!db) return; try { const s = await db.doc('sealed/ten').get(); if (s.exists) s.data().q.forEach((x, i) => { if (!$(`t${i + 1}`).value) $(`t${i + 1}`).value = x; }); } catch { /* nothing saved yet */ } });
+$('ten').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = Array.from({ length: 10 }, (_, i) => $(`t${i + 1}`).value.trim());
+  const n = q.filter(Boolean).length;
+  if (!n) { $('tenmsg').textContent = 'Write at least one first.'; return; }
+  $('tensave').disabled = true;
+  try { const db = await dbp; if (!db) throw 0; await db.doc('sealed/ten').set({ q, at: Date.now() }); $('tenmsg').textContent = `Saved ${n} question${n === 1 ? '' : 's'}.`; } catch { $('tenmsg').textContent = 'Couldn’t save here. Open this page signed in to claude.ai and try again.'; }
+  $('tensave').disabled = false;
+};
+// A new version of this page reloads it: put back what was typed.
+const h = globalThis.claude?.hot; const ids = ['q', ...Array.from({ length: 10 }, (_, i) => `t${i + 1}`)];
+h?.snapshot?.(() => Object.fromEntries(ids.map((i) => [i, $(i).value])));
+h?.ready?.((d) => { for (const i of ids) if (d?.[i] && !$(i).value) $(i).value = d[i]; });
+</script>
+</body>
+</html>
