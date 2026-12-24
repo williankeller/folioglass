@@ -64,6 +64,21 @@ const unclear = (why) => ({ unclear: why });
 const thisSoFar = (u, now, extra = {}) => { const [a, b] = calendar(now, u); return span(a, now, `this ${u}`, { unit: u, calendarTo: b, ...extra }); };
 const lastWhole = (u, now) => { const [a, b] = calendar(shift(calendar(now, u)[0], -1, 'day'), u); return span(a, b, `last ${u}`, { unit: u, past: true }); };
 
+const NTH = '(\\d{1,2})(?:st|nd|rd|th)';
+/** A day of the month without its month: the latest one that has come, or the one in the month named. */
+function theNth(said, n, month, now) {
+  if (!/\b(on|from|for|the|by|since|as of|between)\b/.test(said)) return null;
+  const dom = n ? Number(n) : 1;
+  const d = new Date(now);
+  const real = (back) => { const t = new Date(d.getFullYear(), d.getMonth() - back, dom); return dom >= 1 && t.getDate() === dom ? t.getTime() : null; };
+  const back = month === 'last month' ? 1 : month === 'next month' ? -1 : month ? 0 : null;
+  const at = back != null ? real(back) : [0, 1, 2].map(real).find((t) => t != null && t <= now);
+  if (at == null) return unclear('That date doesn’t exist.');
+  if (/\bsince\b/.test(said)) return at > now ? null : span(at, now, `since ${dateLabel(at)}`, { since: true });
+  const ahead = back == null ? [0, -1, -2].map(real).find((t) => t != null && t > now) : null;
+  return point(at, dateLabel(at), { exact: true, ...(at > now ? { future: true } : {}), ...(at === startOfDay(now) ? { today: true } : {}), ...(ahead ? { ahead: point(ahead, dateLabel(ahead), { exact: true, future: true }) } : {}) });
+}
+
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [
   [`${PRE}(?:so far )?today(?: so far)?`, (_, now) => ({ ...point(now, 'today'), today: true })],
@@ -71,6 +86,14 @@ const RULES = [
   [`${PRE}since yesterday`, (_, now) => span(startOfDay(shift(now, -1, 'day')), now, 'since yesterday', { since: true })],
   [`${PRE}tomorrow`, (_, now) => ({ ...point(shift(now, 1, 'day'), 'tomorrow'), future: true })],
   [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => thisSoFar(unitOf(m[1]), now)],
+  [`(?:for|in|over|during) the (week|month|quarter|year)(?: so far)?`, (m, now) => thisSoFar(m[1], now)],
+  // "On the 10th", "the 1st of last month". "The 10th biggest" isn't a date.
+  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of ))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
+  [`(?:from|between) the ${NTH} (?:to|and|until|till|through|thru) (?:the )?${NTH}(?: of (?:the )?(this month|last month))?`, (m, now) => {
+    const [a, b] = [theNth('on', m[1], m[3], now), theNth('on', m[2], m[3], now)];
+    if (a?.unclear || b?.unclear) return a?.unclear ? a : b;
+    return b.from < a.from || b.future ? unclear('I can’t tell which month you mean. Add the month.') : span(a.from, b.to, `${dateLabel(a.from)} to ${dateLabel(b.to)}`);
+  }],
   [`${PRE}all (week|month|quarter|year)(?: long)?`, (m, now) => thisSoFar(m[1], now)],
   [`${PRE}(?:${UNIT} to date|(wtd|mtd|qtd|ytd))`, (m, now) => thisSoFar(m[1] ? unitOf(m[1]) : { wtd: 'week', mtd: 'month', qtd: 'quarter', ytd: 'year' }[m[2]], now)],
   [`(?:(?:in|over|for|during|from|on|of) )*(?:last|(?:the )?(?:previous|prior)) ${UNIT}`, (m, now) => lastWhole(unitOf(m[1]), now)],
@@ -127,6 +150,7 @@ const RULES = [
     if (/^20\d\d$/.test(m[2]) && (Number(m[2]) < 2010 || Number(m[2]) > new Date(now).getFullYear() + 2)) return null;
     return day(m[2], now);
   }],
+  [`${PRE}(?:month|quarter|year|week|day) of (${DATE})`, (m, now) => day(m[1], now)],
   [`${PRE}(?:year |tax year )(20\\d\\d)`, (m, now) => day(m[1], now)],
   [`${PRE}(first|second|third|fourth|1st|2nd|3rd|4th) quarter(?: of)?(?: (20\\d\\d)| (?:the|this) year)?`, (m, now) => day(`q${ORDINALS[m[1]]}${m[2] ? ` ${m[2]}` : / year$/.test(m[0]) ? ` ${new Date(now).getFullYear()}` : ''}`, now)],
   [`${PRE}(first|second|1st|2nd) half of (?:(20\\d\\d)|(last|this|the) year)`, (m, now) => {
