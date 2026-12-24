@@ -30,7 +30,7 @@ const KNOWN = new Set((
   'withdraw withdrawing withdrawals take taking out pull pulling spend spending last lasts live left ' +
   'reach reaches reaching hit hits until till before end up become becomes double doubles triple triples goal target million start starting begin beginning current today today\'s now currently right nothing zero scratch none no without any other else ' +
   'time soon years year yrs months month weeks week days number yearly annually annual annualized monthly weekly daily per each every percent hypothetically hypothetical ' +
-  'please hey hi ok just only about around roughly approximately exactly calculate compute figure tell show the market dollars dollar usd bucks but let see know using keep doing done nest egg savings retirement turn same rule myself there here you your am and or'
+  'please hey hi ok just only about around roughly approximately exactly calculate compute figure tell show the market dollars dollar usd bucks but let see know using keep doing done nest egg savings retirement retire turn same rule myself there here you your am and or'
 ).split(' '));
 
 const PAST = /\b(did|was|were|had|made|earned|ago|since|so far|already|yesterday|previous|history)\b/;
@@ -45,13 +45,13 @@ export function readGrowth(tokens, it = null) {
     if (t.tag === 'TIME') { if (t.time.future && t.time.n) { ahead = { n: t.time.n, unit: t.time.unit }; return ''; } if (!t.time.today) bad = true; return 'today'; }
     return t.low;
   }).join(' ').replace(/\s+/g, ' ').trim();
-  if (/#\d+ of (my|the) (portfolio|account)/.test(s) && !/\b(withdraw|take)/.test(s)) return null;
+  if (/#\d+ of (my|the) (portfolio|account)/.test(s) && !/\b(withdraw|take)/.test(s) && !/^(how much is |what is |what )?#\d+ of (my|the) (portfolio|account) (per|a|each) (month|year)$/.test(s)) return null;
   if (bad || PAST.test(s) || /^(am|is|are|have|has|do|does) /.test(s) || (/\bshould\b/.test(s) && !/\bhow (much|long) should i\b/.test(s))) return null;
   const text = s;
   const plan = { rate: null, span: ahead, flow: null, take: null, takePct: null, goal: null, start: null, times: null, sym: null, group: groups[0] ?? null, cash: false, zero: false };
   if (syms.length > 1 || groups.length > 1 || (syms.length && groups.length)) return null;
   if (syms.length) plan.sym = syms[0];
-  else if (it && !groups.length && /\b(it|that)\b/.test(s) && !/\b(account|portfolio|money)\b/.test(s)) plan.sym = { tag: 'SYM', symbol: it, held: true };
+  else if (it && !groups.length && /\b(if|when|once|into) it\b|\bit (grows?|goes|keeps?|doubles?|triples?|returns?|falls?|drops?|rises?|gains?|earns?|does)\b/.test(s) && !/\b(account|portfolio|money)\b/.test(s)) plan.sym = { tag: 'SYM', symbol: it, held: true };
 
   const out = /\b(withdraw|withdrawing|withdrawals|take out|taking out|take|taking|pull out|pulling out|spend|spending|live)\b/.test(s);
   const eat = (re, fn) => { let hit = false; s = s.replace(re, (...m) => { const r = fn(m); if (r === false) return m[0]; hit = true; return ` ${r ?? ''} `; }).replace(/\s+/g, ' ').trim(); return hit; };
@@ -63,6 +63,7 @@ export function readGrowth(tokens, it = null) {
   // "The 4% rule", "withdraw 4% a year".
   eat(new RegExp(`(?:the )?${N} rule`), ([, i]) => (isPct(i) ? once('takePct', nums[i].v) : false));
   eat(new RegExp(`\\b(?:withdraw|withdrawing|take out|taking out|take|taking|pull out|spend)( out)? ${N}(?: of (?:it|my (?:account|portfolio|money)))? ${PER}`), ([, , i, a, b]) => (isPct(i) && per1(a, b) === 'year' ? once('takePct', nums[i].v) : false));
+  eat(new RegExp(`^(?:how much is |what is |what )?${N} of (?:my|the) (?:portfolio|account) ${PER}$`), ([, i]) => (isPct(i) ? once('takePct', nums[i].v) : false));
   // "500 a month", "monthly deposits of 500".
   eat(new RegExp(`${N}(?: (?:deposited|invested|added|contributed|contributions?|deposits?|more))* ${PER}`, 'g'), ([, i, a, b]) => (cash(i) ? once(out ? 'take' : 'flow', { v: nums[i].v, unit: per1(a, b) }) : false));
   eat(new RegExp(`${PER} (?:contributions?|deposits?|investments?|savings?|withdrawals?|dca)(?: of)? ${N}`), ([, a, b, i]) => (cash(i) ? once(out ? 'take' : 'flow', { v: nums[i].v, unit: per1(a, b) }) : false));
@@ -85,8 +86,8 @@ export function readGrowth(tokens, it = null) {
   });
   if (!plan.span) eat(/\b(?:for|in|over|after|within) (?:a|one)(?: full| whole)? (year|month|week|quarter|decade)\b/, ([, u]) => once('span', u === 'decade' ? { n: 10, unit: 'year' } : { n: 1, unit: u }));
   // What is left is a sum to start from or one to reach.
-  const START = /\b(invest|put|put in|put into|start with|starting with|starting from|starting at|start at|from|of|lump sum of|deposit|add|i have|with|on|buy|turn|grow|compound|for|if)( a| my| only| just)*$/;
-  const GOAL = /\b(want|arrive to|arrive at|reach|reaching|hit|have|has|got|get|to|worth|become|becomes|goal|target|until|till|into|be|for|is|at|of)( a| my| about| the)*$/;
+  const START = /\b(invest|put|put in|put into|start with|starting with|starting from|starting at|start at|from|of|lump sum of|deposit|add|if i have|say i have|what will|what would|with|on|buy|turn|grow|compound|for|if)( a| my| only| just)*$/;
+  const GOAL = /\b(will i have|want|arrive to|arrive at|reach|reaching|hit|have|has|got|get|to|worth|become|becomes|goal|target|until|till|into|be|for|is|at|of)( a| my| about| the)*$/;
   const left = [...s.matchAll(/#(\d+)/g)];
   for (const m of left) {
     const n = nums[m[1]];

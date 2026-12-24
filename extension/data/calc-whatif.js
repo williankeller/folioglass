@@ -1088,6 +1088,8 @@ export const WHATIFS = [
       if (/\b(does|do|did) (?!i\b|we\b|you\b|my\b)[^ ]+(?: [^ ]+)? sell\b/.test(q.lower)) return false;
       // "If I halve my NVDA" sells half; "if NVDA halves" is its price.
       if (!q.has('SELL') && !words(q).some((t) => t.tag === 'HALVE' && /\b(i|we|to)$/.test(t.gap))) return false;
+      // "The proceeds from the TSLA sale": one that was made.
+      if (!isIf(q) && (/\b(was|were)\b/.test(q.lower) || !every(q, 'SELL', /^(?!sales?$)/))) return false;
       if (forParts(q) || toCount(q) || !every(q, 'ENOUGH', /^left$/) || (q.has('REALIZED') && !(isIf(q) || /\b(would|will|do|if)\b/.test(q.lower)))) return false;
       // "Total capital gain if I sell": the gain, not the tax on it. "How many do I have left".
       if (!every(q, 'TAX', /^capital gains?$/) || (q.has('TAX') && !isIf(q)) || (q.has('HOWMANY') && !q.has('ENOUGH')) || raises(q)) return false;

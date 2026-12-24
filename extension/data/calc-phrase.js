@@ -67,6 +67,8 @@ const SUM = '(\\$[\\d,.]+k?(?: dollars)?|[\\d,.]+k? (?:dollars|bucks))';
 const META = '(?:information|info|data|details?|specifics|rundown|figures|facts)';
 const NAME = "([a-z0-9&.$'-]+(?: [a-z0-9&.$'-]+)?(?: and [a-z0-9&.$'-]+)?)";
 const EASY = [
+  // "The total of all without bitcoin", "total without cash".
+  [/^\W*(?:make me |give me )?(?:the |my )?total(?: of)?(?: all| everything)? (without|excluding|except(?: for)?|minus|not counting) (?!losers|winners)([a-z0-9.&' -]+?)[?.!\s]*$/i, 'how much do i have excluding $2'],
   [/\b(today'?s? (?:total )?(?:loss|losses|drop|gains?|change|move|decline)) (?:came from|comes from|was from|is because of|is due to|is caused by|was caused by|was because of)\b/gi, '$1 is from'],
   [/\bget back (?=what i lost)/gi, 'make back '],
   [/\b(am|are) (i|we) able to\b/gi, 'can $2'],
