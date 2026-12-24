@@ -394,8 +394,8 @@ function collision(word, sym, w, i, lows, shouting, held = true) {
 const kindOf = (sym, book) => book.held(sym)?.kind ?? (KNOWN_ETFS.has(sym) ? 'etf' : CRYPTO.has(sym) ? 'crypto' : 'stock');
 
 /** "Without selling" (while adding money), "anything not down", "excluding losers": a NOT that calculations act on. */
-const notWhatItSeems = (list, i) => (list[i].low === 'without' && list[i + 1].tag === 'SELL' && list.some((t) => t.tag === 'DEPOSIT'))
-  || (list[i].low === 'not' && list[i + 1].tag === 'LOSS' && list.some((t) => t.low === 'anything' || t.low === 'nothing'))
+const notWhatItSeems = (list, i, anything) => (list[i].low === 'without' && list[i + 1].tag === 'SELL' && list.some((t) => t.tag === 'DEPOSIT'))
+  || (list[i].low === 'not' && list[i + 1].tag === 'LOSS' && anything)
   || (/^(excluding|without|ignoring|not counting|not including|except|minus)$/.test(list[i].low) && /^(losers|winners)$/.test(list[i + 1].low));
 
 /** Settles the words whose meaning depends on the rest of the question. */
@@ -479,7 +479,7 @@ function inContext(list, s, book) {
 
   // "If NVDA doesn't fall 10%": the opposite of what the numbers would show.
   const content = tokens.filter((t) => t.tag !== 'FILL');
-  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag) && !notWhatItSeems(content, i))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
+  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag) && !notWhatItSeems(content, i, /\banything\b/.test(s)))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
 
   // "nvidia stock", "stock NVDA", "BTC crypto": the group word only describes the holding.
   const drop = new Set();

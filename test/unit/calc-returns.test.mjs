@@ -42,7 +42,7 @@ test('one holding, several together, and compared', () => {
     ['is nvda above what i paid', 115.26, /above/],
     ['how much is my apple stock up today and overall', [63.28, 2483.6]],
   ]);
-  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'what is my return with dividends', 'is nvda up more than 100%', 'how much am i up today and overall']);
+  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'what is my return with dividends', 'how much am i up today and overall']);
 });
 
 test('a loss that isn’t one is said plainly, with what is down', () => {
@@ -86,7 +86,7 @@ test('today: what moved, hurt or helped', () => {
     ['how are nvda and aapl doing today', -170.11],
   ]);
   assert.ok(!/AAPL/.test(shown(ask('what hurt me today'))));
-  declines(['what did i do today', 'today']);
+  declines(['what did i do today']);
 });
 
 test('lists keep to the group, the side and the limit', () => {

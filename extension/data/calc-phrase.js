@@ -94,6 +94,7 @@ const EASY = [
   [/^\W*(?:my )?(portfolio|holdings|investments?) (?:summary|overview|status|update|recap)\s*[?.!]*$/i, 'my portfolio summary'],
   [/^\W*(?:my )?(?:account|robinhood) (?:summary|overview|status|update|recap)\s*[?.!]*$/i, 'my portfolio summary'],
   [new RegExp(`^\\W*(?:what(?:'s| is) )?(?:(?:an?|the|quick|latest|current|any|stock|share) )*(?:updates?|latest|trend|status) (?:on|of|for|in|with) (?:the (?:stocks? (?:for|of|in) )|my (?=[a-z.&]+ (?:stock|stocks|shares|position|holding)\\b))?(?!the\\b|my\\b|market|stock|(?:my |an? )?(?:order|orders|trades?|deposits?|transfers?|withdrawals?|transactions?|dividends?|refunds?|payments?|account)\\b)${NAME}(?: stocks?| shares| position| holding)?\\s*[?.!]*$`, 'i'), 'how is $1 doing'],
+  [/\bwhat(?:'?s| is) (?:going on|happening|up) with ([a-z.&]+|my [a-z]+) today\s*[?.!]*$/i, 'how is $1 doing today'],
   [/\bwhat(?:'s| is) (?:going on|happening|up) with (my (?:account|portfolio|stocks|holdings|investments|money|etfs|crypto|[a-z.&]+(?= (?:stock|shares|position)))|(?!my\b)[a-z.&]+)(?: stock| shares| position)?\s*[?.!]*$/i, 'how is $1 doing'],
   [/\btrending\b/gi, 'doing'],
   [/^\W*how(?:'s|s| is| are| does| do) (.+?) (?:looking|look)( today)?(?=\s*[?.!]*$)/i, 'how is $1 doing$2'],

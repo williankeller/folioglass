@@ -32,8 +32,10 @@ const sinceBought = (book) => rowsIn(book).map((r) => ({ symbol: r.symbol, kind:
 const listed = (rows) => joinAnd(rows.map((r) => `${r.symbol} ${signed(r.dollars)} (${spct(r.pct)})`));
 
 /** "KO paid", "how much does O pay", "who paid the most": money the company paid out, never what you paid for it. */
-const companyPays = (q) => q.has('COST') && !q.has('AVGCOST', 'AVG', 'SINCEBUY') && every(q, 'COST', /^(pay|paid)$/)
+const companyPays = (q) => q.has('COST') && !q.has('AVGCOST', 'AVG') && every(q, 'SINCEBUY', /^(all[ -]time|lifetime|to date)$/) && every(q, 'COST', /^(pay|paid)$/)
   && !/\b(i|we)( have| had| ever| originally| actually| already| did)* (pay|paid)\b|\b(did|do|have|had|would|will) (i|we)( \S+)? (pay|paid)\b|\b(paid|pay) for\b/.test(q.lower) && q.has('SYM', 'WHICH', 'GROUP', 'HOLDINGS', 'COMPANY');
+/** "What stocks did I lose money on", "stocks I made a loss on": which ones, not the total. */
+const whichOnes = (q) => q.has('GAIN', 'LOSS') && !q.has('HOWMUCH') && /^(on |in |with )?(what|which)( of)?( my| the)? (individual )?(stocks?|holdings?|positions?|etfs?|funds?|investments?|companies|crypto|ones?)\b.*\b(i|i'm|im|me|have|did|am|are|is)\b|^(my |the )?(stocks|holdings|positions|etfs|funds|investments|companies)( that| which)?( i| i'm| im| i am) .*\b(on|with|from|down|up)$|^(have|did|am) i .*\bon any( of)?( my)? (stocks?|holdings?|positions?|etfs?|funds?|investments?)$/.test(q.lower);
 /** "Winning or losing": an "or" between the two sides, not a comparison. */
 const orSides = (q) => every(q, 'THAN', /^or$/) && q.has('GAIN') && q.has('LOSS');
 
@@ -295,7 +297,7 @@ const todayShare = (q) => {
   if (contributed(q) || (q.has('HOWMUCH', 'PCT') && /\b(responsible|blame)\b/.test(q.lower))) return true;
   const list = words(q);
   const at = (...tags) => list.findIndex((t) => tags.includes(t.tag));
-  return /\b(how much|percent|percentage|pct|%|portion|share|part|fraction|proportion) of (today|the|my|this)\b/.test(q.lower) && at('GAIN', 'LOSS', 'CHANGE', 'FALL', 'RISE') < at('SYM', 'GROUP');
+  return /(?:^|\W|\d)(how much|percent|percentage|pct|%|portion|share|part|fraction|proportion) of (today|the|my|this)\b/.test(q.lower) && at('GAIN', 'LOSS', 'CHANGE', 'FALL', 'RISE') < at('SYM', 'GROUP');
 };
 function shareToday(q, book) {
   for (const s of q.syms) if (!heldOne(book, s.symbol)) throw new Decline('not-in-data', `You don’t hold ${s.symbol}.`);
@@ -412,6 +414,16 @@ function gainAShare(q, book) {
   const d = r2(p.price - r.averageCost);
   const c = (p.price / r.averageCost - 1) * 100;
   return { headline: `You’re ${up(d)} ${p.kind === 'crypto' ? 'a coin' : 'a share'} (${spct(c)}) on ${symbol} since you bought: ${money(p.price)} now, ${money(r.averageCost)} paid on average.`, values: [usd('Gain a share', d), per('Gain', c), usd(`${symbol} price`, p.price), usd(`${symbol} average cost`, r.averageCost)], steps: [`${money(p.price)} − ${money(r.averageCost)} = ${signed(d)}`, `${signed(d)} ÷ ${money(r.averageCost)} = ${spct(c, 2)}`], source: asRead(book) };
+}
+
+/** "Why am I down", without a period: which holdings did it, today and since you bought. The reason isn't in the numbers. */
+function behindIt(q, book) {
+  const down = q.has('LOSS', 'FALL') && !q.has('GAIN', 'RISE');
+  const side = (rows) => rows.filter((r) => (down ? r.dollars < 0 : r.dollars > 0)).sort((x, y) => Math.abs(y.dollars) - Math.abs(x.dollars)).slice(0, 3);
+  const today = side(movesToday(book)); const bought = side(sinceBought(book));
+  const text = (rows, when) => (rows.length ? `${when} ${listed(rows)}` : `${when} nothing`);
+  const s = book.snap.today;
+  return { headline: `I can’t see the reason, but I can see which holdings ${down ? 'pulled you down' : 'pushed you up'}. ${text(today, 'Today:')}${s ? ` (${signed(s.amount)} in all)` : ''}. ${text(bought, 'Since you bought:')}.`, values: [...today, ...bought].flatMap((r) => [usd(r.symbol, r.dollars), per(r.symbol, r.pct)]).concat(s ? [usd('Today', s.amount)] : []), steps: [...today, ...bought].map((r) => `${r.symbol}: ${signed(r.dollars)} (${spct(r.pct, 2)})`), source: asRead(book) };
 }
 
 // ---- Best and worst ---------------------------------------------------------------------------
@@ -617,7 +629,7 @@ const OWN = [
     if: (q) => {
       const x = exclusion(q);
       // "Put into the account" is a deposit, not the cost of what you hold.
-      if (companyPays(q) || (q.has('THAN') && !orSides(q)) || (q.has('COST') && /\bput (in|into|in to)\b.*\b(account|portfolio|robinhood)\b/.test(q.lower))) return false;
+      if (whichOnes(q) || companyPays(q) || (q.has('THAN') && !orSides(q)) || (q.has('COST') && /\bput (in|into|in to)\b.*\b(account|portfolio|robinhood)\b/.test(q.lower))) return false;
       if (!x || !pctOfReturn(q) || (q.has('EXCEPT') || q.has('CASH') || q.syms.length || new Set(q.groups).size > 1 ? !x.s : false) || /^return (my|the)\b/.test(q.lower) || sideWords(q) || bothSides(q)) return false;
       if (x.s && (new Set(x.rest.filter((t) => t.tag === 'GROUP').map((t) => t.group)).size > 1 || x.rest.some((t) => t.tag === 'SYM' || t.tag === 'CASH'))) return false;
       if (q.has('INVESTED') && !q.has('COST', 'GAIN', 'LOSS')) return false; // what it is worth, or what it cost: calc-holdings.js says both
@@ -638,6 +650,7 @@ const OWN = [
     if: (q) => { if (!/^(is|was|has) /.test(q.lower) || sizesHolding(q) || q.has('WORTH', 'PORTFOLIO', 'HOWMUCH')) return false; const e = ends(q); return !e.least && e.best !== e.worst && (q.has('WINNERS', 'WORSTS', 'GAIN', 'LOSS') || words(q).some((t) => /^(best|worst)$/.test(t.low))); } },
   { id: 'part-of-gain', need: 'NUM|HALF GAIN', may: 'SYM GROUP TOTAL UNREALIZED HOWMUCH', uses: 'HALF PCT', syms: [0, 1], groups: [0, 1], nums: [0, 1], rank: 2, time: () => false, read: () => 'a part of your gain since you bought', run: partOfGain, if: (q) => PART_OF_GAIN.test(q.lower) && !(q.syms.length && q.groups.length) && (q.has('HALF') ? !q.nums.length : q.nums[0]?.unit === 'pct') },
   { id: 'last-buy-return', need: 'LAST BUY GAIN|LOSS', may: 'SYM HOWMUCH UNREALIZED', uses: 'LAST BUY PCT', syms: [0, 1], rank: 1, time: () => false, read: (q) => `how your last ${q.syms[0] ? `${q.syms[0].symbol} ` : ''}buy is doing`, run: lastBuyReturn, if: (q) => every(q, 'BUY', /^(buy|bought|purchase)$/) && every(q, 'LAST', /^(last|latest|most recent)$/) && every(q, 'GAIN', /^(up|gain|return|doing|ahead|profit|in the green)$/) && !/\b(did|do) i\b/.test(q.lower) },
+  { id: 'behind-it', need: 'WHY GAIN|LOSS|RISE|FALL|CHANGE', may: 'PORTFOLIO HAVE GAIN LOSS RISE FALL CHANGE WHY', time: () => false, read: () => 'what moved your money today', run: behindIt, if: (q) => /\b(i|my|we)\b/.test(q.lower) },
   { id: 'movers-today', need: 'MOVERS|CHANGE TIME', may: `${RET} CHANGE GROUP NUM COMPANY WHICH FALL RISE`, uses: 'MOVERS BIGGEST LIST', groups: [0, 1], nums: [0, 1], rank: 2, time: isNow, read: () => 'what moved your money today', run: moversToday,
     if: (q) => (q.has('MOVERS') || (q.has('BIGGEST') && q.has('CHANGE')) || (q.has('WHICH') && q.has('BIGGEST'))) && small(q) && !q.has('HOWMUCH') && !q.has('WORTH') },
   { id: 'extremes', need: 'BIGGEST|SMALLEST|WINNERS|WORSTS', may: `${RET} CHANGE WHICH GROUP NUM FALL RISE COMPANY WINNERS WORSTS SHARES`, uses: 'BIGGEST SMALLEST PCT LIST', groups: [0, 1], nums: [0, 1], time: isNow, rank: 2, run: extremes,
@@ -664,6 +677,7 @@ const OWN = [
       if (q.has('OVER') === q.has('UNDER') ? q.nums.length || q.has('OVER') : q.nums[0]?.unit !== 'pct' || q.has('GAIN') === q.has('LOSS') || !q.has('WHICH', 'HOWMANY')) return false;
       if (bothSides(q) && !q.has('HOWMUCH')) return true;
       if (q.has('GAIN') && q.has('LOSS') && !sideWords(q) && !(q.has('LIST') && EACH.test(q.lower))) return false;
+      if (whichOnes(q) && q.has('GAIN') !== q.has('LOSS')) return true;
       if (q.has('HOWMUCH')) return words(q).some((t) => /^(winners|gainers|losers)$/.test(t.low)) || (q.has('LIST') && EACH.test(q.lower));
       return q.has('WHICH', 'HOWMANY', 'LIST') || sideWords(q) || /^(my |what are my |unrealized |my unrealized |what are my unrealized )?losses$/.test(q.lower);
     } },
