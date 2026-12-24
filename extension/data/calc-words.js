@@ -31,7 +31,7 @@ export const CONCEPTS = {
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
   AFTERTAX: 'after tax|after taxes|before tax|before taxes|pre-tax|pretax|after-tax|net of tax',
   HOWMUCH: 'how much|how big is the|how big a|how large is the|how much money|how many dollars',
-  HOWMANY: 'how many|number of|count of',
+  HOWMANY: 'how many|how many different|how many separate|number of|count of',
   WHEN: 'when|whens|what day|what date|which day|which date|how soon|how long until',
   HOWLONG: 'how long',
   WHICH: 'which|which one|which ones|who',
@@ -86,7 +86,7 @@ export const CONCEPTS = {
   REACH: 'hit|hits|reach|reaches|reached|gets to|get to|goes to|go to|went to|got to|climbs to|falls to|drops to|rises to|fell to|dropped to|rose to|goes back to|returns to',
   HALF: 'half|half of|half my|50/50',
 
-  BUY: 'buy|buys|bought|buying|purchase|purchased|purchases|add|adding|added|invest|investing|put|putting|throw|goes into|go into|goes in|buy back|buy it back|buy them back|bought back|bought into|buy more|bought more|add to|pick up|picked up|afford',
+  BUY: 'buy it again|buy them again|buy again|buy more again|rebuy|repurchase|buy|buys|bought|buying|purchase|purchased|purchases|add|adding|added|invest|investing|put|putting|throw|goes into|go into|goes in|buy back|buy it back|buy them back|bought back|bought into|buy more|bought more|add to|pick up|picked up|afford',
   SELL: 'sell|sells|sold|selling|sale|sales|unload|dump|get rid of|cash out|liquidate|trim|trimmed|sold off|sell off|sell all',
   TRADE: 'trade|trades|traded|order|orders|transaction|transactions|activity|history|moves|buys and sells|buy or sell|bought or sold|buy and sell|bought and sold|bought/sold|buy/sell',
   LAST: 'last|latest|most recent|recent|recently|lately|last time|previous|most recently',
@@ -124,13 +124,16 @@ export const CONCEPTS = {
   LONGTERM: 'long term|long-term|short term|short-term',
 
   EARNINGS: 'earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
-  FEES: 'fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',
-  THROUGH: 'through|once you count|if you count|when you count|counting|once i count|if i count|via|indirectly|indirect|inside|hidden|exposure|exposed|exposed to|overlap|overlaps|overlapping|including funds|including etfs|counting funds|counting etfs|including my etfs|including my funds|counting my etfs|counting my funds|looking through|look through|look-through|underlying|really own|actually own|true exposure|total exposure',
+  FEES: 'costing me|costing|fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',
+  THROUGH: 'through|contain|contains|once you count|if you count|when you count|counting|once i count|if i count|via|indirectly|indirect|inside|hidden|exposure|exposed|exposed to|overlap|overlaps|overlapping|including funds|including etfs|counting funds|counting etfs|including my etfs|including my funds|counting my etfs|counting my funds|looking through|look through|look-through|underlying|really own|actually own|true exposure|total exposure',
   DIRECT: 'direct|directly|outright',
   COMPANY: 'company|companies|business|businesses',
   SPREAD: 'diversified|diversification|diverse|concentrated|concentration|spread out|top heavy|top-heavy|eggs in one basket|too much in one|all in one|risky|risk',
   RANGE: '52 week high|52-week high|52 week low|52-week low|52 week range|52-week range|year high|yearly high|52wk high|52wk low',
   STATS: 'pe|p/e|pe ratio|p/e ratio|beta|market cap|eps|volume|volatility|sharpe|sharpe ratio|alpha|standard deviation|rsi|moving average|price target|analyst|analysts|rating|ratings',
+  // No calculation covers sectors: they're here so the answer can say why.
+  SECTOR: 'sector|sectors|industry|industries|tech|technology|tech stocks|tech stock|healthcare|health care|financials|energy|utilities|semiconductors|semis|consumer staples|real estate|industrials',
+  BEFOREAFTER: 'before or after|after or before',
   NEWS: 'news|headline|headlines',
 };
 

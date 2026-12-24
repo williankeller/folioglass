@@ -69,8 +69,9 @@ function explain(q) {
   if (q.has('SHOULD')) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
   if (q.has('NEWS')) return declined(q, 'not-in-data', 'That needs the news, which I don’t calculate from.');
   if (q.has('WHY')) return declined(q, 'not-in-data', 'I can show what changed and by how much, but not why.');
+  if (q.has('SECTOR')) return declined(q, 'not-in-data', 'Robinhood’s pages don’t say which sector a holding is in, so I can’t add up sectors. I can compare your ETFs, stocks and crypto.');
   if (q.has('STATS')) return declined(q, 'not-in-data', 'I don’t have market statistics like beta or P/E for a whole portfolio.');
-  if (q.has('FEES')) return declined(q, 'not-in-data', 'Robinhood’s pages don’t show fund fees, so I can’t work that out.');
+  if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”');
   if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, 'not-in-data', 'I can’t see your tax lots, only the average cost of each holding.');
   if (q.has('TAX')) return declined(q, 'not-in-data', 'I can’t work out your taxes: they depend on your tax lots and the rest of your income.');
   if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
@@ -105,6 +106,26 @@ function answerOne(text, book, memory) {
 const NEW_QUESTION = /(?<=\?)\s+(?=\S)|[.;\n]\s+(?=\S)|,?\s+(?:and|but|also|plus|then)\s+(?=(?:and\s+)?(?:how|what|whats|what's|when|which|who|is|are|am|do|does|did|if)\b)|,\s*(?=(?:how|what|whats|what's|when|which|who|am|do|does|did)\b)/i;
 
 /**
+ * Two full questions in one ("what's my balance, and am I up this month?") that
+ * read as one but leave a part unanswered: each part on its own, or null when the
+ * one answer already has it all, or a part leans on the words before it.
+ */
+function answerParts(pieces, book, memory) {
+  let mem = memory;
+  let timed = false;
+  const out = [];
+  for (const p of pieces) {
+    const q = readQuestion(p, book, mem);
+    const r = answerOne(p, book, mem);
+    if (r.status !== 'answered' || (out.length && !r.named && !q.resolved && !(q.time && /\b(i|my)\b/i.test(p))) || (/\bits\b/i.test(p) && !q.resolved) || (timed && !q.time)) return null;
+    timed ||= !!q.time;
+    if (r.memory?.sym) mem = r.memory;
+    out.push(r);
+  }
+  return out;
+}
+
+/**
  * Answers a question: { status: 'answered' | 'partial' | 'declined', parts: [...] }.
  * Each part has headline, values, steps, notes, reading, or a decline reason.
  * memory: the previous answer's `memory`, so "it" can refer to its holding.
@@ -113,9 +134,13 @@ export function calculate(question, book, memory = null) {
   const text = String(question ?? '').trim();
   const whole = answerOne(text, book, memory);
   let parts = [whole];
-  if (whole.status !== 'answered' && !whole.need) {
-    const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
-    if (pieces.length > 1 && pieces.length <= 4) {
+  const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
+  if (!whole.need && pieces.length > 1 && pieces.length <= 4) {
+    if (whole.status === 'answered') {
+      const own = answerParts(pieces, book, memory);
+      const has = (v) => whole.values.some((w) => w.unit === v.unit && Math.abs(w.v - v.v) < 0.005);
+      if (own?.some((r) => r.values.length && !has(r.values[0]))) parts = own;
+    } else {
       let mem = memory;
       let lost = false; // a part failed: later parts that lean on it can't be read alone
       const split = pieces.map((p) => {
