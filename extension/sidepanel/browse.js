@@ -17,18 +17,18 @@ const isRobinhood = (url) => {
   try { return /(^|\.)robinhood\.com$/.test(new URL(url).hostname); } catch { return false; }
 };
 
-/** run(name, input) runs an extension tool and returns its result. */
-export function createBrowser(run) {
+/** run(name, input) runs an extension tool and returns its result. stopReading(): end a long one early. */
+export function createBrowser(run, stopReading = async () => {}) {
   async function agentTab() {
     const { tabs } = await run('tabs_list', {});
     return tabs.find((t) => t.active && isRobinhood(t.url)) ?? tabs.find((t) => isRobinhood(t.url)) ?? tabs.find((t) => t.active) ?? tabs[0] ?? null;
   }
 
   /** Opens a named Robinhood page in the Folioglass tab (or a new one). Returns { tabId, url, title }. */
-  async function openPage(page, params = {}) {
+  async function openPage(page, params = {}, { active = true } = {}) {
     const url = resolvePageUrl(robinhood, page, params);
     const tab = await agentTab();
-    return tab ? run('navigate', { tabId: tab.tabId, url }) : run('tab_open', { url });
+    return tab ? run('navigate', { tabId: tab.tabId, url }) : run('tab_open', { url, active });
   }
 
   // Robinhood renders after load; read until the text stops growing.
@@ -43,9 +43,12 @@ export function createBrowser(run) {
     return last;
   }
 
-  /** Home page numbers (raw, see data/portfolio.js parseHome), once the holdings list is there. */
-  async function readHome(signal) {
-    const tab = await openPage('home');
+  /**
+   * Home page numbers (raw, see data/portfolio.js parseHome), once the holdings list is there.
+   * active: whether a tab opened for this comes to the front.
+   */
+  async function readHome(signal, { active = true } = {}) {
+    const tab = await openPage('home', {}, { active });
     let raw = null;
     let lastError = null;
     for (let i = 0; i < 16; i++) {
@@ -54,6 +57,7 @@ export function createBrowser(run) {
       try {
         raw = await run('extract', { tabId: tab.tabId, kind: 'robinhood-home' });
       } catch (e) {
+        if (signal?.aborted) throw e;
         lastError = e; // the page may still be loading: try again
         raw = prev;
         continue;
@@ -72,5 +76,5 @@ export function createBrowser(run) {
     return `data:${r.image.mimeType};base64,${r.image.data}`;
   }
 
-  return { run, agentTab, openPage, readSettled, readHome, screenshot, isSignedOut: robinhood.isSignedOutUrl };
+  return { run, stopReading, agentTab, openPage, readSettled, readHome, screenshot, isSignedOut: robinhood.isSignedOutUrl };
 }

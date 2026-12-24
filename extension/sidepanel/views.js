@@ -35,6 +35,8 @@ const el = (tag, cls, text) => {
 // Allocation colors in Selfprint's umber/sand family (Cash uses the sand border tone).
 const GROUP_COLORS = { Stocks: '#6f5433', ETFs: '#a8875f', Crypto: '#c9a04e', Cash: '#d8cab2' };
 
+export const SIGNED_OUT = 'You’re signed out of Robinhood';
+
 /**
  * browser: helpers from browse.js. getSession(): the Robinhood session.
  * showView(name): switch tab. onTabsChanged(): refresh the settings tab list.
@@ -44,6 +46,8 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   let snap = null; // parsed home page
   let analysis = null;
   let loading = null; // in-flight refresh
+  let loadingSignal = null; // what can stop it
+  let readProblem = null; // why the last home-page read failed, in words
   let homeWarn = []; // layout warnings from the last home-page read
   let storageError = null; // e.g. the database is blocked by an older copy of the extension
   let targets = null; // { ETFs, Stocks, Crypto, Cash } or null
@@ -52,26 +56,33 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
 
   // ---- Snapshot --------------------------------------------------------------------
 
-  async function refresh() {
-    if (loading) return loading;
+  /** Reads the home page. Resolves to the numbers, or null (readProblem says why). */
+  async function refresh({ signal, active = true } = {}) {
+    // Join a read already running; one that was stopped has to finish first.
+    while (loading) { if (!loadingSignal?.aborted) return loading; await loading; }
+    loadingSignal = signal;
     loading = (async () => {
       renderSnapshot();
+      readProblem = null;
       try {
-        const raw = await browser.readHome();
+        const raw = await browser.readHome(signal, { active });
         onTabsChanged();
         if (raw?.signedOut) {
           getSession()?.noteSignedOut();
+          readProblem = SIGNED_OUT;
           return null;
         }
         const parsed = parseHome(raw);
-        homeWarn = homeWarnings(raw, parsed);
         if (!parsed) throw new Error("Couldn't find your holdings on the Robinhood home page. Robinhood’s layout may have changed.");
+        homeWarn = homeWarnings(raw, parsed);
         snap = parsed;
         analysis = analyze(snap);
         await saveSnapshot(snap).then(() => { storageError = null; }).catch((e) => { storageError = e.message; });
         await loadHistory();
         return snap;
       } catch (e) {
+        if (e.name === 'AbortError') return null; // stopped: keep the numbers from before
+        readProblem = `I couldn’t read your Robinhood home page (${/Frame|error page|Cannot access/.test(e.message) ? 'it didn’t load' : e.message.replace(/\.$/, '')})`;
         $('snap-error').textContent = e.message;
         $('snap-error').hidden = false;
         return null;
@@ -395,6 +406,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
 
   /** A question for Ask about these moves. */
   function chatQuestion() {
+    if (engine.getState().status !== 'ready') return 'What moved my account?'; // the calculator doesn't answer "why"
     const f = currentFacts();
     const top = f?.moves.items.find((i) => Math.abs(i.dollars) >= 0.01);
     const when = movesMode === 'since' ? 'since my last visit' : 'today';
@@ -525,7 +537,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       // Ask starts from what code already worked out for this flag (facts, considerations, next step).
       const look = looks.get(f.id)?.look ?? lookFacts(f, { analysis, plan: planNow(), lookThrough: lookThrough(analysis) });
       const context = [...look.facts, ...look.considerations.map((x) => `To consider: ${x}`), look.nextStep ? `Next step: ${look.nextStep}` : null].filter(Boolean).join('\n');
-      askAbout?.(askQuestion(f), { route: () => (f.symbol ? { page: 'stock', symbol: f.symbol } : { page: 'home' }), context });
+      askAbout?.(askQuestion(f, { ai: engine.getState().status === 'ready' }), { route: () => (f.symbol ? { page: 'stock', symbol: f.symbol } : { page: 'home' }), context });
     });
     if (isHidden) {
       btn('Flag again', 'text-btn', () => { delete dismissed[f.id]; delete muted[f.id]; saveDismissed(); saveMuted(); renderFlags(); });
@@ -629,6 +641,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
     const latest = await latestSnapshot().catch(() => null);
     if (latest && (!snap || latest.readAt > snap.readAt)) {
       snap = fromRecord(latest);
+      homeWarn = [];
       analysis = analyze(snap);
     }
     await loadHistory();
@@ -639,22 +652,47 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   // ---- Returns & income (each holding's page + the History page, on request) ----------
 
   let detailsLoading = null; // { done, total, current }
+  let detailsRun = null; // the read in progress, as a promise
+  let detailsSignal = null; // what can stop it
   const parseYmd = (s) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 
-  async function loadDetails() {
-    if (!snap || detailsLoading) return;
+  const activityOf = (items) => (items ?? []).map((i) => ({ kind: i.kind, name: i.company, date: parseYmd(i.date), amount: i.amount, shares: i.shares, price: i.price, status: i.status }));
+  // About 2.5 s a page, plus scrolling History back a year.
+  const detailsSeconds = () => Math.ceil(((snap?.positions.length ?? 0) * 2.5 + 10) / 5) * 5;
+
+  /** Reads every holding's page and History. Resolves to null, or to why it didn't work. */
+  async function loadDetails({ signal } = {}) {
+    if (!snap) return 'There are no holdings to read yet';
+    while (detailsRun) { if (!detailsSignal?.aborted) return detailsRun; await detailsRun; }
+    detailsSignal = signal;
+    detailsRun = readDetails(signal).finally(() => { detailsRun = null; });
+    return detailsRun;
+  }
+
+  async function readDetails(signal) {
     const syms = snap.positions.map((p) => p.symbol);
     const holdings = {};
     const warnings = [];
     detailsLoading = { done: 0, total: syms.length + 1, current: null };
     renderReturns();
     let signedOut = false;
+    // Stopped: nothing is saved, so half a read never replaces a whole one.
+    const stopped = () => {
+      if (!signal?.aborted) return false;
+      detailsLoading = null;
+      renderAll();
+      return true;
+    };
     for (const sym of syms) {
+      if (stopped()) return null;
       detailsLoading.current = sym;
       renderReturns();
       try {
-        const d = await browser.run('holding_detail', { symbol: sym });
+        const d = await browser.run('holding_detail', { symbol: sym, full_history: true });
+        const activity = activityOf(d.full_history).map((a) => ({ ...a, symbol: sym }));
         holdings[sym] = {
+          name: activity.find((a) => a.name)?.name ?? null, // as Robinhood writes it
+          activity: activity.filter((a) => a.kind === 'buy' || a.kind === 'sell'),
           position: d.position && {
             marketValue: d.position.market_value, shares: d.position.shares, averageCost: d.position.average_cost,
             totalReturn: d.position.total_return, todayReturn: d.position.today_return,
@@ -677,31 +715,40 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       detailsLoading.done++;
     }
     let income = null;
+    let activity = null; // every item of the History page
+    if (stopped()) return null;
     if (!signedOut) {
       detailsLoading.current = 'History';
       renderReturns();
       try {
-        const a = await browser.run('account_activity', { scrolls: 6 });
+        const a = await browser.run('account_activity', { full_history: true });
         income = {
           dividendsThisMonth: a.dividends_this_month,
           dividendsThisYear: a.dividends_this_year,
           lendingThisYear: a.stock_lending_this_year,
+          interestThisYear: a.interest_this_year,
           pending: a.pending_dividends.map((p) => ({ name: p.company, amount: p.amount, date: parseYmd(p.date) })),
-          coversSince: parseYmd(a.covers_since),
+          coversSince: parseYmd(a.complete_since),
+          reachedStart: a.reached_account_start, // the list ended at the account's beginning
         };
+        // A page that couldn't be parsed isn't an empty History.
+        activity = a.items_read || !a.layout_warnings?.length ? activityOf(a.full_history).map((i) => ({ symbol: null, ...i })) : null;
         for (const w of a.layout_warnings ?? []) warnings.push(`History: ${w}`);
       } catch (e) {
         warnings.push(`History: ${e.message}`);
       }
     }
+    if (stopped()) return null;
     if (signedOut) getSession()?.noteSignedOut();
     detailsLoading = null;
     onTabsChanged();
-    if (Object.keys(holdings).length || income) {
-      details = { readAt: Date.now(), holdings, income, warnings };
+    // Signed out partway: keep an earlier, whole read.
+    if ((Object.keys(holdings).length || income) && !(signedOut && details)) {
+      details = { readAt: Date.now(), holdings, income, activity, warnings };
       await saveDetails(details).catch(() => {});
     }
     renderAll();
+    return signedOut ? SIGNED_OUT : null;
   }
 
   function renderReturns() {
@@ -723,7 +770,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       return;
     }
     if (!details) {
-      body.append(el('p', 'muted small-text', `Reads each holding’s Robinhood page (what you paid and your return) and your History page (dividends). About ${Math.round((snap.positions.length + 1) * 2.5)} seconds; it moves the Folioglass tab.`));
+      body.append(el('p', 'muted small-text', `Reads each holding’s Robinhood page (what you paid and your return) and your History page (dividends). About ${detailsSeconds()} seconds; it moves the Folioglass tab.`));
       const go = el('button', 'btn outline', 'Read returns & income');
       go.type = 'button';
       go.onclick = () => loadDetails();
@@ -761,7 +808,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       if (pend) row(`Pending (${inc.pending.length})`, pend);
       body.append(ul);
       const jan1 = new Date(new Date().getFullYear(), 0, 1).getTime();
-      if (inc.coversSince && inc.coversSince > jan1) body.append(el('p', 'muted small-text', `History loaded back to ${new Date(inc.coversSince).toLocaleDateString()}, so this year’s total may be partial.`));
+      if (inc.coversSince && inc.coversSince > jan1 && !inc.reachedStart) body.append(el('p', 'muted small-text', `History loaded back to ${new Date(inc.coversSince).toLocaleDateString()}, so this year’s total may be partial.`));
     }
     if (details.warnings.length) body.append(el('p', 'error-card card small-text', details.warnings.join(' ')));
 
@@ -1056,7 +1103,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   };
   $('returns-load').onclick = () => loadDetails();
   // Targets live in chrome.storage; Returns & income reads in IndexedDB (the latest shows on open).
-  (async () => {
+  const detailsReady = (async () => {
     const { folioglassTargets, folioglassDetails } = await chrome.storage.local.get(['folioglassTargets', 'folioglassDetails']);
     targets = folioglassTargets ?? null;
     // One-time move of a read saved by an earlier version (chrome.storage) into IndexedDB.
@@ -1177,11 +1224,25 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   engine.subscribe(() => { renderMoves(); maybeWriteMoves(); });
 
   // Start from the last saved snapshot, if any.
-  onSnapshotSaved();
+  const ready = Promise.all([onSnapshotSaved(), detailsReady]).catch(() => {});
   renderAll();
 
   return {
     refresh,
+    /** Resolves once what was saved earlier is loaded. */
+    ready,
+    /** What Ask's calculator works from. */
+    numbers: () => ({ snap, records, details, targets, homeWarnings: homeWarn }),
+    /** Reads the home page for Ask: null, or why it didn't work. A tab it has to open stays in the background. */
+    async readHomeForAsk(signal) {
+      // Never navigate a tab the user is signing in on.
+      if (getSession()?.state === 'needs-login') return SIGNED_OUT;
+      return (await refresh({ signal, active: false })) || signal?.aborted ? null : readProblem ?? 'I couldn’t read your Robinhood home page';
+    },
+    loadDetails,
+    detailsSeconds,
+    /** { done, total, current } while Returns & income is being read. */
+    detailsProgress: () => detailsLoading,
     portfolioText,
     updateHolding,
     /** Called after the numbers change (a read, details, targets). */
