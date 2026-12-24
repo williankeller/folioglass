@@ -8,6 +8,14 @@ export const KNOWN_ETFS = new Set((
   'BND BNDX AGG TLT IEF SHY SGOV BIL ITOT IEFA IEMG IJH IJR IWM IWF IWD DIA RSP MDY JEPI JEPQ DGRO HDV NOBL ' +
   'XLK XLF XLE XLV XLY XLP XLI XLU XLB XLRE XLC SMH SOXX ARKK GLD IAU SLV USO TQQQ SQQQ SPXL UPRO SOXL VOOG VONG'
 ).split(' '));
+const moreFunds = new Set(); // from the all-funds file, once it's loaded
+
+/** Tickers of every fund in the all-funds file (data/funds.js), so none is taken for a company. */
+export function setFundTickers(tickers) {
+  moreFunds.clear();
+  for (const t of tickers) moreFunds.add(t);
+}
+export const isFund = (symbol) => KNOWN_ETFS.has(symbol) || moreFunds.has(symbol);
 
 export const GROUP_ORDER = ['ETFs', 'Stocks', 'Crypto', 'Cash'];
 
@@ -35,7 +43,7 @@ export function parseRow({ href, text }) {
   const price = parseMoney(lines[2]);
   const changePct = parsePct(lines[3]);
   if (!Number.isFinite(quantity) || price == null) return null;
-  const kind = /^\/crypto\//.test(href) ? 'crypto' : KNOWN_ETFS.has(symbol) ? 'etf' : 'stock';
+  const kind = /^\/crypto\//.test(href) ? 'crypto' : isFund(symbol) ? 'etf' : 'stock';
   return { symbol, kind, quantity, price, changePct, value: quantity * price };
 }
 

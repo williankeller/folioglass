@@ -10,6 +10,7 @@ import { parseHome, analyze, flagsFor, rowsSettled, homeWarnings, parseNews } fr
 import { parseStockPage, parseAccountHistory, parseChartChange, CHART_PERIODS } from '../data/positions.js';
 import { targetPlan, targetFlags } from '../data/extras.js';
 import { lookThrough } from '../data/etfs.js';
+import { loadFunds } from './fundsfile.js';
 import { dividendCalendar, yieldOnCost } from '../data/dividends.js';
 import { saveSnapshot, allSnapshots, latestSnapshot, latestDetails } from '../data/store.js';
 import { WINDOWS, pickBaseline, compare, describeAge } from '../data/history.js';
@@ -214,6 +215,7 @@ export const handlers = {
       }
       if (rowsSettled(prev, raw)) break;
     }
+    await loadFunds().catch(() => null); // so every fund is recognised; the small list still works without it
     const snap = parseHome(raw);
     if (!snap) throw new Error('Could not find the holdings on the Robinhood home page.');
     await saveSnapshot(snap).catch(() => {}); // history for portfolio_history and the panel
@@ -243,7 +245,10 @@ export const handlers = {
         if (!lt?.funds.length) return null;
         return {
           funds: lt.funds,
-          note: `Companies held directly plus through these funds; fund weights are approximate (${lt.asOf}) and only each fund's top holdings are counted.`,
+          note: lt.complete
+            ? `Companies held directly plus through these funds, from official holdings reports dated ${lt.asOf}. Swaps, futures and options are not counted.`
+            : `Companies held directly plus through these funds; fund weights are approximate (${lt.asOf}) and only each fund's top holdings are counted.`,
+          funds_not_covered: lt.unknownFunds,
           companies: lt.rows.filter((x) => x.viaFunds > 0).slice(0, 15).map((x) => ({ symbol: x.symbol, direct: r2(x.direct), via_funds: r2(x.viaFunds), percent_of_portfolio: r2(x.pct) })),
         };
       })(),

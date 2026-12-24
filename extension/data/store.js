@@ -6,9 +6,10 @@
 import { toRecord, toPrune } from './history.js';
 
 const DB = 'folioglass';
-const VERSION = 2; // 2: adds DETAILS
+const VERSION = 3; // 2: adds DETAILS, 3: adds FUNDS
 const STORE = 'snapshots'; // key: readAt (ms)
 const DETAILS = 'details'; // Returns & income reads, key: readAt (ms)
+const FUNDS = 'funds'; // the all-funds file, one record, key: 'file'
 
 export const BLOCKED_MESSAGE = 'Folioglass’s saved history is busy with an older version of the extension. Reload Folioglass in chrome://extensions, then try again.';
 
@@ -21,6 +22,7 @@ function db() {
       const d = req.result;
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'readAt' });
       if (!d.objectStoreNames.contains(DETAILS)) d.createObjectStore(DETAILS, { keyPath: 'readAt' });
+      if (!d.objectStoreNames.contains(FUNDS)) d.createObjectStore(FUNDS);
     };
     // An older copy of the extension (e.g. a background worker still running
     // the previous code) can hold the database at the old version and block the
@@ -114,3 +116,8 @@ export function allDetails() {
 export function clearDetails() {
   return tx('readwrite', (s) => s.clear(), DETAILS);
 }
+
+/** The all-funds file as downloaded: { blob, savedAt, etag }, or null. */
+export const savedFunds = () => tx('readonly', (s) => req(s.get('file')).then((r) => r ?? null), FUNDS);
+export const saveFunds = (record) => tx('readwrite', (s) => { s.put(record, 'file'); }, FUNDS);
+export const clearFunds = () => tx('readwrite', (s) => { s.delete('file'); }, FUNDS);

@@ -110,6 +110,10 @@
             <p class="card-title">Concentration</p>
             <ul id="conc-rows" class="rows"></ul>
           </div>
+          <div id="inside-card" class="card" hidden>
+            <p class="card-title">Inside your funds</p>
+            <div id="inside-body"></div>
+          </div>
           <div id="addmore-card" class="card" hidden>
             <p class="card-title">Thinking of adding more?</p>
             <div class="addmore-form">
@@ -203,6 +207,15 @@
           <label class="check"><input type="checkbox" id="web-enabled"> Look up news and the 10-year Treasury yield</label>
           <p class="muted small-text">Off by default. When on, <em>Thinking of adding more?</em> and Ask about news or the market also read headlines from the Google News feed and the latest 10-year yield from Treasury.gov. Folioglass sends only search words it builds itself, like <code>"Coca-Cola" KO stock</code> or <code>stock market today</code>: never amounts, your holdings list or anything you type. Chrome asks you to allow the two sites.</p>
           <p id="web-msg" class="muted small-text"></p>
+        </div>
+
+        <div class="card">
+          <h4>Fund holdings</h4>
+          <p class="muted small-text">Off by default. One file lists what every US fund holds, from official SEC reports. Folioglass always takes the whole file and looks inside your funds on this computer, so nobody learns which funds you own.</p>
+          <label class="check" id="funds-auto-row" hidden><input type="checkbox" id="funds-auto"> Download it and check for a newer one each day</label>
+          <div class="row"><button id="funds-pick" class="btn" type="button">Open a holdings file</button><button id="funds-remove" class="text-btn" type="button" hidden>Remove</button></div>
+          <input type="file" id="funds-input" accept=".gz,.json" hidden aria-label="Holdings file">
+          <p id="funds-msg" class="muted small-text"></p>
         </div>
 
         <div class="card">

@@ -1,8 +1,10 @@
 // ETF look-through (made-up holdings; static approximate fund weights).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookThrough, overlapFor, ETF_HOLDINGS } from '../../extension/data/etfs.js';
-import { parseHome, analyze } from '../../extension/data/portfolio.js';
+import { lookThrough, overlapFor, ETF_HOLDINGS, useFundsFile } from '../../extension/data/etfs.js';
+import { sample } from './funds.sample.mjs';
+import { openFunds } from '../../extension/data/funds.js';
+import { parseHome, analyze, setFundTickers } from '../../extension/data/portfolio.js';
 
 const analysis = analyze(parseHome({
   url: 'x', value: '$2,000.00', today: null, todayDirection: null, buyingPower: '$0.00',
@@ -45,4 +47,29 @@ test('SPYM (SPLG until October 2025) is a fund, not a single company', () => {
   }));
   assert.equal(a.positions[0].kind, 'etf');
   assert.deepEqual(lookThrough(a).funds, ['SPYM']);
+});
+
+test('with the all-funds file loaded, look-through uses every holding and its dates', () => {
+  const file = openFunds(sample());
+  useFundsFile(file);
+  setFundTickers(file.tickers());
+  try {
+    const a = analyze(parseHome({
+      url: 'x', value: '$1,100.00', today: null, todayDirection: null, buyingPower: '$0.00',
+      rows: [
+        { href: '/stocks/OUTER', text: 'OUTER\n10 shares\n$100.00\n0.00%' },
+        { href: '/stocks/AAA', text: 'AAA\n1 shares\n$100.00\n0.00%' },
+      ],
+    }));
+    assert.equal(a.positions[0].kind, 'etf');
+    const lt = lookThrough(a);
+    const o = overlapFor('AAA', lt);
+    assert.equal(Math.round(o.viaFunds), 700);
+    assert.equal(Math.round(o.direct), 100);
+    assert.equal(lt.asOf, '2026-09-30');
+    assert.equal(lt.inside.fees.known, 1);
+  } finally {
+    useFundsFile(null);
+    setFundTickers([]);
+  }
 });

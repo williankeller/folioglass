@@ -1,8 +1,11 @@
-// ETF look-through: how much of a company you own through your funds, from a
-// small static dataset of top holdings. Weights are APPROXIMATE (rounded, as of
+// ETF look-through: how much of a company you own through your funds. With the
+// all-funds file loaded (data/funds.js) it uses every holding from official
+// reports; without it, this small static dataset of top holdings. Weights are APPROXIMATE (rounded, as of
 // 2025) and drift daily; this answers "roughly how much NVDA do I hold through
 // VOO", not the exact figure. Only each fund's largest holdings are listed, so
 // look-through amounts are a floor for everything else.
+
+import { lookInside } from './funds.js';
 
 export const HOLDINGS_AS_OF = '2025';
 
@@ -30,8 +33,13 @@ export const ETF_HOLDINGS = {
   SCHD,
 };
 
+let fundsFile = null;
+/** Use an opened all-funds file (openFunds) for look-through from now on, or null for the small list. */
+export function useFundsFile(file) { fundsFile = file; }
+export const currentFundsFile = () => fundsFile;
+
 /** Funds Folioglass has look-through data for. */
-export const knownFund = (symbol) => !!ETF_HOLDINGS[symbol];
+export const knownFund = (symbol) => (fundsFile ? fundsFile.has(symbol) : !!ETF_HOLDINGS[symbol]);
 
 /**
  * Look-through exposure per company: what you hold directly plus what your
@@ -40,6 +48,7 @@ export const knownFund = (symbol) => !!ETF_HOLDINGS[symbol];
  */
 export function lookThrough(analysis) {
   if (!analysis) return null;
+  if (fundsFile) return fromFile(analysis);
   const funds = analysis.positions.filter((p) => ETF_HOLDINGS[p.symbol]);
   const rows = new Map();
   const row = (sym) => {
@@ -60,6 +69,20 @@ export function lookThrough(analysis) {
     .map((r) => ({ ...r, total: r.direct + r.viaFunds, pct: total > 0 ? ((r.direct + r.viaFunds) / total) * 100 : 0 }))
     .sort((a, b) => b.total - a.total);
   return { rows: list, funds: funds.map((f) => f.symbol), asOf: HOLDINGS_AS_OF, unknownFunds: analysis.positions.filter((p) => p.kind === 'etf' && !ETF_HOLDINGS[p.symbol]).map((p) => p.symbol) };
+}
+
+/** Same shape as the small list gives, plus `inside`: countries, sectors, kinds, fees and overlap. */
+function fromFile(analysis) {
+  const inside = lookInside(analysis.positions, analysis.total, fundsFile);
+  const { oldest, newest } = inside;
+  return {
+    rows: inside.rows,
+    funds: inside.funds.map((f) => f.symbol),
+    asOf: oldest === newest ? oldest ?? fundsFile.built : `${oldest} to ${newest}`,
+    unknownFunds: inside.missing,
+    complete: true,
+    inside,
+  };
 }
 
 /** For one company you hold directly: how its fund exposure compares. */

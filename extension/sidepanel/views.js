@@ -18,10 +18,11 @@ import { dividendCalendar, yieldOnCost } from '../data/dividends.js';
 import { weeklyDigest, digestDue, weekKey } from '../data/digest.js';
 import { addMoreFacts, addMoreText } from '../data/addmore.js';
 import { cleanName, ageLabel } from '../data/web.js';
+import { FUNDS_URL, autoRefresh, installFunds, loadFunds, refreshFunds, removeFunds, setAutoRefresh } from '../lib/fundsfile.js';
 import { webEnabled, enableWeb, disableWeb, holdingNews, marketNews, tenYearYield } from '../lib/web.js';
 import { returnsSummary } from '../data/positions.js';
 import {
-  parseHome, analyze, flagsFor, parseNews, checkAgainstFacts, fmtMoney, fmtPct, homeWarnings, GROUP_ORDER,
+  parseHome, analyze, flagsFor, parseNews, checkAgainstFacts, fmtMoney, fmtPct, homeWarnings, GROUP_ORDER, isFund,
 } from '../data/portfolio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -160,13 +161,69 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       if (m) add(`${m.name} today`, fmtPct(m.changePct, true), m.changePct < 0 ? 'down' : 'up');
       // Look-through: the largest single company once your funds' holdings are counted.
       const lt = lookThrough(analysis);
-      const top = lt?.funds.length ? lt.rows.find((r) => r.viaFunds > 0) : null;
+      const top = lt?.funds.length ? lt.rows.find((r) => r.viaFunds > 0 && (r.kind ?? 'E') === 'E') : null;
       if (top) {
         add(`Largest company incl. funds${top.direct ? '' : ' (not held directly)'}`, `${top.symbol} · ${fmtPct(top.pct)}`);
-        conc.append(el('li', 'target-line', `Through ${lt.funds.join(', ')}; fund weights are approximate (${lt.asOf}).`));
+        conc.append(el('li', 'target-line', lt.complete ? `Through ${lt.funds.join(', ')}; holdings reported for ${lt.asOf}.` : `Through ${lt.funds.join(', ')}; fund weights are approximate (${lt.asOf}).`));
       }
     }
   }
+
+  // ---- Inside your funds (needs the all-funds file, Settings) ----
+
+  function renderInside() {
+    const lt = analysis ? lookThrough(analysis) : null;
+    const x = lt?.inside;
+    $('inside-card').hidden = !x || !(x.funds.length || x.missing.length);
+    const body = $('inside-body');
+    body.replaceChildren();
+    if (!x) return;
+    const table = (title, rows) => {
+      if (!rows.length) return;
+      const ul = el('ul', 'rows');
+      for (const [a, b] of rows) {
+        const li = el('li');
+        li.append(el('span', 'row-name', a), el('span', 'row-val', b));
+        ul.append(li);
+      }
+      body.append(el('p', 'small-text muted', title), ul);
+    };
+    const regions = new Intl.DisplayNames(['en'], { type: 'region' });
+    const country = (c) => { try { return c && /^[A-Z]{2}$/.test(c) ? regions.of(c) : 'Not stated'; } catch { return c; } };
+    table('Companies and issuers, direct and through funds', x.rows.filter((r) => r.viaFunds > 0).slice(0, 10).map((r) => [r.symbol, `${fmtPct(r.pct, false, 2)} · ${fmtMoney(r.total)}`]));
+    table('Countries', x.countries.slice(0, 5).map((r) => [country(r.code), fmtPct(r.pct)]));
+    table('Sectors (stocks)', x.sectors.slice(0, 6).map((r) => [r.name ?? 'Not stated', fmtPct(r.pct)]));
+    table('Same companies in two funds', x.overlaps.filter((o) => o.percent >= 10).slice(0, 5).map((o) => [`${o.a} and ${o.b}`, fmtPct(o.percent)]));
+    table('Each fund', x.funds.map((f) => [f.symbol, `${f.date}${f.fee == null ? '' : ` · fee ${fmtPct(f.fee, false, 2)}`}`]));
+    if (x.fees.known) body.append(el('p', 'small-text muted', `Yearly fees: about ${fmtMoney(x.fees.perYear)}${x.fees.known < x.fees.of ? ` for the ${x.fees.known} of ${x.fees.of} funds with a known fee` : ''}.`));
+    for (const f of x.funds) {
+      for (const n of f.notes) body.append(el('p', 'small-text muted', `${f.symbol}: ${n}`));
+      const big = f.exposures.filter((e) => Math.abs(e.percent) >= 5).slice(0, 3);
+      if (big.length) body.append(el('p', 'small-text muted', `${f.symbol} also uses contracts, not counted above: ${big.map((e) => `${e.what} ${fmtPct(e.percent, false, 0)} (${e.type})`).join(', ')}.`));
+    }
+    if (x.missing.length) body.append(el('p', 'small-text muted', `Not in the holdings file: ${x.missing.join(', ')}.`));
+  }
+
+  async function fundsChanged(work) {
+    const msg = $('funds-msg');
+    try {
+      const file = await work();
+      msg.textContent = file ? `${file.size.toLocaleString('en-US')} funds, file built ${file.built}.` : 'No holdings file. Folioglass uses a small approximate list for 11 funds.';
+      $('funds-remove').hidden = !file;
+      // Fund tickers decide what counts as a company, so re-sort what is on screen.
+      if (snap) snap = { ...snap, positions: snap.positions.map((p) => (p.kind === 'crypto' ? p : { ...p, kind: isFund(p.symbol) ? 'etf' : 'stock' })) };
+      analysis = snap ? analyze(snap) : null;
+      renderAll();
+    } catch (e) {
+      msg.textContent = `That file wasn't used: ${e.message}`;
+    }
+  }
+  $('funds-auto-row').hidden = !FUNDS_URL;
+  $('funds-pick').onclick = () => $('funds-input').click();
+  $('funds-input').onchange = (ev) => { const [f] = ev.target.files; if (f) fundsChanged(() => installFunds(f)); ev.target.value = ''; };
+  $('funds-remove').onclick = () => fundsChanged(() => removeFunds().then(() => null));
+  $('funds-auto').onchange = (ev) => setAutoRefresh(ev.target.checked).then(() => ev.target.checked && fundsChanged(() => refreshFunds({ force: true })));
+  autoRefresh().then((on) => { $('funds-auto').checked = on; }).catch(() => {});
 
   // ---- What moved your money (facts by code, a few checked sentences by the model) ----
 
@@ -1083,6 +1140,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
     renderReturns();
     renderDividends();
     renderSnapshot();
+    renderInside();
     renderMoves();
     renderFlags();
     for (const fn of changeListeners) { try { fn(); } catch { /* a listener's problem stays its own */ } }
@@ -1179,6 +1237,7 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   // Start from the last saved snapshot, if any.
   onSnapshotSaved();
   renderAll();
+  fundsChanged(loadFunds).then(() => refreshFunds()).then((file) => file && fundsChanged(async () => file)).catch(() => {});
 
   return {
     refresh,
