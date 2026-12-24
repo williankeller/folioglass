@@ -32,6 +32,9 @@ extension/
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
+    calculator.js        Ask's calculator: picks the calculation that accounts for every word
+    calc-*.js            its parts: reading the question, and the calculations by topic
+    asking.js            Ask: reads what the calculator needs, then answers again
     suggest.js           Ask: suggested questions, question memory, follow-ups
     history.js           snapshot records and comparisons
     store.js             IndexedDB: snapshots and details, with retention
@@ -42,7 +45,8 @@ extension/
   sidepanel/
     panel.html/.css/.js  shell, tabs, settings
     views.js             Snapshot and Flags
-    ask.js               Ask
+    ask.js               Ask: the calculator first, then the model
+    answer.js            how a calculated answer looks
     session.js           Launch Robinhood and the sign-in hand-off
     markdown.js          safe Markdown renderer for answers (no HTML)
     browse.js            developer tool console
@@ -80,6 +84,18 @@ The model never produces a number on its own:
    same kind (dollars, percent), next to the same symbol. `checkClaims` checks it doesn't
    contradict code's conclusions (for example "this was market-wide").
 4. If either check fails, the panel shows code's draft instead.
+
+Ask goes further: the calculator answers whatever it can, and the model never sees those questions.
+
+1. `calculate()` answers, or declines with a reason. A decline can carry `need`: what to read first
+   (the home page, a chart period, Returns & income) or set (targets).
+2. `workOut()` in `asking.js` does those reads and asks again. Each happens at most once per
+   question. Returns & income needs a click.
+3. With a model ready, declined questions that need explaining go to it. A number that's missing
+   never does.
+
+Records saved by older versions may lack fields (`details.activity` holds every History item): the
+calculator declines and asks for a new read.
 
 ## Robinhood's pages
 
