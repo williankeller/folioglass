@@ -1,3 +1,7 @@
 test/output/
 node_modules/
 extension/vendor/
+
+# Fund holdings pipeline output
+pipeline/out/
+pipeline/.cache/
