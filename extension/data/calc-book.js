@@ -8,6 +8,10 @@ import { analyze } from './portfolio.js';
 import { returnsSummary } from './positions.js';
 import { cleanName } from './web.js';
 
+// No Robinhood account is older than this, so a History read that reached the
+// account's beginning is complete from here on.
+const BEFORE_ANY_ACCOUNT = new Date(2013, 0, 1).getTime();
+
 const sameName = (n) => String(n ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
@@ -42,7 +46,7 @@ export function makeBook({ snap = null, records = [], details = null, targets = 
     symbols: [...bySymbol.keys()],
     returnOf: (sym) => returns?.rows.find((r) => r.symbol === sym) ?? null,
     /** How far back the History page was read: totals from before this are partial. */
-    activitySince: details?.income?.coversSince ?? null,
+    activitySince: details?.income?.reachedStart ? BEFORE_ANY_ACCOUNT : details?.income?.coversSince ?? null,
     nameOf: (sym) => names[sym]?.clean ?? null,
   };
 }
