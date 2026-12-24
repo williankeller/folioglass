@@ -68,7 +68,7 @@ const SOMETIMES = table({
   only: (c) => /\b(stocks?|etfs?|funds?|crypto) only$/.test(c.s),
   bring: (c) => c.has('NUM') && c.has('SYM', 'GROUP'),
   // "Until I have 30", "use my cash to buy VOO".
-  until: (c) => c.has('NUM') && /\buntil i (have|own|hold|reach|hit|get to)\b/.test(c.s),
+  until: (c) => c.has('NUM') && /\buntil i (have|own|hold|reach|hit|get to)\b|\buntil \$?\d[\d,.]*[km]?$/.test(c.s),
   use: (c) => c.has('BUY') && /\buse (all |all of )?my cash\b/.test(c.s),
   makes: (c) => c.has('NUM') && c.has('PRICE', 'NEED') && c.has('WORTH'),
   means: (c) => c.has('NUM') && /\bmeans how (many|much)\b/.test(c.s),
@@ -313,8 +313,8 @@ export function readQuestion(text, book, memory = null) {
   const symbolFor = (w) => {
     if (/^\$[a-z]/i.test(w.raw)) return w.raw.slice(1).toUpperCase();
     const up = w.raw.toUpperCase();
-    // "o down how much": no question starts with that word, so it's Realty Income when that is held.
-    if (w === words[0] && w.low === 'o' && words.length > 1 && held.has('o')) return 'O';
+    // "o down how much", "what did i lose on o": no English word stands there, so it's Realty Income when that is held.
+    if (w.low === 'o' && words.length > 1 && held.has('o') && (w === words[0] || /^(on|from|than|of|in|and|or|sell|dump|buy)$/.test(words[words.indexOf(w) - 1].low))) return 'O';
     // Lower case: only tickers that aren't words. "A" and "I" are never tickers without a $.
     if (!isCaps(w)) return everyday(w.low) || !/^[a-z][a-z0-9.]*$/.test(w.low) ? null : held.get(w.low) ?? (TICKERS.has(up) ? up : null);
     if (up === 'A' || up === 'I') return null;
