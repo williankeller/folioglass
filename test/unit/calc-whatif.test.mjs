@@ -126,7 +126,7 @@ test('selling, at today’s price or a given one', () => {
     ['if i sell half my nvda what percent of my portfolio is it', 8.2253],
     ['sell 60 nvda', 52, /only have 52/],
   ]);
-  declines(['sell 1000 of nvda', 'sell all but 10 nvda', 'sell nvda and voo at 200', 'sell 150% of aapl', 'sell 0 aapl', 'did i sell nvda', 'how much tax if i sell nvda', 'if nvda drops 10% should i sell']);
+  declines(['sell 1000 of nvda', 'sell all but 10 nvda', 'sell nvda and voo at 200', 'sell 150% of aapl', 'sell 0 aapl', 'how much tax if i sell nvda', 'if nvda drops 10% should i sell']);
 });
 
 test('trimming to a share, and selling one to buy another', () => {

@@ -153,7 +153,7 @@ export function bracket(book, time) {
   }
   const until = Math.min(time.to, cur.readAt);
   // A calendar period starts from the evening before, so that day is the one wanted.
-  const off = daysApart(base.readAt, target) - (exact || midnight(target) !== target ? 0 : 1);
+  const off = exact ? Math.floor((target - base.readAt) / DAY_MS) : daysApart(base.readAt, target) - 1;
   const offEnd = daysApart(end.readAt, until);
   const length = (until - target) / DAY_MS;
   const slack = length < 3 ? 0 : Math.min(5, Math.max(1, Math.floor(length * 0.1))); // said in a note when it's used

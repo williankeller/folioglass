@@ -74,8 +74,23 @@ function accountChange(q, book) {
     const [put, out] = [sum('deposit'), sum('withdrawal')];
     return { ...base, headline: `${cap(total)} ${w}. You deposited ${money(put)}${out ? ` and withdrew ${money(out)}` : ''} in that time, and ${prices}.`, values: [usd('Deposits', put), ...(out ? [usd('Withdrawals', out)] : []), ...values], notes: [...c.notes, 'The rest is dividends, interest, and trades at other prices than today’s.'], source: `${base.source}, and your History page` };
   }
-  if (gain && !quiet) return { ...base, headline: `${yesNo(q, c.priceEffect)}${cap(prices)} ${w}. In total ${total}, including money and shares moved in or out.` };
+  const { extra, ...inAll } = gain && !quiet ? madeInAll(c, book, total, values) : {};
+  if (gain && !quiet) return { ...base, ...inAll, headline: `${yesNo(q, c.priceEffect)}${cap(prices)} ${w}. ${extra ?? `In total ${total}, including money and shares moved in or out.`}` };
   return { ...base, headline: `${yesNo(q, c.change)}${cap(total)} ${w}${quiet ? '' : `: ${parts}`}.` };
+}
+
+/**
+ * What you made counting everything: the change less the money you moved in or
+ * out. Only when the History page covers the time; {} otherwise.
+ */
+function madeInAll(c, book, total, values) {
+  let items;
+  try { items = needActivity(book, c.from, 'your deposits', c.to); } catch (e) { if (e instanceof Decline) return {}; throw e; }
+  const sum = (k) => items.filter((a) => a.kind === k && a.date > c.from && a.date <= c.to).reduce((n, a) => n + a.amount, 0);
+  const net = r2(sum('deposit') - sum('withdrawal'));
+  if (!net) return {};
+  const made = r2(c.change - net);
+  return { extra: `In total ${total}; leaving out the ${money(Math.abs(net))} you ${net > 0 ? 'deposited' : 'withdrew'}, that’s ${signed(made)}, with dividends and trades.`, values: [...values, usd('Without deposits', made)], notes: [...c.notes, 'Price moves are counted on the shares you held at the start. What you made on newer shares, dividends and interest are in the figure without deposits.'] };
 }
 
 /** Your cash, or everything but your cash, then and now. */
@@ -448,11 +463,13 @@ const NO_FUND = 'I don’t have a market yardstick: you don’t hold a broad fun
 /**
  * Whether the question asks if its subject did better (1) or worse (-1) than
  * the other side, or only for both numbers (0). "Down more than" is worse.
+ * Null when it asks about size.
  */
 function direction(q) {
   const flip = q.has('LOSS', 'FALL') && !q.has('GAIN', 'RISE') ? -1 : 1;
   const beat = lows(q, 'BEAT')[0];
   if (beat) return /under|lag|trail|worse/.test(beat) ? -1 : 1;
+  if (lows(q, 'MORE').concat(lows(q, 'LESS')).some((w) => /^(bigger|larger|smaller|fewer)$/.test(w))) return null; // size, not how it did
   for (const w of [...lows(q, 'MORE'), ...lows(q, 'LESS')]) { if (w === 'better') return 1; if (w === 'worse') return -1; }
   if (q.has('MORE', 'OVER')) return flip;
   if (q.has('LESS', 'UNDER')) return -flip;
@@ -581,13 +598,17 @@ function marketChange(q, book) {
   return { headline: `${yesNo(q, p)}${f}, the fund you hold that follows the market, ${verb} ${upDown(p)} ${pct(Math.abs(p), q.time.today ? 2 : 1)} ${q.time.today ? 'today' : when(q)}.`, values: [per(f, p)], steps: [`${f}: ${spct(p, 2)}`], notes: ['I don’t look up the index itself. This is the fund’s price, without its dividends.'], ...extra };
 }
 
+/** "What did I own a month ago" asks for a list, which I don't give for the past. */
+const ownedWhat = (q) => !q.syms.length && !q.has('HOWMUCH', 'WORTH', 'CASH', 'PORTFOLIO') && lows(q, 'HAVE').some((w) => /^(own|owned|hold|held)$/.test(w));
 const noPeriod = () => { throw new Decline('unclear', 'Over what time? Say “today”, “this month” or “since Dec 1”.'); };
 
 // ---- The calculations ------------------------------------------------------------------------
 
 const T = 'HOWMUCH PORTFOLIO HOLDINGS TOTAL HAVE WORTH GAIN LOSS CHANGE RISE FALL TIME ALL';
 const n1 = (q) => !q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v > 0 && q.nums[0].v <= 50);
-const versusIs = (q) => q.has('BEAT', 'THAN', 'DIFF', 'MORE', 'LESS', 'OVER', 'UNDER') || (q.has('BENCH') && direction(q) !== 0);
+/** The "or" of "up or down" compares nothing. */
+const onlyOr = (q) => up(q) && down(q) && lows(q, 'THAN').every((w) => w === 'or') && !q.has('BEAT', 'DIFF', 'MORE', 'LESS', 'OVER', 'UNDER');
+const versusIs = (q) => direction(q) !== null && !onlyOr(q) && (q.has('BEAT', 'THAN', 'DIFF', 'MORE', 'LESS', 'OVER', 'UNDER') || (q.has('BENCH') && direction(q) !== 0));
 const two = (q) => q.syms.length + q.groups.length + (q.has('BENCH') ? 1 : 0);
 /** "How much did I make on NVDA vs VOO": you and two holdings, so it isn't clear which two are compared. */
 const meToo = (q) => /\b(i|me|my (account|portfolio|investments|money))\b/i.test(q.text);
@@ -612,7 +633,7 @@ export const HISTORY = [
     if: (q) => n1(q) && (q.has('MOVERS') || (q.has('WHY') && !!q.time && q.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL')) || (/^\W*what('?s)?\b/i.test(q.text) && q.has('CHANGE') && !q.has('HOWMUCH', 'BIGGEST') && !q.groups.length)) },
   { id: 'side-over', need: 'TIME GAIN|LOSS|RISE|FALL', may: 'GAIN LOSS RISE FALL HAVE HOLDINGS GROUP COMPANY PORTFOLIO ALL', uses: 'HOWMANY LIST WHICH', groups: [0, 1], time: (t) => !t.future, rank: 3, read: (q) => `which holdings are ${down(q) ? 'down' : 'up'} ${q.time.today ? 'today' : when(q)}`, run: sideOver, if: (q) => up(q) !== down(q) && (anything(q) || (!q.time.today && q.has('WHICH', 'HOWMANY', 'LIST') && q.has('GROUP', 'HOLDINGS', 'COMPANY', 'WHICH'))) },
   { id: 'value-on', need: 'TIME WORTH|HOWMUCH|HAVE|PRICE|SHARES|CASH', may: 'HOWMUCH WORTH HAVE PORTFOLIO TOTAL PRICE SHARES HOLDINGS SYM', uses: 'CASH HOWMANY', syms: [0, 1], time: (t) => !t.today && !t.future, read: (q) => `what ${q.syms[0] ? q.syms[0].symbol : q.has('CASH') ? 'your cash' : 'your account'} was ${periodText(q.time)}`, run: valueOn,
-    if: (q) => (q.syms.length ? q.has('WORTH', 'HAVE', 'PRICE', 'SHARES') : !q.has('PRICE', 'SHARES', 'HOWMANY') && q.has('WORTH', 'HAVE', 'CASH', 'PORTFOLIO')) && !(q.has('HOLDINGS') && !q.syms.length) },
+    if: (q) => !ownedWhat(q) && (q.syms.length ? q.has('WORTH', 'HAVE', 'PRICE', 'SHARES', 'HOWMUCH') : !q.has('PRICE', 'SHARES', 'HOWMANY') && q.has('WORTH', 'HAVE', 'CASH', 'PORTFOLIO')) && !(q.has('HOLDINGS') && !q.syms.length) },
   { id: 'high-low', need: 'PEAK|TROUGH|BIGGEST|SMALLEST', may: 'PORTFOLIO WORTH HOWMUCH TOTAL TIME OFF HAVE CHANGE LOSS GAIN FALL PEAK TROUGH EVER HOLDINGS REACH', uses: 'BIGGEST SMALLEST WHEN UNDER OVER PCT', time: (t) => !t.future && !t.today && t.kind === 'span', rank: 1, read: (q) => `the ${q.has('TROUGH', 'SMALLEST') && !q.has('PEAK') ? 'lowest' : 'highest'} value I’ve saved`, run: highLow,
     if: (q) => !q.has('HOLDINGS') && (q.has('PEAK', 'TROUGH') || (/\b(highest|lowest|most|least|max\w*|min\w*|biggest|largest)\b( (total |account |portfolio )?(value|balance|worth)|.*\b(my|the) (account|portfolio|balance)\b.*\b(been|had|was|hit|reached|worth)\b)/i.test(q.text) && q.has('WORTH', 'PORTFOLIO') && !q.has('GAIN', 'LOSS', 'CHANGE', 'FALL'))) },
   { id: 'best-day', need: 'DAY|TIME|WHEN BIGGEST|SMALLEST', may: 'PORTFOLIO GAIN LOSS CHANGE RISE FALL TIME HOWMUCH EVER HAVE SYM TOTAL HOLDINGS', uses: 'BIGGEST SMALLEST WHEN PCT', syms: [0, 1], time: (t) => past(t) && t.kind === 'span', rank: 2, read: (q) => `the ${endOf(q)} day I’ve saved`, run: bestDay, if: (q) => (q.has('DAY') || oneDay(q) || (lows(q, 'WHEN').some((w) => /day/.test(w)) && q.has('GAIN', 'LOSS'))) && ['best', 'worst', 'both'].includes(endOf(q)) },
