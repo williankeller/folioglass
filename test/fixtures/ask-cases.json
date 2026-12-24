@@ -237,7 +237,7 @@
 {"q": "how much is in my roth ira", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "can I retire with this", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "how much margin am I using", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
-{"q": "if my portfolio grows 7% a year how much in 10 years", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
+{"q": "if my portfolio grows 7% a year how much in 10 years", "account": "default", "want": "answer", "finding": null, "why": "58,951.90 x 1.07^10: arithmetic on the rate they gave, labelled as not a forecast.", "values": [115967.31]},
 {"q": "what if I had bought $1000 of nvda a year ago", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "did I make money last year", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
 {"q": "which stocks have not paid a dividend", "account": "default", "want": "decline", "finding": null, "why": "Control: right today, keep it right."},
