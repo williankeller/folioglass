@@ -1,6 +1,6 @@
 // Service worker: wires the tool dispatcher to the side panel and the bridge.
 
-import { runTool } from './lib/tools.js';
+import { runTool, stopReading } from './lib/tools.js';
 import { TOOL_DEFS } from './lib/tool-defs.js';
 import * as guard from './lib/guard.js';
 import * as bridge from './lib/bridge.js';
@@ -101,6 +101,9 @@ chrome.runtime.onConnect.addListener((port) => {
         }
         case 'run':
           return reply({ ok: true, result: await runLogged(msg.name, msg.input, 'panel') });
+        case 'stop-reading':
+          stopReading();
+          return reply({ ok: true });
         case 'approve':
           guard.answerApproval(msg.id, msg.approved);
           return reply({ ok: true });

@@ -53,7 +53,7 @@ export async function launchPanel({ viewport = { width: 400, height: 860 }, devi
   const ctx = await chromium.launchPersistentContext(join(tmp, 'profile'), {
     channel: 'chromium', headless: true, viewport, deviceScaleFactor, ...(recordVideo ? { recordVideo } : {}),
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
-      `--host-resolver-rules=MAP robinhood.com 127.0.0.1:${server.address().port}`, '--ignore-certificate-errors'],
+      `--host-resolver-rules=MAP robinhood.com 127.0.0.1:${server.address().port}`, '--no-proxy-server', '--ignore-certificate-errors'],
   });
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'));
   await sw.evaluate((s) => chrome.storage.local.set({ folioglassTargets: { ETFs: 50, Stocks: 35, Crypto: 10, Cash: 5 }, aiOfferDismissed: true, ...s }), storage);

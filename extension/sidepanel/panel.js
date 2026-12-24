@@ -269,7 +269,7 @@ async function init() {
   state.activity.forEach(logActivity);
   refreshTabs();
   const runTool = async (name, input) => (await request('run', { name, input })).result;
-  const browser = createBrowser(runTool);
+  const browser = createBrowser(runTool, () => request('stop-reading'));
   let session = null;
   const getSession = () => session;
   let askApi = null;

@@ -74,3 +74,24 @@ test('follow-ups after an answer about one holding', () => {
   assert.deepEqual(f, ['Any news on KO?', 'How has KO done since I bought it?', 'How much KO do I own through my ETFs?']);
   assert.deepEqual(followUps(['ZZZ'], { analysis }), []);
 });
+
+test('AI off: the same facts, as questions the calculator answers', async () => {
+  const { calculate, makeBook } = await import('../../extension/data/calculator.js');
+  const { makeAccount } = await import('../fixtures/ask-account.mjs');
+  const { GENERAL } = await import('../../extension/data/suggest.js');
+  const { askQuestion } = await import('../../extension/data/flagactions.js');
+  const account = makeAccount(now);
+  const book = makeBook(account);
+  const s = suggestions({
+    analysis: book.analysis, details: account.details, plan: targetPlan(book.analysis, account.targets),
+    lookThrough: lookThrough(book.analysis), weekOfHistory: true, web: true, ai: false, now,
+    asked: [{ q: 'O?', at: now - 2 * DAY, symbols: ['O'] }],
+  }, 20);
+  assert.ok(s.length >= 8);
+  assert.equal(new Set(s.map((x) => x.q)).size, s.length, 'no question twice');
+  const flags = ['earnings:KO', 'cost:DIS', 'drop:NVDA', 'concentration:VOO'].map((id) => ({ id, symbol: id.split(':')[1] }))
+    .concat([{ id: 'target:ETFs', group: 'ETFs' }, { id: 'group-drop:Crypto', group: 'Crypto' }, { id: 'group-drop:Stocks', group: 'Stocks' }, { id: 'group-drop:ETFs', group: 'ETFs' }, { id: 'crypto-share' }, { id: 'low-cash' }, { id: 'tiny-positions' }, { id: 'top-two' }]);
+  for (const q of [...s.map((x) => x.q), ...GENERAL, ...flags.map((f) => askQuestion(f, { ai: false })), ...followUps(['AAPL'], { analysis: book.analysis, lookThrough: lookThrough(book.analysis), web: true, ai: false })]) {
+    assert.equal(calculate(q, book).status, 'answered', q);
+  }
+});
