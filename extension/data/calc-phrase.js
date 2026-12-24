@@ -55,6 +55,7 @@ function asked(s) {
 
 /** How people type in a hurry. Only forms that are no ticker and no other word where they stand. */
 const QUICK = [
+  [/\bam i having\b/gi, 'do i have'], [/\bi(?:'m| am) having\b/gi, 'i have'],
   [/\bgimme\b/gi, 'give me'], [/\blemme\b/gi, 'let me'], [/\btryna\b/gi, 'trying to'], [/\balot\b/gi, 'a lot'], [/\bhowmuch\b/gi, 'how much'], [/\bhowmany\b/gi, 'how many'],
   [/^(\W*)(?:wut|wht|wat)(s?)\b/i, '$1what$2'], [/\bshw\b/gi, 'show'], [/\bspnd\b/gi, 'spend'], [/\b(do|go)in\b/g, '$1ing'], [/\b(?:2day|tdy|2dy)\b/gi, 'today'], [/\bacc(?:n?t)\b/gi, 'account'], [/\bamt\b/gi, 'amount'], [/\b(?:txns|trxns)\b/gi, 'transactions'],
   [/\b(how|what|where|which|who|when) r\b/g, '$1 are'], [/\b(can|could|would|will|do|did|have) u\b/g, '$1 you'], [/ rn(?=\s*[?.!]*$)/g, ' right now'], [/\b(how much|how many|what)(?: do)? (?:u|you) think (?=(?:i|we|my)\b)/gi, '$1 '],
@@ -72,6 +73,13 @@ const EASY = [
   [/\b(today'?s? (?:total )?(?:loss|losses|drop|gains?|change|move|decline)) (?:came from|comes from|was from|is because of|is due to|is caused by|was caused by|was because of)\b/gi, '$1 is from'],
   [/\bget back (?=what i lost)/gi, 'make back '],
   [/\b(am|are) (i|we) able to\b/gi, 'can $2'],
+  // ---- Sizes ----
+  [/\b(portfolio|account|money|holdings) (?:that|which)(?: is| are|'s) (?=(?:not |in |my )*(?:etfs?|stocks?|crypto|cash|funds)\b)/gi, '$1 '],
+  [/\b(?:cut|reduce|lower|pare|scale) (?:back |down )?((?:my )?[a-z.]+(?: position| holding)?) (?:back |down )?(?=(?:to|under|below) \d[\d.]* ?%)/gi, 'trim $1 '],
+  [/\b(?:number|no\.?|#) ?([2-5]) (?=(?:biggest |largest )?(?:holding|position|stock|etf)\b)/gi, (_, n) => `${{ 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth' }[n]} biggest `],
+  [/\b(second|third|fourth|fifth|[2-5](?:nd|rd|th)) biggest (?:biggest|largest) /gi, '$1 biggest '],
+  [/^(is (?:my )?[a-z.]+) double (?:the size of |the value of )?((?:my )?[a-z.]+)(?=\s*[?.!]*$)/i, '$1 twice $2'],
+
   // ---- Stutters and words people run together ----
   [/\b((?!\d)[a-z']+(?: (?!\d)[a-z']+){1,5}) \1\b/gi, '$1'],
   [/\b(the|is|my|how|what|much|in|to|do|a) \1\b/gi, '$1'],
@@ -123,9 +131,7 @@ const EASY = [
   [/\b(stock|share) rates?\b/gi, '$1 price'],
   [/\bhow (?:expensive|pricey|costly|cheap) (was|were|is|are)\b(?! (?:my (?:account|portfolio|stocks|holdings)|the market|stocks\b))/gi, 'how much $1'],
   [/\b(?:most expensive|priciest) (?=(?:purchase|buy|trade|transaction|order)\b)/gi, 'biggest '],
-  [/\b(?:most expensive|priciest)\b/gi, 'highest price'],
   [/\b(?:least expensive|cheapest) (?=(?:purchase|buy|trade|transaction|order)\b)/gi, 'smallest '],
-  [/\b(?:least expensive|cheapest)\b/gi, 'lowest price'],
   [/\bhow much would (?!i\b|it\b|we\b|my\b)([^,]+?) cost(?: me)?(?=(?: today| now| right now)?\s*[?.!]*$)/gi, 'how much does $1 cost'],
   // "Higher than yesterday" is up today; "higher than last week" is up since then.
   [/\b(higher|up|more expensive|worth more|lower|down|cheaper|worth less)(?: today| now)? (?:than|vs\.?|versus|compared to|compared with|from)(?: it was)? yesterday\b/gi, (_, w) => `${/lower|down|cheaper|less/i.test(w) ? 'down' : 'up'} today`],

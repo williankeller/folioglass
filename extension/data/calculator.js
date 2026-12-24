@@ -113,7 +113,7 @@ function answerOne(text, book, memory) {
     return declined(q, 'unclear', `I can read that two ways: ${joinAnd(results.map((r) => r.reading))}. Which one do you mean?`, { readings: results.map((r) => r.reading) });
   }
   const r = results[0];
-  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : r.about ?? null, group: !q.syms.length && q.groups.length === 1 ? q.groups[0] : null, text } };
+  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : r.about ?? null, group: !q.syms.length && q.groups.length === 1 && !q.has('NOT', 'EXCEPT') ? q.groups[0] : null, text } };
 }
 
 // ---- More than one question at once ----------------------------------------------------

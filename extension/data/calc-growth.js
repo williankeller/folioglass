@@ -45,10 +45,10 @@ export function readGrowth(tokens, it = null) {
     if (t.tag === 'TIME') { if (t.time.future && t.time.n) { ahead = { n: t.time.n, unit: t.time.unit }; return ''; } if (!t.time.today) bad = true; return 'today'; }
     return t.low;
   }).join(' ').replace(/\s+/g, ' ').trim();
-  if (/#\d+ of (my|the) (portfolio|account)/.test(s) && !/\b(withdraw|take)/.test(s) && !/^(how much is |what is |what )?#\d+ of (my|the) (portfolio|account) (per|a|each) (month|year)$/.test(s)) return null;
+  if (/#\d+ of (my|the) (portfolio|account)/.test(s) ) return null;
   if (bad || PAST.test(s) || /^(am|is|are|have|has|do|does) /.test(s) || (/\bshould\b/.test(s) && !/\bhow (much|long) should i\b/.test(s))) return null;
   const text = s;
-  const plan = { rate: null, span: ahead, flow: null, take: null, takePct: null, goal: null, start: null, times: null, sym: null, group: groups[0] ?? null, cash: false, zero: false };
+  const plan = { rate: null, span: ahead, flow: null, take: null, goal: null, start: null, times: null, sym: null, group: groups[0] ?? null, cash: false, zero: false };
   if (syms.length > 1 || groups.length > 1 || (syms.length && groups.length)) return null;
   if (syms.length) plan.sym = syms[0];
   else if (it && !groups.length && /\b(if|when|once|into) it\b|\bit (grows?|goes|keeps?|doubles?|triples?|returns?|falls?|drops?|rises?|gains?|earns?|does)\b/.test(s) && !/\b(account|portfolio|money)\b/.test(s)) plan.sym = { tag: 'SYM', symbol: it, held: true };
@@ -60,10 +60,6 @@ export function readGrowth(tokens, it = null) {
   let twice = false;
   const once = (k, v) => { if (plan[k] != null) twice = true; plan[k] = v; };
 
-  // "The 4% rule", "withdraw 4% a year".
-  eat(new RegExp(`(?:the )?${N} rule`), ([, i]) => (isPct(i) ? once('takePct', nums[i].v) : false));
-  eat(new RegExp(`\\b(?:withdraw|withdrawing|take out|taking out|take|taking|pull out|spend)( out)? ${N}(?: of (?:it|my (?:account|portfolio|money)))? ${PER}`), ([, , i, a, b]) => (isPct(i) && per1(a, b) === 'year' ? once('takePct', nums[i].v) : false));
-  eat(new RegExp(`^(?:how much is |what is |what )?${N} of (?:my|the) (?:portfolio|account) ${PER}$`), ([, i]) => (isPct(i) ? once('takePct', nums[i].v) : false));
   // "500 a month", "monthly deposits of 500".
   eat(new RegExp(`${N}(?: (?:deposited|invested|added|contributed|contributions?|deposits?|more))* ${PER}`, 'g'), ([, i, a, b]) => (cash(i) ? once(out ? 'take' : 'flow', { v: nums[i].v, unit: per1(a, b) }) : false));
   eat(new RegExp(`${PER} (?:contributions?|deposits?|investments?|savings?|withdrawals?|dca)(?: of)? ${N}`), ([, a, b, i]) => (cash(i) ? once(out ? 'take' : 'flow', { v: nums[i].v, unit: per1(a, b) }) : false));
@@ -112,19 +108,18 @@ export function readGrowth(tokens, it = null) {
 
   const asksTime = /\b(how long|how many (years|months|weeks|days|time)|how soon|how much time|(years|months|time|number of years) (to|until|till|before)|when (will|would|do|does|can|could|am))\b|\bwhen$/.test(text);
   const saves = '(?:save|invest|put in|put|deposit|contribute|add)';
-  plan.ask = plan.takePct != null ? 'take'
-    : plan.times || plan.goal != null ? (plan.span && !asksTime ? (plan.rate ? 'flow' : 'rate') : 'time')
-      : plan.take && asksTime ? 'lasts'
+  plan.ask = plan.times || plan.goal != null ? (plan.span && !asksTime ? (plan.rate ? 'flow' : 'rate') : 'time')
+    : plan.take && asksTime ? 'lasts'
         : plan.flow && new RegExp(`\\bhow much (?:money )?(?:(?:would|will|do|am|did|have) )*i (?:(?:have|be|end up|going to) )*(?:${saves}|putting in|putting|investing|contributing|spend|spending)(?: in| myself)?(?: total)?(?!.*\\bhave\\b)`).test(s) ? 'paid' : 'final';
   if (plan.ask === 'rate' && !/\b(rate|return|returns|growth|grow|gain|gains|percent|need|needs|needed|required|takes?)\b/.test(s)) return null;
   if (plan.take && plan.flow) return null;
   if (total && !(plan.span && !plan.flow && !plan.take && plan.goal == null && !plan.times)) { if (!plan.rate.said && (plan.flow || plan.times || plan.goal != null)) return null; total = false; }
   if (total) plan.rate.unit = 'all';
   // Enough of it has to be about time passing for this to be a growth question.
-  const { rate, span, flow, take, goal, times, takePct } = plan;
+  const { rate, span, flow, take, goal, times } = plan;
   const future = /\b(will|would|if|expect|going to|gonna|worth|have|fv|future)\b/.test(text);
-  const enough = takePct != null || (span && (rate || flow || take || goal != null || times || (future && plan.start == null) || plan.start != null))
-    || (rate && (flow || take || times || goal != null || rate.said || /\b(earn|interest)\b/.test(text)))
+  const enough = (span && (rate || flow || take || goal != null || times || (future && plan.start == null) || plan.start != null))
+    || (rate && (flow || take || times || goal != null || (rate.said && !out && !/^#\d+ (a|per|each) (year|month)$/.test(text))))
     || (flow && goal != null) || (take && plan.ask === 'lasts') || ((goal != null || times) && asksTime);
   return enough ? { ...plan, text } : null;
 }
@@ -176,10 +171,6 @@ function growth(q, book) {
   const at = rate ? `${spct(rate.v, Number.isInteger(rate.v) ? 0 : 2).replace(/^\+/, '')} ${rate.unit === 'all' ? 'in all' : EACH[rate.unit]}` : '';
   const Name = b.name[0].toUpperCase() + b.name.slice(1);
 
-  if (g.ask === 'take') {
-    const y = r2((b.v * g.takePct) / 100);
-    return { headline: `${pct(g.takePct, Number.isInteger(g.takePct) ? 0 : 2)} of ${b.name} is ${money(y)} a year, or ${money(y / 12)} a month.`, values: [usd('Per year', y), usd('Per month', y / 12)], steps: [`${money(b.v)} × ${pct(g.takePct, 2)} = ${money(y)}`, `÷ 12 = ${money(y / 12)} a month`], notes: ['That is on today’s value. I don’t work out how long it would last without a growth rate from you.'] };
-  }
   if (g.ask === 'paid') {
     if (!span) throw new Decline('unclear', 'For how long? Give me a number of months or years.');
     const n = periods(flow, span);
@@ -245,13 +236,13 @@ function growth(q, book) {
 
   // What it comes to.
   if (!rate) throw invite(flow && span ? ` ${money(Math.abs(flow.v))} ${EACH[flow.unit]} for ${named(span)} is ${money(Math.abs(flow.v) * periods(flow, span))} ${flow.take ? 'taken out' : 'of your own money'}.` : '');
-  if (!span && (flow || !/\b(earn|interest)\b/.test(g.text))) throw new Decline('unclear', 'For how long? Give me a number of years, like “for 10 years”.');
-  const t = span ?? { n: 1, unit: rate.unit };
+  if (!span) throw new Decline('unclear', 'For how long? Give me a number of years, like “for 10 years”.');
+  const t = span;
   const grown = b.v * factor(rate, t.n, t.unit);
   const how = rate.unit === 'all' ? `${money(b.v)} × ${qty(1 + rate.v / 100)} = ${money(grown)}` : `${money(b.v)} × ${qty(1 + rate.v / 100)} ^ ${qty(rate.unit === t.unit ? t.n : (t.n / A_YEAR[t.unit]) * A_YEAR[rate.unit])} = ${money(grown)}`;
   if (!flow) {
     const d = r2(r2(grown) - b.v);
-    return { headline: `${rate.unit === 'all' ? `With ${spct(rate.v, Number.isInteger(rate.v) ? 0 : 2)} in all` : `At ${at}`}, ${b.name} would go ${b.given ? '' : `from ${money(b.v)} `}to ${money(grown)} in ${named(t)}: ${d < 0 ? `${money(-d)} less` : `${money(d)} more`}.`, values: [usd('Then', grown), usd('Change', d), usd('Now', b.v)], steps: [how], notes: [NOTE, ...(span ? [] : [`I took one ${t.unit}. Add “for 10 years” for longer.`])] };
+    return { headline: `${rate.unit === 'all' ? `With ${spct(rate.v, Number.isInteger(rate.v) ? 0 : 2)} in all` : `At ${at}`}, ${b.name} would go ${b.given ? '' : `from ${money(b.v)} `}to ${money(grown)} in ${named(t)}: ${d < 0 ? `${money(-d)} less` : `${money(d)} more`}.`, values: [usd('Then', grown), usd('Change', d), usd('Now', b.v)], steps: [how], notes: [NOTE] };
   }
   const n = periods(flow, t);
   const i = factor(rate, 1, flow.unit) - 1;

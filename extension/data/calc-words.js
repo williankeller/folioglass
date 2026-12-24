@@ -169,6 +169,67 @@ export const GROUPS = {
   Crypto: 'crypto|cryptos|cryptocurrency|cryptocurrencies|crypto holdings|digital assets|crypto currency',
 };
 
+/**
+ * More phrases for concepts about sizes, targets and funds, one concept a line:
+ * [concept, phrases], read like CONCEPTS.
+ */
+export const MORE_CONCEPTS = [
+  ['FREE', 'idle|sitting idle|available|free|unused|undeployed|on the sidelines|to spend|to play with|to work with|just sitting there'],
+  ['RANK', 'order my|rank|ranks|ranked|ranking|sort|sorted|by size|by value|by weight|biggest to smallest|largest to smallest|highest to lowest|smallest to biggest|smallest to largest'],
+  ['BIGGEST', 'most big|most large|heaviest in|most valuable'],
+  ['SMALLEST', 'most little|most small|littlest|tiniest|least valuable'],
+  ['RATIO', 'ratio|ratios|divided by|/'],
+  ['TIMES', 'how many times bigger|how many times larger|how many times more|how many times as big|how many times the size|times bigger|times larger|times as big|times the size|twice|twice as big as|twice as much as|twice as much|twice as big|twice the size of'],
+  ['TOOMUCH', 'too reliant|too dependent|too invested|overinvested|over invested|overloaded|heavy|too much|too big|too large|too heavy|too high|too exposed|overexposed|too many eggs|a lot|alot|a big one|a big part|a large part|a big chunk|a large chunk|a big position|a large position|a big share|too big a part|too big of a part|too large a part|too big a position'],
+  ['SPREAD', 'too much in one stock|too much in one holding|too much in one company|too much in one place|too much in one position|too much in a single stock|too much in one thing|in one stock|in one company'],
+  ['HHI', 'hhi|herfindahl|herfindahl index'],
+  ['MEASURE', 'express|expressed|convert|converted|in terms of|measured in|denominated in|equivalent|equivalent to|equal|equal to|equals'],
+  ['SATS', 'sats|satoshi|satoshis'],
+  ['PCT', 'weights|percentages|weightings|allocations'],
+  ['CLASS', 'class|classes|asset class|asset classes|group|groups|category|categories|bucket|buckets'],
+  ['WITHCASH', 'incl cash|including cash|including my cash|counting cash|cash included'],
+  ['TOWARD', 'bring|bringing|raise|raising|shrink|shrinking'],
+  ['NEED', 'what would it take|what does it take|what will it take'],
+  ['THROUGH', 'including my index funds|counting my index funds|once you look through|if you look through|when you look through'],
+  ['FEES', 'charge|charges'],
+  ['OFF', 'unbalanced|imbalanced|out of line|lopsided'],
+  ['COMMON', 'similar|the same|same|in common|share the same|same stocks|same companies'],
+  ['FILL', 'according to|stuff'],
+  ['CASH', 'bp'],
+  ['INVESTED', 'deployed|capital deployed|capital is deployed|put to work'],
+  ['HOLDINGS', 'position size|position sizes'],
+  ['WORTH', 'size of'],
+  ['TOTAL', 'put together'],
+  ['PORTFOLIO', 'port|folio|acct|whole port|entire port'],
+  ['CHEAP', 'cheapest|cheaper|least expensive|less expensive'],
+  ['EXPENSIVE', 'most expensive|priciest|more expensive|costliest'],
+  ['AVG', 'blended|weighted average'],
+  ['EARNINGS', 'results|announce|announces|announcing|announce earnings|announces earnings|announce results|publish results|publishes results|earnings calendar|earnings season'],
+  ['WHEN', 'days until|days till|how many days until|how many days till|how long till|weeks until'],
+  ['WASH', 'wash sale violation|wash sale violations|triggered a wash sale|triggered any wash sales|trigger a wash sale'],
+  ['HARVEST', 'tax loss harvest candidates|tax loss harvesting candidates|harvesting candidates'],
+  ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
+];
+
+/**
+ * Things a question can ask for that the pages never show, and what to ask
+ * instead: phrases -> the reason. The reason wins over any unknown word.
+ */
+export const NOT_HERE = [
+  ['irr|xirr|cagr|mwr|mwrr|twr|twrr|money-weighted|money weighted|time-weighted|time weighted|internal rate of return', 'I don’t work out yearly rates of return like IRR or CAGR. Ask for your total return, or your return over a period.'],
+  ['npv|net present value', 'I don’t work out present values. Ask what your account or a holding is worth now.'],
+  ['euro|euros|eur|gbp|cad|aud|inr|jpy|mxn|pesos|rupees|yen|swiss francs|british pounds', 'I only have dollar amounts, and no exchange rates. Ask for it in dollars.'],
+  ['ira|iras|roth|roth ira|traditional ira|hsa|brokerage account|joint account', 'I only see the account on your Robinhood home page, and not which kind it is. Ask about that one without naming the kind.'],
+  ['rsu|rsus|espp|esop|vested|vesting|unvested', 'I can’t tell which shares came from your employer. I can tell you what a holding is worth, or what share of your portfolio it is.'],
+  ['american companies|foreign companies|foreign stocks|international stocks|international companies|emerging markets|developed markets|by country|which country|which countries', 'Robinhood’s pages don’t say which country a holding is from, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
+  ['bonds|bond funds|bond fund|bond etf|bond etfs|fixed income|treasuries', 'I can’t tell bond funds from stock funds. Name the fund, and I’ll tell you what you have in it.'],
+  ['large cap|large caps|mid cap|mid caps|small cap|small caps|growth stocks|value stocks|blue chip|blue chips|penny stocks|meme stocks', 'Robinhood’s pages don’t say what size or style a holding is, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
+  ['gold|silver|commodities', 'I can’t tell which funds hold gold or other commodities. Name the fund, and I’ll tell you what you have in it.'],
+  ['options|call options|put options|covered call|covered calls|option contracts', 'I can’t read options, only stocks, ETFs, crypto and cash.'],
+  ['rmd|rmds|required minimum distribution', 'I can’t work out required withdrawals: they depend on your age and last year’s balance. I can work out a percent of your account.'],
+  ['overvalued|undervalued|fair value|intrinsic value', 'I can’t say what a price should be. I can tell you the price now, and how it compares with what you paid.'],
+];
+
 /** Names and nicknames -> tickers (the first one held wins). */
 export const NAMES = {
   AAPL: 'apple|apple computer|apple inc|apple stock|appl|aple', MSFT: 'microsoft|msoft|micro soft', NVDA: 'nvidia|n vidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet',
@@ -202,6 +263,7 @@ export const WORDY_TICKERS = new Set(('A ALL AN ANY ARE AS AT BE BIG BY C CAN CA
 /** Capitals that are never tickers here. */
 export const NOT_TICKERS = new Set(('FV PV ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA US UK EU ' +
   'HSA SEP RSU RSUS ESPP ESOP ISA TFSA RRSP FSA HYSA CD CDS HELOC CPI GDP FED FOMC AGI RMD RMDS AUM NAV EBITDA EV DCF TTM YTM LTCG STCG PDF CSV OTC ITM OTM DTE SPAC ADR HODL FOMO YOLO TA DD WSB RN TBH IDC MACD RSI SMA EMA MOM MAX MIN AVG PCT TOT QTY ID CC BRB THX AKA VS ' +
+  'IRR XIRR CAGR MWR MWRR TWR TWRR NPV FV PV HHI RMD EOY EOM EOW EOQ BOY YE FY LT ST NW SWR TLH SD STD ROE ROA ROC FCF PEG BPS AH ET EST PST CST UTC WK MO YR YRS DIV DIVS QTR VIX DJIA CAD AUD INR JPY MXN CDP FX NA TBD ' +
   'JAN FEB MAR APR MAY JUN JUL AUG SEP SEPT OCT NOV DEC MON TUE WED THU FRI SAT SUN').split(' '));
 
 /** Common misspellings too short, or too far off, for the general rule. None is a real word used any other way in a money question. */

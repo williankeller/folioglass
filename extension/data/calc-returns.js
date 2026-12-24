@@ -364,7 +364,7 @@ function isExtreme(q, book) {
   return { headline: `${lead}: ${symbol} is ${nth(d)} in dollars (${signed(x.dollars)}) and ${nth(p)} in percent (${spct(x.pct)}) ${when}.${tops.length ? ` Your ${word}: ${listed(tops)}.` : ''}`, values: [num('Place in dollars', d), num('Place in percent', p), usd(symbol, x.dollars), per(symbol, x.pct), ...tops.flatMap((i) => [usd(i.symbol, i.dollars), per(i.symbol, i.pct)])], steps: by('dollars').map((i) => `${i.symbol}: ${signed(i.dollars)} (${spct(i.pct)})`), ...(today ? {} : { source: asRead(book) }) };
 }
 
-// ---- Groups against each other, a part of the gain, the last buy ----------------------------------
+// ---- Groups against each other, the last buy ----------------------------------
 
 function groupsAgainst(q, book) {
   const today = !!q.time?.today;
@@ -376,19 +376,6 @@ function groupsAgainst(q, book) {
   const text = (r) => `${r.g} ${spct(r.p, today ? 2 : 1)} (${signed(r.d)})`;
   return { headline: `Your ${x.g} did better in percent ${today ? 'today' : 'since you bought'}: ${text(x)}, against ${text(y)}.`, values: rows.flatMap((r) => [per(r.g, r.p), usd(r.g, r.d)]), steps: rows.map((r) => `${r.g}: ${signed(r.d)} on ${money(r.before)} = ${spct(r.p, 2)}`), ...(today ? {} : { source: asRead(book) }) };
 }
-
-/** "15% of my total gain", "half my nvda gain". */
-function partOfGain(q, book) {
-  const sym = q.syms[0]?.symbol; const g = q.groups[0];
-  if (sym && !heldOne(book, sym)) return notHeld(sym);
-  const rows = sym ? [costOf(book, sym)] : rowsIn(book, g);
-  if (!rows.length) return { headline: `You don’t hold any ${groupWord(g)}.`, values: [], steps: [] };
-  const n = q.has('HALF') ? 50 : q.nums[0].v;
-  const gain = sumOf(rows, 'totalReturn');
-  const v = r2((gain * n) / 100);
-  return { headline: `${pct(n, Number.isInteger(n) ? 0 : 2)} of your ${sym ? `${sym} ` : g ? `${groupWord(g)} ` : 'total '}${gain < 0 ? 'loss' : 'gain'} since you bought (${signed(gain)}) is ${money(Math.abs(v))}.`, values: [usd('Part', v), usd('Total return', gain)], steps: [...rows.map(retStep), `${money(Math.abs(gain))} × ${pct(n, 2)} = ${money(Math.abs(v))}`], notes: [NOT_COUNTED], source: asRead(book) };
-}
-const PART_OF_GAIN = /(% of|\bhalf( of)?)( my| the)?( total| overall| unrealized| whole| entire)*( \S+)? (gains?|profits?|returns?|total gains?|total returns?|total profit)( is how much| how much is that)?$/;
 
 /** "Is my last NVDA buy down": its price then against now. */
 function lastBuyReturn(q, book) {
@@ -650,7 +637,6 @@ const OWN = [
     if: (q) => /^(did|am|is|are|have|has|was) /.test(q.lower) && !q.has('HOWMUCH', 'WORTH', 'HOLDINGS') && !/\b(any|anything|one|ones)\b/.test(q.lower) && q.has('GAIN', 'RISE') !== q.has('LOSS', 'FALL') && q.has('OVER') !== q.has('UNDER') && (['usd', 'pct'].includes(q.nums[0].unit) || (q.nums[0].unit === 'plain' && q.nums[0].v >= 100)) },
   { id: 'is-extreme', need: 'SYM BIGGEST|SMALLEST|WINNERS|WORSTS', may: `${RET} WINNERS WORSTS COMPANY`, uses: 'BIGGEST SMALLEST', rank: 2, time: isNow, read: (q) => `whether ${q.syms[0].symbol} is your ${ends(q).worst ? 'worst' : 'best'} ${q.time ? 'today' : 'since you bought'}`, run: isExtreme,
     if: (q) => { if (!/^(is|was|has) /.test(q.lower) || sizesHolding(q) || q.has('WORTH', 'PORTFOLIO', 'HOWMUCH')) return false; const e = ends(q); return !e.least && e.best !== e.worst && (q.has('WINNERS', 'WORSTS', 'GAIN', 'LOSS') || words(q).some((t) => /^(best|worst)$/.test(t.low))); } },
-  { id: 'part-of-gain', need: 'NUM|HALF GAIN', may: 'SYM GROUP TOTAL UNREALIZED HOWMUCH', uses: 'HALF PCT', syms: [0, 1], groups: [0, 1], nums: [0, 1], rank: 2, time: () => false, read: () => 'a part of your gain since you bought', run: partOfGain, if: (q) => PART_OF_GAIN.test(q.lower) && !(q.syms.length && q.groups.length) && (q.has('HALF') ? !q.nums.length : q.nums[0]?.unit === 'pct') },
   { id: 'last-buy-return', need: 'LAST BUY GAIN|LOSS', may: 'SYM HOWMUCH UNREALIZED', uses: 'LAST BUY PCT', syms: [0, 1], rank: 1, time: () => false, read: (q) => `how your last ${q.syms[0] ? `${q.syms[0].symbol} ` : ''}buy is doing`, run: lastBuyReturn, if: (q) => every(q, 'BUY', /^(buy|bought|purchase)$/) && every(q, 'LAST', /^(last|latest|most recent)$/) && every(q, 'GAIN', /^(up|gain|return|doing|ahead|profit|in the green)$/) && !/\b(did|do) i\b/.test(q.lower) },
   { id: 'behind-it', need: 'WHY GAIN|LOSS|RISE|FALL|CHANGE', may: 'PORTFOLIO HAVE GAIN LOSS RISE FALL CHANGE WHY', time: () => false, read: () => 'what moved your money today', run: behindIt, if: (q) => /\b(i|my|we)\b/.test(q.lower) },
   { id: 'movers-today', need: 'MOVERS|CHANGE|COST TIME', may: `${RET} CHANGE GROUP NUM COMPANY WHICH FALL RISE COST`, uses: 'MOVERS BIGGEST LIST', groups: [0, 1], nums: [0, 1], rank: 2, time: isNow, read: () => 'what moved your money today', run: moversToday,

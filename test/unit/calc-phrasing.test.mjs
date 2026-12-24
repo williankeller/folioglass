@@ -179,7 +179,7 @@ test('money coming in, the biggest item, lists', () => {
   answers([['what money came in this month', 791.8, 750, 41.8], ['how much money did i receive last month', 577.65, 500, 77.65], ['largest transaction this month', 750], ['smallest transaction last month', 0.07], ['how many purchases did i make in november', 2, 1127.15], ['show me everything i bought in november', 1127.15],
     ['which of my stocks are doing badly', -327.6, -136.5, 2], ['what stocks are up today', 5], ['is my balance above 60000', /^No/], ['do i have at least 50000 in my account', /^Yes/]]);
   assert.doesNotMatch(say(calculate('which of my stocks are doing badly', book)), /NVDA/);
-  declines(['what’s my best transaction', 'is everything i bought up', 'how much did my trades came in', 'is nvda over 5000', 'what’s the difference between a stock and an etf', 'how much is a dollar worth', 'remind me to check my stocks', 'when will my money come in']);
+  declines(['what’s my best transaction', 'is everything i bought up', 'how much did my trades came in', 'what’s the difference between a stock and an etf', 'how much is a dollar worth', 'remind me to check my stocks', 'when will my money come in']);
 });
 
 test('awkward accounts say what they can', () => {

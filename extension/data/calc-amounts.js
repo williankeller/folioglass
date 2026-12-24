@@ -1,6 +1,6 @@
 // Ask's sums about an amount: buying up to a number of shares, money put in or
-// taken out, one holding priced in another, an amount a share times the shares
-// held, a dividend raised or cut. Pure functions; see calculator.js.
+// taken out, selling to raise a sum, an amount a share times the shares held, a
+// dividend raised or cut. Pure functions; see calculator.js.
 // Ids that start with "what-if" set the scene for the rest of the question.
 
 import { r2, money, signed, pct, spct, qty, usd, per, num, needDetails, costOf, notHeld, Decline } from './calc-kit.js';
@@ -53,11 +53,6 @@ function moneyMove(q) {
   if (!out && !IN.test(verb.low)) return null;
   // "I put in 500", "I put 500 in": it has happened. Only "if", or an order to do it, is ahead.
   if ((verb.tag === 'COST' || /^put/.test(verb.low)) && !isIf(q) && (verb.tag === 'COST' || !/^(put|putting) /.test(q.lower))) return null;
-  if (q.syms.length) {
-    // The holding is only what is asked about: "if I add $5,000 cash, what's NVDA's weight".
-    const sym = list.find((t) => t.tag === 'SYM');
-    if (!q.has('PCT') || !(q.has('CASH', 'DEPOSIT') || /\baccount\b/.test(q.lower)) || /\b(into|in|to|on|of)( my)?$/.test(sym.gap)) return null;
-  }
   return { v: r2(q.nums[0].v), out };
 }
 function moveMoney(q, book) {
@@ -67,12 +62,6 @@ function moveMoney(q, book) {
   const values = [usd('Account after', after), usd('Account now', total)];
   const steps = [`${money(total)} ${out ? '−' : '+'} ${money(v)} = ${money(after)}`];
   if (after <= 0) return { headline: `That’s ${after < 0 ? 'more than' : 'all of'} your account, ${money(total)}.`, values: [usd('Account now', total)], steps };
-  if (q.syms.length) {
-    const { symbol } = q.syms[0];
-    const p = heldPriced(book, symbol);
-    const share = (p.value / after) * 100;
-    return { headline: `${symbol} would be ${pct(share)} of your account (now ${pct((p.value / total) * 100)}) with ${money(v)} ${out ? 'less' : 'more'} in cash: ${money(p.value)} of ${money(after)}.`, values: [per('Share after', share), per('Share now', (p.value / total) * 100), ...values], steps: [...steps, `${money(p.value)} ÷ ${money(after)} = ${pct(share, 2)}`] };
-  }
   if (!out) return { headline: `Adding ${money(v)} would bring your account from ${money(total)} to ${money(after)}${cash == null ? '' : `, with ${money(r2(cash + v))} in cash`}.`, values: [...values, ...(cash == null ? [] : [usd('Cash after', r2(cash + v))])], steps, notes: ['The value goes up by what you add; it isn’t a gain.'] };
   const mine = needCash(book);
   const short = r2(v - mine);
@@ -81,31 +70,6 @@ function moveMoney(q, book) {
     headline: `${lead}Taking out ${money(v)} would leave ${money(after)} in your account. ${short > 0 ? `You have ${money(mine)} in cash, so you’d have to sell ${money(short)} of something first.` : `It would come from your ${money(mine)} in cash, leaving ${money(-short)} of it.`}`,
     values: [...values, usd('Cash now', mine), usd(short > 0 ? 'To sell first' : 'Cash after', Math.abs(short))], steps: [...steps, `Cash ${money(mine)} − ${money(v)} = ${money(-short)}`], notes: ['Money from a recent deposit or sale can take a few days before Robinhood lets you withdraw it.'],
   };
-}
-
-// ---- One holding priced in another ------------------------------------------------------------
-
-/** "1 share of NVDA in BTC", "how many nvda is 1 btc", "how much btc would I get for my nvda": { n, from, to }, or null. */
-function pricedIn(q) {
-  if (q.syms.length !== 2 || q.nums.length > 1) return null;
-  const list = words(q).filter((t) => !['SHARES', 'WORTH', 'PRICE'].includes(t.tag));
-  const [a, b] = list.filter((t) => t.tag === 'SYM');
-  const n = list.find((t) => t.tag === 'NUM');
-  if (n) {
-    if (!['shares', 'plain'].includes(n.num.unit) || !(n.num.v > 0)) return null;
-    const from = list[list.indexOf(n) + 1];
-    if (from?.tag !== 'SYM' || !/^(of)?$/.test(from.gap)) return null;
-    if (from === a && /^(in|to|into|in terms of)$/.test(b.gap)) return { n: n.num.v, from: a, to: b };
-    return from === b && /\b(is|for|are)$/.test(n.gap) && q.has('HOWMUCH', 'HOWMANY') ? { n: n.num.v, from: b, to: a } : null;
-  }
-  return /\b(for|with)( all)? my$/.test(b.gap) && q.has('HOWMUCH', 'HOWMANY') && q.has('RECEIVED') ? { n: null, from: b, to: a } : null;
-}
-function priceIn(q, book) {
-  const t = pricedIn(q);
-  const x = heldPriced(book, t.from.symbol); const y = heldPriced(book, t.to.symbol);
-  const n = t.n ?? x.quantity;
-  const v = n * x.price;
-  return { headline: `${t.n == null ? `Your ${qty(n)}` : qty(n)} ${x.symbol}, worth ${money(v)}, is the same money as ${qty(v / y.price)} ${y.symbol} at today’s prices.`, values: [num(y.symbol, v / y.price), usd('Worth', v)], steps: [`${qty(n)} × ${money(x.price)} = ${money(v)}`, `${money(v)} ÷ ${money(y.price)} a ${y.symbol} = ${qty(v / y.price)}`] };
 }
 
 // ---- Getting back what was paid ------------------------------------------------------------------
@@ -188,9 +152,8 @@ const ASK = 'HOWMUCH TOTAL HAVE HOLDINGS PORTFOLIO ALL WORTH TIME SHARES PRICE';
 export const AMOUNTS = [
   { id: 'what-if-up-to', need: 'SYM NUM', may: `${ASK} COST NEED REACH ENOUGH RECEIVED CHANGE`, uses: 'SELL BUY MORE HOWMANY IF CASH DIFF EXPECTED', rank: 3, time: isNow, read: (q) => `${q.has('SELL') ? 'selling' : 'buying'} ${q.syms[0].symbol} until you have ${qty(q.nums[0].v)}`, run: buyUpTo,
     if: (q) => toCount(q) > 0 && onlyWill(q) },
-  { id: 'what-if-money', need: 'NUM BUY|DEPOSIT|WITHDRAW|COST', may: 'HOWMUCH TOTAL HAVE PORTFOLIO WORTH ENOUGH SYM WITHDRAW DEPOSIT COST', uses: 'IF CASH PCT BUY EXPECTED', syms: [0, 1], rank: 1, read: (q) => `${moneyMove(q).out ? 'taking out' : 'adding'} ${money(moneyMove(q).v)}`, run: moveMoney,
+  { id: 'what-if-money', need: 'NUM BUY|DEPOSIT|WITHDRAW|COST', may: 'HOWMUCH TOTAL HAVE PORTFOLIO WORTH ENOUGH WITHDRAW DEPOSIT COST', uses: 'IF CASH BUY EXPECTED', rank: 1, read: (q) => `${moneyMove(q).out ? 'taking out' : 'adding'} ${money(moneyMove(q).v)}`, run: moveMoney,
     if: (q) => onlyWill(q) && every(q, 'ENOUGH', /^(left|left over|leftover)$/) && !!moneyMove(q) },
-  { id: 'priced-in', need: 'SYM SYM', may: 'NUM HOWMUCH SHARES WORTH PRICE RECEIVED TIME', uses: 'HOWMANY EXPECTED', syms: 2, nums: [0, 1], rank: 1, time: isNow, read: (q) => `${pricedIn(q).from.symbol} counted in ${pricedIn(q).to.symbol}`, run: priceIn, if: (q) => !/\bdid\b/.test(q.lower) && !!pricedIn(q) },
   { id: 'sell-cost', need: 'SYM SELL COST|BREAKEVEN|INVESTED|RECEIVED', may: `${ASK} SHOULD NEED RECEIVED WITHDRAW COST BREAKEVEN INVESTED`, uses: 'SELL HOWMANY IF', rank: 3, read: (q) => `selling enough ${q.syms[0].symbol} to get back what you paid`, run: sellCost, if: (q) => ahead({ ...q, lower: q.lower.replace(/\bwhat i (paid|spent|invested)\b/, '') }) && q.has('HOWMUCH', 'HOWMANY') && COST_BACK.test(q.lower) },
   { id: 'what-if-raise', need: 'SYM SELL NUM', may: `${ASK} NEED RECEIVED WITHDRAW ENOUGH RAISE`, uses: 'SELL HOWMANY IF CASH', rank: 1, read: (q) => `selling ${q.syms[0].symbol} to get ${money(raises(q))}`, run: raiseCash, if: (q) => every(q, 'ENOUGH', /^enough/) && raises(q) > 0 },
   { id: 'times-shares', need: 'SYM NUM PERSHARE', may: `${ASK} DIVIDEND RECEIVED COST GAIN LOSS RISE FALL RAISE CUT CHANGE`, uses: 'IF PERYEAR MORE DIFF EXPECTED', read: (q) => `${money(q.nums[0].v)} a share times your ${q.syms[0].symbol}`, run: timesShares,
