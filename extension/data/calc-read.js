@@ -6,11 +6,16 @@
 // Pure functions, no browser APIs.
 
 import { KNOWN_ETFS } from './portfolio.js';
-import { FILLER, CONCEPTS, GROUPS, NAMES, NOT_TICKERS, REAL_WORDS, WORDY_TICKERS } from './calc-words.js';
+import { FILLER, CONCEPTS, GROUPS, NAMES, NOT_TICKERS, REAL_WORDS, TYPOS, FIXABLE, WORDY_TICKERS } from './calc-words.js';
 import { timeAt, TIME_WORDS } from './calc-time.js';
 
-const NUMBER_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100 };
-const MULTIPLIER = { k: 1e3, thousand: 1e3, grand: 1e3, m: 1e6, mm: 1e6, million: 1e6, mil: 1e6 };
+/** A lookup table where "constructor" isn't a key. */
+const table = (o) => Object.assign(Object.create(null), o);
+const ONES = table({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 });
+const TENS = table({ twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 });
+const SCALE = table({ hundred: 100, thousand: 1e3, grand: 1e3, million: 1e6, mil: 1e6 });
+const SUFFIX = { k: 1e3, m: 1e6, mm: 1e6 };
+const CRYPTO = new Set('BTC BCH ETH ETC SOL DOGE LTC ADA XRP SHIB AVAX LINK'.split(' '));
 
 // ---- Phrase tables (built once) ---------------------------------------------------
 
@@ -21,110 +26,254 @@ for (const [g, text] of Object.entries(GROUPS)) add(text, 'group', g);
 for (const [syms, text] of Object.entries(NAMES)) for (const p of text.split('|')) if (!PHRASES.has(p)) PHRASES.set(p, { type: 'name', value: syms.split(' ') });
 
 const TICKERS = new Set([...KNOWN_ETFS, ...Object.keys(NAMES).flatMap((k) => k.split(' '))]);
-const VOCAB = new Set([...FILLER, ...TIME_WORDS, ...Object.keys(NUMBER_WORDS), ...Object.keys(MULTIPLIER), ...[...PHRASES.keys()].flatMap((p) => p.split(' '))]);
 const MAX_PHRASE = Math.max(...[...PHRASES.keys()].map((p) => p.split(' ').length));
 
-/** Whether a and b are within one edit (insert, delete, replace or swap of neighbours). */
-export function oneEdit(a, b) {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  let j = 0;
-  while (j < Math.min(a.length, b.length) - i && a.at(-1 - j) === b.at(-1 - j)) j++;
-  const x = a.slice(i, a.length - j);
-  const y = b.slice(i, b.length - j);
-  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0]);
+// ---- Words that only sometimes matter -----------------------------------------------
+
+const EVENTS = ['BUY', 'SELL', 'TRADE', 'LAST', 'FIRST', 'DIVIDEND', 'RECEIVED', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'WASH', 'PEAK', 'TROUGH', 'IF', 'COST', 'AVGCOST', 'GAIN', 'LOSS', 'CHANGE', 'WINNERS', 'WORSTS', 'MOVERS', 'EARNINGS', 'TAX'];
+const STATES = ['WORTH', 'HAVE', 'CASH', 'PRICE', 'PCT', 'PORTFOLIO', 'BIGGEST', 'SMALLEST', 'HOWMANY', 'HOWMUCH', 'HOLDINGS', 'MIX', 'SPREAD'];
+const WHATIFS = ['IF', 'BUY', 'SELL', 'HARVEST', 'WASH', 'REACH', 'FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'BREAKEVEN', 'NUM', 'REBALANCE'];
+const NOT_YET = 'That asks about something that hasn’t happened. Give me the what-if in numbers, like “if NVDA falls 10%”.';
+const WHEN = 'I’m not sure which day you mean. Name a date or a period.';
+/** "The highest value my account has ever had": a high or low is about the past anyway. */
+const isHigh = (c) => c.has('PEAK', 'TROUGH') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && c.has('PORTFOLIO') && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS'));
+/** Asking how things stood ("how much cash did I have") needs a day; asking what happened doesn't. */
+const pastOk = (c) => isHigh(c) || c.has('TIME') || c.has(...EVENTS) || !c.has(...STATES) || WHEN;
+const maybeOk = (c) => c.next === 'you' || c.next === 'like' || /\b(can|could) i (please )?(see|know|check|look)\b/.test(c.s) || c.has(...WHATIFS) || NOT_YET;
+
+/**
+ * Words that are safe to skip only in some places. Each says whether it is here:
+ * true, false (then it counts as unknown), or the reason to decline.
+ * c: { s: the question in lower case, prev, next, nextTag, end, has(...tags) }
+ */
+const SOMETIMES = table({
+  still: (c) => !c.has('IF'),
+  yet: (c) => c.end,
+  ever: isHigh,
+  both: (c) => /\bboth\b.*\band\b/.test(c.s),
+  out: (c) => /\b(leave|leaving|leaves)\b.*\bout\b/.test(c.s),
+  single: (c) => c.nextTag === 'HOLDINGS',
+  some: (c) => c.has('WASH') || /\b(sold|bought|have|own|hold|got|made|lost) some\b/.test(c.s),
+  too: (c) => c.end || c.has('SPREAD'),
+  like: (c) => /\b(would|looks?|feels?|be) like\b|\blike to\b/.test(c.s),
+  want: (c) => /\bwant to (buy|sell|add|invest|put)\b/.test(c.s),
+  amount: (c) => (c.next === 'of' ? c.has('SYM', 'DIVIDEND', 'CASH', 'INTEREST', 'DEPOSIT') : ['dollar', 'total', 'what', 'the'].includes(c.prev)),
+  robinhood: (c) => ['my', 'in', 'on', 'at', 'from', 'into', 'the', 'with', 'by', 'to'].includes(c.prev) || c.nextTag === 'PORTFOLIO',
+  us: (c) => !['GROUP', 'BENCH', 'HOLDINGS', 'COMPANY', 'UNKNOWN'].includes(c.nextTag),
+  was: pastOk, were: pastOk, had: pastOk,
+  would: maybeOk, could: maybeOk, can: maybeOk, might: maybeOk,
+});
+const POINTERS = new Set(['this', 'that', 'these', 'those']);
+
+const VOCAB = new Set([...FILLER, ...Object.keys(SOMETIMES), ...POINTERS, ...TIME_WORDS, ...Object.keys({ ...ONES, ...TENS, ...SCALE }), ...[...PHRASES.keys()].flatMap((p) => p.split(' '))]);
+
+// ---- Spelling -------------------------------------------------------------------------
+
+const TARGETS = [...new Set([...FIXABLE, ...Object.values(NAMES).flatMap((t) => t.split('|'))])].filter((w) => w.length >= 5 && /^[a-z]+$/.test(w));
+const TYPO = new Map(Object.entries(TYPOS).flatMap(([right, wrong]) => wrong.split(' ').map((w) => [w, right])));
+
+/** How many edits (insert, delete, replace, swap of neighbours) turn a into b; stops counting past 2. */
+export function edits(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let before = null;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (before && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    before = row; row = next;
+  }
+  return row[b.length];
 }
 
+// "work" is not "works", "given" is not "give": a different ending is usually a different word.
+const newEnding = (word, v) => (word.length === v.length + 1 && word.startsWith(v) && word.at(-1) !== v.at(-1)) || (word.length === v.length && word.slice(0, -1) === v.slice(0, -1));
+/**
+ * Whether a misspelled word could be v. One edit in a word of five letters or
+ * more; two only in long words, which have few lookalikes; a wrong first letter
+ * only in long words too. REAL_WORDS lists every common English word this
+ * would still change (scripts/ask-spelling.mjs finds them).
+ */
+const couldBe = (word, v) => {
+  if (v === word || newEnding(word, v)) return false;
+  const n = edits(word, v);
+  return word[0] === v[0] ? n === 1 || (n === 2 && v.length >= 9 && word.length >= 8) : n === 1 && v.length >= 8;
+};
+
 /** A misspelled word -> the one word it must be, or null when it's a real word or could be several. */
-function correct(word, extra) {
-  if (word.length < 5 || REAL_WORDS.has(word) || !/^[a-z'-]+$/.test(word)) return null;
-  const hits = [];
-  for (const v of [...VOCAB, ...extra]) if (v.length >= 4 && v[0] === word[0] && oneEdit(word, v)) hits.push(v);
+export function correct(word, extra = [], real = REAL_WORDS) {
+  if (TYPO.has(word)) return TYPO.get(word);
+  if (word.length < 4 || VOCAB.has(word) || real.has(word) || !/^[a-z']+$/.test(word)) return null;
+  const hits = TARGETS.filter((v) => couldBe(word, v)).concat(extra.filter((v) => v.length >= 7 && word[0] === v[0] && couldBe(word, v) && edits(word, v) === 1));
   if (!hits.length) return null;
+  const near = Math.min(...hits.map((v) => edits(word, v)));
+  const best = hits.filter((v) => edits(word, v) === near);
   // "dividnd" is only "dividend"; "holdins" could be "holding" or "holdings", which mean the same.
   const meaning = (v) => { const p = PHRASES.get(v); return p ? `${p.type}:${p.value}` : FILLER.has(v) ? 'filler' : v; };
-  return new Set(hits.map(meaning)).size === 1 ? hits[0] : null;
+  return new Set(best.map(meaning)).size === 1 ? best[0] : null;
 }
 
 // ---- Words ---------------------------------------------------------------------------
 
-const TOKEN = /\$?\d[\d,]*(?:\.\d+)?(?:\/\d+(?:\/\d+)?|-\d\d-\d\d)?(?:st|nd|rd|th)?(?:\s?%|(?:k|mm|m|x|wk)\b)?|\$?\.\d+%?|\$[A-Za-z][A-Za-z.]{0,5}|[#A-Za-z][A-Za-z0-9&'./-]*|[^\s\w]/g;
+const TOKEN = /\b(?:10|8)-[kKqQ]\b|\$?\d[\d,]*(?:\.\d+)?(?:\/\d+(?:\/\d+)?|-\d\d-\d\d)?(?:st|nd|rd|th)?(?:\s?%|(?:[kK]|[mM]{1,2}|[xX]|wk)\b)?|\$?\.\d+%?|\$[A-Za-z][A-Za-z.]{0,5}(?:'s)?|[#A-Za-z][A-Za-z0-9&'./-]*|[^\s\w]/g;
+const NUMERIC = /^\$?\.?\d/;
 
-function tokenize(text) {
-  const src = String(text).replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, ' - ').replace(/\bS\s*&\s*P\b/gi, 's&p').replace(/\bP\s*&\s*L\b/gi, 'p&l').replace(/(\d)\s*-?\s*per\s*cent\b/gi, '$1%').replace(/(\d)\s+percent\b/gi, '$1%').replace(/(\d+)-(day|week|month|year)s?\b/gi, '$1 $2').replace(/\bcan't\b/gi, 'can not').replace(/\bcannot\b/gi, 'can not');
+function tokenize(text, dotted) {
+  let src = String(text).replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2212/g, '-').replace(/[\u2013\u2014]/g, ' - ')
+    .replace(/\bS\s*&\s*P\b/gi, 's&p').replace(/\bP\s*&\s*L\b/gi, 'p&l').replace(/\b401\s?\(?k\)?(?!\w)/gi, '401k').replace(/(\d)\s*-?\s*per\s*cent\b/gi, '$1%').replace(/(\d)\s+percent\b/gi, '$1%').replace(/(\d+)-(day|week|month|year)s?\b/gi, '$1 $2')
+    .replace(/\b(can|won|wouldn|couldn|doesn|didn|don|isn|aren|wasn|weren|haven|hasn|hadn|shouldn)('?t)\b/gi, (w, v, t) => { if (w.toLowerCase() === 'cant' || w.toLowerCase() === "can't") return 'can not'; return t.length === 2 ? { won: 'will not', don: "don't", isn: "isn't", aren: "aren't", didn: "didn't" }[v.toLowerCase()] ?? `${v.slice(0, -1)} not` : w; })
+    .replace(/\bcannot\b/gi, 'can not')
+    // "Nov 1-15" is a range of days.
+    .replace(/\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}) ?- ?(\d{1,2})\b(?![/%\d])/gi, '$1 to $2');
+  // Class shares, however they are written: "brk b", "BRK-B", "berkshire class b".
+  src = src.replace(/\bberkshire(?: hathaway)?(?:'s)? (?:class )?([ab])\b(?! (?:good|bad|big|safe|buy|sell))/gi, (w, c) => (c.toLowerCase() === 'a' && !/class/i.test(w) ? w : `BRK.${c.toUpperCase()}`));
+  for (const sym of dotted) {
+    const [base, c] = sym.split('.');
+    src = src.replace(new RegExp(`\\b${base}(?:[./-]?| class ${c === 'A' ? '' : '| '})${c}\\b`, 'gi'), sym);
+  }
   const out = [];
   for (const m of src.matchAll(TOKEN)) {
     let raw = m[0];
+    const at = m.index;
     if (/^[^\w#]$/.test(raw)) {
-      if (raw === '$' || '?!.,;:"()-*'.includes(raw)) { if (out.length) out.at(-1).stop = raw; continue; }
-      out.push({ raw, low: raw === '+' ? 'and' : raw });
+      // "100$": the sign can come after the number.
+      if (raw === '$' && out.length && NUMERIC.test(out.at(-1).raw) && !/[$%]/.test(out.at(-1).raw) && /^\s?$/.test(src.slice(out.at(-1).to, at)) && !/^[\d.]/.test(src.slice(at + 1))) { out.at(-1).low = `$${out.at(-1).low}`; continue; }
+      if (raw === '+' && /^\d[\d.]*%/.test(src.slice(at + 1)) && !/\d\s*$/.test(src.slice(0, at))) continue; // "+10%", see below
+      if (raw === '+' && /[\d%]/.test(src[at - 1] ?? '')) { out.push({ raw, low: 'ormore' }); continue; } // "10%+"
+      if (raw === '$' || '?!.,;:"()-*\''.includes(raw)) { if (out.length) out.at(-1).stop = raw; continue; }
+      out.push({ raw, low: raw === '+' || raw === '&' ? 'and' : raw });
       continue;
     }
+    if (NUMERIC.test(raw)) {
+      const w = { raw: raw.replace(/,+$/, ''), low: raw.toLowerCase().replace(/,+$/, ''), to: at + raw.length };
+      if (/,$/.test(raw)) w.stop = ',';
+      const sign = src.slice(0, at).match(/(?:^|[\s($])([-+])\$?$/);
+      if (sign) w.sign = sign[1];
+      out.push(w);
+      continue;
+    }
+    if (/^\$/.test(raw)) { out.push({ raw: raw.replace(/'s$|\.$/, ''), low: raw.replace(/'s$|\.$/, '').toLowerCase() }); continue; }
     raw = raw.replace(/[.'/-]+$/, (e) => (/^[A-Za-z]\.[A-Za-z]\.$/.test(raw) ? e : ''));
     const low = raw.toLowerCase();
-    // "stocks/etfs" and "cash+crypto" are two words unless the pair is known.
-    if (/^[a-z]+\/[a-z/]+$/.test(low) && !PHRASES.has(low)) { for (const p of raw.split('/')) if (p) out.push({ raw: p, low: p.toLowerCase() }); continue; }
+    // "stocks/etfs" and "twenty-five" are two words unless the pair is known.
+    const parts = /^[a-z]+\/[a-z/]+$/.test(low) ? raw.split('/') : /^[a-z]+-[a-z]+$/.test(low) && low.split('-').every((p) => p in ONES || p in TENS || p in SCALE || p === 'a') ? raw.split('-') : null;
+    if (parts && !PHRASES.has(low)) { for (const p of parts) if (p) out.push({ raw: p, low: p.toLowerCase() }); continue; }
+    if (low === 'id') { out.push({ raw, low: 'i' }, { raw: 'had', low: 'id' }); continue; }
     const own = low.match(/^(.+?)'(s|re|ve|ll|d|m)$/);
     if (own && !PHRASES.has(low)) {
       out.push({ raw: raw.slice(0, own[1].length), low: own[1] });
       // "I'd" and "I'll" ask about something that hasn't happened; "what's" is only "is".
       if (own[2] === 'll') out.push({ raw: 'will', low: 'will' });
+      if (own[2] === 'd') out.push({ raw: '’d', low: 'id' });
       continue;
     }
     out.push({ raw, low });
   }
+  // "I'd" is "I had" after "if" or before "sold", and "I would" otherwise.
+  out.forEach((w, i) => { if (w.low === 'id') w.low = out[i - 2]?.low === 'if' ? 'had' : 'would'; });
   return out;
 }
 
-const numberOf = (t) => {
-  const m = t.low.match(/^(\$)?((?:\d[\d,]*)?(?:\.\d+)?)\s?(%|k|mm|m|x)?$/);
-  if (!m || !m[2]) return null;
-  const v = Number(m[2].replace(/,/g, '')) * (MULTIPLIER[m[3]] ?? 1);
-  return Number.isFinite(v) ? { v, unit: m[1] ? 'usd' : m[3] === '%' ? 'pct' : m[3] === 'x' ? 'x' : 'plain' } : null;
+/** A number written in digits: "$1.5k", "10,000", "20%". Null when it isn't one, or could be two ("3,5"). */
+const numberOf = (w) => {
+  const m = w.low.match(/^(\$)?((?:\d[\d,]*)?(?:\.\d+)?)\s?(%|k|mm|m|x)?$/);
+  if (!m || !m[2] || !/^(\d+|\d{1,3}(,\d{3})+)?(\.\d+)?$/.test(m[2])) return null;
+  if (m[1] && /^[1-9]\d{0,2}\.\d{3}$/.test(m[2])) return null; // "$1.500": one and a half, or 1500?
+  return { v: Number(m[2].replace(/,/g, '')) * (SUFFIX[m[3]] ?? 1), unit: m[1] ? 'usd' : m[3] === '%' ? 'pct' : m[3] === 'x' ? 'x' : 'plain' };
 };
 
+/** A number at words[i], in digits or in words ("a hundred", "two hundred and fifty", "10 grand"): { v, unit, len } or null. */
+function numberAt(words, i) {
+  const at = (k) => words[k]?.low;
+  let n = numberOf(words[i]);
+  let len = 1;
+  if (n) {
+    if (at(1 + i) in SCALE && n.v < 1000 && n.unit !== 'pct') { n.v *= SCALE[at(i + 1)]; len = 2; if (at(i + 1) === 'grand') n.unit = 'usd'; }
+  } else {
+    const small = (k) => (at(k) in TENS ? (ONES[at(k + 1)] < 10 ? [TENS[at(k)] + ONES[at(k + 1)], 2] : [TENS[at(k)], 1]) : at(k) in ONES ? [ONES[at(k)], 1] : null);
+    let k = i;
+    let v;
+    if (/^an?$/.test(at(k)) && at(k + 1) in SCALE) { v = 1; k += 1; } else if (at(k) in SCALE) v = 1;
+    else { const s = small(k); if (!s) return null; v = s[0]; k += s[1]; }
+    while (at(k) in SCALE) {
+      v *= SCALE[at(k)]; k += 1;
+      const s = small(at(k) === 'and' ? k + 1 : k);
+      if (s && s[0] < 100) { v += s[0]; k += s[1] + (at(k) === 'and' ? 1 : 0); }
+    }
+    len = k - i;
+    n = { v, unit: at(k - 1) === 'grand' ? 'usd' : 'plain' };
+  }
+  if (n.unit === 'plain') {
+    if (/^(dollars?|bucks?|usd)$/.test(at(i + len))) { n.unit = 'usd'; len++; }
+    else if (/^(percent|pct|%)$/.test(at(i + len))) { n.unit = 'pct'; len++; }
+    else if (/^(shares?|units?|coins?)$/.test(at(i + len))) { n.unit = 'shares'; len++; }
+    else if (at(i + len) === 'more' && /^(shares?|units?|coins?)$/.test(at(i + len + 1))) { n.unit = 'shares'; len += 2; }
+  }
+  return { ...n, len };
+}
+
+const ME = /\b(i|im|ive|me|my|mine|we|our|us|myself)\b/;
+
+const PER_SHARE = 'I don’t work that out per share. Ask for the total, or for the share price.';
+/** "A share of NVDA": one share to buy or sell, its price, or what you paid for one. */
+function shareAt(lows, i, s) {
+  if (!/^(a|one|per|each|single)$/.test(lows[i]) || lows[i + 1] !== 'share') return null;
+  const of = lows[i + 2] === 'of';
+  if (of && /^(my|the|our|everything|total)$/.test(lows[i + 3] ?? '')) return null; // "a share of my portfolio" is a percent
+  const len = of ? 3 : 2;
+  if (/\b(sell|sold|selling|buy|buying|add|adding|afford|dump|unload)\b/.test(s)) return lows[i] === 'a' || lows[i] === 'one' ? { len: 2, token: { tag: 'NUM', num: { v: 1, unit: 'shares' } } } : null;
+  if (/\bi (paid|pay|spent)\b/.test(s)) return { len, token: { tag: 'AVGCOST' } };
+  if (/\b(pays?|paid|paying|dividends?|divs?|earnings|earns?|makes?|made|up|down|gains?|gained|lost|loss|profit)\b/.test(s)) return { len, unclear: PER_SHARE };
+  return { len, token: { tag: 'PRICE' } };
+}
+
 /**
- * Reads a question. memory: { syms, group } from the previous answer, for "it".
- * Returns { text, tokens: [{ tag, text, ... }], tags, syms, groups, nums, time, times, unknown, corrections }.
+ * Reads a question. memory: { sym } from the previous answer, for "it".
+ * Returns { text, tokens: [{ tag, text, ... }], tags, syms, groups, nums, time, times, unknown, corrections, note }.
+ * A token tagged UNCLEAR, which no calculation allows, means the question can be read two ways: note says why.
  */
 export function readQuestion(text, book, memory = null) {
-  const words = tokenize(text);
+  const words = tokenize(text, new Set(['BRK.A', 'BRK.B', 'BF.A', 'BF.B', ...book.symbols.filter((s) => /^[A-Z]+\.[A-Z]$/.test(s))]));
   const letters = String(text).replace(/[^A-Za-z]/g, '');
   const shouting = words.length > 2 && letters.length > 6 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7;
   const held = new Map(book.symbols.map((s) => [s.toLowerCase(), s]));
-  // Company names Robinhood shows for this user's holdings.
+  // Company names Robinhood shows for this user's holdings. Two share classes can have one name.
   const own = new Map();
   for (const [sym, n] of Object.entries(book.names ?? {})) {
-    for (const name of [n.raw, n.clean]) {
-      const p = name.toLowerCase().replace(/[^a-z0-9&' ]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (p && !PHRASES.has(p) && !FILLER.has(p)) own.set(p, sym);
+    if (!book.held(sym)) continue;
+    for (const name of new Set([n.raw, n.clean].map((x) => x.toLowerCase().replace(/[^a-z0-9&' ]/g, ' ').replace(/\s+/g, ' ').trim()))) {
+      if (name && !FILLER.has(name) && !(name in SOMETIMES)) own.set(name, [...new Set([...(own.get(name) ?? []), sym])]);
     }
   }
   const ownWords = [...own.keys()].flatMap((p) => p.split(' '));
   const known = new Set(ownWords);
   const corrections = [];
 
+  const everyday = (low) => WORDY_TICKERS.has(low.toUpperCase()) || REAL_WORDS.has(low) || (PHRASES.has(low) && PHRASES.get(low).type !== 'name') || FILLER.has(low) || low in SOMETIMES || POINTERS.has(low) || TIME_WORDS.includes(low) || low in ONES || low in TENS || low in SCALE;
+  const isCaps = (w) => w.raw === w.raw.toUpperCase() && /^[A-Z][A-Z0-9.]*$/.test(w.raw) && !shouting;
   const symbolFor = (w) => {
     if (/^\$[a-z]/i.test(w.raw)) return w.raw.slice(1).toUpperCase();
     const up = w.raw.toUpperCase();
-    const caps = w.raw === up && /^[A-Z][A-Z0-9.]*$/.test(w.raw) && !shouting;
-    if (held.has(w.low) && (caps || !WORDY_TICKERS.has(up)) && !(PHRASES.has(w.low) && !caps && PHRASES.get(w.low).type !== 'name')) return held.get(w.low);
-    if (caps && w.raw.length >= 2 && TICKERS.has(up)) return up;
-    if (caps && w.raw.length >= 2 && w.raw.length <= 5 && !NOT_TICKERS.has(up) && !PHRASES.has(w.low) && !FILLER.has(w.low)) return up;
-    if (!caps && TICKERS.has(up) && !WORDY_TICKERS.has(up) && !PHRASES.has(w.low) && !FILLER.has(w.low)) return up;
-    return null;
+    // Lower case: only tickers that aren't words. "A" and "I" are never tickers without a $.
+    if (!isCaps(w)) return everyday(w.low) || !/^[a-z][a-z0-9.]*$/.test(w.low) ? null : held.get(w.low) ?? (TICKERS.has(up) ? up : null);
+    if (up === 'A' || up === 'I') return null;
+    if (held.has(w.low)) return held.get(w.low);
+    if (up.length < 2 || up.length > 5) return null;
+    if (TICKERS.has(up)) return NOT_TICKERS.has(up) ? null : up;
+    return NOT_TICKERS.has(up) || everyday(w.low) || PHRASES.has(w.low) ? null : up;
   };
 
   // Spelling first, so a fixed word can still be part of a phrase.
   for (const w of words) {
     if (!/^[a-z]/.test(w.low) || VOCAB.has(w.low) || known.has(w.low) || symbolFor(w)) continue;
-    const fixed = correct(w.low, ownWords.filter((x) => x.length > 4));
+    const fixed = correct(w.low, ownWords);
     if (fixed) { corrections.push([w.raw, fixed]); w.low = fixed; w.raw = fixed; }
   }
 
   const lows = words.map((w) => w.low);
+  const s = lows.join(' ');
   const tokens = [];
   for (let i = 0; i < words.length;) {
     const w = words[i];
@@ -132,58 +281,211 @@ export function readQuestion(text, book, memory = null) {
     const offer = (len, token) => { if (!best || len > best.len) best = { len, token }; };
 
     const sym = symbolFor(w);
-    if (sym) offer(1, { tag: 'SYM', symbol: sym, held: !!book.held(sym) });
+    // "how much COST do I own": a ticker you don't hold, or the word in capitals?
+    if (sym && !book.held(sym) && !/^\$/.test(w.raw) && everyday(w.low) && (PHRASES.has(w.low) || FILLER.has(w.low))) offer(1, { tag: 'UNCLEAR', why: `I can’t tell whether “${w.raw}” is the ticker. Write $${sym} if it is.` });
+    else if (sym) offer(1, { tag: 'SYM', symbol: sym, held: !!book.held(sym) });
     const tm = timeAt(lows, i, book.now);
-    if (tm) offer(tm.len, { tag: 'TIME', time: tm.time });
+    if (tm?.time) offer(tm.len, { tag: 'TIME', time: tm.time });
+    const share = shareAt(lows, i, s);
+    if (share) offer(share.len, share.unclear ? { tag: 'UNCLEAR', why: share.unclear } : share.token);
     for (let len = Math.min(MAX_PHRASE, words.length - i); len >= 1; len--) {
       const phrase = lows.slice(i, i + len).join(' ');
-      if (own.has(phrase)) offer(len, { tag: 'SYM', symbol: own.get(phrase), held: true });
       const p = PHRASES.get(phrase);
+      const mineToo = own.get(phrase);
+      if (mineToo && !(p && p.type !== 'name')) offer(len, { tag: 'SYM', symbol: mineToo[0], held: true, also: mineToo.slice(1) });
+      else if (mineToo) offer(len, collision(phrase, mineToo[0], w, i, lows, shouting) ?? { tag: p.value });
       if (!p) continue;
-      if (p.type === 'concept') offer(len, { tag: p.value }); // FILL included
+      if (p.type === 'concept') offer(len, (phrase === 'one' && oneOf(words, i)) || (phrase === 'target' && !mineToo && collision(phrase, 'TGT', w, i, lows, shouting, false)) || { tag: p.value }); // FILL included
       else if (p.type === 'group') offer(len, { tag: 'GROUP', group: p.value });
       else {
-        const mine = p.value.filter((s) => book.held(s));
-        offer(len, { tag: 'SYM', symbol: mine[0] ?? p.value[0], held: mine.length > 0, ...(mine.length > 1 ? { also: mine.slice(1) } : {}) });
+        const mine = p.value.filter((x) => book.held(x));
+        offer(len, { tag: 'SYM', symbol: mine[0] ?? p.value[0], held: mine.length > 0, also: mine.slice(1) });
       }
       break;
     }
-    if (!best) {
-      let n = numberOf(w) ?? (NUMBER_WORDS[w.low] ? { v: NUMBER_WORDS[w.low], unit: 'plain' } : null);
-      if (n) {
-        let len = 1;
-        const next = lows[i + 1];
-        if (/^(thousand|grand|million|mil|hundred)$/.test(next ?? '') && n.v < 1000) { n = { ...n, v: n.v * (MULTIPLIER[next] ?? 100) }; len = 2; }
-        if (/^(dollars?|bucks|usd)$/.test(lows[i + len] ?? '') && n.unit === 'plain') { n = { ...n, unit: 'usd' }; len++; }
-        if (/^(percent|pct)$/.test(lows[i + len] ?? '') && n.unit === 'plain') { n = { ...n, unit: 'pct' }; len++; }
-        if (/^(shares?|units?|coins?)$/.test(lows[i + len] ?? '') && n.unit === 'plain') { n = { ...n, unit: 'shares' }; len++; }
-        best = { len, token: { tag: 'NUM', num: n } };
-      } else if (FILLER.has(w.low)) best = { len: 1, token: { tag: 'FILL' } };
-      else best = { len: 1, token: { tag: 'UNKNOWN' } };
-    }
-    tokens.push({ ...best.token, text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), stop: words[i + best.len - 1].stop });
+    if (tm?.unclear && !(best?.len >= tm.len)) best = { len: tm.len, token: { tag: 'UNCLEAR', why: tm.unclear } };
+    if (/^1\/2$/.test(w.low) && /^(of|my|the)$/.test(lows[i + 1] ?? '')) best = { len: 1, token: { tag: 'HALF' } };
+    const n = !best || (best.token.tag === 'NUM' && best.token.words) || (best.token.tag === 'FILL' && /^an?$/.test(w.low)) ? numberAt(words, i) : null;
+    // A form or an account, not a number: "my 1099", "a 529".
+    if (n && /^(1099|529|1040)$/.test(w.low) && /^(my|a|the|form)$/.test(lows[i - 1] ?? '')) best = { len: 1, token: { tag: 'UNKNOWN' } };
+    else if (n && n.len >= (best?.len ?? 0)) { const { len, ...num } = n; best = { len, token: { tag: 'NUM', num, sign: w.sign } }; }
+    if (!best) best = { len: 1, token: { tag: FILLER.has(w.low) ? 'FILL' : w.low in SOMETIMES ? 'MAYBE' : POINTERS.has(w.low) ? 'POINTER' : 'UNKNOWN' } };
+    tokens.push({ ...best.token, low: lows.slice(i, i + best.len).join(' '), text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), stop: words[i + best.len - 1].stop });
     i += best.len;
   }
-  return finish({ text: String(text), tokens, corrections }, memory);
+  return finish({ text: String(text), lower: s, tokens: inContext(tokens, s, book), corrections }, memory);
 }
 
-/** Resolves "it", drops redundant words ("NVDA stock") and collects the parts. */
+/** "One share", "one more", "sell one NVDA": a number. "The biggest one" isn't. */
+function oneOf(words, i) {
+  const next = words[i + 1]?.low ?? '';
+  const before = PHRASES.get(words[i - 1]?.low)?.value;
+  return /^(shares?|units?|coins?|more|percent|pct|%|dollar|buck|hundred|thousand|million|grand|mil)$/.test(next) || ((before === 'BUY' || before === 'SELL') && next && next !== 'of') ? { tag: 'NUM', words: true } : null;
+}
+
+/** A company whose name is also a word here ("Target", "Gap"): the name, the word (null), or unclear. */
+function collision(word, sym, w, i, lows, shouting, held = true) {
+  const next = lows[i + word.split(' ').length] ?? '';
+  if (/^(stock|stocks|shares|share|corp|corporation|inc)$/.test(next)) return { tag: 'SYM', symbol: sym, held };
+  if (/^(allocation|allocations|mix|weight|percent|percentage)$/.test(next) || /^(off|on|my|the|to|from|a|over|under|vs|away|per|by)$/.test(lows[i - 1] ?? '')) return null;
+  if (i > 0 && !shouting && /^[A-Z][a-z]/.test(w.raw)) return { tag: 'SYM', symbol: sym, held };
+  return held ? { tag: 'UNCLEAR', why: `I can’t tell whether “${w.raw}” is ${sym}. Write the ticker if it is.` } : null;
+}
+
+const kindOf = (sym, book) => book.held(sym)?.kind ?? (KNOWN_ETFS.has(sym) ? 'etf' : CRYPTO.has(sym) ? 'crypto' : 'stock');
+
+/** Settles the words whose meaning depends on the rest of the question. */
+function inContext(list, s, book) {
+  let tokens = list;
+  const has = (...tags) => tokens.some((t) => tags.includes(t.tag));
+  const unclear = (why) => { tokens = [...tokens, { tag: 'UNCLEAR', why, text: '', low: '' }]; };
+
+  tokens = tokens.map((t, i) => {
+    if (t.tag !== 'MAYBE') return t;
+    const next = tokens[i + 1];
+    const ok = SOMETIMES[t.low]({ s, prev: tokens[i - 1]?.low.split(' ').at(-1), next: next?.low.split(' ')[0], nextTag: next?.tag, end: !next || !!t.stop, has });
+    return { ...t, ...(ok === true ? { tag: 'FILL' } : ok ? { tag: 'UNCLEAR', why: ok } : { tag: 'UNKNOWN' }) };
+  });
+  if (/\bdid (i|we) (have|own|hold)\b/.test(s) && !has('TIME', ...EVENTS)) unclear(WHEN);
+  // "If I had sold", "what would I have made": a past that didn't happen.
+  if (/\bif (i|we) (had|have|never|hadn|hadnt)\b|\bif (i|we) (didn't|had not)\b|\bhad (i|we) (bought|sold|held|kept|invested|put|waited)\b|\bwould(?: not)? (?:(?:i|it|that|they|we|my \w+|this) )?have (?:been|made|gained|lost|had|gotten|got|earned|paid|received|grown|returned|done|sold|bought)\b/.test(s)) unclear('That’s a past that didn’t happen, and I don’t have the prices to replay it.');
+
+  // Asking what a word means, or how something works, not about your own numbers.
+  const real = tokens.filter((t) => t.tag !== 'FILL' && t.tag !== 'POINTER');
+  const mine = ME.test(s);
+  if (!mine && !has('SYM', 'NUM') && (/^(what|whats)( is| are)? an? /.test(s) || (/^(what|whats)( is| are)? /.test(s) && real.length === 1 && has('GROUP', 'DIVIDEND', 'WASH', 'HARVEST', 'LENDING', 'YIELD', 'AVGCOST', 'UNREALIZED', 'REBALANCE', 'COST', 'BENCH', 'THROUGH', 'ONCOST')))) unclear('I can work out your numbers, but I don’t explain terms.');
+  if (/\b(does|do|did)\b.*\bmean\b/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');
+  if (!mine && /^how (do|does) |^how (are|is) .*\bpaid\b/.test(s) && has('DIVIDEND', 'INTEREST', 'WASH', 'LENDING', 'YIELD', 'TAX', 'LOTS', 'HARVEST')) unclear('I can work out your numbers, but I don’t explain how things work.');
+  if (/^(what|whats)( is)? up$/.test(s)) unclear('Ask about your balance, a holding, dividends, trades or a “what if”.');
+
+  // "How did I do", "how has NVDA done": the verb asks for the gain.
+  if (/\bhow\b/.test(s) && !has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'IF')) {
+    const at = tokens.findIndex((t, i) => t.tag === 'FILL' && !/how$/.test(tokens[i - 1]?.low ?? 'how') && (t.low === 'done' || (t.low === 'do' && /\b(did|does|do)\b.*\bdo\b/.test(s) && tokens.slice(0, i).some((x) => /^(did|does|do)$/.test(x.low)))));
+    if (at >= 0) tokens = tokens.map((t, i) => (i === at ? { ...t, tag: 'GAIN' } : t));
+  }
+  // "How much does Nvidia make": the company's profit, or yours?
+  for (let i = 1; i < tokens.length; i++) {
+    if (tokens[i].tag !== 'SYM' || !/^(does|do|did)$/.test(tokens[i - 1].low)) continue;
+    const verb = tokens[i + 1];
+    const t = tokens.find((x) => x.tag === 'TIME')?.time;
+    if (!mine && /^(make|earn|lose)$/.test(verb?.low ?? '') && (!t || t.unit === 'quarter' || t.unit === 'year')) unclear('I can’t tell whether you mean the company’s own results or your gain on it. I only know your side.');
+  }
+  // "A NVDA share": one of them.
+  tokens = tokens.map((t, i) => {
+    const [x, a] = [tokens[i - 1], tokens[i - 2]];
+    if (t.low !== 'share' || x?.tag !== 'SYM' || !/^(an?|one|each|per)$/.test(a?.low ?? '')) return t;
+    if (has('BUY', 'SELL')) return { ...t, tag: 'NUM', num: { v: 1, unit: 'shares' } };
+    return has('GAIN', 'LOSS', 'DIVIDEND', 'RECEIVED', 'COST') ? { ...t, tag: 'UNCLEAR', why: PER_SHARE } : { ...t, tag: 'PRICE' };
+  });
+  // "How much is one bitcoin": its price.
+  tokens = tokens.map((t, i) => (t.low === 'one' && t.tag === 'IT' && tokens[i + 1]?.tag === 'SYM' && /\bhow much (is|does|for) one\b/.test(s) ? { ...t, tag: 'PRICE' } : t));
+  // "How much NVDA does VOO have": what the fund holds, not what you hold.
+  if (tokens.filter((t) => t.tag === 'SYM').length > 1) {
+    const at = tokens.findIndex((t, i) => /^(does|do)$/.test(t.low) && tokens[i + 1]?.tag === 'SYM' && tokens[i + 2]?.tag === 'HAVE');
+    if (at >= 0) tokens = tokens.map((t, i) => (i === at + 2 ? { ...t, tag: 'THROUGH' } : t));
+  }
+  // "Put 500 into VOO" is dollars, "buy 10 NVDA" is shares, "add 10 to NVDA" could be either.
+  tokens = tokens.map((t, i) => {
+    if (t.tag !== 'NUM' || t.num.unit !== 'plain' || tokens[i + 1]?.tag === 'SHARES') return t;
+    const verb = tokens.slice(0, i).reverse().find((x) => x.tag !== 'FILL' && x.tag !== 'OTHER')?.low ?? '';
+    if (/^(put|putting|invest|investing|invested|throw|spend|spent|deposit|deposited|depositing)$/.test(verb)) return { ...t, num: { ...t.num, unit: 'usd' } };
+    if (/^(add|adding|added)$/.test(verb) && /^(to|into|in)$/.test(tokens[i + 1]?.low ?? '')) return { ...t, tag: 'UNCLEAR', why: `Is that $${t.num.v} or ${t.num.v} shares?` };
+    return t;
+  });
+  // "How much does NVDA cost" asks for its price; "how much did it cost me" asks what you paid.
+  if (!mine && /\b(does|do)\b.*\bcost\b/.test(s)) tokens = has('PRICE') ? tokens.filter((t) => t.low !== 'cost') : tokens.map((t) => (t.low === 'cost' ? { ...t, tag: 'PRICE' } : t));
+  if (/\b(returns?|gains?|profits?|performance)\b.*\b(with|plus|and) (my |the )?(dividends?|divs?)\b/.test(s)) unclear('I don’t add dividends into your return. Ask for each on its own.');
+  if (/\bamount of\b/.test(s) && has('GROUP') && !has('SYM', 'WORTH')) unclear('Do you mean how many, or how much money?');
+
+  // A minus sign is a fall: "if NVDA goes -10%".
+  tokens = tokens.flatMap((t) => {
+    if (t.tag !== 'NUM' || !t.sign) return [t];
+    const move = t.sign === '-' ? 'FALL' : 'RISE';
+    const other = t.sign === '-' ? 'RISE' : 'FALL';
+    if (t.num.unit !== 'pct' || has(other) || has('GAIN') || (has('LOSS') && t.sign === '+')) return t.sign === '-' || t.num.unit === 'pct' ? [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there. Say it in words, like “falls 10%”.', text: t.text, low: '' }] : [t];
+    return has(move) || !has('IF') ? (has(move) ? [t] : [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there.', text: '', low: '' }]) : [{ tag: move, text: t.text, low: '' }, t];
+  });
+
+  // "If NVDA doesn't fall 10%": the opposite of what the numbers would show.
+  const content = tokens.filter((t) => t.tag !== 'FILL');
+  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
+
+  // "nvidia stock", "stock NVDA", "BTC crypto": the group word only describes the holding.
+  const drop = new Set();
+  tokens.forEach((t, i) => {
+    if (t.tag !== 'GROUP' || !/^(stock|etf|fund|crypto|equity)$/.test(t.low)) return;
+    const [prev, next] = [tokens[i - 1], tokens[i + 1]];
+    const x = prev?.tag === 'SYM' && !prev.stop ? prev : next?.tag === 'SYM' && !t.stop ? next : null;
+    if (!x) return;
+    const kind = kindOf(x.symbol, book);
+    if (/^(etf|fund)$/.test(t.low) ? kind === 'etf' : t.low === 'crypto' ? kind === 'crypto' : true) drop.add(t);
+    else if (x === prev && t.low !== 'crypto') unclear(`${x.symbol} isn’t a fund. Which fund do you mean?`);
+  });
+  tokens = tokens.filter((t) => !drop.has(t));
+
+  // "This stock", "the stock": the holding we were talking about.
+  tokens = tokens.flatMap((t, i) => {
+    const noun = tokens[i + 1];
+    const one = noun && /^(stock|etf|fund|company|holding|position|coin|share)$/.test(noun.low);
+    const after = tokens[i + 2]?.low ?? '';
+    if (t.tag === 'POINTER' && noun && (one || (/^(these|those)$/.test(t.low) && ['GROUP', 'HOLDINGS', 'COMPANY'].includes(noun.tag)))) { noun.was = 'IT'; return []; }
+    if (t.low === 'the' && one && noun.tag !== 'SHARES' && (!after || /^(is|was|worth|up|down|now|today|price|cost)\b/.test(after))) { noun.was = 'IT'; return []; }
+    return [t.was ? { ...t, tag: 'IT' } : t];
+  });
+  return tokens;
+}
+
+const NAMED = ['SYM', 'GROUP', 'HOLDINGS', 'COMPANY', 'WINNERS', 'WORSTS', 'BIGGEST', 'SMALLEST'];
+/** What "how much is that worth" is made of: with nothing else, "that" is the previous answer. */
+const BARE = new Set(['HOWMUCH', 'WORTH', 'PCT', 'PRICE', 'GAIN', 'LOSS', 'SHARES', 'HAVE', 'COST', 'TOTAL', 'TIME', 'HOWMANY', 'POINTER', 'IT']);
+
+const OF_WHOLE = /\bof (my|the|our) (whole |entire |total )?(portfolio|account|money) (is|are|does|do) (it|this|that)\b/;
+
+/**
+ * What "it" (or "that") at tokens[i] stands for: 'here' when the question already
+ * named it, 'before' when it's the holding from the previous answer, 'unknown'.
+ */
+function refersTo(tokens, i, s) {
+  const before = tokens.slice(0, i);
+  const has = (...tags) => before.some((t) => tags.includes(t.tag));
+  const pointer = tokens[i].tag === 'POINTER';
+  if (has(...NAMED)) return 'here';
+  // "What percent of my portfolio is it": the portfolio isn't "it".
+  if (before.at(-1)?.tag === 'PORTFOLIO' && !has('CASH') && (has('PCT') || OF_WHOLE.test(s))) return 'before';
+  // "What dividends does it pay": nor are the dividends.
+  if (/^(pay|pays|paid|paying|yield|yields)$/.test(tokens[i + 1]?.low ?? '') && !has('PORTFOLIO')) return 'before';
+  if (has('PORTFOLIO', 'CASH', 'DIVIDEND', 'INTEREST', 'DEPOSIT', 'WITHDRAW', 'LENDING', 'BUY', 'SELL', 'TRADE', 'INVESTED', 'PEAK', 'TROUGH')) return 'here';
+  if (pointer) return tokens.every((t) => BARE.has(t.tag)) && !has('GAIN', 'LOSS', 'COST') ? 'before' : 'here';
+  // "What would it do to my account if NVDA fell": "it" is what follows.
+  const later = tokens.slice(i + 1);
+  if (later.some((t) => t.tag === 'IF') && later.some((t) => ['SYM', 'GROUP'].includes(t.tag))) return 'here';
+  return 'before';
+}
+
+/** Resolves "it", names shared by two holdings and repeats, and collects the parts. */
 function finish(q, memory) {
   let tokens = q.tokens.filter((t) => t.tag !== 'FILL');
-  // "nvidia stock", "stock NVDA", "BTC crypto": the group word only describes the holding.
-  tokens = tokens.filter((t, i) => !(t.tag === 'GROUP' && /^(stock|etf|fund|crypto|equity)$/i.test(t.text) && (tokens[i - 1]?.tag === 'SYM' || tokens[i + 1]?.tag === 'SYM')));
-  const named = tokens.some((t) => t.tag === 'SYM' || t.tag === 'GROUP');
   q.resolved = null;
-  tokens = tokens.flatMap((t) => {
-    if (t.tag !== 'IT') return [t];
-    if (named || tokens.some((x) => ['PORTFOLIO', 'HOLDINGS', 'CASH', 'DIVIDEND'].includes(x.tag))) return [];
-    if (memory?.sym) { q.resolved = memory.sym; return [{ tag: 'SYM', symbol: memory.sym, held: true, text: t.text }]; }
-    return [t];
+  tokens = tokens.flatMap((t, i) => {
+    if (t.tag !== 'IT' && t.tag !== 'POINTER') return [t];
+    if (refersTo(tokens, i, q.lower) === 'here') return [];
+    // "They" can't be the one holding in the last answer.
+    if (memory?.sym && !/^(they|them|ones|these|those)\b/.test(t.low) && !/s$/.test(t.was ? t.low : '')) { q.resolved = memory.sym; return [{ tag: 'SYM', symbol: memory.sym, held: true, text: t.text, low: t.low }]; }
+    return [{ ...t, tag: 'IT' }];
   });
+  // A name two holdings share (GOOG and GOOGL) means both, where adding them up makes sense, and is unclear elsewhere.
+  if (tokens.some((t) => t.also?.length)) {
+    const both = tokens.filter((t) => t.tag === 'SYM').length === 1 && tokens.every((t) => ['SYM', 'HOWMUCH', 'HAVE', 'WORTH', 'PCT', 'PORTFOLIO', 'TOTAL', 'IF', 'NUM', 'FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO'].includes(t.tag));
+    tokens = tokens.flatMap((t) => {
+      if (!t.also?.length) return [t];
+      return both ? [t, ...t.also.map((symbol) => ({ ...t, symbol, also: [] }))] : [{ ...t, tag: 'UNCLEAR', why: `You hold ${[t.symbol, ...t.also].join(' and ')}. Which one do you mean?` }];
+    });
+  }
   // The same holding named twice is one holding.
   const seen = new Set();
   tokens = tokens.filter((t) => t.tag !== 'SYM' || (!seen.has(t.symbol) && seen.add(t.symbol)));
   q.tokens = tokens;
+  q.note = tokens.find((t) => t.tag === 'UNCLEAR')?.why ?? null;
   q.syms = tokens.filter((t) => t.tag === 'SYM');
   q.groups = tokens.filter((t) => t.tag === 'GROUP').map((t) => t.group);
   q.nums = tokens.filter((t) => t.tag === 'NUM').map((t) => t.num);
