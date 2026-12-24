@@ -43,7 +43,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
   /** Headlines and the 10-year yield for a question, as a context block (or null). */
   async function webContext(question, signal) {
     if (!WEB_INTENT.test(question) || !(await webEnabled().catch(() => false))) return null;
-    const sym = routeQuestion(question).symbol?.toUpperCase() ?? null;
+    const sym = routeQuestion(question, views.heldSymbols?.() ?? []).symbol?.toUpperCase() ?? null;
     const [h, m, t] = await Promise.allSettled([
       sym ? holdingNews(sym, views.companyName?.(sym), { limit: 5, signal }) : Promise.resolve(null),
       marketNews({ limit: 4, signal }),
@@ -334,7 +334,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
       // of a conversation, earlier questions go to the model as context for continuity.
       const ctxNow = views.askContext?.() ?? {};
       const held = views.heldSymbols?.() ?? [];
-      const route = routeQuestion(question);
+      const route = routeQuestion(question, held);
       const routed = route.symbol?.toUpperCase();
       const symbols = [...new Set([...symbolsIn(question, held, ctxNow.names), ...(routed && held.includes(routed) ? [routed] : [])])];
       const earlier = history.length ? null : memoryContext(asked);
@@ -360,7 +360,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
         signal,
         window: engine.CONTEXT_WINDOW,
         vision: engine.canSee(),
-        ...(opts.route ? { route: opts.route } : {}),
+        route: opts.route ?? (() => route),
         ...(opts.context ? { context: opts.context } : {}),
       });
       // Text between steps is one Markdown block, re-rendered as it streams.

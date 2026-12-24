@@ -166,6 +166,46 @@ test('routeQuestion picks the Robinhood page a question is about', () => {
   for (const [q, want] of cases) assert.deepEqual(routeQuestion(q), want, q);
 });
 
+test('routeQuestion: "report" as a verb is about the stock, as a document it is Statements', () => {
+  assert.deepEqual(routeQuestion('When does AAPL report earnings?'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('When does AAPL report?'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('What did MSFT’s last earnings report say?'), { page: 'stock', symbol: 'MSFT' });
+  assert.deepEqual(routeQuestion('How does the AAPL income statement look?'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('Which of my stocks report earnings next week?'), { page: 'home' });
+  assert.deepEqual(routeQuestion('Where do I find my monthly report?'), { page: 'statements' });
+  assert.deepEqual(routeQuestion('Download my trade confirmations'), { page: 'statements' });
+});
+
+test('routeQuestion: indexes and abbreviations are not tickers', () => {
+  for (const q of [
+    'Am I beating the S&P 500?', 'am I beating the S and P 500', 'How did I do against the S&P?', 'What is my ROI?', 'What is the P/E of my portfolio?',
+    'What is my P/L today?', 'What is my CAGR?', 'How much of my money is in REITs or a REIT?', 'Will the FOMC meeting hurt me?',
+    'How much is in U.S. stocks?', 'How much is in U.S stocks?', 'Should I hold T-bills?', 'Did the VIX move my account?', 'Is the DOW up?',
+    'What was my balance at 4 PM ET?', 'HOW much did I LOSE?', 'What is my YOC?', 'Do I have too many EV stocks?', 'I’M down, why?',
+  ]) assert.deepEqual(routeQuestion(q), { page: 'home' }, q);
+  assert.deepEqual(routeQuestion('What is the P/E of AAPL?'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('Is VOO the same as the S&P 500?'), { page: 'stock', symbol: 'VOO' });
+  assert.deepEqual(routeQuestion('How is AT&T doing?'), { page: 'stock', symbol: 'T' });
+  assert.deepEqual(routeQuestion('Is F or O better?'), { page: 'stock', symbol: 'F' });
+  assert.deepEqual(routeQuestion('How is BRK.B doing?'), { page: 'stock', symbol: 'BRK.B' });
+  assert.deepEqual(routeQuestion('Compare AAPL vs MSFT'), { page: 'stock', symbol: 'AAPL' });
+});
+
+test('routeQuestion: a question in capitals only names tickers that are held, well known or marked with $', () => {
+  assert.deepEqual(routeQuestion('WHAT IS MY BALANCE'), { page: 'home' });
+  assert.deepEqual(routeQuestion('WHAT IS MY BALANCE pls'), { page: 'home' });
+  assert.deepEqual(routeQuestion('AM I DOING OK OR AM I BROKE'), { page: 'home' });
+  assert.deepEqual(routeQuestion('HOW IS $AAPL DOING'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('HOW IS AAPL DOING', ['VOO', 'AAPL']), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('WHAT IS AAPL’S PRICE', ['VOO', 'AAPL']), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('HOW IS BTC DOING'), { page: 'crypto', symbol: 'BTC' });
+  assert.deepEqual(routeQuestion('Should I SELL MORE AAPL now?'), { page: 'stock', symbol: 'AAPL' });
+  assert.deepEqual(routeQuestion('AAPL'), { page: 'stock', symbol: 'AAPL' });
+  // A held ticker that is also a word counts in a normal question, not in capitals.
+  assert.deepEqual(routeQuestion('How is ON doing?', ['ON']), { page: 'stock', symbol: 'ON' });
+  assert.deepEqual(routeQuestion('WHAT IS GOING ON', ['ON']), { page: 'home' });
+});
+
 test('research: reads the routed page before the model runs', async () => {
   const { generate, prompts } = scripted('Your history shows a KO buy on Dec 1.');
   const calls = [];

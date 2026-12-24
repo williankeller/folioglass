@@ -31,6 +31,7 @@ extension/
     etfs.js              ETF holdings dataset and look-through
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
+    tickers.js           words and abbreviations in capitals that aren't tickers
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
     suggest.js           Ask: suggested questions, question memory, follow-ups
     history.js           snapshot records and comparisons
