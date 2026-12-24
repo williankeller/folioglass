@@ -1,21 +1,45 @@
 {
   "tests": [
-    { "name": "Practice questions, mostly from real people", "right": 228, "wrong": 8, "declined": 92, "of": 328,
-      "note": "Collected from Stack Exchange and open question sets, many of them written for bank assistants. Tested on the same made-up account. This is practice, so the calculator gets adjusted to it." }
+    {
+      "name": "Practice questions, mostly from real people",
+      "right": 299,
+      "wrong": 7,
+      "declined": 22,
+      "of": 328,
+      "note": "Collected from Stack Exchange and open question sets, many of them written for bank assistants. The calculator has been adjusted to these. On the part its builders hadn’t seen it got 81%."
+    },
+    {
+      "name": "Today’s Ask with its small AI model, on our 60 questions",
+      "right": 6,
+      "wrong": 52,
+      "declined": 2,
+      "of": 60,
+      "note": "Qwen3 1.7B with the extension’s own prompts, run once without a graphics card. The larger model may do better."
+    }
   ],
   "known": [
-    "Ordinary questions in words it doesn’t know yet, which it declines. This is the main gap.",
-    "“How is QQQM doing?” gives your gain since you bought, when you may mean today.",
-    "Comparing two periods, such as this week against last week.",
+    "Slang, shorthand and side remarks it doesn’t know yet, such as “qty” or “lol”. It declines.",
+    "Trader terms such as drawdown and stop loss.",
+    "Several things in one list, such as “balance, cash and dividends”.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
   "needs": [
-    { "title": "Ten questions you’d really ask", "text": "The boxes below. This takes about five minutes and matters most." },
-    { "title": "A session on your own account", "text": "The final check compares answers with your real Robinhood screens. It runs on your computer and the numbers stay there. I’ll give you the steps when it’s ready." },
-    { "title": "Marks on bad answers", "text": "If an answer above is wrong, press “This is wrong”. Those reports go straight into the next round." }
+    {
+      "title": "Ten questions you’d really ask",
+      "text": "The boxes below. This takes about five minutes and matters most."
+    },
+    {
+      "title": "A session on your own account",
+      "text": "The final check compares answers with your real Robinhood screens. It runs on your computer and the numbers stay there. I’ll give you the steps when it’s ready."
+    },
+    {
+      "title": "Marks on bad answers",
+      "text": "If an answer above is wrong, press “This is wrong”. Those reports go straight into the next round."
+    }
   ],
   "log": [
+    "Third version. A second attack with 1,200 questions, written as twelve kinds of investor, found 1.7% wrong and 31% declined although the data had the answer. This version fixes those mistakes and answers many more: growth at a rate you give, bare periods like “this month”, comparing two periods, selling one holding for another, and overlap between funds.",
     "Second version. A deliberate attack on the first one found 198 misread questions; the ones kept as checks now all pass. It handles “everything except”, amounts in dollars, stock splits, margin accounts, old readings and questions with several parts, and knows what 65 funds charge.",
     "The calculator now answers in the extension’s Ask tab with AI off, tested on made-up Robinhood pages.",
     "First working version."
