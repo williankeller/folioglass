@@ -12,6 +12,7 @@
 
 import { robinhood } from '../sites/robinhood.js';
 import { KNOWN_ETFS } from '../data/portfolio.js';
+import { PAGE_CHARS } from '../data/hometext.js';
 import { ABBREVIATIONS, COMMON_WORDS } from '../data/tickers.js';
 
 /** Pages the model may open. Login and settings are left out on purpose. */
@@ -190,14 +191,13 @@ export function clip(text, maxChars) {
   return t.length > maxChars ? `${t.slice(0, maxChars)}\n[… cut to fit]` : t;
 }
 
-const PAGE_CHARS = 5000;
 const OLD_PAGE_CHARS = 1200;
 
 export function toolResult(result) {
   return `<tool_response>\n${result}\n</tool_response>`;
 }
 
-const shorten = (content) => toolResult(clip(content.replace(/^<tool_response>\n|\n<\/tool_response>$/g, ''), OLD_PAGE_CHARS));
+const shorten = (content, chars = OLD_PAGE_CHARS) => toolResult(clip(content.replace(/^<tool_response>\n|\n<\/tool_response>$/g, ''), chars));
 
 /**
  * Fits the conversation into the model's window, keeping the system prompt and
@@ -227,9 +227,12 @@ export function fitMessages(messages, { window = 4096, reply = 600 } = {}) {
     out.splice(i, 1);
     current--;
   }
-  // Last resort: shorten the latest page read too.
+  // Last resort: shorten the latest page read too, by no more than it takes.
   const last = out.findLastIndex((m) => m.tool && !hasImage(m));
-  if (size() > budget && last >= 0) out[last].content = shorten(out[last].content);
+  const over = size() - budget;
+  if (over > 0 && last >= 0) {
+    out[last].content = shorten(out[last].content, Math.max(OLD_PAGE_CHARS, Math.floor(out[last].content.length - over * 3.2 - 64)));
+  }
   return out;
 }
 

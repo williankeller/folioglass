@@ -23,6 +23,7 @@ extension/
     portfolio.js         home page parsing, allocation, concentration, flags, number check
     positions.js         stock page and History page parsing
     moves.js             what moved your money, market context, trends, drafts
+    hometext.js          the home page as text for the model, trimmed to its window
     conclusions.js       the verdicts Snapshot and Ask share, and the claim check
     materiality.js       which flags matter in dollars
     extras.js            flags from returns, income and earnings
