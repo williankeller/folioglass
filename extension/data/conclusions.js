@@ -5,10 +5,10 @@
 // that contradict them (the number checker can't: it only sees numbers).
 
 import { fmtMoney, fmtPct } from './portfolio.js';
-import { contributions, marketContext, MARKET } from './moves.js';
+import { contributions, marketContext } from './moves.js';
 
 /** Verdict thresholds, in one place so every surface says the same thing. */
-export { MARKET }; // defined with the Summary's wording in moves.js, so both say the same
+export { MARKET } from './moves.js'; // defined with the Summary's wording in moves.js, so both say the same
 export const CONCENTRATION = { single: 25, topTwo: 50, moderate: 15 };
 
 export function conclusions({ snap, analysis, plan = null }) {
@@ -18,10 +18,7 @@ export function conclusions({ snap, analysis, plan = null }) {
   // Market: today's move against a broad fund you hold (same numbers as the Summary).
   const today = contributions(snap, { mode: 'today' });
   const m = marketContext(snap, today);
-  if (m) {
-    const verdict = !m.sameWay ? 'not' : m.share >= MARKET.wide ? 'wide' : m.share >= MARKET.partly ? 'partly' : 'not';
-    out.market = { verdict, fund: m.fund, fundPct: m.fundPct, share: m.share, sameWay: m.sameWay };
-  }
+  if (m) out.market = m;
 
   // Concentration.
   const largest = analysis.largest;
@@ -45,13 +42,16 @@ export function conclusions({ snap, analysis, plan = null }) {
   return out;
 }
 
+const signed = (n) => `${n > 0 ? '+' : ''}${fmtMoney(n)}`;
+
 export function conclusionSentences(c) {
   const s = [];
   if (c.market) {
-    const { fund, fundPct, share } = c.market;
+    const { fund, fundPct, share, actual, expected } = c.market;
     s.push({
       wide: `Today's move in the stocks and ETFs was market-wide: ${fund} moved ${fmtPct(fundPct, true)}, which explains ${share >= 0.95 ? 'roughly all' : `about ${fmtPct(share * 100, false, 0)}`} of it.`,
       partly: `Today's move was partly market-wide: ${fund} moved ${fmtPct(fundPct, true)}, which explains about ${fmtPct(share * 100, false, 0)} of it; the rest came from the holdings themselves.`,
+      less: `Today the stocks and ETFs moved much less than the market: ${fund} moved ${fmtPct(fundPct, true)}, which would have meant about ${signed(expected)}, but they changed ${signed(actual)}. What you hold offset part of the market's move.`,
       not: `Today's move was not market-wide: ${fund} moved ${fmtPct(fundPct, true)}${c.market.sameWay ? '' : ', the other way'}, so it came from the holdings themselves.`,
     }[c.market.verdict]);
   }
@@ -74,7 +74,11 @@ export function conclusionSentences(c) {
 const sentencesOf = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
 const NEGATION = /\b(not|isn't|wasn't|aren't|weren't|no|rather than|instead of|unrelated to|independent of)\b|n't\b/i;
 const MARKET_TALK = /\bmarket[- ]wide\b|\bbroad(?:er)? market\b|\boverall market\b|\bwhole market\b|\bmarket(?:-related| moves?| movement| trend)/i;
+// "Market-wide", or the market named as the cause (not "less than the broad market").
+const MARKET_CAUSE = /\bmarket[- ]wide\b|\b(?:because of|due to|driven by|caused by|came from|comes from|explain(?:s|ed)?(?: by)?|reflect(?:s|ed)?)\b/i;
+const SMALLER = /\b(?:less|smaller|offset|only|part(?:ly|ially)?)\b/i;
 const DIVERSIFIED = /\b(?:well|highly|broadly|very|nicely|properly)[- ]diversified\b|\bnot (?:very |too |overly )?concentrated\b|\bevenly (?:spread|distributed|balanced)\b|\bwell[- ]balanced\b/i;
+const NOT_DIVERSIFIED = /(?:\b(?:not|hardly|far from)|n't)\s+(?:\w+\s+)?(?:diversified|balanced|spread|distributed|(?:well|highly|broadly|very|nicely|properly)[- ](?:diversified|balanced))\b/i;
 const CONCENTRATED = /\b(?:highly |heavily |very )?concentrated\b|\bheavily weighted\b/i;
 const ON_TARGET = /\b(?:on|at|matches|in line with) (?:your )?targets?\b/i;
 const CASH_PLENTY = /\b(?:plenty of|lots of|a lot of|large|significant|healthy) cash\b/i;
@@ -91,9 +95,10 @@ export function checkClaims(text, c) {
     const neg = NEGATION.test(sentence);
     if (c.market && MARKET_TALK.test(sentence)) {
       if (c.market.verdict === 'wide' && neg) problems.push({ sentence, claim: 'says the move was not market-wide' });
+      if (c.market.verdict === 'less' && !neg && MARKET_CAUSE.test(sentence) && !SMALLER.test(sentence)) problems.push({ sentence, claim: 'says the market explains the move' });
       if (c.market.verdict === 'not' && !neg) problems.push({ sentence, claim: 'says the move was market-wide' });
     }
-    if (c.concentration.verdict === 'concentrated' && DIVERSIFIED.test(sentence)) problems.push({ sentence, claim: 'calls a concentrated portfolio diversified' });
+    if (c.concentration.verdict === 'concentrated' && DIVERSIFIED.test(sentence) && !NOT_DIVERSIFIED.test(sentence)) problems.push({ sentence, claim: 'calls a concentrated portfolio diversified' });
     if (c.concentration.verdict === 'spread' && CONCENTRATED.test(sentence) && !NEGATION.test(sentence)) problems.push({ sentence, claim: 'calls a spread-out portfolio concentrated' });
     if (c.targets?.some((t) => t.verdict !== 'on') && ON_TARGET.test(sentence) && !neg) problems.push({ sentence, claim: 'says the allocation is on target' });
     if (c.cash.verdict !== 'some' && CASH_PLENTY.test(sentence) && !neg) problems.push({ sentence, claim: 'says there is plenty of cash' });

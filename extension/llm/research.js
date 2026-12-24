@@ -11,6 +11,9 @@
 // and the unit tests inject fakes.
 
 import { robinhood } from '../sites/robinhood.js';
+import { KNOWN_ETFS } from '../data/portfolio.js';
+import { PAGE_CHARS } from '../data/hometext.js';
+import { ABBREVIATIONS, COMMON_WORDS } from '../data/tickers.js';
 
 /** Pages the model may open. Login and settings are left out on purpose. */
 export const RESEARCH_PAGES = Object.fromEntries(
@@ -188,14 +191,13 @@ export function clip(text, maxChars) {
   return t.length > maxChars ? `${t.slice(0, maxChars)}\n[… cut to fit]` : t;
 }
 
-const PAGE_CHARS = 5000;
 const OLD_PAGE_CHARS = 1200;
 
 export function toolResult(result) {
   return `<tool_response>\n${result}\n</tool_response>`;
 }
 
-const shorten = (content) => toolResult(clip(content.replace(/^<tool_response>\n|\n<\/tool_response>$/g, ''), OLD_PAGE_CHARS));
+const shorten = (content, chars = OLD_PAGE_CHARS) => toolResult(clip(content.replace(/^<tool_response>\n|\n<\/tool_response>$/g, ''), chars));
 
 /**
  * Fits the conversation into the model's window, keeping the system prompt and
@@ -225,9 +227,12 @@ export function fitMessages(messages, { window = 4096, reply = 600 } = {}) {
     out.splice(i, 1);
     current--;
   }
-  // Last resort: shorten the latest page read too.
+  // Last resort: shorten the latest page read too, by no more than it takes.
   const last = out.findLastIndex((m) => m.tool && !hasImage(m));
-  if (size() > budget && last >= 0) out[last].content = shorten(out[last].content);
+  const over = size() - budget;
+  if (over > 0 && last >= 0) {
+    out[last].content = shorten(out[last].content, Math.max(OLD_PAGE_CHARS, Math.floor(out[last].content.length - over * 3.2 - 64)));
+  }
   return out;
 }
 
@@ -251,31 +256,59 @@ export function validateCall(call, { vision = false } = {}) {
   return null;
 }
 
-// Words in capitals that aren't tickers.
-const NOT_TICKERS = new Set(('I A AN AM AND ARE AS AT BE BUT BY DO FOR IF IN IS IT ME MY NO OF ON OR SO THE TO UP US WE ' +
-  'ETF ETFS IRA IRAS ROTH USD EUR PE EPS CEO CFO IPO ATH YTD YOY QOQ AI API OK FAQ DCA ESG FDIC SEC SIPC TL DR TLDR LLC INC ' +
-  'NYSE NASDAQ RH APY APR P L PNL PL').split(' '));
 const CRYPTO = new Set('BTC ETH SOL DOGE ADA XRP LTC BCH ETC SHIB AVAX LINK UNI XLM MATIC POL OP ARB PEPE BONK XTZ COMP AAVE USDC'.split(' '));
 const CRYPTO_NAMES = { bitcoin: 'BTC', ethereum: 'ETH', ether: 'ETH', solana: 'SOL', dogecoin: 'DOGE', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP' };
+
+// Coins that are also everyday words, so in a question typed in capitals they only count as "$LINK".
+const WORDY_COINS = new Set(['LINK', 'COMP', 'OP', 'ADA', 'SOL']);
+
+/**
+ * The ticker a question is about, or null: "$AAPL" first, then capitals that
+ * look like a ticker. In a question typed all in capitals nothing "looks like"
+ * one, so only held symbols and well-known funds and coins count.
+ */
+function tickerIn(question, held) {
+  const dollar = question.match(/\$([A-Za-z][A-Za-z.]{0,5})\b/);
+  if (dollar) return dollar[1].toUpperCase();
+  const text = question
+    .replace(/\bS\s?(?:&|and|n)\s?P\b(?:\s?500)?/gi, ' ') // the index, not ticker S
+    .replace(/\bAT&T\b/g, ' T ')
+    .replace(/\b[A-Z][&/][A-Z]\b/g, ' ') // P/E, P/L, R&D
+    .replace(/\b[A-Z](?:\.[A-Z])+\.(?!\w)|\b(?:U\.S|U\.K|E\.U|J\.P|D\.C)\b/g, ' ') // U.S.
+    .replace(/\b[A-Z]-(?=[A-Za-z0-9])|\bO['’](?=[A-Z])|\bT (?=[Bb][Ii][Ll][Ll]s?\b)/g, ' ') // T-bill, O'Reilly
+    .replace(/\d\s?(?:AM|PM)(?:\s?ET)?\b/g, ' ') // 4 PM ET
+    .replace(/\b[Tt][Hh][Ee] DOW\b/g, ' ');
+  const words = text.match(/\b[A-Za-z][A-Za-z'’]*/g) ?? [];
+  const ordinary = words.filter((w) => w.length > 1 && COMMON_WORDS.has(w)).length;
+  const lower = words.filter((w) => /[a-z]/.test(w.replace(/['’]s$/, ''))).length;
+  const shouting = words.length > 1 && (lower === 0 || (ordinary >= 2 && ordinary > lower));
+  return [...text.matchAll(/(?<![A-Za-z]['’])\b([A-Z]{1,5}(?:\.[A-Z])?)\b(?!['’](?!s\b|S\b))/g)].map((m) => m[1]).find((t) => {
+    if (ABBREVIATIONS.has(t)) return false;
+    if (COMMON_WORDS.has(t)) return !shouting && t !== 'A' && t !== 'I' && held.includes(t);
+    return !shouting || held.includes(t) || KNOWN_ETFS.has(t) || (CRYPTO.has(t) && !WORDY_COINS.has(t));
+  }) ?? null;
+}
 
 /**
  * Picks the Robinhood page a question is most likely about, so it can be read
  * before the model starts (small models skip or fumble the first tool call).
- * Returns { page, symbol? }. The model can still open other pages after.
+ * `held`: the user's symbols, if known, so a holding is recognised in a
+ * question typed in capitals. Returns { page, symbol? }. The model can still
+ * open other pages after.
  */
-export function routeQuestion(question) {
+export function routeQuestion(question, held = []) {
   const q = question.toLowerCase();
   const has = (re) => re.test(q);
 
-  // Explicit $TICKER, then capitalised words that look like tickers.
-  const dollar = question.match(/\$([A-Za-z][A-Za-z.]{0,5})\b/);
-  const caps = [...question.matchAll(/\b([A-Z]{1,5}(?:\.[A-Z])?)\b/g)].map((m) => m[1]).filter((t) => !NOT_TICKERS.has(t));
+  const dollar = /\$[A-Za-z]/.test(question);
   const named = Object.entries(CRYPTO_NAMES).find(([name]) => has(new RegExp(`\\b${name}\\b`)));
-  const symbol = dollar?.[1].toUpperCase() ?? (named ? named[1] : caps[0]);
+  const symbol = named && !dollar ? named[1] : tickerIn(question, held);
 
   if (has(/\brecurring\b|\bauto-?invest|\bscheduled (buy|investment)/)) return { page: 'recurring' };
   if (has(/\btax(es)?\b|\b1099\b|\bcost basis\b|\bcapital gains?\b|\bwash sale/)) return { page: 'taxCenter' };
-  if (has(/\bstatements?\b|\breports?\b|\bconfirmations?\b/)) return { page: 'statements' };
+  // "Report" is usually a verb ("when does AAPL report?"), so it needs a word that makes it a document.
+  if (has(/\bconfirmations?\b|\b(account|monthly|quarterly|annual|year[- ]end|brokerage|trade|activity) reports?\b|\bmy reports?\b/)
+    || (has(/\bstatements?\b/) && !has(/\b(income|cash flow|financial|earnings) statements?\b/))) return { page: 'statements' };
   if (has(/\bretirement\b|\b(roth|traditional) ira\b|\bira\b|\b401\(?k\)?/)) return { page: 'retirement' };
   if (symbol) return { page: CRYPTO.has(symbol) ? 'crypto' : 'stock', symbol };
   if (has(/\bhistory\b|\bactivity\b|\btransactions?\b|\bdividends?\b|\bdeposits?\b|\bwithdrawals?\b|\bwhen did i\b|\bdid i (buy|sell)\b|\b(last|recent) (trade|order|buy|sale)s?\b|\bfilled\b/)) return { page: 'history' };

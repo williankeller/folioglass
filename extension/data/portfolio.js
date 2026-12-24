@@ -2,6 +2,8 @@
 // The model never produces these; it only explains them (Summary, Ask).
 // No chrome.* here, so the unit tests can run it in Node.
 
+import { ABBREVIATIONS, COMMON_WORDS } from './tickers.js';
+
 /** Broad funds, recognised by ticker (pages don't say what a holding is). */
 export const KNOWN_ETFS = new Set((
   'VTI VOO SPY IVV SPLG QQQ QQQM SCHD SCHB SCHX SCHG SCHA SCHF VYM VIG VUG VTV VXUS VEA VWO VT VNQ VGT VHT ' +
@@ -416,6 +418,332 @@ export function checkAgainstFacts(text, facts, symbols) {
     if (!ok) problems.push({ number: n.raw, near: n.near });
   }
   return { ok: problems.length === 0, problems };
+}
+
+// ---- Ask: whose number is it? -------------------------------------------------------
+
+const TICKER_LIKE = /(?<![A-Za-z0-9.&/'’-])[A-Z]{2,5}(?:\.[A-Z])?(?![A-Za-z0-9&])/g;
+// "Holdings plus cash" is the whole account, not the Cash group.
+const GROUP_WORDS = [['ETFs', /\bETFs\b/g], ['Stocks', /\bstocks\b/gi], ['Crypto', /\bcrypto(?:currenc(?:y|ies))?\b/gi], ['Cash', /(?<!\b(?:plus|and) |\+ )\bcash\b|\bbuying power\b/gi]];
+// Digits that aren't a figure from the account: dates, times, index names, "52-week", "3 months", "1.5x", list markers.
+const NOT_FIGURES = [
+  /^\s*(?:[-*•]\s*)?\d+[.)]\s/g, /\b\d{4}-\d{2}-\d{2}\b/g, /\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d%])/g, /\b\d{1,2}:\d{2}\b/g,
+  /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?\b(?:,? \d{4}\b)?/g, /\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/g,
+  /(?<![$\d,.])\b(?:19|20)\d{2}\b(?![\d,%]|\.\d| shares?)/g, /\b(?:S&P|S and P|Nasdaq|NASDAQ|Russell|Dow)[- ]\d+\b/g, /\b401\(?k\)?/gi,
+  /(?<![$\d.,])\b\d+(?:\.\d+)?[- ]?(?:weeks?|months?|years?|hours?|minutes?)\b/gi, /\b\d+(?:\.\d+)?\s?(?:x|×|times)(?![a-z])/gi, /\b\d+(?:st|nd|rd|th)\b/g,
+  /(?<![$\d.,])\b\d+ days (?:from now|from today|away|ago|left|to go|until|before|after)\b/gi,
+];
+const FIGURE = /([−+-])?\s?(\$)?\s?(?<![\d.,A-Za-z])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s?(k|K|M|thousand|million)\b)?(\s?%|\s?percent(?:age points?)?\b|\s?points?\b)?/g;
+const APPROX = /(?:\b(?:about|around|roughly|approximately|approx\.?|nearly|almost|close to|some|just (?:over|under)|a little (?:over|under)|over|under|more than|less than)|~|≈)\s*[−+-]?\s*$/i;
+const MORE = /\b(?:over|above|more than|at least|exceeds?|exceeding|greater than|higher than|beyond)\s*$/i;
+const LESS = /\b(?:under|below|less than|at most|up to|lower than|smaller than|fewer than)\s*$/i;
+const LIST_GAP = /^\s*(?:,|and|&|\+|\/|or|vs|versus|both|the|your)?(?:\s*(?:and|&|or))?\s*$/i;
+// A name after one of these is what the subject is compared with: "NVDA is bigger than AAPL at 16%".
+const COMPARED_WITH = /\b(?:than|as|ahead of|behind|unlike|like|versus|vs|compared (?:to|with)|relative to|next to|besides|above|below|over|beats?|after|before|excluding|except(?: for)?|without)\s+(?:your\s+)?$/i;
+// Words that end the reach of a number towards a name after it.
+const BREAK = /[,;:()|]|\b(?:and|while|but|whereas|with|then|so|versus|vs|compared|than|followed|after|before|ahead|behind|above|below|more|less|larger|bigger|smaller|higher|lower|unlike|like|as|which|to)\b/i;
+const LINKED = /(?:^\s*|\b(?:in|from|of|for|on|is|are|was|were|by|into|owned|held)\s+(?:your\s+|the\s+|just\s+)?)$/i;
+
+/** The figures in a line, with what precedes them deciding how exactly they must match. */
+function figuresIn(line) {
+  let text = line;
+  for (const re of NOT_FIGURES) text = text.replace(re, (m) => ' '.repeat(m.length));
+  const out = [];
+  for (const m of text.matchAll(FIGURE)) {
+    const scale = !m[5] ? 1 : /^k|^t/i.test(m[5]) ? 1e3 : 1e6;
+    const value = numKey(m[3], m[4]) * scale;
+    const before = text.slice(0, m.index);
+    let tol = 0.5 * 10 ** -(m[4] ? m[4].length - 1 : 0) * scale;
+    if (APPROX.test(before) && !m[4]) tol = Math.max(tol, Math.min(0.5 * 10 ** (m[3].length - m[3].replace(/[0,]+$/, '').length), 0.05 * value));
+    const unit = text.slice(m.index + m[0].length).match(/^\s*(?:[A-Z][A-Z.]{0,5}\s+)?(?:shares?|coins?|units?)\b/);
+    out.push({
+      raw: m[0].trim(), value, tol: tol * 1.001 + 1e-9, start: m.index + m[0].search(/\S/), end: m.index + m[0].length,
+      kind: m[6] ? 'pct' : m[2] ? 'money' : 'plain', shares: !!unit,
+      round: value >= 1 && String(value).replace(/0+$/, '').length <= (value % 5 ? 1 : 2),
+      target: /^\s*(?:[A-Za-z]+\s+)?target\b/i.test(text.slice(m.index + m[0].length)),
+      ofAccount: /^\s*of (?:your |the |my )?(?:whole |total |entire )?(?:portfolio|account|money|holdings)\b/i.test(text.slice(m.index + m[0].length)) && !/\bnot\s*$/i.test(before),
+      limit: MORE.test(before) ? 1 : LESS.test(before) ? -1 : 0,
+    });
+  }
+  return out;
+}
+
+/** The holdings, groups and other tickers a line names, in order. Repeats in a row ("Apple (AAPL)") count once. */
+function mentionsIn(line, symbols, names) {
+  const hits = [];
+  const add = (re, name, held) => { for (const m of line.matchAll(re)) hits.push({ name: name ?? m[0], start: m.index, end: m.index + m[0].length, held }); };
+  for (const s of symbols) add(new RegExp(`(?<![A-Za-z0-9.])${escapeRe(s)}(?![A-Za-z0-9]|\\.[A-Z])`, 'g'), s, true);
+  for (const [s, n] of Object.entries(names)) if (n?.length >= 3 && symbols.includes(s)) add(new RegExp(`\\b${escapeRe(n)}\\b`, 'gi'), s, true);
+  for (const m of line.matchAll(TICKER_LIKE)) {
+    if (!symbols.includes(m[0]) && !COMMON_WORDS.has(m[0]) && !ABBREVIATIONS.has(m[0])) hits.push({ name: m[0], start: m.index, end: m.index + m[0].length, held: false });
+  }
+  for (const [g, re] of GROUP_WORDS) add(re, g, false);
+  hits.sort((x, y) => x.start - y.start || y.end - x.end);
+  const out = [];
+  for (const h of hits) {
+    const last = out.at(-1);
+    if (last && h.start < last.end) continue;
+    if (last && last.name === h.name && /^[\s(,]*$/.test(line.slice(last.end, h.start))) last.end = h.end + (line[h.end] === ')' ? 1 : 0);
+    else out.push({ ...h, group: GROUP_WORDS.some(([g]) => g === h.name) });
+  }
+  return out;
+}
+
+/** What each holding's own numbers are: { SYM: { pct, value, day, ... } }, from code's read, not from text. */
+function holdingFigures(analysis, details) {
+  const out = new Map();
+  for (const p of analysis?.positions ?? []) {
+    const group = analysis.groups.find((g) => g.name === groupOf(p));
+    const d = details?.holdings?.[p.symbol] ?? {};
+    const pos = d.position ?? {};
+    out.set(p.symbol, {
+      pct: { share: p.pct, today: p.changePct, ofGroup: group ? (p.value / group.value) * 100 : null, ofInvested: (p.value / analysis.invested) * 100, total: pos.totalReturn?.pct, yield: d.dividendYield, yieldOnCost: pos.averageCost ? ((d.dividendYield ?? 0) * p.price) / pos.averageCost : null, toCost: pos.averageCost ? (pos.averageCost / p.price - 1) * 100 : null },
+      money: {
+        value: p.value, day: p.changePct == null ? null : p.value - p.value / (1 + p.changePct / 100), price: p.price,
+        averageCost: pos.averageCost, cost: pos.averageCost != null && pos.shares != null ? pos.averageCost * pos.shares : null,
+        total: pos.totalReturn?.amount, perShare: pos.averageCost != null ? p.price - pos.averageCost : null, income: d.incomeThisYear,
+      },
+      plain: { shares: p.quantity },
+    });
+  }
+  return out;
+}
+
+/**
+ * Checks an Ask answer against what was read for it (`facts`, text) and code's
+ * own numbers (`analysis`, `details`). Two kinds of problem:
+ * - a number that belongs to another holding: "AAPL is 16%" when that is NVDA;
+ * - a number that isn't in the data at all.
+ * Each number is tied to a name only where the sentence is clear about it
+ * ("16% in NVDA", "NVDA and AAPL are 16% and 13%", table rows and columns,
+ * bullets under a heading), and sums and differences of the holdings named are
+ * fine, so that a correct answer isn't called wrong. `names`: { SYM: company }.
+ * Returns { ok, problems: [{ number, near, owner }] }, owner being whose number it is, or null.
+ */
+export function checkAnswer(text, facts, { analysis = null, details = null, names = {} } = {}) {
+  const held = holdingFigures(analysis, details);
+  const symbols = [...held.keys()];
+  const owned = new Map(); // name -> numbers by kind
+  const general = emptyKinds();
+  const anywhere = emptyKinds();
+  const put = (name, kind, x) => {
+    if (x == null || !Number.isFinite(x)) return;
+    const v = Math.abs(x);
+    anywhere[kind].push(v);
+    if (!name) return void general[kind].push(v);
+    if (!owned.has(name)) owned.set(name, emptyKinds());
+    owned.get(name)[kind].push(v);
+  };
+  for (const [s, f] of held) for (const kind of Object.keys(f)) for (const x of Object.values(f[kind])) put(s, kind, x);
+  if (analysis) {
+    for (const g of analysis.groups) { put(g.name, 'pct', g.pct); put(g.name, 'pct', g.changePct); put(g.name, 'money', g.value); put(g.name, 'plain', g.count); }
+    for (const x of [analysis.total, analysis.invested, analysis.cash]) put(null, 'money', x);
+    put(null, 'plain', analysis.positions.length);
+  }
+  for (const a of details?.activity ?? []) { put(a.symbol, 'money', a.amount); put(a.symbol, 'money', a.price); put(a.symbol, 'plain', a.shares); }
+  // The facts name the holding first ("- VOO (etf): 24.9%; 24; $612.40", "NVDA $5,993.52 (+161.8%); VOO ...").
+  for (const fact of facts) {
+    // A stock page's numbers are that stock's unless the line names another.
+    const page = String(fact).slice(0, 400).match(/robinhood\.com\/(?:stocks|crypto)\/([A-Z0-9.]+)/)?.[1] ?? null;
+    for (const line of String(fact).split('\n')) {
+      const row = line.match(/^- ([A-Z0-9.]+) \((?:etf|stock|crypto)\):/)?.[1];
+      for (const part of row ? [line] : line.split(/;\s|(?<=[.!?])\s+/)) {
+        const at = mentionsIn(part, symbols, names);
+        for (const n of figuresIn(part)) put(row ?? at.findLast((m) => m.end <= n.start)?.name ?? page, n.kind, n.value);
+      }
+    }
+  }
+
+  const near = (xs, n, slack = 0) => xs.some((x) => Math.abs(x - n.value) <= n.tol + slack);
+  const has = (name, n) => near(owned.get(name)?.[n.kind] ?? [], n);
+  const metric = (names_, kind, key) => names_.map((s) => held.get(s)?.[kind][key]);
+  /** A sum of the named holdings, or a difference of two, in one measure. Allows for adding rounded figures. */
+  const combined = (names_, n) => {
+    const syms = [...new Set(names_)].filter((s) => held.has(s));
+    if (syms.length < 2) return false;
+    return Object.keys(held.get(syms[0])[n.kind]).filter((k) => !['ofGroup', 'price', 'averageCost', 'perShare', 'yield', 'yieldOnCost', 'toCost'].includes(k)).some((k) => {
+      const xs = metric(syms, n.kind, k);
+      if (xs.some((x) => x == null)) return false;
+      const sums = k === 'today' || (k === 'total' && n.kind === 'pct') ? [] : [Math.abs(xs.reduce((a, b) => a + b, 0))];
+      const gaps = xs.flatMap((x, i) => xs.slice(i + 1).map((y) => Math.abs(x - y)));
+      return near([...sums, ...gaps], n, n.tol * xs.length);
+    });
+  };
+  /** "Your top three are 54%": the largest holdings together. */
+  const largest = (n) => analysis?.positions.slice(0, 10).some((p, i, all) => near([all.slice(0, i + 1).reduce((t, x) => t + (n.kind === 'pct' ? x.pct : x.value), 0)], n, n.tol * i)) ?? false;
+
+  const problems = [];
+  /** who: names the number may belong to (any will do). around: names a sum may be of. */
+  const check = (n, { who = [], around = [], sumOnly = false, sentence = '', all = [] }) => {
+    if (n.target) who = []; // "over the 5% crypto target": a group's number, whatever the sentence is about
+    const mine = who.filter((w) => owned.has(w));
+    if (n.kind === 'plain' && !(n.shares && mine.length)) {
+      if (near(anywhere.plain, n) || n.value <= 2 || combined(around, n)) return;
+      return void problems.push({ number: n.raw, near: null, owner: null });
+    }
+    const hypothetical = /\b(?:if|would|were to)\b/i.test(sentence);
+    // "16% of your portfolio" can only be a share, so another measure that happens to be 16% doesn't vouch for it.
+    if (n.kind === 'pct' && n.ofAccount && !hypothetical && who.length && who.every((w) => held.has(w)) && !combined(who, n) && !combined(around, n)) {
+      const isShare = (w) => near([held.get(w).pct.share, held.get(w).pct.ofInvested], n);
+      const owner = who.some(isShare) ? null : symbols.find(isShare);
+      if (owner) return void problems.push({ number: n.raw, near: who[0], owner });
+    }
+    if (near(general[n.kind], n) || combined(around, n) || combined(who, n)) return;
+    if (!sumOnly && mine.some((w) => has(w, n))) return;
+    // "Over 10%", when that is true.
+    if (n.limit && n.round && (mine.length ? mine.flatMap((w) => owned.get(w)[n.kind]) : anywhere[n.kind]).some((x) => (x - n.value) * n.limit >= 0)) return;
+    // "If NVDA fell 10%, you would lose about $970 (1.6%)."
+    if (hypothetical) {
+      if (n.kind === 'pct' && n.round) return;
+      const moves = all.filter((x) => x.kind === 'pct' && x.round).map((x) => x.value / 100);
+      const own = [...new Set([...who, ...around])].filter((s) => held.has(s)).map((s) => (n.kind === 'pct' ? held.get(s).pct.share : held.get(s).money.value));
+      const bases = own.concat(own.reduce((t, x) => t + x, 0), n.kind === 'money' && analysis ? [analysis.total, analysis.invested] : []);
+      if (near(moves.flatMap((f) => bases.map((b) => b * f)), n, n.tol)) return;
+    }
+    // "$22.95 a quarter, so about $92 a year."
+    if (n.kind === 'money' && /\b(?:a|per|each) year\b|\bannual|\byearly\b/i.test(sentence) && near(mine.flatMap((w) => owned.get(w).money.flatMap((x) => [x * 2, x * 4, x * 12])), n)) return;
+    if (/\b(?:top|largest|biggest|together|combined)\b/i.test(sentence) && n.kind !== 'plain' && largest(n)) return;
+    const known = near(anywhere[n.kind], n);
+    // Tied to a holding, and only another holding has it: that's a swap.
+    const one = mine.find((w) => held.has(w));
+    const owner = one ? symbols.find((s) => !who.includes(s) && has(s, n)) ?? null : null;
+    if (known && !(one && owner)) return;
+    problems.push({ number: n.raw, near: one ?? null, owner });
+  };
+
+  /** Ties each number in one sentence to names. carry: { names, group } from the sentence or heading before. */
+  const sentence = (s, carry) => {
+    const all = figuresIn(s);
+    const at = mentionsIn(s, symbols, names).map((m) => ({ ...m, compared: COMPARED_WITH.test(s.slice(0, m.start)) }));
+    // Names listed one after another ("NVDA, AAPL and MSFT") form a run.
+    const runs = [];
+    for (const m of at) {
+      const last = runs.at(-1);
+      const gap = last && s.slice(last.at(-1).end, m.start);
+      const comparedFirst = last?.length === 1 && last[0].compared && /^\s*,\s*$/.test(gap); // "Unlike AAPL, NVDA..."
+      if (last && LIST_GAP.test(gap) && !comparedFirst && !all.some((n) => n.start >= last.at(-1).end && n.end <= m.start)) last.push(m);
+      else runs.push([m]);
+    }
+    const around = at.length ? at.map((m) => m.name) : carry;
+    const ctx = { sentence: s, around, all };
+    const used = new Set();
+    const together = /\b(?:together|combined)\b/i.test(s);
+
+    /** Numbers for several names: in order if they pair up, otherwise about the names as a whole. */
+    const share = (list, nums, last = null) => {
+      for (const kind of ['pct', 'money', 'plain']) {
+        const ks = nums.filter((n) => n.kind === kind);
+        ks.forEach((n, i) => {
+          const k = list.length;
+          let who = list;
+          let sumOnly = false;
+          if (ks.length >= k && ks.length % k === 0) who = [list[i % k], list[Math.floor(i / (ks.length / k))]];
+          else if (ks.length === 1 && together) sumOnly = true;
+          else if (ks.length === 1 && last && n.start - last.end <= 2 && s[n.start - 1] === '(') who = [last.name];
+          used.add(n);
+          check(n, { ...ctx, who, sumOnly });
+        });
+      }
+    };
+
+    // "16% and 13% are in NVDA and AAPL".
+    const first = runs[0];
+    if (first?.length > 1) {
+      const lead = all.filter((n) => n.end <= first[0].start);
+      const listed = lead.length === first.length && lead.every((n, i) => !i || LIST_GAP.test(s.slice(lead[i - 1].end, n.start)));
+      if (listed) share(first.map((m) => m.name), lead);
+    }
+    if (!at.length && carry.length > 1) share(carry, all);
+
+    for (const n of all) {
+      if (used.has(n)) continue;
+      const prev = at.findLast((m) => m.end <= n.start);
+      const next = at.find((m) => m.start >= n.end);
+      const lastNum = all.findLast((x) => x.end <= n.start);
+      const nextNum = all.find((x) => x.start >= n.end);
+      const gap = next && s.slice(n.end, next.start).replace(/^\s*(?:shares?|coins?|units?)\b/i, '');
+      const between = prev && (!lastNum || lastNum.end <= prev.start); // no number between the name and this one
+      const run = prev && runs.find((x) => x.includes(prev));
+      const beside = between && run.length === 1 && /^[\s:(–—=-]*$/.test(s.slice(prev.end, n.start)) && !prev.group; // "NVDA 16%", "NVDA (16%"
+      const reaches = next && !(nextNum && nextNum.end <= next.start) && !BREAK.test(gap) && LINKED.test(gap);
+      const strong = reaches && /^\s*(?:worth\s+)?(?:(?:of|in|from)\s+(?:your\s+)?)?$/i.test(gap); // "52 shares of NVDA", "16% in NVDA"
+      // "With 52 shares, NVDA is..." and "at 16%, NVDA is...": a phrase about the name that follows.
+      const opens = next && /^\s*,\s*(?:your\s+)?$/.test(gap) && /(?:^|[,;:(–—]|\b(?:and|while|but|whereas))\s*(?:with|at|holding|worth)\s+(?:about\s+|around\s+|roughly\s+)?$/i.test(s.slice(0, n.start));
+      // Another clause has started since the name before.
+      const apart = between && /[,;]|\b(?:and|while|but|whereas|then)\b/i.test(s.slice(prev.end, n.start));
+      let who;
+      if (opens) who = between && /^\s*,\s*\w+\s*$/.test(s.slice(prev.end, n.start)) ? [next.name, prev.name] : [next.name];
+      else if (beside) who = [prev.name];
+      else if (reaches && !next.group && (!between || strong || apart || prev.group)) who = between && !strong && !apart ? [next.name, prev.name] : [next.name];
+      else if (!prev) who = next?.group && reaches ? [next.name] : carry.length === 1 ? carry : [];
+      else {
+        if (run.length > 1) {
+          share(run.map((m) => m.name), all.filter((x) => !used.has(x) && x.start >= prev.end && !(at.find((m) => m.start >= prev.end)?.start <= x.start)), prev);
+          continue;
+        }
+        // A holding named only for comparison, or a group word ("your largest of the stocks"), leaves it open whose number it is.
+        who = [prev.name];
+        const against = /\b(?:versus|vs|against|compared (?:to|with))\s*$/i.test(s.slice(0, n.start)); // "NVDA ($5,993 versus $658)"
+        if (prev.compared || prev.group || against) who.push(...at.filter((m) => m.end <= prev.start).map((m) => m.name));
+        if (prev.group && !at.some((m) => m.held && m.end <= n.start) && carry.length === 1) who.push(...carry);
+      }
+      check(n, { ...ctx, who: [...new Set(who)] });
+    }
+    return at;
+  };
+
+  const lines = String(text).replace(/\*\*|__|`/g, '').replace(/\b(vs|approx)\./g, '$1').split('\n');
+  let head = null; // the holding a list belongs to: { name, indent, bullet }
+  let carry = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if ((line.match(/\|/g) ?? []).length >= 2) {
+      // A table: each cell belongs to its row's or its column's holding.
+      let end = i;
+      while (end < lines.length && lines[end].includes('|')) end++;
+      const cells = lines.slice(i, end).map((l) => l.replace(/^\s*\||\|\s*$/g, '').split('|'));
+      const top = cells[0].map((c) => mentionsIn(c, symbols, names));
+      const byColumn = top.filter((x) => x.some((m) => !m.group)).length >= 2;
+      const inTable = [...new Set(cells.flat().flatMap((c) => mentionsIn(c, symbols, names).map((m) => m.name)))];
+      for (const row of cells) {
+        const own = byColumn ? null : row.map((c) => mentionsIn(c, symbols, names)[0]).find(Boolean)?.name;
+        row.forEach((c, k) => {
+          const who = byColumn ? top[k]?.[0]?.name : own;
+          const shares = byColumn ? /shares|quantity|units/i.test(row[0]) : /shares|quantity|units/i.test(cells[0][k] ?? '');
+          for (const n of figuresIn(c)) check({ ...n, shares: n.shares || (shares && n.kind === 'plain') }, { who: who ? [who] : [], around: inTable, sentence: c });
+        });
+      }
+      i = end - 1;
+      head = null;
+      carry = [];
+      continue;
+    }
+    if (!line.trim()) { carry = []; continue; }
+    const indent = line.match(/^\s*/)[0].length;
+    const bullet = /^\s*(?:[-*•]|\d+[.)])\s/.test(line);
+    const named = [...new Set(mentionsIn(line, symbols, names).filter((m) => m.held).map((m) => m.name))];
+    const under = head && !named.length && (bullet || /^\s*[A-Za-z' ]+:/.test(line)) && (!head.bullet || indent > head.indent);
+    if (named.length) head = named.length === 1 ? { name: named[0], indent, bullet } : null;
+    else if (!under) head = null;
+    for (const s of line.split(/(?<=[.!?])\s+/)) {
+      const it = /^\W*(?:it|its|it's|that|that's|this)\b/i.test(s) && carry.length === 1;
+      const they = /^\W*(?:they|their|these|those|together|combined|both|in total)\b/i.test(s) && carry.length > 1;
+      const at = sentence(s, under ? [head.name] : it || they ? carry : []);
+      const now = [...new Set(at.filter((m) => m.held).map((m) => m.name))];
+      if (now.length || !(it || they)) carry = now;
+    }
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+/** The note shown under an answer with problems, or null. */
+export function answerNote(problems) {
+  const swapped = problems.filter((p) => p.owner).map((p) => `${p.number} next to ${p.near} (that number is ${p.owner}’s)`);
+  const unknown = [...new Set(problems.filter((p) => !p.owner).map((p) => p.number))].slice(0, 6);
+  const out = [];
+  if (swapped.length) out.push(`Doesn’t match your data: ${[...new Set(swapped)].slice(0, 4).join('; ')}.`);
+  if (unknown.length) out.push(`Not in the data Folioglass read: ${unknown.join(', ')}. Treat ${unknown.length === 1 ? 'it' : 'them'} as unverified.`);
+  return out.join(' ') || null;
 }
 
 /** The numbers the Summary model gets: computed figures only, no page text. */

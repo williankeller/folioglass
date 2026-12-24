@@ -23,6 +23,7 @@ extension/
     portfolio.js         home page parsing, allocation, concentration, flags, number check
     positions.js         stock page and History page parsing
     moves.js             what moved your money, market context, trends, drafts
+    hometext.js          the home page as text for the model, trimmed to its window
     conclusions.js       the verdicts Snapshot and Ask share, and the claim check
     materiality.js       which flags matter in dollars
     extras.js            flags from returns, income and earnings
@@ -31,6 +32,7 @@ extension/
     etfs.js              ETF holdings dataset and look-through
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
+    tickers.js           words and abbreviations in capitals that aren't tickers
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
     suggest.js           Ask: suggested questions, question memory, follow-ups
     history.js           snapshot records and comparisons
@@ -80,6 +82,11 @@ The model never produces a number on its own:
    same kind (dollars, percent), next to the same symbol. `checkClaims` checks it doesn't
    contradict code's conclusions (for example "this was market-wide").
 4. If either check fails, the panel shows code's draft instead.
+
+Ask's answers have no draft to fall back on, so they are checked after they're written:
+`checkAnswer` ties each number to the holding the sentence gives it to and compares it with that
+holding's own numbers. A number that belongs to another holding, or to nothing that was read, is
+listed under the answer.
 
 ## Robinhood's pages
 

@@ -34,6 +34,47 @@ test('marketContext: how much a held broad fund explains', () => {
   assert.equal(marketContext(current, { ...m, items: m.items.filter((i) => i.symbol !== 'VOO') }), null);
 });
 
+test('marketContext: a fund that implies far more than what happened does not "explain all of it"', async () => {
+  const { draftNarrative } = await import('../../extension/data/moves.js');
+  const { conclusions, checkClaims } = await import('../../extension/data/conclusions.js');
+  const { analyze } = await import('../../extension/data/portfolio.js');
+  // VOO 1020 - 1000 = +20; XYZ 990 - 1000 = -10. Start value 2000 at +2% -> +40 implied, +10 real.
+  const snap = snapOf(now, 100, [pos('VOO', 'etf', 2, 510, 2), pos('XYZ', 'stock', 10, 99, -1)]);
+  const f = moveFacts(snap, [], { mode: 'today', now });
+  assert.equal(f.market.expected, 40);
+  assert.equal(f.market.actual, 10);
+  assert.equal(f.market.share, 4);
+  assert.equal(f.market.verdict, 'less');
+  const draft = draftNarrative(f);
+  const c = conclusions({ snap, analysis: analyze(snap) });
+  assert.equal(c.market.verdict, 'less');
+  for (const text of [f.facts.join(' '), draft, c.sentences.join(' ')]) {
+    assert.doesNotMatch(text, /market-wide|roughly all/);
+    assert.match(text, /moved much less than/);
+    assert.match(text, /\+\$40\.00/);
+    assert.match(text, /\+\$10\.00/);
+    assert.deepEqual(checkClaims(text, c), []);
+  }
+  assert.deepEqual(checkAgainstFacts(draft, f.facts, ['VOO', 'XYZ']).problems, []);
+  assert.equal(checkClaims('Your gain today was market-wide.', c).length, 1);
+  assert.equal(checkClaims('Most of the gain came from the broad market rising.', c).length, 1);
+  assert.deepEqual(checkClaims('You gained less than the broad market did.', c), []);
+});
+
+test('marketContext verdicts around the thresholds', () => {
+  // VOO +1% on 1000 (+10) and X on 1000: implied +20 on 2000.
+  const verdict = (xPct) => {
+    const snap = snapOf(now, 0, [pos('VOO', 'etf', 1, 1010, 1), pos('X', 'stock', 1, 1000 * (1 + xPct / 100), xPct)]);
+    return marketContext(snap, contributions(snap)).verdict;
+  };
+  assert.equal(verdict(0.5), 'wide'); // +15 real: implied is 133% of it
+  assert.equal(verdict(0.2), 'less'); // +12 real: 167%
+  assert.equal(verdict(1), 'wide'); // +20: 100%
+  assert.equal(verdict(3), 'partly'); // +40: 50%
+  assert.equal(verdict(9), 'not'); // +100: 20%
+  assert.equal(verdict(-3), 'not'); // -20: the other way
+});
+
 test('lastVisit is the latest snapshot from before today', () => {
   const recs = [{ readAt: now - 50 * HOUR }, { readAt: now - 20 * HOUR }, { readAt: now - 2 * HOUR }];
   assert.equal(lastVisit(recs, now).readAt, now - 20 * HOUR); // yesterday 7 pm
@@ -69,6 +110,26 @@ test('trend from saved days: change, streak, each mover', () => {
   const f = moveFacts(current, days, { mode: 'today', now });
   assert.ok(f.facts.some((s) => /days down in a row/.test(s)));
   assert.ok(f.facts.some((s) => /XYZ −25\.0%/.test(s)));
+});
+
+test('trend counts calendar days, not saved days, and says the real span', () => {
+  const one = (d, price) => toRecord(snapOf(new Date(2026, 11, 10 - d, 12).getTime(), 0, [pos('KO', 'stock', 1, price, 0)]));
+  const snap = snapOf(now, 0, [pos('KO', 'stock', 1, 100, 0)]);
+  // Eight saved days spread over a month: only those of the last 7 days count.
+  const sparse = [30, 26, 22, 18, 14, 6, 2].map((d) => one(d, 100 + d));
+  const t = trend(sparse, snap, ['KO']);
+  assert.equal(t.days, 6);
+  assert.equal(t.saved, 3);
+  assert.equal(t.start, 106);
+  assert.equal(new Date(t.from).getDate(), 4);
+  assert.equal(t.streak, 0, 'days with a gap of weekdays between them are not "in a row"');
+  assert.match(moveFacts(snap, sparse, { mode: 'today', now }).facts.join(' '), /Over the last 6 days \(since Fri, Dec 4; 3 days with a snapshot\)/);
+  // Too little in the last 7 days: no trend, however much was saved before.
+  assert.equal(trend([30, 26, 22, 18, 14, 2].map((d) => one(d, 100)), snap), null);
+  // Exactly 7 days ago still counts; 8 doesn't.
+  assert.equal(trend([8, 7, 1].map((d) => one(d, 100)), snap).days, 7);
+  // Thu Dec 10: a weekend without reads doesn't break a streak (Fri 4, Mon 7, Tue 8, Wed 9, Thu 10).
+  assert.equal(trend([[6, 105], [3, 104], [2, 103], [1, 102]].map(([d, p]) => one(d, p)), snap).streak, -4);
 });
 
 test('the facts pass their own check; a faithful rewording passes; misattribution fails', () => {

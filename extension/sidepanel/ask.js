@@ -6,7 +6,7 @@ import { research, stripLeadIn, routeQuestion } from '../llm/research.js';
 import { webEnabled, holdingNews, marketNews, tenYearYield } from '../lib/web.js';
 import { suggestions, remember, symbolsIn, memoryContext, followUps } from '../data/suggest.js';
 import { renderMarkdown } from './markdown.js';
-import { checkAgainstFacts } from '../data/portfolio.js';
+import { checkAnswer, answerNote } from '../data/portfolio.js';
 import { parseStockPage, stockFactsBlock, periodInQuestion } from '../data/positions.js';
 import { checkClaims, withoutSentences } from '../data/conclusions.js';
 
@@ -43,7 +43,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
   /** Headlines and the 10-year yield for a question, as a context block (or null). */
   async function webContext(question, signal) {
     if (!WEB_INTENT.test(question) || !(await webEnabled().catch(() => false))) return null;
-    const sym = routeQuestion(question).symbol?.toUpperCase() ?? null;
+    const sym = routeQuestion(question, views.heldSymbols?.() ?? []).symbol?.toUpperCase() ?? null;
     const [h, m, t] = await Promise.allSettled([
       sym ? holdingNews(sym, views.companyName?.(sym), { limit: 5, signal }) : Promise.resolve(null),
       marketNews({ limit: 4, signal }),
@@ -334,7 +334,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
       // of a conversation, earlier questions go to the model as context for continuity.
       const ctxNow = views.askContext?.() ?? {};
       const held = views.heldSymbols?.() ?? [];
-      const route = routeQuestion(question);
+      const route = routeQuestion(question, held);
       const routed = route.symbol?.toUpperCase();
       const symbols = [...new Set([...symbolsIn(question, held, ctxNow.names), ...(routed && held.includes(routed) ? [routed] : [])])];
       const earlier = history.length ? null : memoryContext(asked);
@@ -360,7 +360,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
         signal,
         window: engine.CONTEXT_WINDOW,
         vision: engine.canSee(),
-        ...(opts.route ? { route: opts.route } : {}),
+        route: opts.route ?? (() => route),
         ...(opts.context ? { context: opts.context } : {}),
       });
       // Text between steps is one Markdown block, re-rendered as it streams.
@@ -409,17 +409,11 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
           }
           for (const st of out.querySelectorAll('.step.transient')) st.remove();
           // Ask answers aren't rewritten from facts like the Summary, so check them after
-          // the fact: list numbers that aren't in what Folioglass read for this question.
+          // the fact: list numbers given to the wrong holding, or that weren't in what was read.
           const read = (globalThis.__folioglassRaw ?? []).filter((t) => t.startsWith('[tool result]'));
           if (read.length && ev.answer) {
-            const { problems } = checkAgainstFacts(ev.answer, [question, ...read, opts.context ?? ''], []);
-            const unique = [...new Set(problems.map((p) => p.number))].slice(0, 6);
-            if (unique.length) {
-              out.append(Object.assign(document.createElement('div'), {
-                className: 'unchecked',
-                textContent: `Not in the data Folioglass read: ${unique.join(', ')}. Treat ${unique.length === 1 ? 'it' : 'them'} as unverified.`,
-              }));
-            }
+            const note = answerNote(checkAnswer(ev.answer, [question, ...read, opts.context ?? ''], views.askContext?.()).problems);
+            if (note) out.append(Object.assign(document.createElement('div'), { className: 'unchecked', textContent: note }));
           }
           // Follow-up questions about the holding this answer was about (written by code).
           const next = followUps(symbols, { analysis: ctxNow.analysis, lookThrough: ctxNow.lookThrough, web: webOn })

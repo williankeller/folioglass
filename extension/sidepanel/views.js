@@ -7,12 +7,13 @@
 import * as engine from '../llm/engine.js';
 import { renderMarkdown } from './markdown.js';
 import { saveSnapshot, allSnapshots, latestSnapshot, clearSnapshots, saveDetails, latestDetails, clearDetails } from '../data/store.js';
-import { WINDOWS, pickBaseline, compare, describeAge, fromRecord, asOf } from '../data/history.js';
+import { describeAge, fromRecord, asOf } from '../data/history.js';
 import { moveFacts, lastVisit, draftNarrative } from '../data/moves.js';
 import { extraFlags, targetPlan, targetFlags, validTargets } from '../data/extras.js';
 import { dismissRecord, isDismissed, pruneDismissed, lookFacts, lookDraft, askQuestion } from '../data/flagactions.js';
 import { applyMateriality, isPreference, muteRecord, updateMutes } from '../data/materiality.js';
 import { conclusions, checkClaims } from '../data/conclusions.js';
+import { homeText } from '../data/hometext.js';
 import { lookThrough } from '../data/etfs.js';
 import { dividendCalendar, yieldOnCost } from '../data/dividends.js';
 import { weeklyDigest, digestDue, weekKey } from '../data/digest.js';
@@ -350,7 +351,8 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       lists.append(ul);
     }
     const notes = [];
-    if (f.market?.sameWay) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, so ${f.market.share >= 0.95 ? 'roughly all' : `about ${fmtPct(f.market.share * 100, false, 0)}`} of your stocks-and-ETFs move was market-wide.`);
+    if (f.market?.verdict === 'less') notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}. Your stocks and ETFs moved much less than that implies: ${fmtMoney(f.market.actual)} instead of about ${fmtMoney(f.market.expected)}.`);
+    else if (f.market?.sameWay) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, so ${f.market.share >= 0.95 ? 'roughly all' : `about ${fmtPct(f.market.share * 100, false, 0)}`} of your stocks-and-ETFs move was market-wide.`);
     else if (f.market) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, the other way, so your move wasn’t market-wide.`);
     else notes.push('Market: no broad-market fund in your holdings to compare with.');
     if (f.trend) {
@@ -583,13 +585,6 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   }
 
   /** The comparison for a window, against the latest saved snapshot (or null). */
-  function comparisonFor(win) {
-    if (!records.length) return null;
-    const latest = records.at(-1);
-    const base = pickBaseline(records, latest.readAt, WINDOWS[win].ms);
-    return base && { ...compare(base.record, latest), gapMs: base.gapMs };
-  }
-
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
   async function renderHistorySettings() {
@@ -1097,64 +1092,9 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       if (getSession()?.state === 'needs-login') throw new Error('The user is not signed in to Robinhood. Ask them to sign in (Launch Robinhood on the Snapshot tab).');
       throw new Error($('snap-error').textContent || "Couldn't read the Robinhood home page.");
     }
-    const a = analysis;
-    const concl = currentConclusions();
-    const lines = [
-      ...(concl ? ['Conclusions (already decided by Folioglass’s code, the same ones Snapshot shows; build on them, never contradict them):', ...concl.sentences.map((x) => `- ${x}`), ''] : []),
-      `Account value: ${fmtMoney(s.accountValue)}`,
-      s.today ? `Today: ${fmtMoney(s.today.amount)} (${fmtPct(s.today.pct, true)})` : null,
-      `Cash (buying power): ${fmtMoney(s.buyingPower)}`,
-    ];
-    if (a) {
-      lines.push(`Allocation: ${a.groups.map((g) => `${g.name} ${fmtPct(g.pct)}${g.changePct != null && g.name !== 'Cash' ? ` (today ${fmtPct(g.changePct, true)})` : ''}`).join(', ')}`);
-      lines.push(`Largest position: ${a.largest.symbol} ${fmtPct(a.largest.pct)}${a.topTwo ? `; top two (${a.topTwo.symbols.join(' + ')}): ${fmtPct(a.topTwo.pct)}` : ''}`);
-      lines.push('Holdings, largest first (percent of portfolio; shares; price; change today):');
-      for (const p of a.positions) lines.push(`- ${p.symbol} (${p.kind}): ${fmtPct(p.pct)}; ${p.quantity}; ${fmtMoney(p.price)}; ${fmtPct(p.changePct, true)}`);
-    }
-    // Changes against saved snapshots, so "what changed this week?" has an answer.
-    for (const win of Object.keys(WINDOWS)) {
-      const c = comparisonFor(win);
-      if (!c) {
-        lines.push(`Compared with ${WINDOWS[win].label.toLowerCase()} ago: no saved snapshot that old yet.`);
-        continue;
-      }
-      const top = c.holdings.slice(0, 3).map((h) => `${h.symbol} ${fmtMoney(h.valueChange)} (${h.status}${h.priceChangePct != null ? `, price ${fmtPct(h.priceChangePct, true)}` : ''})`).join('; ');
-      lines.push(`Since ${when(c.from)} (${WINDOWS[win].label.toLowerCase()}): holdings + cash ${fmtMoney(c.change)} (${fmtPct(c.changePct, true, 2)}); from price moves ${fmtMoney(c.priceEffect)}, from buys and sells ${fmtMoney(c.shareEffect)}, from cash ${fmtMoney(c.cashChange)}. Biggest: ${top}.`);
-    }
-    // What moved the money (dollar impact, market context, multi-day trend).
-    for (const mode of ['since', 'today']) {
-      const f = moveFacts(s, records, { mode, now: s.readAt });
-      if (!f) continue;
-      lines.push(`What moved the money ${f.period}:`, ...f.facts.map((x) => `- ${x}`));
-      const heads = headlineText(reasonsFor(`${s.readAt}:${mode}`));
-      if (heads) lines.push('Headlines read from those holdings’ Robinhood pages (page text; possibly related, not proof of cause):', heads);
-    }
-    // Look-through: companies held directly and through funds (approximate fund weights).
-    const lt = lookThrough(a);
-    if (lt?.funds.length) {
-      lines.push(`Look-through via ${lt.funds.join(', ')} (fund weights approximate, ${lt.asOf}): ${lt.rows.filter((r) => r.viaFunds > 0).slice(0, 10).map((r) => `${r.symbol} ${fmtPct(r.pct)} (${fmtMoney(r.direct)} direct + ${fmtMoney(r.viaFunds)} via funds)`).join('; ')}.`);
-    }
-    // Returns, income and upcoming events, if they were read (Snapshot > Returns & income).
-    if (details) {
-      const r = returnsSummary(details.holdings);
-      if (r.rows.length) {
-        lines.push(`Returns (read ${when(details.readAt)}): total ${fmtMoney(r.totalReturn)} (${fmtPct(r.totalReturnPct, true)}) on ${fmtMoney(r.cost)} paid. Per holding: ${r.rows.map((x) => `${x.symbol} ${fmtMoney(x.totalReturn)} (${fmtPct(x.totalReturnPct, true)}), average cost ${fmtMoney(x.averageCost)}`).join('; ')}.`);
-      }
-      if (details.income) {
-        const i = details.income;
-        lines.push(`Income: dividends ${fmtMoney(i.dividendsThisMonth)} this month, ${fmtMoney(i.dividendsThisYear)} this year; stock lending ${fmtMoney(i.lendingThisYear ?? 0)} this year; pending dividends: ${i.pending.length ? i.pending.map((p) => `${p.name} ${fmtMoney(p.amount)} on ${new Date(p.date).toLocaleDateString()}`).join(', ') : 'none'}.`);
-      }
-      const dv = dividendView();
-      if (dv?.cal.entries.length) {
-        lines.push(`Dividends expected in the next 90 days: ${fmtMoney(dv.cal.total)} (${fmtMoney(dv.cal.confirmed)} confirmed, ${fmtMoney(dv.cal.estimated)} estimated): ${dv.cal.entries.slice(0, 8).map((e) => `${new Date(e.date).toLocaleDateString()} ${e.symbol ?? e.name} ${fmtMoney(e.amount)} (${e.status})`).join('; ')}.`);
-      }
-      if (dv?.yoc.length) lines.push(`Yield on cost: ${dv.yoc.slice(0, 8).map((r) => `${r.symbol} ${fmtPct(r.onCost ?? r.trailingOnCost)} on cost${r.yieldNow != null ? ` (${fmtPct(r.yieldNow)} now)` : ''}`).join('; ')}.`);
-      const ev = Object.entries(details.holdings).filter(([, d]) => d.earnings?.date).map(([sym, d]) => `${sym} ${new Date(d.earnings.date).toLocaleDateString()}${d.earnings.timing ? ` (${d.earnings.timing})` : ''}`);
-      if (ev.length) lines.push(`Next earnings dates: ${ev.join(', ')}.`);
-    }
-    const plan = planNow();
-    if (plan) lines.push(`Target allocation: ${plan.rows.map((x) => `${x.group} ${fmtPct(x.current)} now vs target ${fmtPct(x.target, false, 0)} (${x.dollars >= 0 ? '+' : '−'}${fmtMoney(Math.abs(x.dollars))} to get there)`).join('; ')}.`);
-    return { title: 'Robinhood home: numbers computed by Folioglass', url: s.url, text: lines.filter(Boolean).join('\n') };
+    const headlines = Object.fromEntries(['since', 'today'].map((mode) => [mode, headlineText(reasonsFor(`${s.readAt}:${mode}`))]));
+    const text = homeText({ snap: s, analysis, conclusions: currentConclusions(), records, details, plan: planNow(), headlines });
+    return { title: 'Robinhood home: numbers computed by Folioglass', url: s.url, text };
   }
 
   $('snap-refresh').onclick = () => refresh();
