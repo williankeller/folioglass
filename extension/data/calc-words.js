@@ -25,7 +25,7 @@ export const FILLER = new Set((
  */
 export const CONCEPTS = {
   // Phrases that mean nothing here, though their words might.
-  FILL: 'in other words|work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me|come from|came from',
+  FILL: 'yes or no|in other words|work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me|come from|came from',
   // Known words that together mean something no calculation covers: always declined.
   ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|anything but|nothing but|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
@@ -68,12 +68,12 @@ export const CONCEPTS = {
   AVG: 'average|avg|mean|on average',
   AVGCOST: 'new average|new average cost|new average price|new cost basis|average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
   GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|doing good|doing well|doing great|doing fine|doing ok|doing okay|doing alright|performing well|performing good|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|gone up or down|go up or down|went up or down|goes up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
-  LOSS: 'doing bad|doing badly|doing poorly|doing terribly|performing badly|performing poorly|loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
+  LOSS: 'lost value|losing value|lose value|doing bad|doing badly|doing poorly|doing terribly|performing badly|performing poorly|loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
   WINNERS: 'winner|winners|gainer|gainers|best performer|best performers|best performing|top performer|top performers|top performing|best stock|best investment|best holding|best position|best pick',
   WORSTS: 'worst performer|worst performers|worst performing|worst stock|worst investment|worst holding|worst position|biggest loser|biggest losers|worst pick',
   BREAKEVEN: 'get me back to even|gets me back to even|getting back to even|get to be even|to be even|break even|broken even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
   SINCEBUY: 'since i bought|since buying|since i bought it|since i bought them|since purchase|since i started|since i opened|since i got|since i invested|since i first bought|on what i paid|from what i paid|vs what i paid|versus what i paid|compared to what i paid|over what i paid|against what i paid|all time|all-time|lifetime|to date',
-  PRICEGAIN: 'price gains|actual price gains|actual gains|actual gain|real gains|market gains|from the market|from price changes|from price moves|from prices',
+  PRICEGAIN: 'net of deposits|net of my deposits|net of contributions|net of my contributions|price gains|actual price gains|actual gains|actual gain|real gains|market gains|from the market|from price changes|from price moves|from prices',
   UNREALIZED: 'unrealized|unrealised|paper|on paper',
   REALIZED: 'realized|realised',
 
@@ -168,6 +168,8 @@ export const CONCEPTS = {
   COMPANY: 'company|companies|business|businesses',
   SPREAD: 'diversified|diversification|diverse|concentrated|concentration|spread out|top heavy|top-heavy|eggs in one basket|too much in one|all in one|risky|risk',
   RANGE: '52 week high|52-week high|52 week low|52-week low|52 week range|52-week range|year high|yearly high|52wk high|52wk low',
+  // A yearly rate of return: no calculation covers it, so the answer can say why.
+  YEARLYRATE: 'irr|xirr|cagr|twr|twrr|mwr|mwrr|annualized return|annualised return|time weighted return|time-weighted return|money weighted return|money-weighted return|internal rate of return|compound annual growth rate',
   STATS: 'pe|p/e|pe ratio|p/e ratio|beta|market cap|eps|volume|volatility|sharpe|sharpe ratio|alpha|standard deviation|rsi|moving average|price target|analyst|analysts|rating|ratings',
   // No calculation covers sectors: they're here so the answer can say why.
   SECTOR: 'sector|sectors|industry|industries|tech|technology|tech stocks|tech stock|healthcare|health care|financials|energy|utilities|semiconductors|semis|consumer staples|real estate|industrials',

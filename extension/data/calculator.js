@@ -73,6 +73,7 @@ function explain(q) {
   if (q.has('NEWS')) return declined(q, 'not-in-data', 'That needs the news, which I don’t calculate from.');
   if (q.has('WHY')) return declined(q, 'not-in-data', 'I can show what changed and by how much, but not why.');
   if (q.has('SECTOR')) return declined(q, 'not-in-data', 'Robinhood’s pages don’t say which sector a holding is in, so I can’t add up sectors. I can compare your ETFs, stocks and crypto.');
+  if (q.has('YEARLYRATE')) return declined(q, 'not-in-data', 'I don’t work out a yearly rate of return like IRR or CAGR: that needs every deposit and the value on each date. I can say how much you’re up since you bought, or over a period like “this month”.');
   if (q.has('STATS')) return declined(q, 'not-in-data', 'I don’t have market statistics like beta or P/E for a whole portfolio.');
   if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”');
   if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, 'not-in-data', 'I can’t see your tax lots, only the average cost of each holding.');
