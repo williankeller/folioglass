@@ -6,7 +6,7 @@ import { research, stripLeadIn, routeQuestion } from '../llm/research.js';
 import { webEnabled, holdingNews, marketNews, tenYearYield } from '../lib/web.js';
 import { suggestions, remember, symbolsIn, memoryContext, followUps } from '../data/suggest.js';
 import { renderMarkdown } from './markdown.js';
-import { checkAgainstFacts } from '../data/portfolio.js';
+import { checkAnswer, answerNote } from '../data/portfolio.js';
 import { parseStockPage, stockFactsBlock, periodInQuestion } from '../data/positions.js';
 import { checkClaims, withoutSentences } from '../data/conclusions.js';
 
@@ -409,17 +409,11 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
           }
           for (const st of out.querySelectorAll('.step.transient')) st.remove();
           // Ask answers aren't rewritten from facts like the Summary, so check them after
-          // the fact: list numbers that aren't in what Folioglass read for this question.
+          // the fact: list numbers given to the wrong holding, or that weren't in what was read.
           const read = (globalThis.__folioglassRaw ?? []).filter((t) => t.startsWith('[tool result]'));
           if (read.length && ev.answer) {
-            const { problems } = checkAgainstFacts(ev.answer, [question, ...read, opts.context ?? ''], []);
-            const unique = [...new Set(problems.map((p) => p.number))].slice(0, 6);
-            if (unique.length) {
-              out.append(Object.assign(document.createElement('div'), {
-                className: 'unchecked',
-                textContent: `Not in the data Folioglass read: ${unique.join(', ')}. Treat ${unique.length === 1 ? 'it' : 'them'} as unverified.`,
-              }));
-            }
+            const note = answerNote(checkAnswer(ev.answer, [question, ...read, opts.context ?? ''], views.askContext?.()).problems);
+            if (note) out.append(Object.assign(document.createElement('div'), { className: 'unchecked', textContent: note }));
           }
           // Follow-up questions about the holding this answer was about (written by code).
           const next = followUps(symbols, { analysis: ctxNow.analysis, lookThrough: ctxNow.lookThrough, web: webOn })

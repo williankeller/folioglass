@@ -83,6 +83,11 @@ The model never produces a number on its own:
    contradict code's conclusions (for example "this was market-wide").
 4. If either check fails, the panel shows code's draft instead.
 
+Ask's answers have no draft to fall back on, so they are checked after they're written:
+`checkAnswer` ties each number to the holding the sentence gives it to and compares it with that
+holding's own numbers. A number that belongs to another holding, or to nothing that was read, is
+listed under the answer.
+
 ## Robinhood's pages
 
 Folioglass reads the pages as text and aria-labels, not Robinhood's private APIs. That's what makes
