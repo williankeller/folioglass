@@ -3,6 +3,7 @@
 
 import { contributions } from './moves.js';
 import { r2, money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, num, needHome, needAllReturns, costOf, notHeld, Decline } from './calc-kit.js';
+import { GROWTH } from './calc-growth.js';
 import { WHATIFS, KIND, isNow, asRead, groupWord, words, exclusion, saysBut, heldOne, priced, account, costMaybe } from './calc-whatif.js';
 
 const retStep = (r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`;
@@ -494,4 +495,4 @@ const OWN = [
 /** "How much NVDA do I have and how is it today": two answers, which one calculation can't give. */
 function asksHoldingToo(q) { return q.has('WORTH') || (q.has('HAVE') && q.has('GROUP', 'SYM') && asksHolding(q)); }
 
-export const RETURNS = [...OWN.map((c) => ({ ...c, if: (q) => !saysBut(q) && (!c.if || c.if(q)) })), ...WHATIFS];
+export const RETURNS = [...OWN.map((c) => ({ ...c, if: (q) => !saysBut(q) && (!c.if || c.if(q)) })), ...WHATIFS, ...GROWTH];

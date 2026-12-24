@@ -25,7 +25,8 @@ export const FILLER = new Set((
  */
 export const CONCEPTS = {
   // Phrases that mean nothing here, though their words might.
-  FILL: 'work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me',
+  FILL: 'work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|take a look at|pull up|bring up|view|over there|for me' +
+    '|yes or no|make me the|make me a|the hell|the heck|the fuck|so much|is trash|is garbage|is killing me|isn\'t it|isnt it|separately|going on with|at market|at market price|at the market price|at today\'s price|at today\'s prices|at the current price',
   // Known words that together mean something no calculation covers: always declined.
   ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|anything but|nothing but|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
@@ -44,26 +45,26 @@ export const CONCEPTS = {
   PRICE: 'price|prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
   SHARES: 'share|shares|unit|units|coin|coins',
   HAVE: 'have|have got|i\'ve got|own|owned|hold|held|got|sitting in|sitting on|tied up|parked',
-  HOLDINGS: 'holding|holdings|position|positions|investment|investments|stocks i own|stocks do i own|things i own|names|assets|tickers',
+  HOLDINGS: 'holding|holdings|position|positions|investment|investments|stocks i own|stocks do i own|things i own|names|assets|tickers|stack|bag|bags',
   PORTFOLIO: 'portfolio|portfolios|account|accounts|everything|whole portfolio|entire portfolio|total portfolio|whole account|entire account|total account|net worth|nest egg|all my money',
   TOTAL: 'total|totals|in total|altogether|all together|all told|overall|combined|in all|together|sum|added up|add up|adds up|aggregate|collectively',
   CASH: 'cash|buying power|uninvested|uninvested cash|available cash|cash balance|spare cash|idle cash|dry powder|available to invest|available to trade|cash on hand|left to invest|left to spend',
   INVESTED: 'invested|invested in|in the market',
-  PCT: '%|percent|percentage|percents|pct|share of|weight|weighting|weighted|allocation|allocated|proportion|fraction|how big a part|how large a part|how big|what part of|portion|slice|make up|makes up|represent|represents|in percent|percent of|percentage of|how big of a part|made up of|take up|takes up|accounts for|account for',
+  PCT: '%|percent|percentage|percents|pct|share of|weight|weights|weighting|weighted|allocation|allocated|proportion|fraction|how big a part|how large a part|how big|what part of|portion|slice|make up|makes up|represent|represents|in percent|percent of|percentage of|how big of a part|made up of|take up|takes up|accounts for|account for',
   MIX: 'split between|mix between|divided between|mix|split|asset allocation|asset mix|spread|how is my portfolio split|divided',
 
   COST: 'cost|costs|paid|pay|cost basis|basis|total cost|spent|spend|spending|put into|put in|purchase price|principal|original investment|initial investment',
   AVG: 'average|avg|mean|on average',
-  AVGCOST: 'new average|new average cost|new average price|new cost basis|average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
-  GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|gone up or down|go up or down|went up or down|goes up or down|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
-  LOSS: 'loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
+  AVGCOST: 'weighted avg|weighted average cost|weighted avg cost|cost basis per share|basis per share|avg cost basis per share|average cost basis per share|new average|new average cost|new average price|new cost basis|average cost|avg cost|average price|average buy price|avg price|avg buy price|cost average|average cost basis|avg cost basis|average purchase price|price i paid|cost per share|paid per share|pay per share|average share price|average cost per share|price per share i paid|average paid|entry price|average entry',
+  GAIN: 'gain|gains|gained|profit|profits|return|returns|returned|up|made|make|making|earned|earn|performance|performed|performing|perform|doing|roi|pnl|p&l|p/l|p and l|profit and loss|profit or loss|gain or loss|gain/loss|up or down|gone up or down|go up or down|went up or down|goes up or down|in positive|in the positive|positive|total return|total returns|total gain|total gains|total profit|return on investment|in the green|in profit|profitable|ahead|winning|appreciated|gone up|grown|grew|growth|rate of return',
+  LOSS: 'capital loss|capital losses|in the negative|loss|losses|lost|lose|losing|down|in the red|red|underwater|under water|negative|behind|below cost|below what i paid|losers|loser|gone down|total loss|total losses',
   WINNERS: 'winner|winners|gainer|gainers|best performer|best performers|best performing|top performer|top performers|top performing|best stock|best investment|best holding|best position|best pick',
   WORSTS: 'worst performer|worst performers|worst performing|worst stock|worst investment|worst holding|worst position|biggest loser|biggest losers|worst pick',
   BREAKEVEN: 'break even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
   SINCEBUY: 'since i bought|since buying|since i bought it|since i bought them|since purchase|since i started|since i opened|since i got|since i invested|since i first bought|on what i paid|from what i paid|vs what i paid|versus what i paid|compared to what i paid|over what i paid|against what i paid|all time|all-time|lifetime|to date',
   PRICEGAIN: 'price gains|actual price gains|actual gains|actual gain|real gains|market gains|from the market|from price changes|from price moves|from prices',
   UNREALIZED: 'unrealized|unrealised|paper|on paper',
-  REALIZED: 'realized|realised',
+  REALIZED: 'realized|realised|realize|realise',
 
   BIGGEST: 'biggest|largest|top|most|highest|best|max|maximum|greatest|main|heaviest|number one|#1|single biggest|single largest|biggest single|largest single',
   SMALLEST: 'smallest|lowest|least|worst|tiniest|min|minimum|bottom',
@@ -106,7 +107,7 @@ export const CONCEPTS = {
 
   DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',
   INCOME: 'income|passive income|passively',
-  RECEIVED: 'received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
+  RECEIVED: 'proceeds|received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
   EXPECTED: 'yet to come|still to come|left to come|to come|expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future|should i expect|should i be getting|should i receive|can i expect|do i expect',
   YIELD: 'yield|yields|yielding|dividend yield|dividend yields|dividend rate',
   ONCOST: 'yield on cost|on cost',
@@ -115,7 +116,7 @@ export const CONCEPTS = {
   BYMONTH: 'by month|month by month|each month|every month|monthly breakdown',
 
   CHANGE: 'change|changed|changes|move|moved|moving|swing|swung|fluctuate|difference since|gone',
-  MOVERS: 'mover|movers|biggest move|biggest moves|biggest mover|biggest movers|big moves|moved the most|moved my account|moved my portfolio|moving my portfolio|driving|drove|dragging|dragged|hurt|hurting|helped|helping|contributed most|contributed the most|held me back|holding me back|weighing on|weighed on|dragged down|dragging down|pulled down|boosted|boosting|lifted',
+  MOVERS: 'mover|movers|biggest move|biggest moves|biggest mover|biggest movers|big moves|moved the most|moved my account|moved my portfolio|moving my portfolio|responsible for|responsible|to blame for|to blame|driving|drove|dragging|dragged|hurt|hurting|helped|helping|contributed most|contributed the most|held me back|holding me back|weighing on|weighed on|dragged down|dragging down|pulled down|boosted|boosting|lifted',
   PEAK: 'peak|high|highs|the high|that high|its high|highest saved value|highest saved|all time high|all-time high|ath|highest point|high point|record high|highest value|highest it\'s been|highest its been|high water mark',
   TROUGH: 'low|lows|trough|the low|all time low|all-time low|record low|lowest point|low point|lowest value|bottomed',
   DAY: 'day|days|single day|one day|one-day|in a day|in one day|daily',
@@ -134,6 +135,9 @@ export const CONCEPTS = {
   LONGTERM: 'long term|long-term|short term|short-term',
 
   EARNINGS: 'earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
+  SWAP: 'swap|swapping|swapped|convert|converting|converted|exchange|exchanging|switch|switching',
+  CUT: 'cut|cuts|cutting|slash|slashes|slashed',
+  RAISE: 'raise|raises|raised|hike|hikes|hiked',
   FEES: 'costing me|costing|fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',
   THROUGH: 'through|contain|contains|once you count|if you count|when you count|counting|once i count|if i count|via|indirectly|indirect|inside|hidden|exposure|exposed|exposed to|overlap|overlaps|overlapping|including funds|including etfs|counting funds|counting etfs|including my etfs|including my funds|counting my etfs|counting my funds|looking through|look through|look-through|underlying|really own|actually own|true exposure|total exposure',
   DIRECT: 'direct|directly|outright',
@@ -185,7 +189,7 @@ export const WORDY_TICKERS = new Set(('A ALL AN ANY ARE AS AT BE BIG BY C CAN CA
   'LINK SNAP COIN HOOD ARM UNIT DOW NET AI AM PM TV DE GE HD CAT UPS HAVE ELSE SUM OF THE TO BUY SELL LOT SNOW PINS DASH BILL BOX PATH ROOT RUN PLUG TEAM ZIP ICE OPEN WISH MOS FIVE CAKE WING BOOT EYE SKY SUN MAR MAY MON SEP DEC').split(' '));
 
 /** Capitals that are never tickers here. */
-export const NOT_TICKERS = new Set(('ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA US UK EU ' +
+export const NOT_TICKERS = new Set(('FV PV ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA US UK EU ' +
   'HSA SEP RSU RSUS ESPP ESOP ISA TFSA RRSP FSA HYSA CD CDS HELOC CPI GDP FED FOMC AGI RMD RMDS AUM NAV EBITDA EV DCF TTM YTM LTCG STCG PDF CSV OTC ITM OTM DTE SPAC ADR HODL FOMO YOLO TA DD WSB RN TBH IDC MACD RSI SMA EMA MOM MAX MIN AVG PCT TOT QTY ID CC BRB THX AKA VS ' +
   'JAN FEB MAR APR MAY JUN JUL AUG SEP SEPT OCT NOV DEC MON TUE WED THU FRI SAT SUN').split(' '));
 

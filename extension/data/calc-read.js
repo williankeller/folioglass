@@ -8,6 +8,7 @@
 import { KNOWN_ETFS } from './portfolio.js';
 import { FILLER, CONCEPTS, GROUPS, NAMES, NOT_TICKERS, REAL_WORDS, TYPOS, FIXABLE, WORDY_TICKERS } from './calc-words.js';
 import { timeAt, TIME_WORDS } from './calc-time.js';
+import { readGrowth } from './calc-growth.js';
 
 /** A lookup table where "constructor" isn't a key. */
 const table = (o) => Object.assign(Object.create(null), o);
@@ -49,7 +50,7 @@ const maybeOk = (c) => c.next === 'you' || c.next === 'like' || /\b(can|could) i
 const SOMETIMES = table({
   still: (c) => !c.has('IF'),
   // "Buy it back", "buy NVDA again".
-  back: (c) => c.has('BUY') && c.end,
+  back: (c) => (c.has('BUY') || (c.has('SELL') && c.has('COST'))) && c.end,
   again: (c) => c.has('BUY'),
   yet: (c) => c.end,
   ever: isHigh,
@@ -60,7 +61,14 @@ const SOMETIMES = table({
   some: (c) => c.has('WASH') || /\b(sold|bought|have|own|hold|got|made|lost) some\b/.test(c.s),
   too: (c) => c.end || c.has('SPREAD'),
   like: (c) => /\b(would|looks?|feels?|be) like\b|\blike to\b/.test(c.s),
-  want: (c) => /\bwant to (buy|sell|add|invest|put)\b/.test(c.s),
+  want: (c) => /\bwant (to )?(buy|sell|add|invest|put)\b/.test(c.s),
+  // "New average", "new total": what it would be after the what-if.
+  new: (c) => /^(avg|average|weighted|cost|total|weight|weights|weighting|balance|value|allocation|percentage|percent|basis)$/.test(c.next) && (c.has(...WHATIFS) || c.has('NUM')),
+  after: (c) => c.has('BUY', 'SELL') && /\bafter (i |you |we )?(buy|buying|sell|selling|adding|add|putting)\b/.test(c.s),
+  only: (c) => /\b(stocks?|etfs?|funds?|crypto) only$/.test(c.s),
+  bring: (c) => c.has('NUM') && c.has('SYM', 'GROUP') && c.has('UNDER', 'OVER', 'DEPOSIT', 'BUY', 'SELL'),
+  makes: (c) => c.has('NUM') && c.has('PRICE', 'NEED') && c.has('WORTH'),
+  means: (c) => c.has('NUM') && /\bmeans how (many|much)\b/.test(c.s),
   amount: (c) => (c.next === 'of' ? c.has('SYM', 'DIVIDEND', 'CASH', 'INTEREST', 'DEPOSIT') : ['dollar', 'total', 'what', 'the'].includes(c.prev)),
   robinhood: (c) => ['my', 'in', 'on', 'at', 'from', 'into', 'the', 'with', 'by', 'to'].includes(c.prev) || c.nextTag === 'PORTFOLIO',
   us: (c) => !['GROUP', 'BENCH', 'HOLDINGS', 'COMPANY', 'UNKNOWN'].includes(c.nextTag),
@@ -129,6 +137,14 @@ function tokenize(text, dotted) {
     .replace(/\bS\s*&\s*P\b/gi, 's&p').replace(/\bP\s*&\s*L\b/gi, 'p&l').replace(/\b401\s?\(?k\)?(?!\w)/gi, '401k').replace(/(\d)\s*-?\s*per\s*cent\b/gi, '$1%').replace(/(\d)\s+percent\b/gi, '$1%').replace(/(\d+)-(day|week|month|year)s?\b/gi, '$1 $2')
     .replace(/\b(can|won|wouldn|couldn|doesn|didn|don|isn|aren|wasn|weren|haven|hasn|hadn|shouldn)('?t)\b/gi, (w, v, t) => { if (w.toLowerCase() === 'cant' || w.toLowerCase() === "can't") return 'can not'; return t.length === 2 ? { won: 'will not', don: "don't", isn: "isn't", aren: "aren't", didn: "didn't" }[v.toLowerCase()] ?? `${v.slice(0, -1)} not` : w; })
     .replace(/\bcannot\b/gi, 'can not')
+    // "500/mo", "gain/share".
+    .replace(/([a-z\d%])\s?\/\s?(mo|month|wk|week|yr|year|day|share)\b(?!\/)/gi, (w, a, u) => `${a} per ${{ mo: 'month', wk: 'week', yr: 'year' }[u.toLowerCase()] ?? u}`)
+    .replace(/(\d|\s)@\s*(?=[$\d])/g, '$1 at ')
+    .replace(/(^|[^\d.$])(\d{1,3}) cents?\b/gi, (w, a, n) => `${a}$${(n / 100).toFixed(2)}`)
+    .replace(/\b(up|down|by|rises?|falls?|drops?|gains?|loses?|every) (?:a|one) (dollar|buck)\b/gi, '$1 $$1')
+    .replace(/\btodays\b/gi, "today's").replace(/\bthats\b/gi, "that's")
+    .replace(/\btake ((?:\$|\d)[\d,.]*k?) out\b/gi, 'take out $1')
+    .replace(/\b(gains?|returns?|profit) ?(?:\/|divided by) ?(?:my |the )?(?:total )?cost(?: basis)?\b/gi, '$1 percent')
     // "Leave the cash out" isn't cashing out.
     .replace(/\b(leav(?:e|ing)) ((?:my |the )?cash) out\b/gi, '$1 out $2')
     // "Nov 1-15" is a range of days.
@@ -225,13 +241,25 @@ const ME = /\b(i|im|ive|me|my|mine|we|our|us|myself)\b/;
 const PER_SHARE = 'I don’t work that out per share. Ask for the total, or for the share price.';
 /** "A share of NVDA": one share to buy or sell, its price, or what you paid for one. */
 function shareAt(lows, i, s) {
+  // "Another share of VOO", "a whole bitcoin", "a full share": one of them.
+  if (/^(another|a|one)$/.test(lows[i]) && (lows[i] === 'another' ? /^(share|coin)$/.test(lows[i + 1]) : /^(whole|full|entire)$/.test(lows[i + 1]))) {
+    const at = lows[i] === 'another' ? i + 1 : i + 2;
+    const noun = /^(share|coin|unit)$/.test(lows[at]) ? 1 : 0;
+    const len = at - i + noun;
+    if (!/^(portfolio|account|thing|day|week|month|year|lot|position|holding)$/.test(lows[at] ?? '') && (noun || /\b(buy|afford|get|sell)\b/.test(s))) return { len, token: { tag: 'NUM', num: { v: 1, unit: 'shares' } } };
+  }
   if (!/^(a|one|per|each|single)$/.test(lows[i]) || lows[i + 1] !== 'share') return null;
   const of = lows[i + 2] === 'of';
   if (of && /^(my|the|our|everything|total)$/.test(lows[i + 3] ?? '')) return null; // "a share of my portfolio" is a percent
   const len = of ? 3 : 2;
   if (/\b(sell|sold|selling|buy|buying|add|adding|afford|dump|unload)\b/.test(s)) return lows[i] === 'a' || lows[i] === 'one' ? { len: 2, token: { tag: 'NUM', num: { v: 1, unit: 'shares' } } } : null;
   if (/\bi (paid|pay|spent)\b/.test(s)) return { len, token: { tag: 'AVGCOST' } };
-  if (/\b(pays?|paid|paying|dividends?|divs?|earnings|earns?|makes?|made|up|down|gains?|gained|lost|loss|profit)\b/.test(s)) return { len, unclear: PER_SHARE };
+  // "By 5 cents a share": an amount for each share, not a price.
+  if (!of && /^\$?[\d.]+$/.test(lows[i - 1] ?? '')) return { len, token: { tag: 'PERSHARE' } };
+  if (/\b(pays?|paid|paying|dividends?|divs?|earnings)\b/.test(s)) return { len, unclear: PER_SHARE };
+  if (!of && lows[i] !== 'a' && /\b(cost|basis)\b/.test(s)) return { len, token: { tag: 'AVGCOST' } };
+  // "Gain per share": a calculation of its own (calc-returns.js).
+  if (/\b(earns?|makes?|made|up|down|gains?|gained|lost|loss|profit|return|returns)\b/.test(s)) return { len, token: { tag: 'PERSHARE' } };
   return { len, token: { tag: 'PRICE' } };
 }
 
@@ -262,6 +290,8 @@ export function readQuestion(text, book, memory = null) {
   const symbolFor = (w) => {
     if (/^\$[a-z]/i.test(w.raw)) return w.raw.slice(1).toUpperCase();
     const up = w.raw.toUpperCase();
+    // "o down how much": no question starts with that word, so it's Realty Income when that is held.
+    if (w === words[0] && w.low === 'o' && words.length > 1 && held.has('o')) return 'O';
     // Lower case: only tickers that aren't words. "A" and "I" are never tickers without a $.
     if (!isCaps(w)) return everyday(w.low) || !/^[a-z][a-z0-9.]*$/.test(w.low) ? null : held.get(w.low) ?? (TICKERS.has(up) ? up : null);
     if (up === 'A' || up === 'I') return null;
@@ -319,6 +349,9 @@ export function readQuestion(text, book, memory = null) {
     tokens.push({ ...best.token, low: lows.slice(i, i + best.len).join(' '), text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), stop: words[i + best.len - 1].stop });
     i += best.len;
   }
+  // "If it grows 7% a year for 10 years": a kind of sentence of its own.
+  const plan = readGrowth(tokens, memory?.sym);
+  if (plan) return finish({ text: String(text), lower: s, tokens: [{ tag: 'GROWTH', plan, low: s, text: String(text) }, ...(plan.sym ? [plan.sym] : [])], corrections }, memory);
   return finish({ text: String(text), lower: s, tokens: inContext(tokens, s, book), corrections }, memory);
 }
 
@@ -339,6 +372,11 @@ function collision(word, sym, w, i, lows, shouting, held = true) {
 }
 
 const kindOf = (sym, book) => book.held(sym)?.kind ?? (KNOWN_ETFS.has(sym) ? 'etf' : CRYPTO.has(sym) ? 'crypto' : 'stock');
+
+/** "Without selling" (while adding money), "anything not down", "excluding losers": a NOT that calculations act on. */
+const notWhatItSeems = (list, i) => (list[i].low === 'without' && list[i + 1].tag === 'SELL' && list.some((t) => t.tag === 'DEPOSIT'))
+  || (list[i].low === 'not' && list[i + 1].tag === 'LOSS' && list.some((t) => t.low === 'anything' || t.low === 'nothing'))
+  || (/^(excluding|without|ignoring|not counting|not including|except|minus)$/.test(list[i].low) && /^(losers|winners)$/.test(list[i + 1].low));
 
 /** Settles the words whose meaning depends on the rest of the question. */
 function inContext(list, s, book) {
@@ -395,6 +433,7 @@ function inContext(list, s, book) {
     if (t.tag !== 'NUM' || t.num.unit !== 'plain' || tokens[i + 1]?.tag === 'SHARES') return t;
     const verb = tokens.slice(0, i).reverse().find((x) => x.tag !== 'FILL' && x.tag !== 'OTHER')?.low ?? '';
     if (/^(put|putting|invest|investing|invested|throw|spend|spent|deposit|deposited|depositing)$/.test(verb)) return { ...t, num: { ...t.num, unit: 'usd' } };
+    if (/^(add|adding|added)$/.test(verb) && has('PORTFOLIO', 'CASH') && !has('SYM', 'GROUP')) return { ...t, num: { ...t.num, unit: 'usd' } };
     if (/^(add|adding|added)$/.test(verb) && /^(to|into|in)$/.test(tokens[i + 1]?.low ?? '')) return { ...t, tag: 'UNCLEAR', why: `Is that $${t.num.v} or ${t.num.v} shares?` };
     return t;
   });
@@ -407,6 +446,8 @@ function inContext(list, s, book) {
   tokens = tokens.flatMap((t) => {
     if (t.tag !== 'NUM' || !t.sign) return [t];
     const move = t.sign === '-' ? 'FALL' : 'RISE';
+    // "nvda -10%", "btc +25% new total": a what-if with nothing around it.
+    if (t.num.unit === 'pct' && tokens.every((x) => ['SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH', 'NUM', 'FILL', 'TOTAL', 'WORTH'].includes(x.tag) || x.low === 'worth') && tokens.filter((x) => x.tag === 'NUM').length === 1 && has('SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH')) return [{ tag: move, text: t.text, low: t.sign === '-' ? 'falls' : 'rises' }, t];
     const other = t.sign === '-' ? 'RISE' : 'FALL';
     if (t.num.unit !== 'pct' || has(other) || has('GAIN') || (has('LOSS') && t.sign === '+')) return t.sign === '-' || t.num.unit === 'pct' ? [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there. Say it in words, like “falls 10%”.', text: t.text, low: '' }] : [t];
     return has(move) || !has('IF') ? (has(move) ? [t] : [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there.', text: '', low: '' }]) : [{ tag: move, text: t.text, low: '' }, t];
@@ -414,7 +455,7 @@ function inContext(list, s, book) {
 
   // "If NVDA doesn't fall 10%": the opposite of what the numbers would show.
   const content = tokens.filter((t) => t.tag !== 'FILL');
-  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
+  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag) && !notWhatItSeems(content, i))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
 
   // "nvidia stock", "stock NVDA", "BTC crypto": the group word only describes the holding.
   const drop = new Set();
@@ -456,6 +497,8 @@ function refersTo(tokens, i, s) {
   const has = (...tags) => before.some((t) => tags.includes(t.tag));
   const pointer = tokens[i].tag === 'POINTER';
   if (has(...NAMED)) return 'here';
+  // "How much would it cost to get to 30 VOO": what follows, not a holding from before.
+  if (tokens[i].low === 'it' && /^(cost|take)$/.test(tokens[i + 1]?.low) && tokens.slice(i + 1).some((t) => t.tag === 'SYM')) return 'here';
   // "What percent of my portfolio is it": the portfolio isn't "it".
   if (before.at(-1)?.tag === 'PORTFOLIO' && !has('CASH') && (has('PCT') || OF_WHOLE.test(s))) return 'before';
   // "What dividends does it pay": nor are the dividends.
