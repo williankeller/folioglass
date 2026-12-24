@@ -79,8 +79,16 @@ function explain(q) {
 
 const key = (a) => JSON.stringify((a.values ?? []).map((v) => `${v.unit}:${Math.abs(v.v).toFixed(2)}`).sort());
 
+const ITS = /\bits (?=(?:dividends?|divs?|yield|price|value|cost|earnings|returns?|average|avg|weight|share|gain|loss)\b)/i;
+
 function answerOne(text, book, memory) {
   const q = readQuestion(text, book, memory);
+  // "What's its dividend" is about the holding in the last answer, not the whole account.
+  if (ITS.test(text) && !q.syms.length && !q.groups.length && !q.has('PORTFOLIO', 'HOLDINGS', 'BIGGEST', 'SMALLEST', 'CASH', 'WHICH')) {
+    if (!memory?.sym) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
+    const r = answerOne(text.replace(ITS, `${memory.sym} `), book, null);
+    return r.status === 'answered' ? { ...r, question: text } : r;
+  }
   if (q.has('HOWTO')) return declined(q, 'advice', 'I can only read and calculate. For how to do something in Robinhood, use its help pages.');
   if (!q.tokens.length) return declined(q, 'unclear', 'Ask about your balance, a holding, dividends, trades or a “what if”.');
   const found = candidates(q);
@@ -99,40 +107,148 @@ function answerOne(text, book, memory) {
     return declined(q, 'unclear', `I can read that two ways: ${joinAnd(results.map((r) => r.reading))}. Which one do you mean?`, { readings: results.map((r) => r.reading) });
   }
   const r = results[0];
-  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : r.about ?? null }, named: !!(q.syms.length || q.groups.length || q.has('PORTFOLIO', 'HOLDINGS', 'CASH', 'DIVIDEND')) && !q.resolved };
+  return { ...r, question: text, corrections: q.corrections, memory: { sym: q.syms.length === 1 ? q.syms[0].symbol : r.about ?? null, group: !q.syms.length && q.groups.length === 1 ? q.groups[0] : null, text } };
 }
 
-const NEW_QUESTION = /(?<=\?)\s+(?=\S)|[.;\n]\s+(?=\S)|,?\s+(?:and|but|also|plus|then)\s+(?=(?:and\s+)?(?:how|what|whats|what's|when|which|who|is|are|am|do|does|did|if)\b)|,\s*(?=(?:how|what|whats|what's|when|which|who|am|do|does|did)\b)/i;
+// ---- More than one question at once ----------------------------------------------------
+
+const NEW_QUESTION = /(?<=\?)\s+(?=\S)|(?<!\b(?:vs|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec))[.;\n]\s+(?=\S)|,?\s+(?:and|but|also|plus|then)\s+(?=(?:and\s+|also\s+|then\s+)?(?:how|what|whats|what's|when|whens|which|who|is|are|am|do|does|did|if|last|next)\b)|\s+and\s+(?=(?:(?:this|last|next) (?:week|month|quarter|year)|today|yesterday)\W*$)|,\s*(?=(?:how|what|whats|what's|when|whens|which|who|am|do|does|did)\b)/i;
+const ASKS = /^\W*(?:(?:and|so|but|also|then|ok|plus)\s+)*(?:how|what|whats|what's|when|whens|which|who|why|is|are|am|do|does|did|has|have|was|were|will|would|can|could)\b/i;
+const POINTS = /\b(?:it|its|it's|that|that's|those|them|they|these|then|there|ones?|this(?! (?:day|week|month|quarter|year|morning|mon|tue|wed|thu|fri|sat|sun)))\b/i;
+/** "And how much through QQQM": the rest of the question before it. */
+const GOES_ON = /^\W*(?:and |but )?how (?:much|many) (?:of it |is |are |comes? |came )?(?:through|via|from|by|in)\b/i;
+const IF_NOT = /^\W*(?:and |but )?if (?:not|so|yes|no)\b/i;
+const CONDITION = /\b(?:what if|if|suppose|supposing|say|assuming|assume|imagine|let'?s say)\b.+?(?=,|\s+(?:how|what|whats|what's|when|which|would|do i|am i)\b|[?!]|\.(?:\s|$)|$)/i;
+/** Measures without a subject: "how much am I up" after "how much NVDA do I have". */
+const NO_SUBJECT = new Set('HOWMUCH HOWMANY WHEN PCT TOTAL PRICE SHARES GAIN LOSS CHANGE RISE FALL WORTH HAVE COST AVG AVGCOST TIME WHICH SINCEBUY IT POINTER DOLLARS UNREALIZED'.split(' '));
+const noSubject = (q) => q.tokens.every((t) => NO_SUBJECT.has(t.tag)) && !/\b(overall|account|portfolio)\b/i.test(q.text);
+/** "And by how much", "and when": more about the question before it, never a question of its own. */
+const MORE_OF_IT = new Set(['HOWMUCH', 'HOWMANY', 'WHEN', 'PCT', 'PRICE', 'SHARES']);
+const bare = (q) => q.tokens.length > 0 && q.tokens.every((t) => MORE_OF_IT.has(t.tag));
+/** Subjects a what-if on prices doesn't touch. */
+const APART = ['DIVIDEND', 'EARNINGS', 'DEPOSIT', 'WITHDRAW', 'INTEREST', 'LENDING', 'LAST'];
+const leans = (text, reason = 'This part depends on the part I couldn’t work out.') => ({ status: 'declined', code: 'unclear', question: text, corrections: [], reason });
+
+const sameValue = (x, y) => x.unit === y.unit && Math.abs(Math.abs(x.v) - Math.abs(y.v)) < 0.006;
+/** Whether an answer to the whole text also says what one of its parts asks. */
+const covers = (whole, part) => (part.values.length ? whole.values.some((v) => sameValue(v, part.values[0])) : whole.headline === part.headline);
+
+/** "What about Microsoft?", "and last month?": the question before it, about something else. */
+function sameAbout(text, before, book) {
+  if (!before) return null;
+  const lead = text.match(/^\W*(?:(?:and|so|ok|but)\s+)*(?:(?:what|how) about|and)\s+/i);
+  const [q, old] = [readQuestion(text.slice(lead?.[0].length ?? 0), book), readQuestion(before, book)];
+  if (q.tokens.length !== 1 || q.unknown.length || (!lead && q.tokens[0].tag !== 'TIME')) return null;
+  const [t] = q.tokens;
+  const kinds = t.tag === 'TIME' ? ['TIME'] : ['SYM', 'GROUP'].includes(t.tag) ? ['SYM', 'GROUP'] : null;
+  const was = kinds && old.tokens.filter((x) => kinds.includes(x.tag));
+  if (was?.length !== 1 || !was[0].text) return null;
+  const at = before.toLowerCase().indexOf(was[0].text.toLowerCase());
+  return at < 0 ? null : before.slice(0, at) + t.text + before.slice(at + was[0].text.length);
+}
+
+/** "How much of that is from KO", after "dividends this year": the same question about KO alone. Null when it isn't that. */
+function partOf(text, before, book) {
+  const x = text.match(/^\W*(?:and )?how much of (?:that|it|those|them)\b.*?\b(?:from|is|was|are|were|by|in)\s+(?:from |my |in )*(.+?)[?.!\s]*$/i)?.[1];
+  if (!x || !before) return null;
+  const [q, old] = [readQuestion(x, book), readQuestion(before, book)];
+  return q.tokens.length === 1 && ['SYM', 'GROUP'].includes(q.tokens[0].tag) && !old.syms.length && !old.groups.length ? `${before.replace(/[?.!\s]+$/, '')} from ${x}` : null;
+}
+
+/** Answers each part in order. What a part leaves out ("it", the holding, the "if") comes from the parts before it. */
+function answerParts(pieces, book, memory) {
+  let mem = memory;
+  let condition = null;
+  let lost = false; // a part failed: later parts that lean on it can't be read alone
+  let before = memory?.text ?? null;
+  const out = pieces.map((text, i) => {
+    const q = readQuestion(text, book, mem);
+    const points = POINTS.test(text);
+    const own = q.has('IF') && !IF_NOT.test(text);
+    let asked = text;
+    let r;
+    let fromBefore = false;
+    if (IF_NOT.test(text)) r = leans(text, 'This part depends on the answer before it. Ask it in full.');
+    else if (bare(q) && i > 0) {
+      asked = `${before ?? ''} ${text}`;
+      r = before && !lost ? answerOne(asked, book, mem) : leans(text);
+      if (r.status !== 'answered') r = leans(text, 'This part depends on the question before it. Ask it in full.');
+    }
+    else if (condition && !own && !(q.has(...APART) && !/\b(would|then|still)\b/i.test(text))) {
+      // "If NVDA drops 20%, what's my account worth and how much would I lose": the "if" holds for both.
+      asked = `${condition}, ${text}`;
+      r = answerOne(asked, book, mem);
+      if (r.status !== 'answered') r = { ...leans(text, 'This part depends on the “if” before it, and I can’t work it out with that. Ask it on its own.'), need: r.need ?? null };
+    } else {
+      const again = sameAbout(text, before, book) ?? partOf(text, before, book);
+      const named = !points && mem?.sym && noSubject(q) && q.tokens.length ? `${text.replace(/[?.!\s]+$/, '')} ${mem.sym}` : null;
+      const group = points && !mem?.sym && mem?.group ? text.replace(POINTS, `my ${mem.group}`) : null;
+      fromBefore = !!again;
+      for (const t of again ? [again] : [named, group, text]) {
+        if (!t) continue;
+        const x = answerOne(t, book, mem);
+        if (!r || r.status !== 'answered') { if (x.status === 'answered' || t === text || again) { r = x; asked = t; } }
+      }
+      if (lost && r.status === 'answered' && noSubject(q) && asked === text) r = leans(text);
+    }
+    if (own) condition = text.match(CONDITION)?.[0].trim() ?? text;
+    else if (/^what-if/.test(r.id ?? '')) condition ??= text.replace(/[?.!\s]+$/, '');
+    if (r.memory?.sym || r.memory?.group) mem = r.memory;
+    else if (q.syms.length === 1) mem = { sym: q.syms[0].symbol }; // not answered, but what "it" is from here on
+    if (r.status === 'answered') before = asked; else lost = true;
+    return { text, points, fromBefore, r: { ...r, question: text }, q };
+  });
+  // "How much did I make last month and how much did I deposit": the same month for both.
+  const times = [...new Set(out.flatMap((p) => p.q.tokens.filter((t) => t.tag === 'TIME').map((t) => t.text)))];
+  if (times.length === 1) {
+    for (const p of out) {
+      if (!p.r.assumed) continue;
+      const r = answerOne(`${p.text.replace(/[?.!\s]+$/, '')} ${times[0]}`, book, mem);
+      if (r.status === 'answered') p.r = { ...r, question: p.text };
+    }
+  }
+  return out;
+}
+
+/** The parts to show: the whole text answered as one question only when that leaves nothing out. */
+function split(text, whole, book, memory) {
+  const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
+  if (pieces.length < 2) return [whole];
+  if (pieces.length > 6) return [{ ...leans(text, 'That’s a lot at once. Ask me a few questions at a time.'), need: null }];
+  const parts = answerParts(pieces, book, memory);
+  const answered = parts.filter((p) => p.r.status === 'answered');
+  if (whole.status === 'answered') {
+    const left = parts.some((p) => {
+      if (p.fromBefore) return true;
+      if (p.r.status === 'answered') return !covers(whole, p.r);
+      // It couldn't be answered alone. Fine when it leans on the rest; otherwise the whole answer skipped it.
+      return ASKS.test(p.text) && !p.points && !GOES_ON.test(p.text) && !IF_NOT.test(p.text) && !noSubject(p.q) && !parts.some((x) => x.q.has('IF'));
+    });
+    if (!left || !answered.length) return [whole];
+  } else if (!answered.length && !(!whole.need && parts.some((p) => p.r.need))) return [whole];
+  // A statement that sets the scene isn't a question to decline.
+  const scene = (p) => /^\W*(?:i|i'm|im|we|my|the)\b/i.test(p.text) && !/\?|\b(?:how|what|when|which|if)\b/i.test(p.text);
+  const shown = parts.filter((p) => p.r.status === 'answered' || p.r.need || !scene(p));
+  return shown.map((p) => p.r);
+}
 
 /**
  * Answers a question: { status: 'answered' | 'partial' | 'declined', parts: [...] }.
  * Each part has headline, values, steps, notes, reading, or a decline reason.
- * memory: the previous answer's `memory`, so "it" can refer to its holding.
+ * memory: the previous answer's `memory`, so "it" can refer to its holding, and
+ * "what about Apple" to its question.
  */
 export function calculate(question, book, memory = null) {
   const text = String(question ?? '').trim();
-  const whole = answerOne(text, book, memory);
-  let parts = [whole];
-  if (whole.status !== 'answered' && !whole.need) {
-    const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
-    if (pieces.length > 1 && pieces.length <= 4) {
-      let mem = memory;
-      let lost = false; // a part failed: later parts that lean on it can't be read alone
-      const split = pieces.map((p) => {
-        const r = answerOne(p, book, mem);
-        if (r.memory?.sym) mem = r.memory;
-        if (lost && r.status === 'answered' && !r.named) return { status: 'declined', code: 'unclear', question: p, corrections: [], reason: 'This part depends on the part I couldn’t work out.' };
-        if (r.status !== 'answered') lost = true;
-        return r;
-      });
-      if (split.some((r) => r.status === 'answered' || r.need)) parts = split;
-    }
-  }
-  const ok = parts.filter((p) => p.status === 'answered').length;
+  const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book);
+  const parts = split(text, answerOne(again ?? text, book, memory), book, memory);
+  const ok = parts.filter((p) => p.status === 'answered');
+  const last = [...parts].reverse();
+  const about = last.find((p) => p.memory?.sym)?.memory ?? last.find((p) => p.memory?.group)?.memory ?? null;
   return {
-    status: ok === parts.length ? 'answered' : ok ? 'partial' : 'declined',
+    status: ok.length === parts.length ? 'answered' : ok.length ? 'partial' : 'declined',
     parts, question: text,
     need: parts.find((p) => p.need)?.need ?? null,
-    memory: [...parts].reverse().find((p) => p.memory?.sym)?.memory ?? null,
+    memory: ok.length ? { sym: about?.sym ?? null, group: about?.group ?? null, text: ok.at(-1).memory?.text ?? null } : null,
   };
 }
