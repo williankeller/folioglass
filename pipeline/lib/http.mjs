@@ -6,7 +6,18 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const USER_AGENT = process.env.FOLIOGLASS_USER_AGENT || 'Folioglass (https://github.com/williankeller/folioglass)';
+export const USER_AGENT = 'Folioglass (https://github.com/williankeller/folioglass)';
+/**
+ * The SEC only answers automated requests that declare a contact address
+ * (sec.gov/developer). Whoever runs the pipeline sets it in the environment; it
+ * goes to SEC hosts alone and is never logged or written to the output.
+ */
+const agentFor = (host) => {
+  if (!/(^|\.)sec\.gov$/.test(host)) return USER_AGENT;
+  const contact = process.env.FOLIOGLASS_SEC_CONTACT;
+  if (!contact) throw new Error('Set FOLIOGLASS_SEC_CONTACT first: the SEC refuses requests without a contact address.');
+  return `Folioglass ${contact}`;
+};
 const GAP_MS = { 'www.sec.gov': 150, 'data.sec.gov': 150 }; // the SEC allows 10 a second in total
 const DEFAULT_GAP_MS = 400;
 
@@ -30,12 +41,13 @@ export async function get(url, { cacheDir = null, maxAgeHours = 24, headers = {}
     const s = await stat(file).catch(() => null);
     if (s && Date.now() - s.mtimeMs < maxAgeHours * 3600e3) return readFile(file);
   }
+  const agent = agentFor(host);
   for (let i = 1; ; i++) {
     if (refused.has(host)) throw new Error(`${host} refused earlier: ${refused.get(host)}`);
     await slot(host);
     let res;
     try {
-      res = await fetch(url, { method, body, headers: { 'User-Agent': USER_AGENT, 'Accept-Encoding': 'gzip, deflate', ...headers }, signal: AbortSignal.timeout(120e3) });
+      res = await fetch(url, { method, body, headers: { 'User-Agent': agent, 'Accept-Encoding': 'gzip, deflate', ...headers }, signal: AbortSignal.timeout(120e3) });
     } catch (e) {
       if (i >= tries) throw new Error(`${url}: ${e.cause?.code ?? e.message}`);
       await wait(1000 * 2 ** i);

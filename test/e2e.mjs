@@ -4,6 +4,8 @@
 //
 //   node test/e2e.mjs            (from the project root)
 
+import { gzipSync } from 'node:zlib';
+import { sample } from './unit/funds.sample.mjs';
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -456,6 +458,34 @@ await step('MCP bridge: list tools and call one end to end', async () => {
   } finally {
     await client.close();
   }
+});
+
+await step('a holdings file opens in Settings, shows inside your funds, and a broken one is refused', async () => {
+  const raw = sample();
+  raw.funds[0].t = 'VTI'; // the home fixture holds VTI and AAPL
+  raw.sec.t[0] = 'AAPL';
+  const p = await ctx.newPage();
+  await p.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel/panel.html`);
+  const file = (name, data) => ({ name, mimeType: 'application/gzip', buffer: gzipSync(JSON.stringify(data)) });
+  await p.setInputFiles('#funds-input', file('funds.json.gz', raw));
+  await p.waitForFunction(() => /3 funds, file built 2026-12-20/.test(document.getElementById('funds-msg').textContent));
+  await p.setInputFiles('#funds-input', file('bad.json.gz', { ...raw, v: 9 }));
+  await p.waitForFunction(() => /wasn't used: The file is version 9/.test(document.getElementById('funds-msg').textContent));
+
+  // The service worker reads the same saved file, and it survives a reload.
+  const snap = await run('portfolio_snapshot');
+  assert.deepEqual(snap.look_through.funds, ['VTI']);
+  const aapl = snap.look_through.companies.find((c) => c.symbol === 'AAPL');
+  const vti = snap.holdings.find((h) => h.symbol === 'VTI').value;
+  assert.ok(Math.abs(aapl.via_funds - vti * 0.7) < 0.02, `${aapl.via_funds} of ${vti}`);
+  await p.reload();
+  await p.waitForFunction(() => !document.getElementById('inside-card').hidden);
+  assert.match(await p.textContent('#inside-body'), /AAPL.*Taiwan.*fee 0\.10%/s);
+
+  await p.evaluate(() => document.getElementById('funds-remove').click());
+  await p.waitForFunction(() => /No holdings file/.test(document.getElementById('funds-msg').textContent));
+  assert.equal(await p.evaluate(() => document.getElementById('inside-card').hidden), true);
+  await p.close();
 });
 
 await step('tab_close closes the agent tab', async () => {

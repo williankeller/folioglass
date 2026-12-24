@@ -19,6 +19,7 @@ extension/
     guard.js             approval / read-only guard for risky actions
     bridge.js            WebSocket client to the local bridge (off by default)
     web.js               web research fetching (opt-in), 30-minute cache
+    fundsfile.js         the all-funds file: open, save, refresh (opt-in)
   data/                  pure functions: parsing and calculations (unit tested)
     portfolio.js         home page parsing, allocation, concentration, flags, number check
     positions.js         stock page and History page parsing
@@ -28,7 +29,8 @@ extension/
     extras.js            flags from returns, income and earnings
     flagactions.js       "Look into it": facts, considerations, next step
     dividends.js         dividend calendar and yield on cost
-    etfs.js              ETF holdings dataset and look-through
+    etfs.js              look-through; small fallback list of top holdings
+    funds.js             the all-funds file: format, reading it, look-inside sums
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
@@ -48,6 +50,7 @@ extension/
     browse.js            developer tool console
   vendor/                WebLLM and fonts, copied by `npm install` (not in git)
 bridge/server.js         MCP (stdio) ↔ WebSocket bridge, localhost only
+pipeline/                builds the all-funds file from SEC reports
 scripts/vendor.mjs       copies WebLLM and fonts into extension/vendor/
 scripts/screenshots.mjs  docs and website screenshots from the test fixtures
 scripts/demo-video.mjs   the website's demo video (npm run demo, needs ffmpeg)

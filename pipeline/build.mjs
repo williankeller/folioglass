@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { get, refusals, USER_AGENT } from './lib/http.mjs';
+import { get, refusals } from './lib/http.mjs';
 import { filingsOf, listFunds } from './lib/edgar.mjs';
 import { parseNport } from './lib/nport.mjs';
 import { exposureOf, fundKind, kindOf } from './lib/classify.mjs';
@@ -18,7 +18,6 @@ const opt = { cacheDir: arg('cache', 'pipeline/.cache'), maxAgeHours: Number(arg
 const only = arg('only')?.toUpperCase().split(',');
 const today = new Date().toISOString().slice(0, 10);
 
-console.log(`Asking as: ${USER_AGENT}`);
 let list = await listFunds(opt);
 if (only) list = list.filter((f) => only.includes(f.ticker));
 if (arg('limit')) list = list.slice(0, Number(arg('limit')));
