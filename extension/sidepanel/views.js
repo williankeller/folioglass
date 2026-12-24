@@ -350,7 +350,8 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
       lists.append(ul);
     }
     const notes = [];
-    if (f.market?.sameWay) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, so ${f.market.share >= 0.95 ? 'roughly all' : `about ${fmtPct(f.market.share * 100, false, 0)}`} of your stocks-and-ETFs move was market-wide.`);
+    if (f.market?.verdict === 'less') notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}. Your stocks and ETFs moved much less than that implies: ${fmtMoney(f.market.actual)} instead of about ${fmtMoney(f.market.expected)}.`);
+    else if (f.market?.sameWay) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, so ${f.market.share >= 0.95 ? 'roughly all' : `about ${fmtPct(f.market.share * 100, false, 0)}`} of your stocks-and-ETFs move was market-wide.`);
     else if (f.market) notes.push(`Market: ${f.market.fund} ${fmtPct(f.market.fundPct, true)}, the other way, so your move wasn’t market-wide.`);
     else notes.push('Market: no broad-market fund in your holdings to compare with.');
     if (f.trend) {
