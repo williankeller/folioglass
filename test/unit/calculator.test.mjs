@@ -125,3 +125,14 @@ test('pending, received and paid', () => {
   assert.match(say(parts('is the ko dividend still pending', [22.95])), /^Yes/);
   assert.match(say(calculate('pending trades', book)), /No trade is pending/);
 });
+
+test('a follow-up that says very little', () => {
+  for (const [first, q, want] of [
+    ['how much is my voo worth', 'and cost', /^You paid \$10,922\.40 for your VOO/], ['did i beat the market this month', 'by how much', /0\.4 points behind/],
+    ['dividends this year', 'how much from schd', /^SCHD paid you \$111\.82/], ['how is my account doing this month', 'what about without tesla', /\$936\.09/], ['whats my balance', 'today?', /331\.74/],
+  ]) assert.match(say(then(first, q)), want, `${first} -> ${q}`);
+  // Not a follow-up: everything you hold, as when it is asked alone.
+  assert.match(say(then('how much nvda do i have', 'how much am i up')), /16,682\.02/);
+  parts('nvda price a month ago and now', [186.5 - 190.59]);
+  assert.match(say(calculate('my etfs vs my stocks this month and today', book)), /this month.*today: individual stocks −0\.39%/);
+});

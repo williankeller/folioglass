@@ -252,3 +252,16 @@ test('trades, asked other ways', () => {
   declines(['how much did i pay for the ZIP i sold'], book, /which lots/);
   answers([['proceeds of selling all my AAA', 1400]]); // a what-if, not a sale that happened
 });
+
+test('what money would pay in dividends', () => {
+  // AAA is $70 and yields 3%, $2.10 a share; FND yields 7%.
+  answers([
+    ['how many shares of AAA would I need to get $21 a month', [120, 8400, 100, 7000]], // 252 a year / 2.10
+    ['how much AAA do i need for 21 a year in dividends', [10, 700, 0], /already there/],
+    ['put 1000 into AAA how much dividend is that a year', 30], ['if i moved all my cash into AAA what would it pay a year', 6],
+    ['if i sell AAA and buy FND how much more in dividends', [56, 98, 42]],
+    ['how many AAA shares can i buy with this years dividends', 127 / 70],
+    ['AAA monthly', 3.5],
+  ]);
+  declines(['invest 500 a month in AAA', 'how many shares of AAA for $100 a month', 'how much did 100 shares of AAA pay me']);
+});

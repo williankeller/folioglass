@@ -531,6 +531,11 @@ function inContext(list, s, book) {
   }
   // "What's coming in this month": deposits and income. "Coming in each month" is what usually does.
   if (/\bcoming in\b/.test(s) && !has('DIVIDEND', 'INCOME', 'INTEREST', 'EARNINGS', 'SYM')) tokens = tokens.map((t) => (t.low !== 'coming' ? t : has('PERMONTH', 'BYMONTH', 'PERYEAR') ? { ...t, tag: 'RECEIVED', low: 'bring in' } : has('TIME') ? { ...t, tag: 'MONEYIN' } : t));
+  // "NVDA price a month ago and now": two days, not one.
+  {
+    const at = tokens.findIndex((t, i) => t.tag === 'FILL' && t.low === 'now' && /^(?:and|to)$|\b(?:vs|versus)$/.test(tokens[i - 1]?.low ?? ''));
+    if (at > 0 && tokens.slice(0, at).some((t) => t.tag === 'TIME' && t.time.kind === 'point' && !t.time.today)) tokens = tokens.map((t, i) => (i === at - 1 ? { ...t, tag: 'THAN', low: 'vs' } : i === at ? { ...t, tag: 'TIME', time: timeAt(['today'], 0, book.now).time } : t));
+  }
   // "When do they pay me the next dividend": whoever pays, not a holding named before.
   if (/\bthey\b/.test(s) && has('DIVIDEND', 'SYM') && has('RECEIVED', 'COST')) tokens = tokens.filter((t) => t.low !== 'they');
 

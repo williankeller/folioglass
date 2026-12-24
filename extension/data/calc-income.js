@@ -909,6 +909,7 @@ function dividendTrend(q, book) {
 
 /** Yields as money over a shorter time: tag -> [how many in a year, how it's said]. */
 const PER = { PERMONTH: [12, 'a month'], BYMONTH: [12, 'a month'], PERQUARTER: [4, 'a quarter'], PERWEEK: [52, 'a week'], PERDAY: [365, 'a day'] };
+const PER_YEAR = (q) => q.has('PERYEAR', ...Object.keys(PER));
 const perOf = (q) => PER[Object.keys(PER).find((t) => q.has(t))] ?? null;
 
 /** "Is my dividend income over $400", "do I make more than 100 a quarter in dividends". */
@@ -940,6 +941,63 @@ function incomeIfSold(q, book) {
   const all = rows.reduce((n, p) => n + p.v, 0);
   const gone = rows.filter((p) => syms.includes(p.s)).reduce((n, p) => n + p.v, 0);
   return { headline: `Selling all your ${joinAnd(syms)} would take away about ${money(gone)} a year in dividends. You’d be left with about ${money(all - gone)} of ${money(all)}.`, values: [usd('Less per year', gone), usd('Now per year', all), usd('Left per year', all - gone)], steps: [...rows.map((p) => `${p.s}: ${money(p.v)}`), `${money(all)} − ${money(gone)} = ${money(all - gone)}`], notes: ['An estimate: it assumes today’s yields hold for a year, and that the money isn’t put into something else.'], source: yieldSource(book) };
+}
+
+/** A held fund or stock's yield today, and its price: { p, y }. */
+function yieldNow(book, s) {
+  const p = heldOrSay(book, s);
+  if (!p) throw new Decline('not-in-data', `You don’t hold ${s.symbol}, so I don’t have its dividend yield.`);
+  if (!needDetails(book, 'your dividend yields').holdings[s.symbol]) throw new Decline('missing', `I haven’t read ${s.symbol}’s dividend yield yet.`, { need: { details: true } });
+  return { p, y: book.holdings[s.symbol].dividendYield ?? 0 };
+}
+const HOLDS = 'An estimate: it assumes today’s price and yield hold for a year.';
+
+/** "How many shares of SCHD for $100 a month": what it takes, and how much of it you have. */
+function incomeGoal(q, book) {
+  const [s] = q.syms;
+  const { p, y } = yieldNow(book, s);
+  if (!y) return { headline: `${s.symbol} pays no dividend, so no number of shares would give you that.`, values: [], steps: [] };
+  const [times, unit] = perOf(q) ?? [1, 'a year'];
+  const year = q.nums[0].v * times;
+  const each = (p.price * y) / 100;
+  const shares = year / each;
+  const more = shares - p.quantity;
+  return {
+    headline: `${money(q.nums[0].v)} ${unit} takes about ${qty(r2(shares))} ${s.symbol}, worth ${money(shares * p.price)}, at today’s yield of ${pct(y, 2)}. You have ${qty(p.quantity)}, ${more > 0 ? `so ${qty(r2(more))} more, for ${money(more * p.price)}` : 'so you’re already there'}.`,
+    values: [num('Shares needed', r2(shares)), usd('Worth', shares * p.price), num('More shares', r2(Math.max(0, more))), usd('More to invest', Math.max(0, more) * p.price)],
+    steps: [`${money(p.price)} × ${pct(y, 2)} = ${money(each)} a share a year`, `${money(year)} a year ÷ ${money(p.price)} ÷ ${pct(y, 2)} = ${qty(r2(shares))} shares`], notes: [HOLDS], source: yieldSource(book),
+  };
+}
+
+/** "Put 5000 into SCHD, how much dividend is that a year". */
+function incomeFrom(q, book) {
+  const [s] = q.syms;
+  const { p, y } = yieldNow(book, s);
+  const [n] = q.nums;
+  const amount = n ? (n.unit === 'shares' ? n.v * p.price : n.v) : needHome(book).cash;
+  const per1 = perOf(q);
+  const year = (amount * y) / 100;
+  return { headline: `${n?.unit === 'shares' ? `${qty(n.v)} ${s.symbol}` : `${money(amount)}${n ? '' : ', all your cash,'} in ${s.symbol}`} would pay about ${money(year)} a year in dividends${per1 ? `, ${money(year / per1[0])} ${per1[1]}` : ''}, at today’s yield of ${pct(y, 2)}.`, values: [usd('Per year', year), ...(per1 ? [usd(cap(per1[1]), year / per1[0])] : []), usd('Invested', amount)], steps: [`${money(amount)} × ${pct(y, 2)} = ${money(year)}`], notes: [HOLDS], source: yieldSource(book) };
+}
+
+/** "If I sell NVDA and buy SCHD how much more in dividends". */
+function incomeSwap(q, book) {
+  const at = q.tokens.findIndex((t) => t.tag === 'BUY');
+  const bought = at >= 0 ? q.tokens.slice(at).find((t) => t.tag === 'SYM') : q.syms[1];
+  const sold = q.syms.find((s) => s !== bought);
+  const [a, b] = [yieldNow(book, sold), yieldNow(book, bought)];
+  const [out, into] = [(a.p.value * a.y) / 100, (a.p.value * b.y) / 100];
+  return { headline: `Moving all your ${sold.symbol} (${money(a.p.value)}) into ${bought.symbol} would pay about ${money(into)} a year instead of ${money(out)}: ${money(Math.abs(into - out))} ${into >= out ? 'more' : 'less'}.`, values: [usd('Difference per year', into - out), usd(bought.symbol, into), usd(sold.symbol, out)], steps: [`${sold.symbol}: ${money(a.p.value)} × ${pct(a.y, 2)} = ${money(out)}`, `${bought.symbol}: ${money(a.p.value)} × ${pct(b.y, 2)} = ${money(into)}`], notes: [HOLDS, 'Taxes on the sale aren’t counted.'], source: yieldSource(book) };
+}
+
+/** "How many KO shares can I buy with this year's dividends". */
+function dividendsBuy(q, book) {
+  const [s] = q.syms;
+  const p = heldOrSay(book, s);
+  if (!p) throw new Decline('not-in-data', `You don’t hold ${s.symbol}, so I don’t have its price.`);
+  const time = periodOf(q, book);
+  const got = sum(onRecord(book, time, `your dividends ${time.when}`).filter((a) => a.kind === 'dividend'));
+  return { headline: `The ${money(got)} in dividends you received ${time.when} buys ${qty(Math.floor((got / p.price) * 1e4) / 1e4)} ${s.symbol} at today’s ${money(p.price)}.`, values: [num('Shares', got / p.price), usd('Dividends', got), usd('Price', p.price)], steps: [`${money(got)} ÷ ${money(p.price)} = ${qty(got / p.price)}`], notes: periodNotes(book, time), source: historySource(book) };
 }
 
 /** Holdings that pay a dividend, or don't, and how much of the account they are. */
@@ -1064,10 +1122,18 @@ export const INCOME = [
   { id: 'dividend-trend', need: 'DIVIDEND|INCOME RISE|FALL|CHANGE|GAIN|LOSS', may: 'SYM HAVE PORTFOLIO INCOME', uses: 'PCT', syms: [0, 1], rank: 3, read: (q) => `${q.syms[0] ? `${q.syms[0].symbol}’s` : 'your'} latest dividends against a year earlier`, run: dividendTrend, if: (q) => YES_NO.test(q.text) && !/^\W*will\b/i.test(q.text) && !(q.syms.length && /\b(?:its|their|the|it)\b/i.test(q.text)) && lows(q, 'GAIN').every((w) => /^(grown|grew|growth|up|gone up)$/.test(w)) && lows(q, 'LOSS').every((w) => /^(down|gone down)$/.test(w)) },
   { id: 'income-over', need: 'DIVIDEND|INCOME NUM OVER|UNDER|MORE|LESS', may: `HOWMUCH TOTAL HAVE PORTFOLIO HOLDINGS INCOME RECEIVED GAIN TIME SYM`, uses: 'OVER UNDER MORE LESS THAN PERMONTH PERQUARTER PERWEEK PERDAY PERYEAR', syms: [0, 1], time: past, rank: 5, read: (q, b) => `whether your ${incomeWord(q)} ${q.has('OVER', 'MORE') ? 'are over' : 'are under'} that`, run: incomeOver, if: (q) => YES_NO.test(q.text) && earned(q) && ['usd', 'plain'].includes(q.nums[0].unit) && q.has('OVER', 'MORE') !== q.has('UNDER', 'LESS') && (!q.time || !q.has('PERMONTH', 'PERQUARTER', 'PERWEEK', 'PERDAY', 'PERYEAR')) },
   { id: 'income-if-sold', need: 'IF SELL SYM DIVIDEND|INCOME', may: 'HOWMUCH HAVE ALL TOTAL LOSS RECEIVED CHANGE', uses: 'IF SELL LESS PERYEAR EXPECTED', syms: [1, 5], rank: 5, read: (q) => `the yearly dividends you’d lose without ${joinAnd(q.syms.map((s) => s.symbol))}`, run: incomeIfSold },
+  { id: 'income-goal', need: 'NUM SYM PERMONTH|PERYEAR|PERQUARTER|PERWEEK|PERDAY DIVIDEND|INCOME|RECEIVED|GAIN', may: 'HOWMUCH SHARES NEED INVESTED DIVIDEND INCOME RECEIVED GAIN HAVE TOTAL WORTH', uses: 'HOWMANY DIFF MORE IF PERMONTH PERYEAR PERQUARTER PERWEEK PERDAY OTHER EXPECTED', rank: 6, read: (q) => `${q.syms[0].symbol} shares for ${money(q.nums[0].v)} ${(perOf(q) ?? [1, 'a year'])[1]} in dividends`, run: incomeGoal,
+    // The amount is what it should pay: "$100 a month", not "$500 into SCHD".
+    if: (q) => earned(q) && ['usd', 'plain'].includes(q.nums[0].unit) && /^PER/.test(q.tokens[q.tokens.findIndex((t) => t.tag === 'NUM') + 1]?.tag ?? '') && q.has('HOWMANY', 'HOWMUCH', 'NEED', 'DIFF') && !YES_NO.test(q.text) && (q.has('NEED', 'HOWMANY', 'DIFF') || /\bto (?:make|get|earn|have)\b/i.test(q.text)) },
+  { id: 'income-from', need: 'NUM|CASH SYM DIVIDEND|INCOME|RECEIVED|COST', may: 'HOWMUCH DIVIDEND INCOME RECEIVED COST ALL HAVE INVESTED GAIN SHARES', uses: 'IF BUY CASH CHANGE PERMONTH PERYEAR PERQUARTER PERWEEK PERDAY EXPECTED', nums: [0, 1], rank: 4, read: (q) => `what ${q.nums[0] ? (q.nums[0].unit === 'shares' ? qty(q.nums[0].v) : money(q.nums[0].v)) : 'your cash'} in ${q.syms[0].symbol} would pay in dividends`, run: incomeFrom,
+    if: (q) => paysMe(q) && earned(q) && (q.has('DIVIDEND', 'INCOME') || (PER_YEAR(q) && /\bpays?\b/i.test(q.text))) && !/\b(?:did|have|has|was)\b/i.test(q.text) && lows(q, 'CHANGE').every((w) => /^(?:move|moved)$/.test(w)) && !/^PER/.test(q.tokens[q.tokens.findIndex((t) => t.tag === 'NUM') + 1]?.tag ?? '')
+      && (q.nums[0] ? !q.has('CASH') && (q.nums[0].unit === 'shares' ? q.has('BUY') : q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && /\d k?(?:in|into|of) |\d\w* (?:in|into) /i.test(q.lower))) : q.has('CASH') && q.has('BUY', 'CHANGE', 'INVESTED')) },
+  { id: 'income-swap', need: 'SELL|SWAP DIVIDEND|INCOME', may: 'HOWMUCH SYM RECEIVED ALL HAVE', uses: 'IF SELL BUY SWAP DIFF MORE LESS PERYEAR EXPECTED', syms: 2, rank: 6, read: (q) => `yearly dividends after moving ${q.syms[0].symbol} into ${q.syms[1].symbol}`, run: incomeSwap, if: (q) => q.has('BUY') !== q.has('SWAP') && !/\b(?:did|sold|bought)\b/i.test(q.text) },
+  { id: 'dividends-buy', need: 'HOWMANY|HOWMUCH SYM BUY DIVIDEND', may: 'SHARES TIME RECEIVED', uses: 'HOWMANY BUY', time: past, rank: 6, read: (q, b) => `${q.syms[0].symbol} shares your dividends ${periodOf(q, b).when} would buy`, run: dividendsBuy, if: (q) => /\bwith (?:my |the |all |this |last |these )/i.test(q.text) && !q.nums.length },
   { id: 'who-pays', need: 'DIVIDEND', may: 'HOLDINGS GROUP COMPANY RECEIVED COST HAVE PORTFOLIO WORTH ALL HOWMUCH INVESTED', uses: 'NOT PCT HOWMANY LIST WHICH', groups: [0, 1], rank: 6, read: (q) => `holdings that ${q.has('NOT') ? 'don’t pay' : 'pay'} a dividend`, run: whoPays,
     if: (q) => paysMe(q) && (q.has('NOT') ? q.has('WHICH', 'HOWMANY', 'LIST', 'HOLDINGS', 'GROUP') && !q.has('PCT') && lows(q, 'NOT').every((w) => /^(not|don't|dont|no|never|without|aren't)$/.test(w)) && !/\bpaid\b/i.test(q.text) : /\bdividend[- ](?:paying )?(?:stocks?|holdings?|payers?|etfs?|companies|funds?)\b|\b(?:that|which) pays?\b|^\W*how many .*\bpays?\b/i.test(q.text) && q.has('HOWMANY') && !/\bpaid\b/i.test(q.text)) },
   { id: 'received-by', need: 'DIVIDEND|INCOME|RECEIVED TIME', may: 'HOWMUCH TOTAL HAVE RECEIVED INCOME', uses: 'EXPECTED', time: (t) => !!t.future, rank: 4, read: (q) => `dividends since January 1, up to ${day(q.time.calendarTo ?? q.time.to)}`, run: receivedBy, if: (q) => /\bwill (?:i |we )?have (?:received|gotten|got|collected|earned|been paid|made)\b|\bwill i've\b/i.test(q.text) },
-  { id: 'yield-of-cost', need: 'DIVIDEND PCT COST|INVESTED|WORTH|PORTFOLIO', may: 'TOTAL PORTFOLIO HOLDINGS WORTH INCOME', uses: 'PCT PERYEAR', rank: 3, read: () => 'yearly dividends at today’s yields, against what you paid or what it’s worth', run: yieldCard, if: (q) => /\bas (?:a )?(?:%|percent\b|percentage\b)/.test(q.lower) },
+  { id: 'yield-of-cost', need: 'DIVIDEND PCT|RATIO COST|INVESTED|WORTH|PORTFOLIO', may: 'TOTAL PORTFOLIO HOLDINGS WORTH INCOME', uses: 'PCT PERYEAR RATIO', rank: 3, read: () => 'yearly dividends at today’s yields, against what you paid or what it’s worth', run: yieldCard, if: (q) => q.has('RATIO') || /\bas (?:a )?(?:%|percent\b|percentage\b)/.test(q.lower) },
   { id: 'at-the-top', need: 'BUY|SELL|COST BIGGEST|SMALLEST|PEAK|TROUGH', may: 'SYM SHARES PRICE HAVE PEAK TROUGH HOLDINGS', uses: 'BUY SELL BIGGEST SMALLEST LAST', syms: [0, 1], rank: 6, read: () => 'whether you traded at the top or the bottom', run: atTheTop, if: (q) => AT_TOP.test(q.lower) && YES_NO.test(q.text) },
   { id: 'cost-of-sold', need: 'SYM SELL COST|AVGCOST', may: 'HOWMUCH SHARES TOTAL HAVE', uses: 'SELL AVGCOST', rank: 3, read: (q) => `what you paid for the ${q.syms[0].symbol} you sold`, run: costOfSold, if: (q) => /\bsold\b/i.test(q.text) && /\b(?:paid|pay|cost)\b/i.test(q.text) },
   { id: 'price-extreme', need: 'SYM BIGGEST|SMALLEST PRICE|AVGCOST', may: 'COST SHARES HAVE TIME EVER HOWMUCH', uses: 'BIGGEST SMALLEST BUY SELL AVGCOST', time: past, rank: 5, read: (q) => `the ${q.has('SMALLEST') ? 'lowest' : 'highest'} price you ${sideOf(q) === 'sell' ? 'sold' : 'bought'} ${q.syms[0].symbol} at`, run: priceExtreme, if: (q) => /\b(?:highest|lowest) (?:price|cost)\b/i.test(q.text) && /\b(?:i|my|we)\b/i.test(q.text) && /\b(?:paid|pay|bought|buy|sold|sell|purchase|sale)\b/i.test(q.text) && !/\bat\b.*\bhighest\b/i.test(q.text) },
@@ -1091,7 +1157,7 @@ export const INCOME = [
     if: (q) => (/\bnext\b/i.test(q.text) || (q.has('WHEN') && !/\b(did|last|was|were|have|has)\b/i.test(q.text))) && plainNum(q) && paysMe(q) && (q.has('DIVIDEND') || (q.syms.length === 1 && /\bpa(y|ys|id|ying|yment|yout)\b/i.test(q.text)) || /\b(?:get paid|pays? me|paid me|(?:payout|payment|pay date)s?)\b/i.test(q.text)) && !q.has('EVER', 'SINCEBUY') },
   { id: 'yield', need: 'YIELD|ONCOST|PERYEAR|PERMONTH|BYMONTH|PERQUARTER|PERWEEK|PERDAY|PERSHARE|NUM', may: 'HOWMUCH TOTAL HAVE PORTFOLIO HOLDINGS ALL DIVIDEND INCOME RECEIVED SYM GAIN GROUP COST', uses: 'YIELD ONCOST PERYEAR PERMONTH BYMONTH PERQUARTER PERWEEK PERDAY PERSHARE AVG PCT EXPECTED', syms: [0, 1], groups: [0, 1], nums: [0, 1], time: () => false, rank: 1, read: (q) => `yearly dividends at today’s yields${q.syms[0] ? ` for ${q.syms[0].symbol}` : ''}`, run: yieldCard,
     // "Average" is what a portfolio's yield is, and "average a month" is this divided by 12.
-    if: (q) => earned(q) && !withDividends(q) && paysMe(q) && (!q.nums.length || (q.nums[0].unit === 'shares' && q.syms.length === 1)) && (!q.has('PERSHARE') || q.syms.length === 1) && (q.has('YIELD', 'ONCOST') || q.has('DIVIDEND') || (q.syms.length === 1 && (q.has('INCOME') || holdingPays(q) || /\bpa(?:y|ys|id) me\b/i.test(q.text)))) && (!q.has('ONCOST') || q.has('YIELD', 'DIVIDEND') || lows(q, 'ONCOST').includes('yield on cost')) && (!q.has('AVG') || q.has('YIELD', 'PERMONTH', 'PERYEAR', 'PERQUARTER', 'PERWEEK', 'PERDAY')) && !lows(q, 'BYMONTH').some((w) => /by month|breakdown/.test(w)) && !/\b(did|was|were|have i|has)\b/i.test(q.text) },
+    if: (q) => earned(q) && !withDividends(q) && paysMe(q) && (!q.nums.length || (q.nums[0].unit === 'shares' && q.syms.length === 1)) && (!q.has('PERSHARE') || q.syms.length === 1) && (q.has('YIELD', 'ONCOST') || q.has('DIVIDEND') || (q.syms.length === 1 && q.tokens.length === 2) || (q.syms.length === 1 && (q.has('INCOME') || holdingPays(q) || /\bpa(?:y|ys|id) me\b/i.test(q.text)))) && (!q.has('ONCOST') || q.has('YIELD', 'DIVIDEND') || lows(q, 'ONCOST').includes('yield on cost')) && (!q.has('AVG') || q.has('YIELD', 'PERMONTH', 'PERYEAR', 'PERQUARTER', 'PERWEEK', 'PERDAY')) && !lows(q, 'BYMONTH').some((w) => /by month|breakdown/.test(w)) && !/\b(did|was|were|have i|has)\b/i.test(q.text) },
   { id: 'top-yield', need: 'YIELD BIGGEST|SMALLEST|LIST|WHICH', may: 'HAVE HOLDINGS PORTFOLIO DIVIDEND COMPANY GROUP ALL RECEIVED', uses: 'BIGGEST SMALLEST LIST WHICH NUM', groups: [0, 1], nums: [0, 1], rank: 1, read: () => 'your holdings by dividend yield', run: topYield, if: (q) => plainNum(q) && !(q.has('BIGGEST') && q.has('SMALLEST')) },
 
   // "How much did I put in this year", with no holding named, is a deposit.

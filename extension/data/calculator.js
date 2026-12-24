@@ -76,7 +76,7 @@ function explain(q) {
   if (q.has('YEARLYRATE')) return declined(q, 'not-in-data', 'I don’t work out a yearly rate of return like IRR or CAGR: that needs every deposit and the value on each date. I can say how much you’re up since you bought, or over a period like “this month”.');
   if (q.has('STATS')) return declined(q, 'not-in-data', 'I don’t have market statistics like beta or P/E for a whole portfolio.');
   if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”');
-  if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, 'not-in-data', 'I can’t see your tax lots, only the average cost of each holding.');
+  if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, ...(/\ba lot\b/i.test(q.text) ? ['advice', 'Whether something is a lot is for you to judge. I can give the amount, or its share of your account.'] : ['not-in-data', 'I can’t see your tax lots, only the average cost of each holding.']));
   if (q.has('TAX')) return declined(q, 'not-in-data', 'I can’t work out your taxes: they depend on your tax lots and the rest of your income.');
   if (q.has('CLOSE')) return declined(q, 'not-in-data', 'I don’t have official closing prices. Robinhood shows me the price now, and I can give the one I saved on a past day: try “Apple’s price yesterday”.');
   if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
@@ -185,14 +185,16 @@ function sameAbout(text, before, book) {
   if (!q.tokens.length || q.tokens.length > 3 || q.unknown.length || q.note) return null;
   const tags = q.tokens.map((t) => t.tag);
   const only = (...list) => tags.every((t) => list.includes(t));
-  if (!lead && !only('TIME') && !(only('WHEN', 'IT') && q.has('WHEN')) && !(only('HOWMUCH', 'PCT') && q.has('PCT')) && !(q.tokens.length === 1 && /^(?:best|worst|overall|all time)$/.test(q.tokens[0].low)) && !(only('WHICH', 'IT', 'BIGGEST', 'SMALLEST') && q.has('WHICH'))) return null;
+  if (!lead && !only('TIME') && !(only('WHEN', 'IT') && q.has('WHEN')) && !(only('HOWMUCH', 'PCT') && q.has('PCT')) && !(q.tokens.length === 1 && (/^(?:best|worst|overall|all time)$/.test(q.tokens[0].low) || (/^(?:smallest|biggest|largest|lowest|highest)$/.test(q.tokens[0].low) && old.has('BIGGEST', 'SMALLEST')))) && !(only('WHICH', 'IT', 'BIGGEST', 'SMALLEST') && q.has('WHICH'))) return null;
   // After "what's my balance", "today?" asks how today went.
-  if (tags.length === 1 && q.time?.today && !old.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS', ...FLOWS)) return old.syms.length === 1 ? `how did ${old.syms[0].text} do today` : null;
+  if (tags.length === 1 && q.time?.today && !old.time && !old.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS', ...FLOWS)) return old.syms.length === 1 ? `how did ${old.syms[0].text} do today` : null;
   const again = bareText(before);
   const time = old.tokens.find((t) => t.tag === 'TIME')?.text;
   const swap = (s, was, now) => { const at = s.toLowerCase().indexOf(was.toLowerCase()); return at < 0 ? null : s.slice(0, at) + now + s.slice(at + was.length); };
   // "And overall?", after a question about a period.
   if (only('TOTAL', 'SINCEBUY')) return time ? swap(before, time, old.has(...FLOWS) ? 'all time' : 'since i bought') : null;
+  // "What about without Tesla?"
+  if (lead && q.tokens[0].tag === 'NOT' && q.tokens.length > 1) return `${again} ${rest}`;
   // "When was it?", after "largest deposit".
   if (only('WHEN', 'IT') && q.has('WHEN')) return `${again} when`;
   if (only('HOWMUCH', 'PCT') && q.has('PCT')) return `${again} in percent`;
@@ -228,7 +230,7 @@ function sameAbout(text, before, book) {
 
 /** "How much of that is from KO", after "dividends this year": the same question about KO alone. Null when it isn't that. */
 function partOf(text, before, book) {
-  const x = text.match(/^\W*(?:and )?how much of (?:that|it|those|them)\b.*?\b(?:from|is|was|are|were|by|in)\s+(?:from |my |in )*(.+?)[?.!\s]*$/i)?.[1];
+  const x = text.match(/^\W*(?:and )?how much (?:of (?:that|it|those|them)\b.*?\b(?:from|is|was|are|were|by|in)|(?:is |was |came |comes )?from)\s+(?:from |my |in )*(.+?)[?.!\s]*$/i)?.[1];
   if (!x || !before) return null;
   const [q, old] = [readQuestion(x, book), readQuestion(before, book)];
   return q.tokens.length === 1 && ['SYM', 'GROUP'].includes(q.tokens[0].tag) && !old.syms.length && !old.groups.length ? `${before.replace(/[?.!\s]+$/, '')} from ${x}` : null;
@@ -238,8 +240,9 @@ const MANY_SALES = 'What you made on a sale depends on what those exact shares c
 const MANY_BUYS = 'I can’t add up how much only those trades made. Ask “is my last buy up”, or name one holding.';
 /** "What did I sell last month and did I make money": on what was sold, never on everything you hold. Null when it doesn't lean on a trade. */
 function afterTrade(last, q, mem) {
-  if (!last || !/^(?:trades-in|last-trade|trade-dates|first-trade|last-paid)$/.test(last.id) || !noSubject(q) || !q.has('GAIN', 'LOSS') || q.time) return null;
+  if (!last || !/^(?:trades-in|trade-list|last-trade|trade-dates|first-trade|last-paid)$/.test(last.id) || !noSubject(q) || !q.has('GAIN', 'LOSS') || q.time) return null;
   if (/\bsold\b|\bsales?\b/i.test(last.headline) && !/\b(?:bought [\d$]|buys?\b)/i.test(last.headline)) return mem?.sym ? `how much did i make on the ${mem.sym} i sold` : MANY_SALES;
+  if (last.id === 'last-trade' || last.id === 'last-paid') return `is my last ${mem?.sym ?? ''} buy up`.replace('  ', ' ');
   return mem?.sym ? null : MANY_BUYS;
 }
 /** "Two more shares of VOO, what's my average": something to suppose, without an "if". */
@@ -252,6 +255,22 @@ function supposed(text, book) {
   // "5 shares of NVDA, what's that worth": those five, not all you hold.
   if (!more && q.nums.length === 1 && q.syms.length === 1 && q.tokens.length === 2 && q.nums[0].unit === 'shares' && /^\W*(?:how much|what(?:'s| is|s)?)(?: is| are)?(?: that| those| it| they| this)?(?: worth| cost)?(?: now| today)?\W*$/i.test(said.slice(m[0].length))) return `how much is ${m[1]} worth`;
   return more && q.nums.length === 1 && q.syms.length === 1 && q.tokens.every((t) => ['NUM', 'MORE', 'OTHER', 'SHARES', 'SYM'].includes(t.tag)) ? `if i buy ${said}` : text;
+}
+
+/**
+ * A follow-up that leaves out what it is about: "and cost?" after a holding's
+ * worth, "by how much?" after a yes or no. Null when it can stand alone.
+ */
+function moreOf(text, memory, book) {
+  if (!memory?.text) return null;
+  const q = readQuestion(text, book, memory);
+  if (q.unknown.length || !q.tokens.length || POINTS.test(text)) return null;
+  const about = memory.sym ?? memory.syms?.join(' and ') ?? (memory.group ? `my ${memory.group}` : null);
+  if (/^\W*and\b/i.test(text) && about && noSubject(q)) return `${bareText(text).replace(/^\W*and\s+/i, '')} on ${about}`;
+  if (!bare(q) || q.tokens.length > 2 || !/^\W*(?:and )?(?:by )?(?:how (?:much|many)|when)\W*$/i.test(text)) return null;
+  // The answer before may hold the figure already.
+  const more = `${bareText(memory.text)} ${bareText(text)}`;
+  return answerOne(more, book, memory).status === 'answered' ? more : memory.text;
 }
 
 /** Answers each part in order. What a part leaves out ("it", the holding, the "if") comes from the parts before it. */
@@ -269,8 +288,12 @@ function answerParts(pieces, book, memory) {
     let asked = text;
     let r;
     // "When is the next KO dividend and how much is it": the dividend, not the shares.
+    const flowBefore = i > 0 && before ? readQuestion(before, book) : null;
+    // "Dividends this month and how much is still coming".
+    const coming = flowBefore?.has('DIVIDEND') && q.has('EXPECTED') && q.tokens.every((t) => ['HOWMUCH', 'EXPECTED', 'MORE', 'TIME', 'WHEN', 'RECEIVED'].includes(t.tag)) ? `${bareText(text)} dividends${flowBefore.syms.length === 1 ? ` from ${flowBefore.syms[0].symbol}` : ''}${q.time || !flowBefore.time ? '' : ` ${flowBefore.tokens.find((t) => t.tag === 'TIME').text}`}` : null;
     const ofFlow = i > 0 && before && /^\W*(?:and )?(?:how much|when)(?: is| was| will)? (?:it|that)(?: be)?\W*$/i.test(text) && readQuestion(before, book).has('DIVIDEND', 'DEPOSIT', 'WITHDRAW', 'INTEREST');
     if (IF_NOT.test(text)) r = leans(text, 'This part depends on the answer before it. Ask it in full.');
+    else if (coming) { asked = coming; r = answerOne(asked, book, mem); }
     else if ((bare(q) || ofFlow) && i > 0) {
       asked = ofFlow ? before : `${before ?? ''} ${text}`;
       r = before && !lost ? answerOne(asked, book, mem) : leans(text);
@@ -365,6 +388,8 @@ function twoPeriods(text, book, memory) {
   const i = text.toLowerCase().indexOf(at[0].text.toLowerCase());
   const j = i < 0 ? -1 : text.toLowerCase().indexOf(at[1].text.toLowerCase(), i + at[0].text.length);
   if (j < 0 || !BETWEEN.test(text.slice(i + at[0].text.length, j) || ' ') || /\d+ times\b/i.test(text)) return null;
+  // "My ETFs vs my stocks this month and today" compares ETFs and stocks, not the two periods.
+  if (!q.has('MORE', 'LESS', 'DIFF') && !/\b(?:than|vs|versus|compared?|against|or)\b/i.test(text.slice(i + at[0].text.length, j)) && !/^\W*compare\b/i.test(text)) return null;
   const lead = text.slice(0, i); const rest = text.slice(j + at[1].text.length);
   // Taken alone, each half mustn't keep a word that compares.
   const strip = (s) => s.replace(/\b(?:what(?:'s| is| was)? )?(?:the |a )?(?:difference|gap) (?:in|between|of) |\bcompare |\bhow (?:do|does|did) (?=my |how much )|\b(?:how much )?(?:more|less|higher|lower|better|worse|bigger|smaller|larger|fewer|greater)\b(?: money)? ?(?!than)/gi, (m) => (/^how much/i.test(m) ? 'how much ' : ''));
@@ -387,7 +412,7 @@ function twoPeriods(text, book, memory) {
 export function calculate(question, book, memory = null) {
   const asked = String(question ?? '').trim();
   const text = supposed(plain(asked), book);
-  const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book);
+  const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
   const shown = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
   // What a period's saved part says goes right after why the whole of it can't be answered.

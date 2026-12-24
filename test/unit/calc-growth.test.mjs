@@ -65,7 +65,7 @@ test('no rate, no answer: it asks for one and says what can be known', () => {
 });
 
 test('sentences that only look like growth', () => {
-  declines(['is 7% a year good', 'am i up 7% a year', 'dividends in 5 years', 'will nvda reach 200 in 2 years', 'should i invest 500 a month for 10 years', "if my account doesn't grow 7% a year for 10 years", 'if i had invested 500 a month for 10 years', 'how many shares of SCHD would I need to get $100 a month', 'yield 4% a year on my cash', 'if inflation is 3% for 10 years', 'my account 5 days ago']);
+  declines(['is 7% a year good', 'am i up 7% a year', 'dividends in 5 years', 'will nvda reach 200 in 2 years', 'should i invest 500 a month for 10 years', "if my account doesn't grow 7% a year for 10 years", 'if i had invested 500 a month for 10 years', 'yield 4% a year on my cash', 'if inflation is 3% for 10 years', 'my account 5 days ago']);
   answers([['if nvda goes up 10%', 969.8], ['how much is 10% of my account', 5895.19]]);
   // "That" is the sum, not the holding asked about before.
   assert.match(shown(ask('if i withdraw 4% a year how much is that', { sym: 'SCHD' })), /your account/);

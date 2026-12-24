@@ -717,7 +717,7 @@ function otherPeriod(t, now) {
 const rule = (words, now) => timeAt(words.split(' '), 0, now)?.time ?? null;
 const pairOf = (q, now) => (q.times.length === 2 ? q.times : [q.time, otherPeriod(q.time, now)]);
 /** "My value 30 days ago vs today": one amount then and one now, not two moves. */
-const thenAndNow = (q) => q.times.length === 2 && q.times.some((t) => t.today) && q.times.some((t) => t.kind === 'point' && !t.today && !t.future) && !q.has('GAIN', 'LOSS', 'RISE', 'FALL') && q.has('WORTH', 'PORTFOLIO', 'HAVE', 'PRICE', 'DIFF', 'SYM');
+const thenAndNow = (q) => q.times.length === 2 && q.times.some((t) => t.today) && q.times.some((t) => t.kind === 'point' && !t.today && !t.future) && !q.has('GAIN', 'LOSS', 'RISE', 'FALL') && q.has('WORTH', 'PORTFOLIO', 'HAVE', 'PRICE', 'DIFF', 'SYM', 'CASH');
 
 function comparePeriods(q, book) {
   if (thenAndNow(q)) {
@@ -725,6 +725,7 @@ function comparePeriods(q, book) {
     const time = { ...then, to: book.now, kind: 'span', ago: false, label: `since ${then.label}`, ...(then.yesterday ? { close: true } : {}) };
     const one = { ...q, time, times: [time], has: (...t) => q.has(...t.filter((x) => x !== 'THAN' && x !== 'DIFF')) };
     if (q.syms.length) return symbolChange(one, book);
+    if (q.has('CASH')) return cashChange(one, book);
     const r = accountChange(one, book);
     const c = changeOver(book, forChange(time));
     return { ...r, headline: `${r.headline} It was worth ${money(c.totalBefore)} then and ${money(c.totalAfter)} now.`, values: [...r.values, usd('Then', c.totalBefore), usd('Now', c.totalAfter)] };
@@ -962,8 +963,8 @@ export const HISTORY = [
   { id: 'just-period', need: 'TIME', may: 'PORTFOLIO', time: (t) => !t.future, read: (q) => `how your account changed ${q.time.today ? 'today' : when(q)}`, run: justPeriod, if: (q) => q.tokens.length <= 2 && !(q.time.ago && q.has('PORTFOLIO')) && !/\b(?:do|did|does|should|can|will)\b/.test(q.lower) },
   // "Crypto this month", "what did my ETFs do yesterday".
   { id: 'group-period', need: 'GROUP TIME', time: (t) => !t.future, read: (q) => `how your ${NAMED[q.groups[0]]} did ${q.time.today ? 'today' : when(q)}`, run: groupPeriod, if: (q) => q.tokens.length === 2 && !/\b(?:should|can|will|buy)\b/.test(q.lower) },
-  { id: 'compare-periods', need: 'TIME', may: `${T} PRICE SYM GROUP`, uses: 'THAN DIFF MORE LESS OVER UNDER LAST WHICH PCT DAY BEAT', syms: [0, 1], groups: [0, 1], maxTimes: 2, time: (t) => !t.future, rank: 6, read: (q) => (q.times.length === 2 ? `${periodName(q.times[0])} against ${periodName(q.times[1])}` : `${periodName(q.time)} against the ${q.time.today ? 'day' : q.time.unit ?? 'day'} ${q.time.label.startsWith('last') || q.time.yesterday ? 'after' : 'before'}`), run: comparePeriods,
-    if: (q) => q.times.every((t) => !t.future) && !(q.syms.length && (q.groups.length || q.has('PORTFOLIO'))) && !q.has('NOT') && lows(q, 'BEAT').every((w) => /better than|worse than/.test(w)) && (!q.has('LAST') || /\b(?:than|vs|versus|to|with|or) last\W*$/.test(q.lower))
+  { id: 'compare-periods', need: 'TIME', may: `${T} PRICE SYM GROUP`, uses: 'THAN DIFF MORE LESS OVER UNDER LAST WHICH PCT DAY BEAT CASH', syms: [0, 1], groups: [0, 1], maxTimes: 2, time: (t) => !t.future, rank: 6, read: (q) => (q.times.length === 2 ? `${periodName(q.times[0])} against ${periodName(q.times[1])}` : `${periodName(q.time)} against the ${q.time.today ? 'day' : q.time.unit ?? 'day'} ${q.time.label.startsWith('last') || q.time.yesterday ? 'after' : 'before'}`), run: comparePeriods,
+    if: (q) => q.times.every((t) => !t.future) && (!q.has('CASH') || (thenAndNow(q) && !q.syms.length && !q.groups.length)) && !(q.syms.length && (q.groups.length || q.has('PORTFOLIO'))) && !q.has('NOT') && lows(q, 'BEAT').every((w) => /better than|worse than/.test(w)) && (!q.has('LAST') || /\b(?:than|vs|versus|to|with|or) last\W*$/.test(q.lower))
       && (q.times.length === 2 ? q.has('THAN', 'DIFF', 'MORE', 'LESS', 'BEAT') : hasOther(q.time) && !q.syms.length && !q.groups.length && !q.has('OVER', 'UNDER', 'DIFF') && (q.has('LAST') ? q.has('THAN', 'BEAT') : !q.has('THAN') && lows(q, 'MORE').concat(lows(q, 'LESS')).some((w) => /^(better|worse)$/.test(w)))) },
   { id: 'today-vs-day', need: 'TIME DAY BIGGEST|SMALLEST', may: 'PORTFOLIO', uses: 'THAN DAY BIGGEST SMALLEST', time: (t) => !!t.today, rank: 6, read: () => 'today against your best or worst day', run: againstDay, if: (q) => ['best', 'worst'].includes(endOf(q)) && (q.has('THAN') || /^\W*(is|was) today\b/.test(q.lower)) },
   { id: 'worse-off', need: 'WORSEOFF TIME', may: 'PORTFOLIO', uses: 'THAN', time: past, rank: 2, read: (q) => `how your account changed ${when(q)}`, run: worseOff, if: (q) => q.has('THAN') && q.time.kind === 'point' },
