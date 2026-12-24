@@ -82,6 +82,7 @@ const key = (a) => JSON.stringify((a.values ?? []).map((v) => `${v.unit}:${Math.
 
 function answerOne(text, book, memory) {
   const q = readQuestion(text, book, memory);
+  q.previous = memory?.sym ?? null;
   if (q.has('HOWTO')) return declined(q, 'advice', 'I can only read and calculate. For how to do something in Robinhood, use its help pages.');
   if (!q.tokens.length) return declined(q, 'unclear', 'Ask about your balance, a holding, dividends, trades or a “what if”.');
   const found = candidates(q);
