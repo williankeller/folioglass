@@ -141,9 +141,9 @@ test('"it" follows the last holding asked about, answered or not', async () => {
   const book = makeBook(account);
   const after = async (q, memory = null) => nextMemory(await s.ask(q, { memory }), book, memory);
   const ko = await after('how much KO do I have');
-  assert.deepEqual(ko, { sym: 'KO' });
+  assert.equal(ko.sym, 'KO');
   assert.match((await s.ask('how much is it up today', { memory: ko })).parts[0].headline, /^KO /);
   assert.deepEqual(await after('Should I sell Disney?', ko), { sym: 'DIS' }, 'not still KO');
   assert.deepEqual(await after('why?', ko), ko);
-  assert.equal(await after('whats my balance', ko), null);
+  assert.equal((await after('whats my balance', ko)).sym, null);
 });

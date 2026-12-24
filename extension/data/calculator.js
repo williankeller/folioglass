@@ -162,6 +162,7 @@ function answerParts(pieces, book, memory) {
   let mem = memory;
   let condition = null;
   let lost = false; // a part failed: later parts that lean on it can't be read alone
+  let event = false; // something was said to happen that couldn't be worked out
   let before = memory?.text ?? null;
   const out = pieces.map((text, i) => {
     const q = readQuestion(text, book, mem);
@@ -169,7 +170,6 @@ function answerParts(pieces, book, memory) {
     const own = q.has('IF') && !IF_NOT.test(text);
     let asked = text;
     let r;
-    let fromBefore = false;
     if (IF_NOT.test(text)) r = leans(text, 'This part depends on the answer before it. Ask it in full.');
     else if (bare(q) && i > 0) {
       asked = `${before ?? ''} ${text}`;
@@ -185,20 +185,21 @@ function answerParts(pieces, book, memory) {
       const again = sameAbout(text, before, book) ?? partOf(text, before, book);
       const named = !points && mem?.sym && noSubject(q) && q.tokens.length ? `${text.replace(/[?.!\s]+$/, '')} ${mem.sym}` : null;
       const group = points && !mem?.sym && mem?.group ? text.replace(POINTS, `my ${mem.group}`) : null;
-      fromBefore = !!again;
       for (const t of again ? [again] : [named, group, text]) {
         if (!t) continue;
         const x = answerOne(t, book, mem);
         if (!r || r.status !== 'answered') { if (x.status === 'answered' || t === text || again) { r = x; asked = t; } }
       }
-      if (lost && r.status === 'answered' && noSubject(q) && asked === text) r = leans(text);
+      // "NVDA fell 10%, how much did I lose": the loss is of what wasn't understood, not of all time.
+      if (r.status === 'answered' && noSubject(q) && ((lost && asked === text) || event)) r = leans(text);
     }
     if (own) condition = text.match(CONDITION)?.[0].trim() ?? text;
     else if (/^what-if/.test(r.id ?? '')) condition ??= text.replace(/[?.!\s]+$/, '');
     if (r.memory?.sym || r.memory?.group) mem = r.memory;
     else if (q.syms.length === 1) mem = { sym: q.syms[0].symbol }; // not answered, but what "it" is from here on
-    if (r.status === 'answered') before = asked; else lost = true;
-    return { text, points, fromBefore, r: { ...r, question: text }, q };
+    if (r.status === 'answered') before = asked;
+    else { lost = true; event ||= !ASKS.test(text) && !/\?/.test(text) && q.has('FALL', 'RISE', 'BUY', 'SELL', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH'); }
+    return { text, points, r: { ...r, question: text }, q };
   });
   // "How much did I make last month and how much did I deposit": the same month for both.
   const times = [...new Set(out.flatMap((p) => p.q.tokens.filter((t) => t.tag === 'TIME').map((t) => t.text)))];
@@ -212,24 +213,25 @@ function answerParts(pieces, book, memory) {
   return out;
 }
 
+/** "I sold Disney on Nov 27.": a statement that sets the scene, not a question to answer or decline. */
+const scene = (p) => /^\W*(?:i|i'm|im|we|my|the)\b/i.test(p.text) && !/\?|\b(?:how|what|when|which|if)\b/i.test(p.text);
+
 /** The parts to show: the whole text answered as one question only when that leaves nothing out. */
 function split(text, whole, book, memory) {
   const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
   if (pieces.length < 2) return [whole];
   if (pieces.length > 6) return [{ ...leans(text, 'That’s a lot at once. Ask me a few questions at a time.'), need: null }];
   const parts = answerParts(pieces, book, memory);
-  const answered = parts.filter((p) => p.r.status === 'answered');
+  const answered = parts.filter((p) => p.r.status === 'answered' && !scene(p));
   if (whole.status === 'answered') {
     const left = parts.some((p) => {
-      if (p.fromBefore) return true;
+      if (scene(p)) return false;
       if (p.r.status === 'answered') return !covers(whole, p.r);
       // It couldn't be answered alone. Fine when it leans on the rest; otherwise the whole answer skipped it.
       return ASKS.test(p.text) && !p.points && !GOES_ON.test(p.text) && !IF_NOT.test(p.text) && !noSubject(p.q) && !parts.some((x) => x.q.has('IF'));
     });
     if (!left || !answered.length) return [whole];
   } else if (!answered.length && !(!whole.need && parts.some((p) => p.r.need))) return [whole];
-  // A statement that sets the scene isn't a question to decline.
-  const scene = (p) => /^\W*(?:i|i'm|im|we|my|the)\b/i.test(p.text) && !/\?|\b(?:how|what|when|which|if)\b/i.test(p.text);
   const shown = parts.filter((p) => p.r.status === 'answered' || p.r.need || !scene(p));
   return shown.map((p) => p.r);
 }

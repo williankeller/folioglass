@@ -40,13 +40,13 @@ test('a past or a "could" is not the present', () => {
 
 test('small words that change the question are not skipped', () => {
   declines([
-    'how much have i ever received in dividends', // not just this year
     'if i sell some NVDA how much do i get', // not all of it
-    "what's my single largest dividend payment", // not the largest payer
     'how much am i out', 'how much have i saved', 'is my account too high', 'stocks like NVDA worth',
     'how much do i have in US stocks', 'everything but crypto, how much is it worth', 'how much is robinhood worth', 'amount of stocks i own',
     'i want to have 10% in NVDA', 'what is my return with dividends', 'how much do i have in ONLY stocks',
   ]);
+  // "Ever" is not just this year; one payment is not the largest payer.
+  answers([['how much have i ever received in dividends', 619.52], ["what's my single largest dividend payment", 41.28]]);
   // Still to come this year: $22.95 from KO on Dec 23 and $8.10 from O on Dec 22, not what was already paid.
   answers([['how much in dividends is yet to come this year', 31.05], ['how much is KO still down', 506.25], ['how much do i have in robinhood', 58951.9]]);
   for (const w of ['had', 'would', 'could', 'can', 'ever', 'still', 'yet', 'number', 'amount', 'single', 'out', 'some', 'like', 'that', 'this', 'work', 'saved', 'before', 'was', 'too']) assert.ok(!FILLER.has(w), w);
