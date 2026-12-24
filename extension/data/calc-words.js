@@ -49,7 +49,7 @@ export const CONCEPTS = {
   CASH: 'cash|buying power|uninvested|uninvested cash|available cash|cash balance|spare cash|idle cash|dry powder|available to invest|available to trade|cash on hand|left to invest|left to spend',
   INVESTED: 'invested|invested in|in the market',
   PCT: '%|percent|percentage|percents|pct|share of|weight|weighting|weighted|allocation|allocated|proportion|fraction|how big a part|how large a part|how big|what part of|portion|slice|make up|makes up|represent|represents|in percent|percent of|percentage of|how big of a part|made up of|take up|takes up|accounts for|account for',
-  MIX: 'mix|split|asset allocation|asset mix|spread|how is my portfolio split|divided',
+  MIX: 'split between|mix between|divided between|mix|split|asset allocation|asset mix|spread|how is my portfolio split|divided',
 
   COST: 'cost|costs|paid|pay|cost basis|basis|total cost|spent|spend|spending|put into|put in|purchase price|principal|original investment|initial investment',
   AVG: 'average|avg|mean|on average',

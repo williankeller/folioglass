@@ -8,6 +8,8 @@ import { conclusions } from './conclusions.js';
 import { fmtMoney, money, signed, spct, pct, qty, joinAnd, plural, usd, per, num, needHome, needWhole, needAllReturns, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
 
 const isNow = (t) => !!t.today;
+/** "NVDA today" asks how it moved, so "today" only means now next to a word about an amount. */
+const nowOk = (q, ...tags) => !q.time || q.has('WORTH', 'HAVE', 'HOWMUCH', ...tags);
 const KIND = { ETFs: 'etf', Stocks: 'stock', Crypto: 'crypto' };
 const line = (p) => `${p.symbol}: ${qty(p.quantity)} × ${priceOf(p)} = ${money(p.value)}`;
 /** A share price; coins worth less than a cent keep their digits. */
@@ -26,6 +28,10 @@ const partOf = (q, low) => new RegExp(`${PART} of (?:my |the |all my )?${esc(low
 /** "Which stock is bigger, NVDA or AAPL": the group word only says what they are. */
 const naming = (q, i) => q.syms.length > 1 && /^(stock|etf|fund|crypto|coin|holding)s?$/.test(q.tokens[i].low) && (q.tokens[i - 1]?.tag === 'WHICH' || new RegExp(`\\b(which|what)( of (these|those|my))? ${esc(q.tokens[i].low)}\\b`).test(q.lower));
 const groupsOf = (q) => [...new Set(q.tokens.filter((t, i) => t.tag === 'GROUP' && !naming(q, i)).map((t) => t.group))];
+
+/** One company's two share classes: its name means both. */
+const TWIN = { GOOGL: 'GOOG', GOOG: 'GOOGL' };
+export const classesOf = (t) => (TWIN[t.symbol] && /google|alphabet/.test(t.low ?? '') ? [t.symbol, TWIN[t.symbol]] : [t.symbol]);
 
 /** What the question compares or adds: holdings, groups and cash, in the order they were said. */
 function itemsOf(q, book) {
@@ -51,9 +57,10 @@ function holdingCard(q, book) {
   const wantsPrice = q.has('PRICE');
   if (!p && wantsPrice) throw new Decline('not-in-data', `You don’t hold ${symbol}, so I don’t have its price.`);
   if (!p) {
-    const inFunds = lookThrough(book.analysis).rows.find((r) => r.symbol === symbol);
-    if (!inFunds?.viaFunds) return notHeld(symbol);
-    return { headline: `You don’t hold any ${symbol} directly. Your funds hold some: about ${money(inFunds.viaFunds)} of yours is ${symbol}, through ${joinAnd(inFunds.via.map((v) => v.fund))}.`, values: [usd(`${symbol} value`, 0), usd('Through funds', inFunds.viaFunds)], steps: inFunds.via.map((v) => `${v.fund}: about ${v.weight}% = ${money(v.value)}`), notes: ['Fund weights are approximate, so treat that part as an estimate.'] };
+    const via = lookThrough(book.analysis).rows.filter((r) => classesOf(q.syms[0]).includes(r.symbol)).flatMap((r) => r.via.map((v) => ({ ...v, symbol: r.symbol })));
+    if (!via.length) return notHeld(symbol);
+    const sum = via.reduce((n, v) => n + v.value, 0);
+    return { headline: `You don’t hold any ${classesOf(q.syms[0]).join(' or ')} directly. Your funds hold some: about ${money(sum)} of yours, through ${joinAnd([...new Set(via.map((v) => v.fund))])}.`, values: [usd(`${symbol} value`, 0), usd('Through funds', sum)], steps: via.map((v) => `${v.symbol} in ${v.fund}: about ${v.weight}% = ${money(v.value)}`), notes: ['Fund weights are approximate, so treat that part as an estimate.'] };
   }
   const a = book.analysis;
   const each = p.kind === 'crypto' ? '' : ' a share';
@@ -87,7 +94,7 @@ function sizes(q, book) {
   const a = needHome(book);
   const items = itemsOf(q, book);
   const missing = items.filter((x) => x.missing).map((x) => x.label);
-  const compares = q.has('MORE', 'LESS', 'THAN', 'DIFF', 'BIGGEST', 'SMALLEST', 'OVER', 'UNDER', 'WHICH');
+  const compares = q.has(...COMPARES);
   const byPrice = q.has('PRICE');
   const byShares = !byPrice && q.has('SHARES', 'HOWMANY') && !q.has('WORTH');
   if ((byPrice || byShares) && items.some((x) => !x.p)) {
@@ -146,6 +153,22 @@ function sizes(q, book) {
     steps: [...steps, `Added up: ${money(total)}`, shareStep('', total, a)],
   };
 }
+
+/**
+ * Whether two things are simply named side by side ("NVDA and AAPL"), so adding
+ * them up is what was asked: not "NVDA in cash" or "how many VOO is NVDA worth".
+ */
+function sideBySide(q) {
+  const lows = q.tokens.filter((t, i) => t.tag === 'SYM' || t.tag === 'CASH' || (t.tag === 'GROUP' && !naming(q, i))).map((t) => t.low).filter((low, i, all) => low !== all[i - 1]); // one name can be two holdings
+  let at = q.lower.indexOf(lows[0]) + lows[0].length;
+  return lows.slice(1).every((low) => {
+    const next = q.lower.indexOf(low, at);
+    const between = q.lower.slice(at, next).trim();
+    at = next + low.length;
+    return next >= 0 && (/^(my|the|stock|shares|my own)?$/.test(between) || (/\b(and|plus|what about|how much|how many)\b/.test(between) && !/\b(is|are|by|per|into|through|worth(?! what))\b/.test(between)));
+  });
+}
+const COMPARES = ['MORE', 'LESS', 'THAN', 'DIFF', 'BIGGEST', 'SMALLEST', 'OVER', 'UNDER', 'WHICH'];
 
 /** "Better" and "higher" say nothing about size unless the question names what is measured. */
 const measured = (q) => {
@@ -362,9 +385,19 @@ function percentOf(q, book) {
 /** "How much do I have without NVDA": the account, or your holdings, less what is named. */
 function without(q, book) {
   const a = needHome(book);
-  const items = itemsOf(q, book);
+  const not = q.tokens.findIndex((t) => t.tag === 'NOT');
+  const all = itemsOf(q, book);
+  const items = all.filter((x) => x.at > not);
   const missing = items.filter((x) => x.missing).map((x) => x.label);
   if (missing.length) throw new Decline('not-in-data', `You don’t hold ${joinAnd(missing)}, so there’s nothing to leave out.`);
+  // "My ETFs, not counting VOO".
+  const from = all.find((x) => x.at < not);
+  if (from) {
+    const odd = items.find((x) => !x.p || x.kind !== from.kind);
+    if (odd) throw new Decline('unclear', `${odd.label} isn’t part of your ${groupWord(from.group)}, so leaving it out changes nothing.`);
+    const v = from.value - items.reduce((n, x) => n + x.value, 0);
+    return { headline: `Without ${joinAnd(items.map((x) => x.label))}, your ${groupWord(from.group)} ${from.one ? 'is' : 'are'} worth ${money(v)}, ${pct((v / a.total) * 100)} of your portfolio.`, values: [usd('Left', v), per('Share of portfolio', (v / a.total) * 100)], steps: [itemLine(from, a), ...items.map((x) => `Less ${itemLine(x, a)}`), `Left: ${money(v)}`] };
+  }
   for (const x of items) if (x.group && items.some((y) => y.p && y.kind === x.kind)) throw new Decline('unclear', `${items.find((y) => y.p && y.kind === x.kind).label} is already part of your ${groupWord(x.group)}.`);
   const holdings = q.has('HOLDINGS', 'INVESTED');
   const whole = holdings ? a.invested : book.snap.accountValue ?? a.total;
@@ -372,7 +405,7 @@ function without(q, book) {
   const left = whole - out.reduce((n, x) => n + x.value, 0);
   const cash = !holdings && !items.some((x) => x.group === 'Cash') ? ' That includes cash.' : '';
   return {
-    headline: `Without ${joinAnd(items.map((x) => (x.group ? groupWord(x.group) : x.label)))}, your ${holdings ? 'holdings are' : 'account is'} worth ${money(left)}${q.has('PCT') ? `, ${pct((left / a.total) * 100)} of your portfolio` : ''}.${cash}`,
+    headline: `Without ${joinAnd(items.map((x) => (x.group ? groupWord(x.group) : x.label)))}, your ${holdings ? 'holdings are' : 'account is'} worth ${money(left)}${q.has('PCT') || /\bof my (portfolio|account)\b/.test(q.lower) ? `, ${pct((left / a.total) * 100)} of your portfolio` : ''}.${cash}`,
     values: [usd('Left', left), per('Share of portfolio', (left / a.total) * 100)],
     steps: [`${holdings ? 'Holdings' : 'Account'}: ${money(whole)}`, ...out.map((x) => `Less ${itemLine(x, a)}`), `Left: ${money(left)}`], notes: items.some((x) => x.group === 'Stocks') && !onlyIndividual(q) ? ['“Stocks” here means individual stocks, not ETFs.'] : [],
   };
@@ -440,7 +473,7 @@ export const HOLDINGS = [
   {
     id: 'account-value', need: 'PORTFOLIO|WORTH|TOTAL|HOWMUCH', may: 'WORTH HAVE PORTFOLIO TOTAL TIME ALL', time: isNow, rank: -1,
     // "How is my account" asks how it did, "what's in my account" for a list, "how much of my own money" for deposits.
-    if: (q) => (q.has('PORTFOLIO', 'WORTH', 'TOTAL') || (q.has('HOWMUCH') && (q.has('HAVE') || /\bin (my |the )?(robinhood|here)$/.test(q.lower)))) && !/\bown money\b/.test(q.lower) && !(/^(so |and |hey )*how\b/.test(q.lower) && !q.has('HOWMUCH')) && !(/^(what|whats)\b.*\bin my\b/.test(q.lower) && !q.has('WORTH', 'TOTAL', 'HOWMUCH')) && !/\bhow (much|big) (of )?a\b/.test(q.lower),
+    if: (q) => nowOk(q) && (q.has('PORTFOLIO', 'WORTH', 'TOTAL') || (q.has('HOWMUCH') && (q.has('HAVE') || /\bin (my |the )?(robinhood|here)$/.test(q.lower)))) && !/\bown money\b/.test(q.lower) && !(/^(so |and |hey )*how\b/.test(q.lower) && !q.has('HOWMUCH')) && !(/^(what|whats)\b.*\bin my\b/.test(q.lower) && !q.has('WORTH', 'TOTAL', 'HOWMUCH')) && !/\bhow (much|big) (of )?a\b/.test(q.lower),
     read: () => 'your whole account’s value now',
     run(q, book) {
       const a = needHome(book);
@@ -491,12 +524,12 @@ export const HOLDINGS = [
   // "What does a share of NVDA cost": the price, not what you paid.
   { id: 'share-price', need: 'SYM PRICE', may: 'COST HOWMUCH TIME', time: isNow, rank: 1, read: (q) => `the price of ${q.syms[0].symbol} now`, run: holdingCard, if: (q) => !/\b(i|me|my|we|our)\b/.test(q.lower) && words(q, 'COST').every((w) => /^costs?$/.test(w)) },
   { id: 'holding', need: 'SYM', may: `${sizeWords} SHARES PRICE`, uses: 'PCT HOWMANY', time: isNow, read: (q) => `your ${q.syms[0].symbol} holding now`, run: holdingCard,
-    if: (q) => q.has('HOWMUCH', 'HOWMANY', 'SHARES', 'WORTH', 'PRICE', 'HAVE', 'PCT', 'HOLDINGS', 'PORTFOLIO') && !partOf(q, q.syms[0].low) && (!q.has('PORTFOLIO') || !/\b(and|or) (my )?(whole |entire |total )?(portfolio|account|everything)\b|\b(portfolio|account|everything|total) and\b/.test(q.lower)) && !/\btotal and\b/.test(q.lower) && !(/^(so |and )*how\b/.test(q.lower) && !q.has('HOWMUCH', 'HOWMANY', 'PCT')) },
+    if: (q) => nowOk(q, 'PRICE', 'HOWMANY', 'SHARES', 'PORTFOLIO') && q.has('HOWMUCH', 'HOWMANY', 'SHARES', 'WORTH', 'PRICE', 'HAVE', 'PCT', 'HOLDINGS', 'PORTFOLIO') && !partOf(q, q.syms[0].low) && (!q.has('PORTFOLIO') || !/\b(and|or) (my )?(whole |entire |total )?(portfolio|account|everything)\b|\b(portfolio|account|everything|total) and\b/.test(q.lower)) && !/\btotal and\b/.test(q.lower) && !(/^(so |and )*how\b/.test(q.lower) && !q.has('HOWMUCH', 'HOWMANY', 'PCT')) },
   // Just "NVDA", or "what's Apple at".
   { id: 'just-the-name', need: 'SYM', read: (q) => `your ${q.syms[0].symbol} holding now`, run: holdingCard, if: (q) => new RegExp(`^(?:my )?${esc(q.syms[0].low)}(?: stock| etf)?$|^(?:what|whats|what is|where is) ${esc(q.syms[0].low)}(?: stock)? at$`).test(q.lower) },
   { id: 'sizes', need: 'SYM|GROUP|CASH', may: `${sizeWords} SHARES PRICE WHICH INVESTED MIX`, uses: 'CASH MORE LESS THAN DIFF BIGGEST SMALLEST OVER UNDER LIST PCT HOWMANY', syms: [0, 12], groups: [0, 3], time: isNow,
     read: (q) => `${joinAnd([...q.syms.map((s) => s.symbol), ...new Set(q.groups), ...(q.has('CASH') ? ['cash'] : [])])}, sizes now`, run: sizes,
-    if: (q) => itemCount(q) > 1 && !q.nums.length && !viaFunds(q) && !relates(q) && measured(q)
+    if: (q) => itemCount(q) > 1 && (q.has(...COMPARES) || sideBySide(q)) && nowOk(q, 'PRICE', 'HOWMANY', 'SHARES') && !/\bcash value\b|\b(percent|percentage|%) (more|less|bigger|smaller|higher|lower)\b/.test(q.lower) && !q.nums.length && !viaFunds(q) && !relates(q) && measured(q)
       && !(q.has('PCT') && q.has('DIFF')) && !(q.has('PCT') && q.has('MORE', 'LESS') && !q.has('THAN', 'WHICH')) && !(q.has('MORE', 'LESS', 'BIGGEST', 'SMALLEST') && !q.has('THAN', 'WHICH', 'OVER', 'UNDER', 'DIFF'))
       && !(q.has('WHICH') && !q.has('MORE', 'LESS', 'BIGGEST', 'SMALLEST', 'OVER', 'UNDER'))
       && q.groups.concat(q.has('CASH') ? 'cash' : []).every((g) => !partOf(q, String(g).toLowerCase())) && !words(q, 'GROUP').some((g) => partOf(q, g)) && !(q.has('INVESTED') && !/\bdo i have\b/.test(q.lower))
@@ -506,7 +539,7 @@ export const HOLDINGS = [
   { id: 'group', need: 'GROUP', may: `${sizeWords} INVESTED`, uses: 'PCT HOWMANY', groups: 1, time: isNow, read: (q) => `${q.groups[0]} in your portfolio now`, run: groupCard,
     if: (q) => q.has('HOWMUCH', 'WORTH', 'PCT', 'TOTAL') && !words(q, 'GROUP').some((g) => partOf(q, g)) && !(q.has('HOWMANY') && !q.has('HOWMUCH', 'WORTH')) && !(q.has('HOLDINGS') && /\bholdings? (and|or)\b|\b(and|or) (my )?holdings?\b/.test(q.lower)) && !(q.has('INVESTED') && !/\b(do i have|is|are) .*(invested|in the market)\b|\bmy portfolio\b/.test(q.lower) && !q.has('PCT')) },
   { id: 'ranked', need: 'BIGGEST|SMALLEST', may: 'HOLDINGS GROUP NUM WHICH HAVE PORTFOLIO WORTH HOWMUCH COMPANY TOTAL TIME SHARES SYM ALL PRICE', uses: 'BIGGEST SMALLEST PCT LIST', syms: [0, 1], groups: [0, 1], nums: [0, 1], time: isNow, read: (q) => `${q.has('SMALLEST') ? 'smallest' : 'largest'} holdings by ${q.has('SHARES') ? 'share count' : q.has('PRICE') ? 'price' : 'value'} now`, run: ranked,
-    if: (q) => !/\b(best|worst)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) && (!/\b(highest|lowest)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) || q.has('WORTH', 'PCT', 'PRICE')) && !(q.has('PRICE') && (q.syms.length || q.nums.length || q.has('PCT', 'WORTH'))) && q.has('HOLDINGS', 'GROUP', 'HAVE', 'WHICH', 'COMPANY', 'NUM', 'PORTFOLIO') && (!q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v >= 1 && q.nums[0].v <= 50))
+    if: (q) => !(q.time && /\btop\b/.test(q.lower)) && !/\b(best|worst)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) && (!/\b(highest|lowest)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) || q.has('WORTH', 'PCT', 'PRICE')) && !(q.has('PRICE') && (q.syms.length || q.nums.length || q.has('PCT', 'WORTH'))) && q.has('HOLDINGS', 'GROUP', 'HAVE', 'WHICH', 'COMPANY', 'NUM', 'PORTFOLIO') && (!q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v >= 1 && q.nums[0].v <= 50))
       && !(q.has('SHARES') && q.syms.length) && (!q.syms.length || ASKS.test(q.lower)) && !(q.has('PORTFOLIO') && !q.has('HOLDINGS', 'GROUP', 'HAVE', 'WHICH', 'COMPANY', 'NUM', 'PCT')) && !/^(when|why)\b/.test(q.lower) && !(/^how\b/.test(q.lower) && !q.has('HOWMUCH', 'PCT')) },
   { id: 'best-holding', need: 'BIGGEST|SMALLEST HOLDINGS|GROUP|COMPANY|NUM', may: 'HOLDINGS GROUP NUM WHICH HAVE PORTFOLIO COMPANY ALL', uses: 'BIGGEST SMALLEST LIST', groups: [0, 1], nums: [0, 1], read: (q) => `your ${q.has('BIGGEST') ? 'best' : 'worst'} holding by return since you bought`, run: bestHolding,
     if: (q) => words(q, 'BIGGEST', 'SMALLEST').every((w) => /^(best|worst)$/.test(w)) && (!q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v >= 1 && q.nums[0].v <= 50)) },
@@ -524,7 +557,7 @@ export const HOLDINGS = [
   },
   {
     id: 'list', need: 'HOLDINGS|HAVE|GROUP|PORTFOLIO|COMPANY|INVESTED', may: 'INVESTED ALL PORTFOLIO WORTH WHICH TOTAL TIME HAVE HOLDINGS COMPANY', uses: 'LIST PCT', groups: [0, 1], time: isNow, read: () => 'a list of your holdings',
-    if: (q) => (q.has('INVESTED') ? /^(what|whats)\b.*\binvested in$/.test(q.lower) : q.has('GROUP', 'COMPANY') ? q.has('LIST', 'WHICH', 'HAVE', 'HOLDINGS') || q.tokens.length === 1 : q.has('HOLDINGS') ? !q.has('WORTH') || q.has('LIST') : q.has('LIST') ? q.has('HAVE') : (q.has('HAVE') && !q.has('WORTH', 'TOTAL', 'PCT')) || /^(what|whats)\b.*\bin my\b/.test(q.lower))
+    if: (q) => (!q.time || q.has('HAVE', 'HOLDINGS', 'LIST')) && (q.has('INVESTED') ? /^(what|whats)\b.*\binvested in$/.test(q.lower) : q.has('GROUP', 'COMPANY') ? q.has('LIST', 'WHICH', 'HAVE', 'HOLDINGS') || q.tokens.length === 1 : q.has('HOLDINGS') ? !q.has('WORTH') || q.has('LIST') : q.has('LIST') ? q.has('HAVE') : (q.has('HAVE') && !q.has('WORTH', 'TOTAL', 'PCT')) || /^(what|whats)\b.*\bin my\b/.test(q.lower))
       && !/^(so |and )*(how|am|is|are)\b/.test(q.lower) && !(q.has('PCT') && !q.has('HOLDINGS', 'LIST')) && !(q.has('PORTFOLIO') && q.has('WORTH', 'TOTAL')) && !words(q, 'GROUP').some((g) => partOf(q, g)) && !/\bhow (much|big) (of )?a\b/.test(q.lower),
     run: listed,
   },
@@ -560,9 +593,9 @@ export const HOLDINGS = [
   },
   { id: 'size-check', need: 'OVER|UNDER NUM', may: 'HAVE PORTFOLIO WORTH SYM GROUP HOLDINGS INVESTED PRICE TOTAL SHARES', uses: 'OVER UNDER PCT CASH', syms: [0, 1], groups: [0, 1], read: (q) => `whether that is ${q.has('OVER') ? 'over' : 'under'} the amount`, run: sizeCheck,
     if: (q) => single(q) && ASKS.test(q.lower) && !(q.has('OVER') && q.has('UNDER')) && !(q.has('HOLDINGS') && itemCount(q) === 0 && /\b(any|a|have)\b/.test(q.lower)) && ({ usd: true, pct: itemCount(q) === 1, shares: q.syms.length === 1 }[q.nums[0].unit] ?? false) && !(q.has('SHARES') && q.nums[0].unit !== 'shares') },
-  { id: 'without', need: 'NOT SYM|GROUP HOWMUCH|WORTH|PCT', may: 'HOWMUCH WORTH HAVE PORTFOLIO HOLDINGS TOTAL ALL INVESTED THROUGH SYM GROUP TIME', uses: 'NOT CASH PCT', syms: [0, 5], groups: [0, 2], time: isNow, read: () => 'your account without those', run: without,
+  { id: 'without', need: 'NOT SYM|GROUP HOWMUCH|WORTH|PCT', may: 'HOWMUCH WORTH HAVE PORTFOLIO HOLDINGS TOTAL ALL INVESTED THROUGH SYM GROUP TIME', uses: 'NOT CASH PCT', syms: [0, 5], groups: [0, 3], time: isNow, read: () => 'what you have without those', run: without,
     // Everything named must come after the "not": "how much NVDA do I have, not counting VOO" is something else.
-    if: (q) => { const at = q.tokens.findIndex((t) => t.tag === 'NOT'); return q.tokens.every((t, i) => !['SYM', 'GROUP', 'CASH'].includes(t.tag) || i > at) && q.tokens.slice(at + 1).every((t) => ['SYM', 'GROUP', 'CASH', 'ALL'].includes(t.tag) || (t.tag === 'THROUGH' && t.low === 'counting')) && q.tokens.filter((t) => t.tag === 'NOT').length === 1 && !(q.has('PCT') && q.has('HOLDINGS')) && !/^(is|are|do|does|am)\b/.test(q.lower); } },
+    if: (q) => { const at = q.tokens.findIndex((t) => t.tag === 'NOT'); const before = q.tokens.filter((t, i) => i < at && ['SYM', 'GROUP', 'CASH'].includes(t.tag)); return (!before.length || (before.length === 1 && before[0].tag === 'GROUP' && !q.has('PCT', 'HOLDINGS'))) && q.tokens.slice(at + 1).every((t) => ['SYM', 'GROUP', 'CASH', 'ALL'].includes(t.tag) || (t.tag === 'THROUGH' && t.low === 'counting')) && q.tokens.filter((t) => t.tag === 'NOT').length === 1 && !(q.has('PCT') && q.has('HOLDINGS')) && !/^(is|are|do|does|am)\b/.test(q.lower); } },
   { id: 'n-shares', need: 'SYM NUM HOWMUCH|WORTH|PRICE', may: 'HOWMUCH WORTH PRICE COST', read: (q) => `${qty(q.nums[0].v)} ${q.syms[0].symbol} at today’s price`, run: nShares, if: (q) => ['shares', 'plain'].includes(q.nums[0].unit) && q.tokens.findIndex((t) => t.tag === 'NUM') < q.tokens.findIndex((t) => t.tag === 'SYM') && !/\b(i|me)\b/.test(q.lower) },
   { id: 'average-size', need: 'AVG HOLDINGS|GROUP', may: 'HOWMUCH WORTH GROUP', uses: 'AVG', groups: [0, 1], read: () => 'the average size of your holdings', run: averageSize },
   { id: 'percent-of', need: 'NUM|HALF PORTFOLIO|SYM|GROUP|CASH|HOLDINGS', may: 'HOWMUCH WORTH SYM GROUP HOLDINGS PORTFOLIO SHARES', uses: 'HALF CASH PCT', syms: [0, 1], groups: [0, 1], nums: [0, 1], rank: 1, read: () => 'a part of what you have now', run: percentOf,

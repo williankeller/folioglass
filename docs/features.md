@@ -69,6 +69,13 @@ card then shows your largest company including funds. The tiny-positions flag sa
 "PEP: you hold $1.40 directly and about $5.40 more through VOO". The weights are approximate (as of
 2025), and only each fund's top holdings are counted; edit `data/etfs.js` to update them.
 
+### Fund fees
+
+`data/fund-fees.js` holds the yearly fee of about 65 widely held funds, each read from its issuer's
+own site on the date in the file, with the link. Ask uses it for "how much do my funds cost me a
+year". Funds whose issuer's site couldn't be read (Schwab's, for example) aren't in it, and the
+answer names the ones it left out.
+
 ### Weekly digest
 
 <img src="screenshots/weekly-digest.png" width="320" alt="Your week card: change split into price moves, buys and sells, and cash; biggest movers; allocation drift">

@@ -6,7 +6,7 @@ import { lookThrough, ETF_HOLDINGS, HOLDINGS_AS_OF } from './etfs.js';
 import { KNOWN_ETFS } from './portfolio.js';
 import { dividendCalendar } from './dividends.js';
 import { FUND_FEES, FEES_AS_OF } from './fund-fees.js';
-import { insideFund, viaFunds } from './calc-holdings.js';
+import { classesOf, insideFund, viaFunds } from './calc-holdings.js';
 import { money, signed, pct, qty, joinAnd, plural, usd, per, num, date, day, DAY_MS, needHome, needWhole, needAllReturns, needDetails, needActivity, costOf, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -212,8 +212,6 @@ function earningsVsDividend(q, book) {
 
 // ---- Through funds ------------------------------------------------------------------------------
 
-/** One company's two share classes: a name means both, and funds hold both. */
-const TWIN = { GOOGL: 'GOOG', GOOG: 'GOOGL' };
 const about = `Fund weights are approximate (as of ${HOLDINGS_AS_OF}), and only each fund’s largest holdings are listed, so treat the fund part as an estimate.`;
 
 function through(q, book) {
@@ -222,18 +220,19 @@ function through(q, book) {
   const funds = q.syms.filter((s) => KNOWN_ETFS.has(s.symbol)).map((s) => s.symbol);
   const target = q.syms.filter((s) => !KNOWN_ETFS.has(s.symbol));
   if (target.length !== 1) throw new Decline('unclear', 'Ask about one company at a time, for example “how much NVDA do I own through my funds?”');
-  const { symbol, low } = target[0];
+  const { symbol } = target[0];
   const notHeldFunds = funds.filter((f) => !book.held(f));
   if (notHeldFunds.length) return { headline: `You don’t hold ${joinAnd(notHeldFunds)}.`, values: [], steps: [] };
   const blind = funds.filter((f) => !ETF_HOLDINGS[f]);
   if (blind.length) throw new Decline('not-in-data', `I don’t have the holdings of ${joinAnd(blind)}, so I can’t see what’s inside.`);
-  const both = TWIN[symbol] && /google|alphabet/.test(low ?? '') ? [symbol, TWIN[symbol]] : [symbol];
+  const both = classesOf(target[0]);
   const name = both.length > 1 ? 'Alphabet (GOOGL and GOOG)' : symbol;
   const found = lt.rows.filter((r) => both.includes(r.symbol));
   const unknown = lt.unknownFunds.length ? [`I don’t have holdings data for ${joinAnd(lt.unknownFunds)}, so anything inside ${lt.unknownFunds.length === 1 ? 'it' : 'them'} isn’t counted.`] : [];
   if (!found.length) {
     if (!lt.funds.length && lt.unknownFunds.length) throw new Decline('not-in-data', `I don’t have the holdings of ${joinAnd(lt.unknownFunds)}, so I can’t see what’s inside.`);
-    return { headline: `You don’t hold ${name} directly, and it isn’t among the largest holdings of your funds.`, values: [usd(name, 0)], steps: [`Looked through ${lt.funds.length ? joinAnd(lt.funds) : 'no funds'}`], notes: [about, ...unknown] };
+    const own = heldOrSay(book, target[0]);
+    return { headline: `${own ? `You hold ${money(own.value)} of ${name} directly, and it` : `You don’t hold ${name} directly, and it`} isn’t among the largest holdings of your funds.`, values: [usd('Directly', own?.value ?? 0), usd('Through funds', 0)], steps: [`Looked through ${lt.funds.length ? joinAnd(lt.funds) : 'no funds'}`], notes: [about, ...unknown] };
   }
   const direct = found.reduce((n, r) => n + r.direct, 0);
   const via = [];
@@ -265,7 +264,7 @@ function insideOne(q, book) {
   const { f, c } = insideFund(q);
   const list = ETF_HOLDINGS[f.symbol];
   if (!list) throw new Decline('not-in-data', `I don’t have the holdings of ${f.symbol}, so I can’t see what’s inside.`);
-  const both = TWIN[c.symbol] && /google|alphabet/.test(c.low ?? '') ? [c.symbol, TWIN[c.symbol]] : [c.symbol];
+  const both = classesOf(c);
   const name = both.length > 1 ? 'Alphabet (GOOGL and GOOG)' : c.symbol;
   const weight = both.reduce((n, s) => n + (list[s] ?? 0), 0);
   if (!weight) throw new Decline('not-in-data', `${name} isn’t among the largest holdings I have for ${f.symbol}, so if it’s in there, it’s a small part.`);
@@ -295,7 +294,7 @@ function ownAny(q, book) {
   const s = q.syms[0];
   const p = heldOrSay(book, s);
   const lt = lookThrough(needHome(book));
-  const both = TWIN[s.symbol] && /google|alphabet/.test(s.low ?? '') ? [s.symbol, TWIN[s.symbol]] : [s.symbol];
+  const both = classesOf(s);
   if (lt.rows.some((r) => both.includes(r.symbol) && r.viaFunds > 0)) return through(q, book);
   return p ? { headline: `Yes: ${qty(p.quantity)} ${p.symbol}, worth ${money(p.value)}, ${pct(p.pct)} of your portfolio.`, values: [usd(p.symbol, p.value), num('Shares', p.quantity), per('Share of portfolio', p.pct)], steps: [`${qty(p.quantity)} × ${money(p.price)} = ${money(p.value)}`] } : notHeld(s.symbol);
 }
@@ -345,15 +344,16 @@ export const PLAN = [
   { id: 'target-gap', need: 'TARGET|REBALANCE|OFF|OVER|UNDER', may: 'HOWMUCH PORTFOLIO HAVE OFF REBALANCE CHANGE GROUP TARGET WORTH REACH HOLDINGS WHICH ALL', uses: 'PCT OVER UNDER MORE LESS THAN BUY SELL CASH DIFF IF LIST', groups: [0, 3], rank: 1, read: () => 'your allocation against your targets', run: targetGap,
     // Moving money comes with a direction: selling what is short, or buying what is over, isn't an answer to give.
     if: (q) => (q.has('TARGET', 'REBALANCE') || /\b(off|on|over|under) target\b|\b(over|under)weight\b/.test(q.lower) || (q.has('GROUP', 'CASH') && /^(so )?am i (over|under) (on|in) (my )?[a-z ]+$/.test(q.lower)))
-      && !(q.has('OVER', 'MORE') && q.has('UNDER', 'LESS')) && !(q.has('BUY') && q.has('SELL')) && !(q.has('IF') && !q.has('REBALANCE')) && !(q.has('REBALANCE') && !q.has('TARGET') && /\bback to\b/.test(q.lower)) && !(q.has('THAN') && !q.has('TARGET')) },
+      && q.tokens.every((t) => t.tag !== 'CHANGE' || /^(move|moving)$/.test(t.low)) && !(q.has('OVER', 'MORE') && q.has('UNDER', 'LESS')) && !(q.has('BUY') && q.has('SELL')) && !(q.has('IF') && !q.has('REBALANCE')) && !(q.has('REBALANCE') && !q.has('TARGET') && /\bback to\b/.test(q.lower)) && !(q.has('THAN') && !q.has('TARGET')) },
   { id: 'deposit-effect', need: 'NUM GROUP DEPOSIT|BUY', may: 'PORTFOLIO ALL HOWMUCH TOTAL', uses: 'IF PCT BUY', groups: 1, read: (q) => `${money(q.nums[0].v)} ${q.has('DEPOSIT') ? 'of new money ' : ''}into ${q.groups[0]}`, run: depositEffect, if: (q) => q.nums[0].unit === 'usd' && !/\b(bought|deposited|added|invested|contributed)\b/.test(q.lower) && q.has('PCT') },
   { id: 'losses', need: 'HARVEST|LOSS', may: 'HARVEST LOSS WHICH HOLDINGS HAVE HOWMUCH TOTAL UNREALIZED PORTFOLIO GROUP ALL SYM', uses: 'TAX SELL LIST', groups: [0, 1], syms: [0, 5], rank: 1, read: () => 'holdings below what you paid', run: losses,
-    if: (q) => (q.has('HARVEST') || (q.has('UNREALIZED') && q.has('LOSS')) || (q.has('TAX') && q.has('LOSS') && !/\btax(es)? (on|for|from|do|will|would)\b|\bowe\b/.test(q.lower))) && !/^(is|are|does|did|am|do (?!(i|we) have))\b/.test(q.lower) },
+    // What can be deducted depends on the year's other gains and limits.
+    if: (q) => !/\b(deduct|deduction|write off)\b/.test(q.lower) && (q.has('HARVEST') || (q.has('UNREALIZED') && q.has('LOSS')) || (q.has('TAX') && q.has('LOSS') && !/\btax(es)? (on|for|from|do|will|would)\b|\bowe\b/.test(q.lower))) && !/^(is|are|does|did|am|do (?!(i|we) have))\b/.test(q.lower) },
   { id: 'past-wash', need: 'WASH SYM', may: 'HAVE', uses: 'SELL BUY', rank: 2, read: (q) => `whether a past ${q.syms[0].symbol} sale was a wash sale`, run: pastWash, time: () => false, if: (q) => PAST_SALE.test(q.lower) && !q.has('BUY') },
   { id: 'wash', need: 'WASH SYM', may: 'TIME LOSS HAVE ALL HOWMUCH SHARES GAIN', uses: 'BUY SELL IF WHEN FIRST NOT DAY OTHER TAX BIGGEST LAST', maxTimes: 2, time: () => true, rank: 1, read: (q) => `the 30-day wash-sale window for ${q.syms[0].symbol}`, run: wash,
     if: (q) => (!PAST_SALE.test(q.lower) || q.has('BUY')) && allows(q, 'NOT', 'WASH') && !(q.has('OTHER') && !/\b(rest|remaining|remainder)\b/.test(q.lower)) && !(q.has('BIGGEST') && !/\bhow big\b/.test(q.lower)) && !(q.has('LAST') && !q.time) && q.tokens.every((t) => t.tag !== 'GAIN' || /^(make|makes)$/.test(t.low)) && q.times.every((t) => t.today || t.future || t.rolling || t.kind === 'point') },
   { id: 'wash-buy-back', need: 'SYM BUY WHEN|HOWLONG|FIRST', rank: 1, may: 'TIME LOSS HAVE', uses: 'SELL BUY WHEN FIRST DAY NOT', time: (t) => t.kind === 'point', read: (q) => `when you can buy ${q.syms[0].symbol} back without a wash sale`, run: wash, if: (q) => (buysBack(q) || (!q.has('SELL') && /^when (can|could|may|is it safe)\b/.test(q.lower) && /\b(back|again|rebuy)\b/.test(q.lower))) && !q.has('NOT') },
-  { id: 'earnings-for', need: 'EARNINGS SYM', may: 'TIME', uses: 'WHEN EXPECTED', time: coming, read: (q) => `${q.syms[0].symbol}’s next earnings date`, run: earningsFor, if: (q) => !PAST.test(q.lower) && !(q.has('IF')) },
+  { id: 'earnings-for', need: 'EARNINGS SYM', may: 'TIME', uses: 'WHEN EXPECTED', time: coming, read: (q) => `${q.syms[0].symbol}’s next earnings date`, run: earningsFor, if: (q) => !PAST.test(q.lower) && !/\bmy earnings\b/.test(q.lower) },
   { id: 'earnings-vs-dividend', need: 'EARNINGS SYM DIVIDEND BEFOREAFTER', uses: 'EXPECTED WHEN', may: 'EARNINGS', read: (q) => `${q.syms[0].symbol}’s next report against its next dividend`, run: earningsVsDividend, if: (q) => !PAST.test(q.lower) },
   { id: 'earnings-list', need: 'EARNINGS', may: 'WHICH HOLDINGS COMPANY TIME GROUP HAVE HOWMUCH PORTFOLIO WORTH ALL', uses: 'WHEN EXPECTED FIRST LIST PCT HOWMANY', groups: [0, 1], time: coming, read: (q) => `which holdings report${q.time ? ` ${(q.time.ahead ?? q.time).label}` : ' next'}`, run: earningsList, if: (q) => (!q.groups[0] || q.groups[0] === 'Stocks') && aboutReports(q) && !PAST.test(q.lower) },
   { id: 'inside-fund', need: 'SYM SYM', may: 'HOWMUCH THROUGH HAVE TOTAL WORTH HOLDINGS ALL', uses: 'PCT', syms: 2, rank: 1, read: (q) => { const { f, c } = insideFund(q); return `how much of ${f.symbol} is ${c.symbol}`; }, run: insideOne, if: (q) => !!insideFund(q) },

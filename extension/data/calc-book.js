@@ -24,6 +24,7 @@ const sameName = (n) => String(n ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
  * between one number on the page and the next.
  */
 const TOLERANCE = 0.005;
+const JUST_READ_MS = 10 * 60e3; // the same as asking.js
 
 /**
  * How buying power relates to the account: 'ok', 'margin' (more than the account
@@ -70,7 +71,7 @@ const marginDecline = (snap, left) => new Decline('not-in-data', `Robinhood show
  * read's share count is still the home page's: otherwise its cost is of
  * something else. Returns { summary, stale: { SYM: why } }.
  */
-function currentReturns(details, bySymbol) {
+function currentReturns(details, bySymbol, readAt) {
   const stale = {};
   const now = {};
   for (const [sym, h] of Object.entries(details.holdings ?? {})) {
@@ -79,8 +80,10 @@ function currentReturns(details, bySymbol) {
     if (held.length > 1) { stale[sym] = `You hold two things called ${sym}, and I can’t tell which one the cost I read belongs to.`; continue; }
     const p = h.position;
     const [{ quantity, price }] = held;
-    if (p.shares != null && Math.abs(p.shares - quantity) > Math.max(1e-6, quantity * 0.001)) {
-      stale[sym] = `You had ${qty(p.shares)} ${sym} when I read your returns on ${day(details.readAt)}, and you have ${qty(quantity)} now, so what you paid has changed.`;
+    // Read moments apart, a difference is only how the pages round, not a trade.
+    const together = Math.abs(readAt - (h.positionAt ?? details.readAt)) < JUST_READ_MS;
+    if (p.shares != null && !together && Math.abs(p.shares - quantity) > Math.max(1e-6, quantity * 0.001)) {
+      stale[sym] = `You had ${qty(p.shares)} ${sym} when I read your returns on ${day(h.positionAt ?? details.readAt)}, and you have ${qty(quantity)} now, so what you paid has changed.`;
       continue;
     }
     if (p.totalReturn == null || p.marketValue == null) continue;
@@ -102,7 +105,7 @@ export function makeBook({ snap = null, records = [], details = null, targets = 
   // A stock and a coin can share a ticker, so each one keeps a list.
   const bySymbol = new Map();
   for (const p of analysis?.positions ?? []) bySymbol.set(p.symbol, [...(bySymbol.get(p.symbol) ?? []), p]);
-  const { summary: returns, stale } = details ? currentReturns(details, bySymbol) : { summary: null, stale: {} };
+  const { summary: returns, stale } = details ? currentReturns(details, bySymbol, snap?.readAt) : { summary: null, stale: {} };
 
   // Company names as Robinhood writes them, both ways.
   const names = {};

@@ -150,7 +150,8 @@ export function calculate(question, book, memory = null) {
         if (r.status !== 'answered') lost = true;
         return r;
       });
-      if (split.some((r) => r.status === 'answered' || r.need)) parts = split;
+      // A calculation that read all of it and said why it can't answer beats half an answer.
+      if (split.some((r) => r.status === 'answered' || r.need) && (!whole.id || split.every((r) => r.status === 'answered'))) parts = split;
     }
   }
   const ok = parts.filter((p) => p.status === 'answered').length;
