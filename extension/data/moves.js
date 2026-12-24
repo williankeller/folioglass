@@ -16,7 +16,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 export const MARKET = { wide: 0.7, partly: 0.3 };
 
 /** Broad-market funds, best benchmark first. */
-export const BROAD_FUNDS = ['VOO', 'VTI', 'SPY', 'IVV', 'SPLG', 'ITOT', 'SCHB', 'SCHX', 'VT', 'RSP', 'QQQ', 'QQQM', 'DIA', 'IWM'];
+export const BROAD_FUNDS = ['VOO', 'VTI', 'SPY', 'IVV', 'SPYM', 'SPLG', 'ITOT', 'SCHB', 'SCHX', 'VT', 'RSP', 'QQQ', 'QQQM', 'DIA', 'IWM'];
 
 /** "Last visit": the latest saved snapshot from before today (local time), or null. */
 export function lastVisit(records, now = Date.now()) {

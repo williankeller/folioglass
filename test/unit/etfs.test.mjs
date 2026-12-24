@@ -37,3 +37,12 @@ test('the fund families share one list (VOO = SPY = IVV), and weights stay plaus
     assert.ok(sum > 0 && sum <= 100, `${fund}: ${sum}`);
   }
 });
+
+test('SPYM (SPLG until October 2025) is a fund, not a single company', () => {
+  const a = analyze(parseHome({
+    url: 'x', value: '$1,000.00', today: null, todayDirection: null, buyingPower: '$0.00',
+    rows: [{ href: '/stocks/SPYM?source=lists_section_position', text: 'SPYM\n10 shares\n$100.00\n0.00%' }],
+  }));
+  assert.equal(a.positions[0].kind, 'etf');
+  assert.deepEqual(lookThrough(a).funds, ['SPYM']);
+});

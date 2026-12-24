@@ -59,7 +59,7 @@ proof of cause). **Chat about it** opens Ask with the same numbers and headlines
 
 `data/etfs.js` holds a small static dataset of top holdings for:
 
-- S&P 500 funds: VOO, SPY, IVV, SPLG
+- S&P 500 funds: VOO, SPY, IVV, SPYM (formerly SPLG)
 - Total-market funds: VTI, ITOT, SCHB
 - Nasdaq-100 funds: QQQ, QQQM
 - SCHD
