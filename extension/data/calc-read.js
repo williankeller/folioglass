@@ -30,7 +30,7 @@ const MAX_PHRASE = Math.max(...[...PHRASES.keys()].map((p) => p.split(' ').lengt
 
 // ---- Words that only sometimes matter -----------------------------------------------
 
-const EVENTS = ['BUY', 'SELL', 'TRADE', 'LAST', 'FIRST', 'DIVIDEND', 'RECEIVED', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'WASH', 'PEAK', 'TROUGH', 'DAY', 'STREAK', 'IF', 'COST', 'AVGCOST', 'GAIN', 'LOSS', 'CHANGE', 'WINNERS', 'WORSTS', 'MOVERS', 'EARNINGS', 'TAX'];
+const EVENTS = ['BUY', 'SELL', 'TRADE', 'LAST', 'FIRST', 'DIVIDEND', 'RECEIVED', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'WASH', 'PEAK', 'TROUGH', 'DAY', 'STREAK', 'IF', 'COST', 'AVGCOST', 'GAIN', 'LOSS', 'CHANGE', 'WINNERS', 'WORSTS', 'MOVERS', 'EARNINGS', 'TAX', 'EVER', 'PERIODS', 'BADDAYS', 'GOODDAYS', 'PENDING', 'PROCEEDS', 'CROSS'];
 const STATES = ['WORTH', 'HAVE', 'CASH', 'PRICE', 'PCT', 'PORTFOLIO', 'BIGGEST', 'SMALLEST', 'HOWMANY', 'HOWMUCH', 'HOLDINGS', 'MIX', 'SPREAD'];
 const WHATIFS = ['IF', 'BUY', 'SELL', 'HARVEST', 'WASH', 'REACH', 'FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'BREAKEVEN', 'NUM', 'REBALANCE'];
 const NOT_YET = 'That asks about something that hasn’t happened. Give me the what-if in numbers, like “if NVDA falls 10%”.';
@@ -231,6 +231,7 @@ function shareAt(lows, i, s) {
   const len = of ? 3 : 2;
   if (/\b(sell|sold|selling|buy|buying|add|adding|afford|dump|unload)\b/.test(s)) return lows[i] === 'a' || lows[i] === 'one' ? { len: 2, token: { tag: 'NUM', num: { v: 1, unit: 'shares' } } } : null;
   if (/\bi (paid|pay|spent)\b/.test(s)) return { len, token: { tag: 'AVGCOST' } };
+  if (/\b(dividends?|divs?|pays?|paying|payout)\b/.test(s) && !/\b(up|down|gain\w*|lost|loss|profit|made|cost)\b/.test(s)) return { len, token: { tag: 'PERSHARE' } };
   if (/\b(pays?|paid|paying|dividends?|divs?|earnings|earns?|makes?|made|up|down|gains?|gained|lost|loss|profit)\b/.test(s)) return { len, unclear: PER_SHARE };
   return { len, token: { tag: 'PRICE' } };
 }
@@ -265,6 +266,7 @@ export function readQuestion(text, book, memory = null) {
     // Lower case: only tickers that aren't words. "A" and "I" are never tickers without a $.
     if (!isCaps(w)) return everyday(w.low) || !/^[a-z][a-z0-9.]*$/.test(w.low) ? null : held.get(w.low) ?? (TICKERS.has(up) ? up : null);
     if (up === 'A' || up === 'I') return null;
+    if (/^(?:[QH][1-4]|FY\d\d)$/.test(up) && !held.has(w.low)) return null; // a quarter, a half year or a tax year
     if (held.has(w.low)) return held.get(w.low);
     if (up.length < 2 || up.length > 5) return null;
     if (TICKERS.has(up)) return NOT_TICKERS.has(up) ? null : up;
@@ -402,6 +404,25 @@ function inContext(list, s, book) {
   if (!mine && /\b(does|do)\b.*\bcost\b/.test(s)) tokens = has('PRICE') ? tokens.filter((t) => t.low !== 'cost') : tokens.map((t) => (t.low === 'cost' ? { ...t, tag: 'PRICE' } : t));
   if (/\b(returns?|gains?|profits?|performance)\b.*\b(with|plus|and) (my |the )?(dividends?|divs?)\b/.test(s)) unclear('I don’t add dividends into your return. Ask for each on its own.');
   if (/\bamount of\b/.test(s) && has('GROUP') && !has('SYM', 'WORTH')) unclear('Do you mean how many, or how much money?');
+
+  // "How much did Apple contribute to this month's gain": a part of a move, not a deposit.
+  if (/\bcontribut\w*\b.*\bto\b.*\b(gains?|loss|losses|change|move|return|returns|profit|p&l|pnl|performance)\b/.test(s) || (/\bcontribut\w+\b/.test(s) && has('SYM') && has('GAIN', 'LOSS', 'CHANGE'))) tokens = tokens.map((t) => (/^contribut/.test(t.low) ? { ...t, tag: 'SHAREOF' } : t));
+  // "Anything not down today": what is up.
+  if (/\b(anything|any|which|what|something|everything)\b.*\bnot (down|losing|lost|negative|in the red|red)\b/.test(s)) {
+    const at = tokens.findIndex((t, i) => t.tag === 'NOT' && tokens.slice(i + 1).find((x) => x.tag !== 'FILL')?.tag === 'LOSS');
+    if (at >= 0) { const loss = tokens.findIndex((t, i) => i > at && t.tag === 'LOSS'); tokens = tokens.filter((t, i) => i !== at).map((t, i) => (i === loss - 1 ? { ...t, tag: 'GAIN', low: 'up' } : t)); }
+  }
+  // "Dividends month", "interest yr": the one we're in. "Best month" is one of several.
+  {
+    const list = tokens.filter((t) => t.tag !== 'FILL');
+    const at = list.findIndex((t) => t.tag === 'PERIODS');
+    if (list.length === 2 && at >= 0 && ['DIVIDEND', 'INCOME', 'INTEREST', 'DEPOSIT', 'TRADE', 'GAIN', 'LOSS', 'SYM'].includes(list[1 - at].tag) && /^(week|month|quarter|year|yr)$/.test(list[at].low)) {
+      const { time } = timeAt(['this', list[at].low], 0, book.now);
+      tokens = tokens.map((t) => (t === list[at] ? { ...t, tag: 'TIME', time } : t));
+    }
+  }
+  // "When do they pay me the next dividend": whoever pays, not a holding named before.
+  if (/\bthey\b/.test(s) && has('DIVIDEND', 'SYM') && has('RECEIVED', 'COST')) tokens = tokens.filter((t) => t.low !== 'they');
 
   // A minus sign is a fall: "if NVDA goes -10%".
   tokens = tokens.flatMap((t) => {

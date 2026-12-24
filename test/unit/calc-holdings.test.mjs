@@ -35,7 +35,7 @@ test('the account, cash and what is invested', () => {
     ['how much of my portfolio is invested', /97\.8%/], // 57,633.35 / 58,951.90
     ['how much do i have invested', /\$57,633\.35\. You paid \$40,951\.33/],
   ]);
-  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how is my portfolio', 'how much of my own money is in here', 'portfolio today', 'how much cash is in etfs', 'how much is my cash worth in bitcoin']);
+  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how is my portfolio', 'how much of my own money is in here', 'how much cash is in etfs', 'how much is my cash worth in bitcoin']);
 });
 
 test('a price, and what you have, are told apart', () => {

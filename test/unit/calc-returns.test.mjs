@@ -86,7 +86,7 @@ test('today: what moved, hurt or helped', () => {
     ['how are nvda and aapl doing today', -170.11],
   ]);
   assert.ok(!/AAPL/.test(shown(ask('what hurt me today'))));
-  declines(['what did i do today', 'today']);
+  declines(['what did i do today']);
 });
 
 test('lists keep to the group, the side and the limit', () => {
