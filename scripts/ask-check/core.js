@@ -28,15 +28,15 @@ const SCREENS = {
 const ORDER = Object.keys(SCREENS);
 
 const BY_ID = Object.fromEntries(Object.entries({
-  sums: 'what-if-move what-if-buy what-if-sell what-if-average multiply n-shares how-many-shares deposit-effect cash-into to-weight average-to reach-goal holding-goal swap without wash wash-buy-back percent-of',
+  sums: 'what-if-move what-if-buy what-if-sell what-if-average multiply n-shares how-many-shares deposit-effect cash-into to-weight average-to reach-goal holding-goal swap without wash wash-buy-back percent-of percent-of-number grown-math recover-math',
   funds: 'through-funds inside-fund inside-group whats-inside fund-cost fund-fees own-any',
   targets: 'target-gap',
   upcoming: 'dividend-next dividends-expected',
-  history: 'dividends-received payers deposits net-deposits last-trade first-trade trades-in trade-dates income activity realized past-wash',
+  history: 'dividends-received payers deposits net-deposits last-trade first-trade trades-in trade-dates income activity realized past-wash dividend-where',
   returns: 'total-return extremes losses side-list side-over better-than-fund average-return gain-share lifetime-gain cost-rank earnings-list top-yield',
 }).flatMap(([screen, ids]) => ids.split(' ').map((id) => [id, screen])));
 /** Answers about one holding that its own page shows. */
-const ON_ITS_PAGE = new Set('holding holding-return share-price from-cost break-even how-is yield earnings-for biggest-return shares-worth earnings-vs-dividend just-the-name'.split(' '));
+const ON_ITS_PAGE = new Set('holding holding-return share-price from-cost break-even how-is yield earnings-for biggest-return shares-worth earnings-vs-dividend just-the-name doing'.split(' '));
 
 /** r: workOut()'s result. Returns { key, title, look, open }. */
 export function screenFor(r) {
@@ -44,8 +44,8 @@ export function screenFor(r) {
   const at = (key) => ({ key, ...SCREENS[key] });
   if (!p) {
     if (r.parts.some((x) => x.need?.targets)) return { ...at('declined'), look: 'You haven’t set targets in Folioglass, so it was right to decline.' };
-    // The copy keeps its own history, which starts empty: that says nothing about Ask.
-    if (r.parts.every((x) => /snapshot/i.test(x.reason ?? ''))) return { ...at('declined'), look: 'This copy of Folioglass only started saving snapshots when you first read your account in it, so it can’t know this yet. It was right to decline.' };
+    // How far saved snapshots go says nothing about Ask.
+    if (r.parts.every((x) => /snapshot/i.test(x.reason ?? ''))) return { ...at('declined'), look: 'This needs a snapshot Folioglass saved back then. If you hadn’t read your account in this Folioglass by that day, it can’t know, and it was right to decline.' };
     return at('declined');
   }
   const chart = (p.steps ?? []).join('\n').match(/^Robinhood’s (\S+) chart for (\S+):/m);

@@ -60,7 +60,7 @@ const browser = createBrowser(run, () => request('stop-reading'));
 // ---- State ---------------------------------------------------------------------------
 
 const KEY = `askCheck:${hash(JSON.stringify(QUESTIONS))}`; // other questions start their own check
-const fresh = () => ({ seed: String(crypto.getRandomValues(new Uint32Array(1))[0]), marks: {}, notes: {}, done: [], lookAll: false, charts: {}, homeWarnings: [] });
+const fresh = () => ({ seed: String(crypto.getRandomValues(new Uint32Array(1))[0]), marks: {}, notes: {}, done: [], lookAll: false, read: false, charts: {}, homeWarnings: [] });
 let saved = fresh(); // what chrome.storage keeps
 let account = null; // { now, snap, records, details, targets, charts }: what Ask and the sums work from
 let items = []; // the questions with their answers, in the order they're asked
@@ -117,18 +117,19 @@ function renderRead() {
   const connected = session?.state === 'connected';
   $('rh-card').hidden = connected || (!!busy && session?.state === 'idle');
   $('read-card').hidden = !connected && !busy;
-  $('report-card').hidden = !account || !!busy;
-  $('foot-read').hidden = view !== 'read' || !items.length || !!busy;
+  const read = saved.read && !!account; // numbers from before this check don't count: they may be weeks old
+  $('report-card').hidden = !read || !!busy;
+  $('foot-read').hidden = view !== 'read' || !read || !items.length || !!busy;
   $('read-stop').hidden = !busy;
   $('read-go').hidden = !!busy;
   $('read-bar').hidden = $('read-now').hidden = !busy;
-  $('read-go').className = `btn${account?.details ? '' : ' primary'}`;
-  $('read-go').textContent = account?.details ? 'Read everything again' : 'Read everything';
-  $('read-title').textContent = busy ? 'Reading your account' : account?.details ? 'Your account is read' : 'Read your account';
+  $('read-go').className = `btn${read ? '' : ' primary'}`;
+  $('read-go').textContent = read ? 'Read everything again' : 'Read everything';
+  $('read-title').textContent = busy ? 'Reading your account' : read ? 'Your account is read' : 'Read your account';
   $('read-text').textContent = busy ? 'Keep the Robinhood tab in front until this is done.'
-    : account?.details ? `Home page read ${asOf(account.snap.readAt)}. Returns and History read ${asOf(account.details.readAt)}.`
+    : read ? `Home page read ${asOf(account.snap.readAt)}.${account.details ? ` Returns and History read ${asOf(account.details.readAt)}.` : ''}`
       : 'This opens your home page, each holding’s page and your History, one after the other. It takes about 3 seconds a holding, and a little longer for History.';
-  if (!account) return;
+  if (!read) return;
 
   const rows = report();
   $('report').replaceChildren(...rows.map((r) => {
@@ -191,6 +192,7 @@ async function readEverything() {
     if (stopped) abortIfStopped(signal);
     if (signedOut) { session.noteSignedOut(); throw new Error(SIGNED_OUT); }
     if (record) await saveDetails(record);
+    saved.read = true;
     account = await loadAccount();
     saved.charts = account.charts = {};
     say('Working out the answers…');
@@ -428,9 +430,10 @@ $('wording-show').onclick = () => {
 };
 $('wording-copy').onclick = () => copy($('wording-copy'), $('wording-text').value);
 $('restart').onclick = async () => {
-  if (!confirm('Delete every mark and note of this check? What was read stays.')) return;
-  saved = { ...fresh(), charts: saved.charts, homeWarnings: saved.homeWarnings };
-  await save();
+  if (!confirm('Delete every mark and note of this check?')) return;
+  // Gone from Chrome too, not only emptied: --remove leaves what's stored.
+  saved = { ...fresh(), read: saved.read, charts: saved.charts, homeWarnings: saved.homeWarnings };
+  await chrome.storage.local.remove(KEY);
   await workOutAll();
   show('read');
 };
@@ -461,9 +464,7 @@ chrome.storage.onChanged.addListener(async (changes) => {
 });
 
 saved = { ...saved, ...(await chrome.storage.local.get(KEY))[KEY] };
-await save(); // the 1-in-5 choice stays the same from here on
 session = initSession({ run, onTabsChanged: () => {}, onChange: () => { if (view === 'read') renderRead(); } });
 account = await loadAccount();
 if (account) await workOutAll();
 renderRead();
-$('foot-read').hidden = !items.length;
