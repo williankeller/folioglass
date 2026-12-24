@@ -5,7 +5,7 @@
 import { KNOWN_ETFS } from './portfolio.js';
 import { lookThrough } from './etfs.js';
 import { conclusions } from './conclusions.js';
-import { fmtMoney, money, signed, spct, pct, qty, joinAnd, plural, usd, per, num, needHome, needWhole, needAllReturns, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
+import { fmtMoney, money, pct, qty, joinAnd, plural, usd, per, num, needHome, needWhole, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
 
 const isNow = (t) => !!t.today;
 /** "NVDA today" asks how it moved, so "today" only means now next to a word about an amount. */
@@ -259,29 +259,6 @@ function ranked(q, book) {
     about: picked.length === 1 ? picked[0].symbol : null,
     steps: [...picked.map(line), `Shares are of ${money(a.total)}, ${a.state === 'ok' ? 'holdings plus cash' : 'your account value'}`],
     notes: [...(differs ? [`Individual stocks only: ${only.map((l) => joinAnd(l.list.map(cell))).join('; ')}.`] : []), ...unreadNote(a)],
-  };
-}
-
-/** "Which stock is best": by return, since "best" is about how it did, not its size. */
-function bestHolding(q, book) {
-  const a = needHome(book);
-  needAllReturns(book);
-  const { pool, strict } = poolFor(q, a);
-  if (!pool.length) return { headline: `You don’t hold any ${groupWord(q.groups[0])}.`, values: [], steps: [] };
-  const rows = (ps) => ps.map((p) => book.returnOf(p.symbol)).sort((x, y) => y.totalReturn - x.totalReturn);
-  const cell = (r) => `${r.symbol} ${signed(r.totalReturn)} (${spct(r.totalReturnPct)})`;
-  const plain = words(q, 'HOLDINGS', 'GROUP', 'COMPANY').some((w) => /s$/.test(w)) && !q.has('WHICH');
-  const n = Math.min(q.nums[0]?.v ?? (plain && !(q.has('BIGGEST') && q.has('SMALLEST')) ? 3 : 1), pool.length);
-  const parts = [...(q.has('BIGGEST') ? ['best'] : []), ...(q.has('SMALLEST') ? ['worst'] : [])].map((word) => {
-    const pick = (ps, by) => { const xs = rows(ps).sort((x, y) => (word === 'best' ? y[by] - x[by] : x[by] - y[by])); return xs.slice(0, n); };
-    return { word, dollars: pick(pool, 'totalReturn'), percent: pick(pool, 'totalReturnPct'), only: strict?.length ? pick(strict, 'totalReturn') : null };
-  });
-  const ids = (xs) => xs.map((r) => r.symbol).join();
-  return {
-    headline: parts.map((x) => `By return since you bought, your ${x.word}${n > 1 ? ` ${n} are` : ' is'} ${joinAnd(x.dollars.map(cell))}.${ids(x.dollars) === ids(x.percent) ? '' : ` In percent: ${joinAnd(x.percent.map(cell))}.`}`).join(' '),
-    values: parts.flatMap((x) => [...new Set([...x.dollars, ...x.percent])].flatMap((r) => [usd(r.symbol, r.totalReturn), per(r.symbol, r.totalReturnPct)])),
-    steps: rows(pool).map((r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`),
-    notes: ['I read “best” and “worst” as how much it made you, not its size. Dividends aren’t included.', ...parts.filter((x) => x.only && ids(x.only) !== ids(x.dollars)).map((x) => `Individual stocks only, ${x.word}: ${joinAnd(x.only.map(cell))}.`)],
   };
 }
 
@@ -541,8 +518,6 @@ export const HOLDINGS = [
   { id: 'ranked', need: 'BIGGEST|SMALLEST', may: 'HOLDINGS GROUP NUM WHICH HAVE PORTFOLIO WORTH HOWMUCH COMPANY TOTAL TIME SHARES SYM ALL PRICE', uses: 'BIGGEST SMALLEST PCT LIST', syms: [0, 1], groups: [0, 1], nums: [0, 1], time: isNow, read: (q) => `${q.has('SMALLEST') ? 'smallest' : 'largest'} holdings by ${q.has('SHARES') ? 'share count' : q.has('PRICE') ? 'price' : 'value'} now`, run: ranked,
     if: (q) => !(q.time && /\btop\b/.test(q.lower)) && !/\b(best|worst)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) && (!/\b(highest|lowest)\b/.test(words(q, 'BIGGEST', 'SMALLEST').join(' ')) || q.has('WORTH', 'PCT', 'PRICE')) && !(q.has('PRICE') && (q.syms.length || q.nums.length || q.has('PCT', 'WORTH'))) && q.has('HOLDINGS', 'GROUP', 'HAVE', 'WHICH', 'COMPANY', 'NUM', 'PORTFOLIO') && (!q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v >= 1 && q.nums[0].v <= 50))
       && !(q.has('SHARES') && q.syms.length) && (!q.syms.length || ASKS.test(q.lower)) && !(q.has('PORTFOLIO') && !q.has('HOLDINGS', 'GROUP', 'HAVE', 'WHICH', 'COMPANY', 'NUM', 'PCT')) && !/^(when|why)\b/.test(q.lower) && !(/^how\b/.test(q.lower) && !q.has('HOWMUCH', 'PCT')) },
-  { id: 'best-holding', need: 'BIGGEST|SMALLEST HOLDINGS|GROUP|COMPANY|NUM', may: 'HOLDINGS GROUP NUM WHICH HAVE PORTFOLIO COMPANY ALL', uses: 'BIGGEST SMALLEST LIST', groups: [0, 1], nums: [0, 1], read: (q) => `your ${q.has('BIGGEST') ? 'best' : 'worst'} holding by return since you bought`, run: bestHolding,
-    if: (q) => words(q, 'BIGGEST', 'SMALLEST').every((w) => /^(best|worst)$/.test(w)) && (!q.nums[0] || (q.nums[0].unit === 'plain' && Number.isInteger(q.nums[0].v) && q.nums[0].v >= 1 && q.nums[0].v <= 50)) },
   {
     id: 'count', need: 'HOWMANY HOLDINGS|GROUP|COMPANY', may: 'HAVE PORTFOLIO TOTAL TIME ALL HOLDINGS', uses: 'HOWMANY', groups: [0, 1], time: isNow, read: () => 'how many holdings you have',
     run(q, book) {

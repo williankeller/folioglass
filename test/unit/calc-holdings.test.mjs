@@ -110,7 +110,7 @@ test('lists give names, and only the group asked for', () => {
   declines(['what do i own other than etfs', 'stock split', 'etfs today']);
 });
 
-test('biggest is by value, best is by return', () => {
+test('biggest is by value, best is by return (calc-returns.js)', () => {
   answers([
     ['top 3 holdings', /VOO.*NVDA.*AAPL.*54\.3%/],
     ['biggest individual stock', /NVDA/],
@@ -118,8 +118,8 @@ test('biggest is by value, best is by return', () => {
     ['is nvda my biggest holding', /^No, NVDA is number 2 of 12/],
     ['is apple in my top 3', /^Yes, AAPL is number 3/],
     ['which stock do i have the most shares of', /SCHD: 110/],
-    ['which stock is best', /by return.*NVDA \+\$5,993\.52/i, 5993.52], // 52 × (186.50 − 71.24)
-    ['which etf is best', /VOO \+\$3,775\.20/, 3775.2], // 24 × (612.40 − 455.10)
+    ['which stock is best', /^NVDA made you the most/, 5993.52], // 52 × (186.50 − 71.24)
+    ['which etf is best', /VOO.*\+\$3,775\.20/, 3775.2], // 24 × (612.40 − 455.10)
     ['two worst stocks', /DIS −\$327\.60.*O −\$136\.50/, -327.6, -136.5],
   ]);
   declines(['top stocks today', 'top 3 holdings excluding voo', 'biggest holding last month']);
