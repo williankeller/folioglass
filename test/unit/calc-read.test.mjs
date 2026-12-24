@@ -195,9 +195,10 @@ test('"it" and "that"', () => {
   assert.equal(tags('how much of everything is cash and what percent is that'), 'HOWMUCH PORTFOLIO CASH PCT');
 });
 
-test('two periods, or an unclear one, are never narrowed to one', () => {
+test('two periods are both read, and an unclear one is declined', () => {
   assert.equal(read('dividends this month vs last month').times.length, 2);
-  declines(['dividends this month vs last month', 'dividends since last year', 'dividends feb 30', 'dividends over the summer', 'dividends next friday', 'dividends last march']);
+  assert.match(calculate('dividends this month vs last month', book).parts[0].headline, /this month.*last month/);
+  declines(['dividends since last year', 'dividends feb 30', 'dividends over the summer', 'dividends next friday', 'dividends last march']);
   assert.match(calculate('dividends feb 30', book).parts[0].reason, /doesn’t exist/);
 });
 

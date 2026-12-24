@@ -64,6 +64,21 @@ const unclear = (why) => ({ unclear: why });
 const thisSoFar = (u, now, extra = {}) => { const [a, b] = calendar(now, u); return span(a, now, `this ${u}`, { unit: u, calendarTo: b, ...extra }); };
 const lastWhole = (u, now) => { const [a, b] = calendar(shift(calendar(now, u)[0], -1, 'day'), u); return span(a, b, `last ${u}`, { unit: u, past: true }); };
 
+const NTH = '(\\d{1,2})(?:st|nd|rd|th)';
+/** A day of the month without its month: the latest one that has come, or the one in the month named. */
+function theNth(said, n, month, now) {
+  if (!/\b(on|from|for|the|by|since|as of|between)\b/.test(said)) return null;
+  const dom = n ? Number(n) : 1;
+  const d = new Date(now);
+  const real = (back) => { const t = new Date(d.getFullYear(), d.getMonth() - back, dom); return dom >= 1 && t.getDate() === dom ? t.getTime() : null; };
+  const back = month === 'last month' ? 1 : month === 'next month' ? -1 : month ? 0 : null;
+  const at = back != null ? real(back) : [0, 1, 2].map(real).find((t) => t != null && t <= now);
+  if (at == null) return unclear('That date doesn’t exist.');
+  if (/\bsince\b/.test(said)) return at > now ? null : span(at, now, `since ${dateLabel(at)}`, { since: true });
+  const ahead = back == null ? [0, -1, -2].map(real).find((t) => t != null && t > now) : null;
+  return point(at, dateLabel(at), { exact: true, ...(at > now ? { future: true } : {}), ...(at === startOfDay(now) ? { today: true } : {}), ...(ahead ? { ahead: point(ahead, dateLabel(ahead), { exact: true, future: true }) } : {}) });
+}
+
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [
   [`${PRE}(?:so far )?todays?(?: so far)?`, (_, now) => ({ ...point(now, 'today'), today: true })],
@@ -72,6 +87,14 @@ const RULES = [
   [`${PRE}since yesterday(?: close|s close)?`, (_, now) => span(startOfDay(shift(now, -1, 'day')), now, 'since yesterday', { since: true, close: true })],
   [`${PRE}tomorrow`, (_, now) => ({ ...point(shift(now, 1, 'day'), 'tomorrow'), future: true })],
   [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => thisSoFar(unitOf(m[1]), now)],
+  [`(?:for|in|over|during) the (week|month|quarter|year)(?: so far)?`, (m, now) => thisSoFar(m[1], now)],
+  // "On the 10th", "the 1st of last month". "The 10th biggest" isn't a date.
+  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of ))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
+  [`(?:from|between) the ${NTH} (?:to|and|until|till|through|thru) (?:the )?${NTH}(?: of (?:the )?(this month|last month))?`, (m, now) => {
+    const [a, b] = [theNth('on', m[1], m[3], now), theNth('on', m[2], m[3], now)];
+    if (a?.unclear || b?.unclear) return a?.unclear ? a : b;
+    return b.from < a.from || b.future ? unclear('I can’t tell which month you mean. Add the month.') : span(a.from, b.to, `${dateLabel(a.from)} to ${dateLabel(b.to)}`);
+  }],
   [`${PRE}all (week|month|quarter|year)(?: long)?`, (m, now) => thisSoFar(m[1], now)],
   [`${PRE}(?:(?:this )?${UNIT} to date|(wtd|mtd|qtd|ytd))`, (m, now) => thisSoFar(m[1] ? unitOf(m[1]) : { wtd: 'week', mtd: 'month', qtd: 'quarter', ytd: 'year' }[m[2]], now)],
   [`(?:(?:in|over|for|during|from|on|of) )*(?:last|(?:the )?(?:previous|prior)) ${UNIT}`, (m, now) => lastWhole(unitOf(m[1]), now)],
@@ -81,7 +104,6 @@ const RULES = [
   [`${PRE}(?:the )?(?:ttm|trailing (?:twelve|12) months?|trailing year)`, (_, now) => rolling(12, 'month', now)],
   // "VOO 14d return", "NVDA 7d".
   [`(\\d{1,3}) (d|w)(?= (?:returns?|performance|gains?|loss|change|move)\\b|$)`, (m, now) => rolling(Number(m[1]), unitOf(m[2]), now)],
-  [`${PRE}(?:the |these )?(?:past|last|previous) (?:few|several|couple|some) (day|week|month|quarter|year)s`, (m) => (/couple/.test(m[0]) ? null : unclear(`I need to know how many ${m[1]}s. Say “the last 3 ${m[1]}s”, for example.`))],
   [`(?:(?:in|over|for|during|within|from|on|of|through) )*(?:the (?:past|last)|(?:this )?past) ${UNIT}`, (m, now) => rolling(1, unitOf(m[1]), now)],
   [`${NUM} (day|week|month|quarter|year|mo|yr)s?${PERIOD_NOUN}`, (m, now) => rolling(numOf(m[1]), unitOf(m[2]), now)],
   [`${PRE}(?:next|coming|following|upcoming) ${NUM} ${NUNIT}`, (m, now) => ahead(numOf(m[1]), unitOf(m[2]), now)],
@@ -133,20 +155,13 @@ const RULES = [
     if (/^20\d\d$/.test(m[2]) && (Number(m[2]) < 2010 || Number(m[2]) > new Date(now).getFullYear() + 2)) return null;
     return day(m[2], now);
   }],
+  [`${PRE}(?:month|quarter|year|week|day) of (${DATE})`, (m, now) => day(m[1], now)],
   [`${PRE}(?:year |tax year )(20\\d\\d)`, (m, now) => day(m[1], now)],
   [`${PRE}(first|second|third|fourth|1st|2nd|3rd|4th) quarter(?: of)?(?: (20\\d\\d)| (?:the|this) year)?`, (m, now) => day(`q${ORDINALS[m[1]]}${m[2] ? ` ${m[2]}` : / year$/.test(m[0]) ? ` ${new Date(now).getFullYear()}` : ''}`, now)],
   [`${PRE}(?:h([12])|([12])h)(?: (20\\d\\d))?`, (m, now) => half(Number(m[1] ?? m[2]), m[3] ? Number(m[3]) : null, now)],
   [`${PRE}(first|second|1st|2nd) half of (?:(20\\d\\d)|(last|this|the) year)`, (m, now) => {
     const y = m[2] ? Number(m[2]) : new Date(now).getFullYear() - (m[3] === 'last' ? 1 : 0);
     return half(ORDINALS[m[1]], y, now);
-  }],
-  // "The 10th", "on the 3rd": of this month, or of last month when it hasn't come yet.
-  [`(${PRE}|since |by )(?:the )?(\\d{1,2})(?:st|nd|rd|th)(?! (?:largest|biggest|best|worst|highest|smallest|quarter|half|time|trade|of)\\b)(?= |$)`, (m, now) => {
-    if (!/\b(on|the|since|by|from|as of) /.test(m[0])) return null;
-    const t = onThe(Number(m[2]), now);
-    if (!t || t.unclear) return t;
-    if (/^since /.test(m[0])) return span(t.from, now, `since ${dateLabel(t.from)}`, { since: true });
-    return /^by /.test(m[0]) ? until(`${MONTH_NAMES[new Date(t.ahead?.from ?? t.from).getMonth()]} ${m[2]}`, now) : t;
   }],
 ].map(([re, fn]) => [new RegExp(`^(?:${re})(?= |$)`), fn]);
 
@@ -155,15 +170,6 @@ function half(n, year, now) {
   const y = year ?? (n === 2 && ymd(y0, 6) > now ? y0 - 1 : y0);
   const [a, b] = [ymd(y, n === 1 ? 0 : 6), ymd(y, n === 1 ? 6 : 12) - 1];
   return span(a, a <= now ? Math.min(b, now) : b, `the ${n === 1 ? 'first' : 'second'} half of ${y}`, { calendarTo: b, ...(a > now ? { future: true } : {}) });
-}
-function onThe(d, now) {
-  if (d < 1 || d > 31) return null;
-  const n = new Date(now);
-  // The latest month that has that day and has reached it, and the next one to come.
-  const real = (k) => { const t = new Date(n.getFullYear(), n.getMonth() + k, d); return t.getDate() === d ? t.getTime() : null; };
-  const back = [0, -1, -2].map(real).find((t) => t != null && t <= now);
-  const next = [0, 1, 2].map(real).find((t) => t != null && t > now);
-  return point(back, dateLabel(back), { exact: true, ...(back === startOfDay(now) ? { today: true } : {}), ahead: point(next, dateLabel(next), { exact: true, future: true }) });
 }
 function rolling(n, unit, now) {
   if (!n) return null;

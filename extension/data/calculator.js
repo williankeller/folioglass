@@ -23,6 +23,9 @@ import { RETURNS } from './calc-returns.js';
 import { INCOME } from './calc-income.js';
 import { HISTORY } from './calc-history.js';
 import { PLAN } from './calc-plan.js';
+import { MORE } from './calc-more.js';
+import { plain } from './calc-phrase.js';
+import { compareTwo } from './calc-kit.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -31,7 +34,7 @@ export { makeBook } from './calc-book.js';
  * under `uses`, as a promise that it acts on it; listing one in `may` does
  * nothing, so a forgotten one leads to a decline and not to a wrong answer.
  */
-export const SENSITIVE = new Set('NOT OTHER HALF CASH BIGGEST SMALLEST MORE LESS OVER UNDER FIRST LAST AVG PERMONTH PERYEAR DIRECT REALIZED THAN DIFF LIST HOWMANY WHEN PCT MOVERS DOUBLE TRIPLE HALVE TOZERO BUY SELL IF EXPECTED TAX DAY'.split(' '));
+export const SENSITIVE = new Set('NOT OTHER HALF CASH BIGGEST SMALLEST MORE LESS OVER UNDER FIRST LAST AVG PERMONTH PERYEAR DIRECT REALIZED THAN DIFF LIST HOWMANY WHEN PCT MOVERS NTH BANK CLOSE DOUBLE TRIPLE HALVE TOZERO BUY SELL IF EXPECTED TAX DAY'.split(' '));
 
 const prepare = (c) => {
   const need = c.need.split(' ').map((g) => g.split('|'));
@@ -39,7 +42,7 @@ const prepare = (c) => {
   const range = (v, tag) => (v == null ? [count(tag), count(tag)] : Array.isArray(v) ? v : [v, v]);
   return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ').filter((t) => !SENSITIVE.has(t)), ...(c.uses ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
 };
-export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN].map(prepare);
+export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE].map(prepare);
 
 const within = (n, [lo, hi]) => n >= lo && n <= hi;
 
@@ -74,6 +77,7 @@ function explain(q) {
   if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”');
   if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, 'not-in-data', 'I can’t see your tax lots, only the average cost of each holding.');
   if (q.has('TAX')) return declined(q, 'not-in-data', 'I can’t work out your taxes: they depend on your tax lots and the rest of your income.');
+  if (q.has('CLOSE')) return declined(q, 'not-in-data', 'I don’t have official closing prices. Robinhood shows me the price now, and I can give the one I saved on a past day: try “Apple’s price yesterday”.');
   if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
   return declined(q, 'unclear', 'I’m not sure what to work out here. Try naming the holding, the number and the period.');
 }
@@ -218,7 +222,8 @@ const scene = (p) => /^\W*(?:i|i'm|im|we|my|the)\b/i.test(p.text) && !/\?|\b(?:h
 
 /** The parts to show: the whole text answered as one question only when that leaves nothing out. */
 function split(text, whole, book, memory) {
-  const pieces = text.split(NEW_QUESTION).map((s) => s?.trim()).filter((s) => s && /[a-z0-9]/i.test(s));
+  if (whole.whole) return [whole];
+  const pieces = text.split(NEW_QUESTION).map((s) => plain(s?.trim())).filter((s) => s && /[a-z0-9]/i.test(s));
   if (pieces.length < 2) return [whole];
   if (pieces.length > 6) return [{ ...leans(text, 'That’s a lot at once. Ask me a few questions at a time.'), need: null }];
   const parts = answerParts(pieces, book, memory);
@@ -236,6 +241,41 @@ function split(text, whole, book, memory) {
   return shown.map((p) => p.r);
 }
 
+const FEW = /\b((?:last|past|previous) )(?:few|several)( (?:days|weeks|months|years))\b/i;
+/** "The last few days" has no number: answered only when 3, 4 and 5 all give the same. */
+function few(text, book, memory) {
+  if (!FEW.test(text)) return null;
+  const tries = [3, 4, 5].map((n) => answerOne(text.replace(FEW, `$1${n}$2`), book, memory));
+  if (tries.some((r) => r.status === 'declined' && (r.code === 'unknown-words' || !r.id))) return tries[0];
+  if (tries.every((r) => r.status === 'answered') && new Set(tries.map(key)).size === 1) return { ...tries[2], notes: ['“A few” isn’t a number, but it’s the same for 3, 4 or 5.', ...tries[2].notes] };
+  const unit = text.match(FEW)[2].trim();
+  return declined({ text, corrections: [] }, 'unclear', `“A few ${unit}” could be 3 or 5, and the answer isn’t the same. Say how many, like “the last 3 ${unit}”.`);
+}
+
+const BETWEEN = /^[\s,]*(?:(?:than|vs\.?|versus|compared? (?:to|with)|against|or|and|to|i did|it was|they were|in|during|over|for|on|the)[\s,]+)*$/i;
+/** "Did I spend more this month than last month": the same question for each period, then the two compared. */
+function twoPeriods(text, book, memory) {
+  const q = readQuestion(text, book, memory);
+  const at = q.tokens.filter((t) => t.tag === 'TIME');
+  if (at.length !== 2 || q.unknown.length || q.note || q.has('WASH', 'IF', 'DOUBLE', 'TRIPLE', 'HALVE') || !(q.has('MORE', 'LESS', 'DIFF', 'THAN') || /\bcompare[sd]?\b/i.test(text))) return null;
+  // Two moves of the account or a holding are compared in calc-history.js.
+  if (candidates(q)[0]?.c.id === 'compare-periods') return null;
+  const i = text.toLowerCase().indexOf(at[0].text.toLowerCase());
+  const j = i < 0 ? -1 : text.toLowerCase().indexOf(at[1].text.toLowerCase(), i + at[0].text.length);
+  if (j < 0 || !BETWEEN.test(text.slice(i + at[0].text.length, j) || ' ') || /\d+ times\b/i.test(text)) return null;
+  const lead = text.slice(0, i); const rest = text.slice(j + at[1].text.length);
+  // Taken alone, each half mustn't keep a word that compares.
+  const strip = (s) => s.replace(/\b(?:what(?:'s| is| was)? )?(?:the |a )?(?:difference|gap) (?:in|between|of) |\bcompare |\bhow (?:do|does|did) (?=my |how much )|\b(?:how much )?(?:more|less|higher|lower|better|worse|bigger|smaller|larger|fewer|greater)\b(?: money)? ?(?!than)/gi, (m) => (/^how much/i.test(m) ? 'how much ' : ''));
+  const alone = [at[0].text, at[1].text].map((t) => answerOne(`${strip(lead)}${t}${strip(rest)}`.replace(/\s+/g, ' ').trim(), book, memory));
+  const bad = alone.find((r) => r.status !== 'answered');
+  // The same calculation for both, so that the two numbers mean the same thing.
+  if (bad) return bad.id || bad.code === 'missing' ? { ...bad, question: text } : null;
+  // Today is measured from the page and earlier days from snapshots: both are price moves.
+  const alike = (x) => ['today', 'account-change', 'symbol-change'].includes(x.id);
+  const both = alone[0].id === alone[1].id || alone.every(alike) ? compareTwo(alone, q, text) : null;
+  return both && { status: 'answered', id: 'two-periods', reading: alone.map((r) => r.reading).join(', against '), notes: [...new Set(alone.flatMap((r) => r.notes))], steps: alone.flatMap((r) => r.steps.slice(-2)), ...both, source: alone[0].source, question: text, corrections: q.corrections, memory: alone[0].memory };
+}
+
 /**
  * Answers a question: { status: 'answered' | 'partial' | 'declined', parts: [...] }.
  * Each part has headline, values, steps, notes, reading, or a decline reason.
@@ -243,15 +283,19 @@ function split(text, whole, book, memory) {
  * "what about Apple" to its question.
  */
 export function calculate(question, book, memory = null) {
-  const text = String(question ?? '').trim();
+  const asked = String(question ?? '').trim();
+  const text = plain(asked);
   const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book);
-  const parts = split(text, answerOne(again ?? text, book, memory), book, memory);
+  const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
+  const parts = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
+  // What's shown or passed on is the question as it was written.
+  if (parts.length === 1) parts[0] = { ...parts[0], question: asked };
   const ok = parts.filter((p) => p.status === 'answered');
   const last = [...parts].reverse();
   const about = last.find((p) => p.memory?.sym)?.memory ?? last.find((p) => p.memory?.group)?.memory ?? null;
   return {
     status: ok.length === parts.length ? 'answered' : ok.length ? 'partial' : 'declined',
-    parts, question: text,
+    parts, question: asked,
     need: parts.find((p) => p.need)?.need ?? null,
     memory: ok.length ? { sym: about?.sym ?? null, group: about?.group ?? null, text: ok.at(-1).memory?.text ?? null } : null,
   };

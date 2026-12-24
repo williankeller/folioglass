@@ -15,6 +15,7 @@ const ONES = table({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 
 const TENS = table({ twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 });
 const SCALE = table({ hundred: 100, thousand: 1e3, grand: 1e3, million: 1e6, mil: 1e6 });
 const SUFFIX = { k: 1e3, m: 1e6, mm: 1e6 };
+const BANKS = new Set('BAC JPM WFC C GS AXP PYPL SOFI SCHW COIN'.split(' '));
 const CRYPTO = new Set('BTC BCH ETH ETC SOL DOGE LTC ADA XRP SHIB AVAX LINK'.split(' '));
 
 // ---- Phrase tables (built once) ---------------------------------------------------
@@ -60,8 +61,13 @@ const SOMETIMES = table({
   some: (c) => c.has('WASH') || /\b(sold|bought|have|own|hold|got|made|lost) some\b/.test(c.s),
   too: (c) => c.end || c.has('SPREAD'),
   like: (c) => /\b(would|looks?|feels?|be) like\b|\blike to\b/.test(c.s),
-  want: (c) => /\bwant to (buy|sell|add|invest|put)\b/.test(c.s),
-  amount: (c) => (c.next === 'of' ? c.has('SYM', 'DIVIDEND', 'CASH', 'INTEREST', 'DEPOSIT') : ['dollar', 'total', 'what', 'the'].includes(c.prev)),
+  want: (c) => /\bwant to (buy|sell|add|invest|put|rebalance)\b/.test(c.s),
+  across: (c) => ['PORTFOLIO', 'HOLDINGS', 'GROUP'].includes(c.nextTag),
+  // "When does my dividend come".
+  come: (c) => c.end && c.has('DIVIDEND') && !c.has('IF'),
+  // "The current price", but not "the current market trend".
+  current: (c) => ['WORTH', 'PRICE', 'HOLDINGS', 'PORTFOLIO', 'CASH', 'GAIN', 'LOSS', 'YIELD', 'MIX', 'PCT', 'AVGCOST', 'SHARES', 'SYM', 'GROUP', 'TOTAL', 'INVESTED'].includes(c.nextTag),
+  amount: (c) => (c.next === 'in' ? c.has('PORTFOLIO') : c.next === 'of' ? c.has('SYM', 'DIVIDEND', 'CASH', 'INTEREST', 'DEPOSIT', 'TRADE', 'INCOME') : ['dollar', 'total', 'what', 'the'].includes(c.prev)),
   robinhood: (c) => ['my', 'in', 'on', 'at', 'from', 'into', 'the', 'with', 'by', 'to'].includes(c.prev) || c.nextTag === 'PORTFOLIO',
   us: (c) => !['GROUP', 'BENCH', 'HOLDINGS', 'COMPANY', 'UNKNOWN'].includes(c.nextTag),
   was: pastOk, were: pastOk, had: pastOk,
@@ -117,6 +123,20 @@ export function correct(word, extra = [], real = REAL_WORDS) {
   // "dividnd" is only "dividend"; "holdins" could be "holding" or "holdings", which mean the same.
   const meaning = (v) => { const p = PHRASES.get(v); return p ? `${p.type}:${p.value}` : FILLER.has(v) ? 'filler' : v; };
   return new Set(best.map(meaning)).size === 1 ? best[0] : null;
+}
+
+/**
+ * "The stock of Apple", "stock value of Disney", "have stocks gone up for Tesla":
+ * the word only says that the company is one. "My stocks" and "20% of stocks" are the group.
+ */
+function onlySays(tokens, i, s) {
+  const [prev, t, next] = [tokens[i - 1], tokens[i], tokens[i + 1]];
+  if (!/^(stock|stocks|equity)$/.test(t.low) || !tokens.some((x) => x.tag === 'SYM') || tokens.some((x) => x.tag === 'NOT' || x.tag === 'PCT' || (x.tag === 'GROUP' && x !== t && x.low !== t.low))) return false;
+  if (/^(my|of|other|individual|single)$/.test(prev?.low ?? '') || new RegExp(`\\bmy ${t.low}\\b`).test(s)) return false;
+  if (['WORTH', 'PRICE'].includes(next?.tag)) return true;
+  if (/^(for|of|in|from|at|with|on)$/.test(next?.low ?? '') && tokens.slice(i + 2).find((x) => x.tag !== 'FILL')?.tag === 'SYM') return true;
+  // "Have stocks gone up today for Tesla".
+  return new RegExp(`\\b(for|of) ${tokens.findLast((x) => x.tag === 'SYM').low.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(s);
 }
 
 // ---- Words ---------------------------------------------------------------------------
@@ -364,7 +384,9 @@ function inContext(list, s, book) {
   if (!mine && !has('SYM', 'NUM') && (/^(what|whats)( is| are)? an? /.test(s) || (/^(what|whats)( is| are)? /.test(s) && real.length === 1 && has('GROUP', 'DIVIDEND', 'WASH', 'HARVEST', 'LENDING', 'YIELD', 'AVGCOST', 'UNREALIZED', 'REBALANCE', 'COST', 'BENCH', 'THROUGH', 'ONCOST')))) unclear('I can work out your numbers, but I don’t explain terms.');
   if (/\b(does|do|did)\b.*\bmean\b/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');
   if (!mine && /^how (do|does) |^how (are|is) .*\bpaid\b/.test(s) && has('DIVIDEND', 'INTEREST', 'WASH', 'LENDING', 'YIELD', 'TAX', 'LOTS', 'HARVEST')) unclear('I can work out your numbers, but I don’t explain how things work.');
-  if (/^(what|whats)( is)? up$/.test(s)) unclear('Ask about your balance, a holding, dividends, trades or a “what if”.');
+  if (/\b(a|the|us|one) dollar(?! (amount|value|figure))\b/.test(s) && !has('NUM')) unclear('I don’t follow currencies, only your account.');
+  if (/\bdifference between an? [a-z]+ and an? [a-z]+$/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');
+  if (/^(what|whats)( is)? up$|^how (are|have) you( been)?( doing)?( today)?$/.test(s)) unclear('Ask about your balance, a holding, dividends, trades or a “what if”.');
 
   // "How did I do", "how has NVDA done": the verb asks for the gain.
   if (/\bhow\b/.test(s) && !has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'BEAT', 'IF')) {
@@ -392,6 +414,8 @@ function inContext(list, s, book) {
     const at = tokens.findIndex((t, i) => /^(does|do)$/.test(t.low) && tokens[i + 1]?.tag === 'SYM' && tokens[i + 2]?.tag === 'HAVE');
     if (at >= 0) tokens = tokens.map((t, i) => (i === at + 2 ? { ...t, tag: 'THROUGH' } : t));
   }
+  // "My Chase balance", "my Bank of America account": a bank this can't see, not the company's shares.
+  tokens = tokens.map((t, i) => (t.tag === 'SYM' && BANKS.has(t.symbol) && t.low !== t.symbol.toLowerCase() && /^(account|accounts|balance|bal|card)$/.test(tokens[i + 1]?.low ?? '') ? { ...t, tag: 'UNCLEAR', why: 'I can only see your Robinhood account, not your other banks.' } : t));
   // "Put 500 into VOO" is dollars, "buy 10 NVDA" is shares, "add 10 to NVDA" could be either.
   tokens = tokens.map((t, i) => {
     if (t.tag !== 'NUM' || t.num.unit !== 'plain' || tokens[i + 1]?.tag === 'SHARES') return t;
@@ -448,6 +472,7 @@ function inContext(list, s, book) {
     if (/^(etf|fund)$/.test(t.low) ? kind === 'etf' : t.low === 'crypto' ? kind === 'crypto' : true) drop.add(t);
     else if (x === prev && t.low !== 'crypto') unclear(`${x.symbol} isn’t a fund. Which fund do you mean?`);
   });
+  tokens.forEach((t, i) => { if (t.tag === 'GROUP' && !drop.has(t) && onlySays(tokens, i, s)) drop.add(t); });
   tokens = tokens.filter((t) => !drop.has(t));
 
   // "This stock", "the stock": the holding we were talking about.

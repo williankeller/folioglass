@@ -225,11 +225,18 @@ const flow = (kind) => (q, book) => {
   return { headline: `${said}${items.length > 1 && kind !== 'dividend' ? `, in ${plural(items.length, f.one)}` : ''}${coming}${more}.`, values, steps, notes, ...about };
 };
 
+/** "How much do I bring in": what usually comes in. */
+const comesIn = (q) => lows(q, 'RECEIVED').some((w) => /^(bring in|brought in)$/.test(w)) && !q.has('INCOME', 'DIVIDEND');
+/** "What do I make a month": what comes in, as nobody's price gains are monthly. */
+const makesRegularly = (q) => q.has('PERMONTH', 'PERYEAR', 'BYMONTH') && q.has('GAIN') && lows(q, 'GAIN').every((w) => /^(make|making|earn|earned)$/.test(w));
+
+export const lastDividend = flow('dividend');
+
 /** All income: dividends, interest and stock lending together. */
 function income(q, book) {
   needDetails(book, 'your income');
   const yearBack = shift(calendar(book.now, 'day')[0], -1, 'year');
-  const usual = q.has('PERMONTH', 'PERYEAR', 'BYMONTH') && !q.time;
+  const usual = (q.has('PERMONTH', 'PERYEAR', 'BYMONTH') || comesIn(q)) && !q.time;
   // "My monthly income" is what usually comes in: the last 12 months, when they were read.
   const time = usual ? { from: yearBack, to: book.now, when: 'in the last 12 months', label: 'the last 12 months', rolling: true, unit: 'month', n: 12 } : periodOf(q, book);
   const all = onRecord(book, time, `your income ${time.when}`);
@@ -258,6 +265,20 @@ function income(q, book) {
     headline: `You earned ${money(total)} in income ${time.when}${split.length > 1 ? `: ${joinAnd(split)}` : split.length ? `, all in ${split[0].split(' in ')[1]}` : ''}.${m ? ` That’s ${money(inside / m.n)} a month on average${m.rolling ? '' : `, over ${plural(m.n, 'full month')}`}.` : ''}${table.length > 1 ? ` By month: ${table.map((r) => `${r.month}${r.cut ? ` (${r.cut})` : ''} ${money(r.total)}`).join(', ')}.` : ''}${gains}`,
     values, steps: [...list(items, (i) => `${day(i.date)} ${SAYS[i.kind](i)}`), `Added up: ${money(total)}`, ...(m ? [`${money(inside)} ÷ ${m.n} months = ${money(inside / m.n)}`] : [])], notes, source: historySource(book), assumed: !!time.assumed,
   };
+}
+
+/** Dividends, interest and lending received this year, or null when the History read doesn't cover it. */
+export function incomeThisYear(book) {
+  const time = { from: calendar(book.now, 'year')[0], to: book.now };
+  try { return sum(onRecord(book, time, 'your income').filter((a) => ['dividend', 'interest', 'lending'].includes(a.kind))); } catch (e) { if (e instanceof Decline) return null; throw e; }
+}
+
+/** "What money came in": deposits and income, each on its own. */
+function moneyIn(q, book) {
+  const time = periodOf(q, book);
+  const items = onRecord(book, time, `what came in ${time.when}`);
+  const [put, got] = [sum(items.filter((a) => a.kind === 'deposit')), sum(items.filter((a) => ['dividend', 'interest', 'lending'].includes(a.kind)))];
+  return { headline: `${money(put + got)} came in ${time.when}: ${money(put)} you deposited and ${money(got)} in dividends, interest and stock lending.`, values: [usd('In all', put + got), usd('Deposits', put), usd('Income', got)], steps: list(items.filter((a) => ['deposit', 'dividend', 'interest', 'lending'].includes(a.kind)).sort(newest), saysOf), notes: ['What you sold isn’t counted: that money was already in the account.', ...periodNotes(book, time)], source: historySource(book), assumed: !!time.assumed };
 }
 
 function netDeposits(q, book) {
@@ -406,17 +427,17 @@ function expected(q, book) {
     try { got = sum(sym ? dividendsOf(sym, book, { ...t, when }) : onRecord(book, t, `your dividends ${when}`).filter((a) => a.kind === 'dividend')); } catch (e) { if (!(e instanceof Decline)) throw e; }
     const left = lows(q, 'EXPECTED').some((w) => /to come|upcoming|coming|on the way|pending/.test(w)) || /\b(left|more|rest|remaining)\b/i.test(q.text);
     if (got == null) return { headline: `About ${money(total)} more in dividends${sym ? ` from ${sym}` : ''} is expected ${when}, by ${day(to)}${split}. I can’t say what you already received ${when}.`, values, steps, ...base };
-    values.push(usd('Already received', got), usd(`In all ${when}`, got + total));
+    values.push(usd('Already received', got), ...(conf && r2(conf) !== total ? [usd('Received and confirmed', got + conf)] : []), usd(`In all ${when}`, got + total));
     steps.push(`Already received: ${money(got)}`, `${money(got)} + ${money(total)} = ${money(got + total)}`);
     return { headline: !total ? `I don’t see any more dividends${sym ? ` from ${sym}` : ''} coming ${when}. You ${got ? `already received ${money(got)}` : 'haven’t received any yet'}.` : left ? `About ${money(total)} in dividends${sym ? ` from ${sym}` : ''} is still to come ${when}${split}. You’ve already received ${money(got)}.`
-      : `${sym ? `${sym} should pay you` : 'You should get'} about ${money(got + total)} in dividends ${when}: ${money(got)} already received and about ${money(total)} still to come by ${day(to)}.`, values, steps, ...base };
+      : `${sym ? `${sym} should pay you` : 'You should get'} about ${money(got + total)} in dividends ${when}: ${money(got)} already received${conf && r2(conf) !== total ? `, ${money(conf)} confirmed (${money(got + conf)} so far) and about ${money(total - conf)} estimated` : ` and about ${money(total)} still to come`} by ${day(to)}.`, values, steps, ...base };
   }
   const when = t ? periodText(t) : 'in the next 90 days';
   if (!entries.length) return { headline: `I don’t see any dividends${sym ? ` from ${sym}` : ''} coming ${when}.`, values, steps: [], ...base };
   return { headline: `${sym ? `${sym} should pay you` : 'You can expect'} about ${money(total)} in dividends ${when}${split}.`, values, steps, ...base };
 }
 
-function nextDividend(q, book) {
+export function nextDividend(q, book) {
   const sym = q.syms[0]?.symbol ?? null;
   needDetails(book, 'your dividends');
   if (sym && !heldOrSay(book, sym)) return notHeld(sym);
@@ -548,12 +569,28 @@ function firstTrade(q, book) {
   return { headline: `Your first ${word}${sym ? ` of ${sym}` : ''} was on ${day(t.date)}: ${tradeText(t)}.`, values: [date('Date', t.date), usd('Amount', t.amount)], steps: mine.slice(0, 5).map(tradeLine), notes: [`The trades on record add up to ${sym ? `the ${qty(book.held(sym)?.quantity ?? 0)} ${sym}` : 'everything'} you hold, so nothing earlier is missing.`], source: historySource(book) };
 }
 
+/**
+ * "Spent on Apple since 2019", when the History doesn't go back that far: what
+ * is on record since, and what the shares held now cost, each called what it is.
+ */
+function beforeRecord(q, book, side, sym, time) {
+  if (side !== 'buy' || !sym || !time.since || !lows(q, 'COST').some((w) => SPENT.test(w)) || book.activitySince == null || calendar(book.activitySince, 'day')[0] <= time.from || !heldOrSay(book, sym)) return null;
+  const r = needAllReturns(book).rows.find((x) => x.symbol === sym);
+  const items = onRecord(book, onAll(book), `your ${sym} buys`).filter((a) => a.kind === 'buy' && a.symbol === sym);
+  return {
+    headline: `I can’t see trades before ${day(book.activitySince)}, so I don’t have a full total ${time.when}. The ${sym} you hold now cost you ${money(r.cost)} in all, and ${items.length ? `${money(sum(items))} of ${sym} was bought` : `no ${sym} was bought`} ${sinceText(book)}.`,
+    values: [usd(`${sym} cost`, r.cost), usd('Bought on record', sum(items))], steps: [`${qty(r.shares)} × ${money(r.averageCost)} average cost = ${money(r.cost)}`, ...list(items.sort(newest), tradeLine)], notes: ['Shares you bought and have sold since aren’t in the cost.'], source: historySource(book),
+  };
+}
+
 /** Everything bought or sold in a period: amounts, shares, average price, count, or the largest. */
 function tradesIn(q, book) {
   const side = sideOf(q);
   const sym = q.syms[0]?.symbol;
   const time = q.time ? periodOf(q, book) : q.has('LAST') ? { from: shift(calendar(book.now, 'day')[0], -30, 'day'), to: book.now, when: 'in the last 30 days', label: 'the last 30 days' } : onAll(book);
   const group = q.groups[0];
+  const old = beforeRecord(q, book, side, sym, time);
+  if (old) return old;
   const all = onRecord(book, time, `your trades ${time.when}`).filter(isTrade(side)).sort(newest);
   if (sym && !book.names[sym] && all.some((a) => !a.symbol)) throw new Decline('not-in-data', `Some trades ${time.when} name a company I can’t match to a ticker, so I can’t be sure about ${sym}.`);
   const items = ofGroup(all.filter((a) => !sym || a.symbol === sym), group, book);
@@ -603,21 +640,36 @@ const allActivity = (q) => lows(q, 'TRADE').length > 0 && lows(q, 'TRADE').every
 const SAYS = { buy: tradeText, sell: tradeText, deposit: (i) => `deposited ${money(i.amount)}`, withdrawal: (i) => `withdrew ${money(i.amount)}`, dividend: (i) => `dividend from ${nameOf(i)} ${money(i.amount)}`, interest: (i) => `interest ${money(i.amount)}`, lending: (i) => `stock lending ${money(i.amount)}` };
 const saysOf = (i) => `${day(i.date)} ${SAYS[i.kind]?.(i) ?? `${i.kind ?? 'other'} ${money(i.amount)}`}`;
 
+/** "Transactions over $500": the amount of each, not how many. */
+const byAmount = (q) => q.nums.length === 1 && ['usd', 'plain'].includes(q.nums[0].unit) && q.has('OVER') !== q.has('UNDER') && !q.has('LAST', 'EXPECTED');
+
 /** Everything that happened, newest first: buys, sells, deposits, withdrawals, dividends, interest. */
 function activityList(q, book) {
   const sym = q.syms[0]?.symbol;
   const latest = q.has('LAST') || !q.time;
   const time = q.time ? periodOf(q, book) : onAll(book);
-  const items = onRecord(book, time, `your activity ${q.time ? time.when : ''}`.trim()).filter((a) => !sym || a.symbol === sym).sort(newest);
-  const of = sym ? ` for ${sym}` : '';
+  const limit = byAmount(q) ? { v: q.nums[0].v, low: [...lows(q, 'OVER'), ...lows(q, 'UNDER')][0] } : null;
+  const passes = (a) => !limit || (q.has('OVER') ? a.amount > limit.v || (limit.low === 'at least' && a.amount === limit.v) : a.amount < limit.v || (limit.low === 'at most' && a.amount === limit.v));
+  const items = onRecord(book, time, `your activity ${q.time ? time.when : ''}`.trim()).filter((a) => (!sym || a.symbol === sym) && passes(a)).sort(newest);
+  const of = `${sym ? ` for ${sym}` : ''}${limit ? ` ${limit.low} ${money(limit.v)}` : ''}`;
+  if (q.has('EXPECTED', 'PENDING')) {
+    const due = book.activity.filter((a) => /pending/i.test(a.status ?? '') && (!sym || a.symbol === sym)).sort(newest);
+    return { headline: due.length ? `${plural(due.length, 'transaction')}${of} ${due.length === 1 ? 'is' : 'are'} pending: ${due.map(saysOf).join('; ')}.` : `Nothing${of} is pending on your History page.`, values: [num('Pending', due.length), ...due.map((i) => usd(nameOf(i), i.amount))], steps: due.map(saysOf), notes: readNote(book, time), source: historySource(book) };
+  }
   const waiting = book.activity.filter((a) => a.status !== 'done' && (!sym || a.symbol === sym)).length;
   const base = { notes: [...readNote(book, time), ...(waiting ? [`${plural(waiting, 'pending or cancelled item')} ${waiting === 1 ? 'isn’t' : 'aren’t'} listed.`] : [])], source: historySource(book) };
   if (!items.length) return { headline: `Nothing is on your History page${of} ${time.when}.`, values: [num('Transactions', 0)], steps: [], ...base };
-  const one = lows(q, 'TRADE').includes('transaction') && lows(q, 'LAST').some((w) => /^(last|latest|most recent)$/.test(w));
-  const n = Math.min(q.nums[0]?.v ?? (one && latest ? 1 : 10), items.length);
+  if (q.has('BIGGEST', 'SMALLEST')) {
+    const small = q.has('SMALLEST');
+    const top = [...items].sort((a, b) => (small ? a.amount - b.amount : b.amount - a.amount));
+    const list1 = top.slice(0, q.nums[0]?.v ?? (lows(q, 'TRADE').some((w) => /s$/.test(w)) ? 3 : 1));
+    return { headline: `Your ${small ? 'smallest' : 'biggest'} ${list1.length > 1 ? `${list1.length} transactions` : 'transaction'}${of} ${time.when}: ${list1.map(saysOf).join('; ')}.`, values: [...list1.map((i) => usd(saysOf(i).split(` ${money(i.amount)}`)[0], i.amount)), ...(list1.length === 1 ? [date('Date', list1[0].date)] : [])], steps: top.slice(0, 10).map(saysOf), ...base };
+  }
+  const one = lows(q, 'TRADE').includes('transaction') && lows(q, 'LAST').some((w) => /^(last|latest|most recent|previous)$/.test(w));
+  const n = Math.min((limit ? null : q.nums[0]?.v) ?? (one && latest ? 1 : 10), items.length);
   const shown = items.slice(0, n);
   const lead = latest && !q.has('HOWMANY') ? (n === 1 ? `Your latest transaction${of}` : `Your latest ${n} transactions${of}, newest first`) : `${plural(items.length, 'transaction')}${of} ${time.when}${n < items.length ? `, the newest ${n}` : ', newest first'}`;
-  return { headline: `${lead}: ${shown.map(saysOf).join('; ')}.`, values: [...(latest && !q.has('HOWMANY') ? [] : [num('Transactions', items.length)]), ...shown.map((i) => usd(saysOf(i).split(` ${money(i.amount)}`)[0], i.amount)), ...(n === 1 ? [date('Date', shown[0].date), num('Days ago', daysApart(shown[0].date, book.now))] : [])], steps: items.slice(0, 40).map(saysOf), ...base };
+  return { headline: `${lead}: ${shown.map(saysOf).join('; ')}.`, values: [...(latest && !q.has('HOWMANY') ? [] : [num('Transactions', items.length)]), ...shown.map((i) => usd(saysOf(i).split(` ${money(i.amount)}`)[0], i.amount)), ...(n === 1 && shown[0].shares != null ? [num('Shares', shown[0].shares), usd('Price', shown[0].price)] : []), ...(n === 1 ? [date('Date', shown[0].date), num('Days ago', daysApart(shown[0].date, book.now))] : [])], steps: items.slice(0, 40).map(saysOf), ...base };
 }
 
 /** When you bought (or sold) a holding: every date on record. */
@@ -628,6 +680,16 @@ function tradeDates(q, book) {
   const items = onRecord(book, time, `your ${sym} trades`).filter((a) => isTrade(side)(a) && a.symbol === sym).sort(newest);
   if (!items.length) throw new Decline('not-in-data', `I don’t see a ${wordFor(side)} of ${sym} in your History, ${readBack(book)}.`);
   return { headline: `${sym} ${wordFor(side)}s ${sinceText(book)}: ${list(items, tradeLine, 6).join('; ')}.`, values: items.map((t) => date(cap(wordFor(side)), t.date)), steps: items.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "How much do I spend a month": buys, averaged over whole months. */
+function monthlyBuys(q, book) {
+  const time = q.time ? periodOf(q, book) : { from: shift(calendar(book.now, 'day')[0], -1, 'year'), to: book.now, when: 'in the last 12 months', rolling: true, unit: 'month', n: 12 };
+  const items = onRecord(book, time, `your buys ${time.when}`).filter((a) => a.kind === 'buy').sort(newest);
+  const m = wholeMonths(time, book.now);
+  if (!m) throw new Decline('not-in-data', `There isn’t a full month ${time.when} to average over. In all you bought ${money(sum(items))}.`);
+  const inside = m.rolling ? sum(items) : sum(items.filter((i) => i.date >= m.from && i.date <= m.to));
+  return { headline: `You put ${money(inside / m.n)} a month into buys on average ${time.when}: ${money(inside)} over ${plural(m.n, 'month')}.`, values: [usd('Per month', inside / m.n), usd('In all', inside)], steps: [...list(items, tradeLine), `${money(inside)} ÷ ${m.n} = ${money(inside / m.n)}`], notes: ['I can only see what you spend on investments here.', ...readNote(book, time)], source: historySource(book) };
 }
 
 /** What you made on something you sold: only when all of it was bought and sold on record. */
@@ -663,15 +725,15 @@ const justAdded = (q) => !q.has('SELL', 'TRADE') && !q.syms.length && !q.groups.
 const putIn = (q) => lows(q, 'COST').every((w) => w === 'put in') && !q.syms.length && !q.groups.length && !q.has('HOLDINGS', 'INVESTED');
 
 export const INCOME = [
-  { id: 'activity', need: 'TRADE', may: 'TIME SYM PORTFOLIO ALL HOLDINGS HAVE GAIN WHICH', uses: 'LAST NUM HOWMANY LIST WHEN', syms: [0, 1], nums: [0, 1], time: past, rank: 5, read: (q) => `everything on your History page${q.time ? ` ${periodText(q.time)}` : ', newest first'}`, run: activityList, if: (q) => allActivity(q) && plainNum(q) && lows(q, 'GAIN').every((w) => w === 'made' || w === 'make') },
+  { id: 'activity', need: 'TRADE', may: 'TIME SYM PORTFOLIO ALL HOLDINGS HAVE GAIN WHICH HOWMUCH', uses: 'LAST NUM HOWMANY LIST WHEN OVER UNDER PENDING BIGGEST SMALLEST', syms: [0, 1], nums: [0, 1], time: past, rank: 5, read: (q) => `everything on your History page${q.time ? ` ${periodText(q.time)}` : ', newest first'}`, run: activityList, if: (q) => allActivity(q) && (!q.has('BIGGEST', 'SMALLEST') || (q.has('BIGGEST') !== q.has('SMALLEST') && !q.has('LAST', 'PENDING', 'OVER', 'UNDER', 'HOWMANY') && [...lows(q, 'BIGGEST'), ...lows(q, 'SMALLEST')].every((w) => /^(biggest|largest|highest|smallest|lowest|tiniest|max|maximum)$/.test(w)))) && (q.has('OVER', 'UNDER') ? byAmount(q) : plainNum(q)) && (!q.has('PENDING') || (!q.has('LAST', 'OVER', 'UNDER') && !q.time)) && (!q.has('HOWMUCH') || (q.has('LAST') && !q.time)) && lows(q, 'GAIN').every((w) => w === 'made' || w === 'make') },
   { id: 'dividends-received', need: 'DIVIDEND|INCOME|RECEIVED|COST', may: `${D} INCOME RECEIVED GAIN TIME SYM GROUP COST`, uses: `${FLOW} NUM`, syms: [0, 1], groups: [0, 1], nums: [0, 1], time: past, read: flowReads('dividend'), run: flow('dividend'),
     if: (q) => earned(q) && paysMe(q) && !withDividends(q) && foreverOnly(q) && plainNum(q) && oneWay(q) && !lows(q, 'RECEIVED').some((w) => /payer/.test(w)) && (!q.has('PERMONTH', 'BYMONTH') || !!q.time || forever(q) || q.has('BYMONTH'))
       && (!q.has('BIGGEST', 'SMALLEST') || (onePayment(q) && !q.has('GROUP', 'HOLDINGS')))
       && (!q.has('WHEN') || q.has('LAST') || (!!q.time && /\b(did|was|were|have|has)\b/i.test(q.text)))
       && (q.has('DIVIDEND') || (q.has('RECEIVED', 'COST') && q.syms.length === 1 && (!!q.time || /\bpa(ys?|id) me\b/i.test(q.text)) && /\bpa(ys?|id)\b/i.test(q.text))) },
-  { id: 'income', need: 'INCOME|GAIN', may: `${D} TIME GAIN RECEIVED INCOME`, uses: 'PERMONTH PERYEAR BYMONTH AVG', time: past, rank: 3, read: (q, b) => `dividends, interest and stock lending ${q.time || !q.has('PERMONTH', 'PERYEAR', 'BYMONTH') ? periodOf(q, b).when : 'in the last 12 months'}`, run: income,
+  { id: 'income', need: 'INCOME|GAIN|RECEIVED', may: `${D} TIME GAIN RECEIVED INCOME`, uses: 'PERMONTH PERYEAR BYMONTH AVG', time: past, rank: 3, read: (q, b) => `dividends, interest and stock lending ${q.time || !(q.has('PERMONTH', 'PERYEAR', 'BYMONTH') || comesIn(q)) ? periodOf(q, b).when : 'in the last 12 months'}`, run: income,
     // "What did I earn last month", with no holding named.
-    if: (q) => earned(q) && foreverOnly(q) && (q.has('INCOME') || (!!q.time && q.has('GAIN') && lows(q, 'GAIN').every((w) => /^earn/.test(w)))) && (!q.has('PERYEAR') || !q.time) },
+    if: (q) => earned(q) && foreverOnly(q) && (q.has('INCOME') || comesIn(q) || (!q.time && makesRegularly(q)) || (!!q.time && q.has('GAIN') && lows(q, 'GAIN').every((w) => /^earn/.test(w)))) && (!q.has('PERYEAR') || !q.time) },
   { id: 'payers', need: 'DIVIDEND|RECEIVED BIGGEST|SMALLEST|LIST|WHICH', may: `${D} RECEIVED GAIN TIME COMPANY GROUP COST`, uses: 'BIGGEST SMALLEST LIST WHICH NUM WHEN', nums: [0, 1], groups: [0, 1], time: past, rank: 1, read: (q, b) => `dividends by holding ${periodOf(q, b).when}`, run: payers,
     if: (q) => (!q.has('WHEN') || bareBiggest(q)) && earned(q) && paysMe(q) && (q.has('DIVIDEND') || /\bpa(ys?|id) me\b/i.test(q.text)) && !withDividends(q) && foreverOnly(q) && plainNum(q) && !(q.has('BIGGEST') && q.has('SMALLEST')) && (!q.has('BIGGEST', 'SMALLEST') || !onePayment(q) || q.has('GROUP', 'HOLDINGS', 'WHICH')) && !/\b(date|day)\b/i.test(q.text) },
   { id: 'dividends-expected', need: 'DIVIDEND|INCOME', may: `${D} INCOME RECEIVED TIME SYM GAIN MORE OTHER`, uses: 'EXPECTED MORE OTHER DIFF', syms: [0, 1], time: (t) => !!(t.future || t.ahead || t.calendarTo > t.to || t.today), rank: 1, read: (q) => `dividends expected ${q.time ? periodText(q.time.ahead ?? q.time) : 'in the next 90 days'}`, run: expected,
@@ -688,6 +750,7 @@ export const INCOME = [
   flowRow('withdrawals', 'WITHDRAW', 'withdrawal', { if: (q) => !q.has('GAIN', 'RECEIVED', 'INCOME', 'DEPOSIT') }),
   flowRow('interest', 'INTEREST', 'interest'),
   flowRow('lending', 'LENDING', 'lending'),
+  { id: 'money-in', need: 'MONEYIN', may: 'HOWMUCH TOTAL TIME PORTFOLIO', time: past, read: (q, b) => `deposits and income ${periodOf(q, b).when}`, run: moneyIn },
   { id: 'net-deposits', need: 'DEPOSIT|WITHDRAW', may: `${D} TIME`, uses: 'WITHDRAW DEPOSIT NET NOT THAN DIFF', time: past, rank: 1, read: () => 'deposits less withdrawals', run: netDeposits,
     if: (q) => foreverOnly(q) && (q.has('NET') || (q.has('DEPOSIT') && q.has('WITHDRAW'))) && (!q.has('THAN', 'DIFF') || (q.has('DEPOSIT') && q.has('WITHDRAW'))) && (!q.has('NOT') || (q.has('WITHDRAW') && lows(q, 'NOT').every((w) => w === 'minus'))) },
   { id: 'lifetime-gain', need: 'DEPOSIT|COST GAIN|LOSS|WORTH|THAN|DIFF', may: `${D} GAIN LOSS WORTH COST`, uses: 'THAN DIFF MORE LESS', read: () => 'what your account is worth against the money you put in', run: lifetimeGain, if: (q) => (!q.has('COST') || (putIn(q) && q.has('THAN', 'DIFF'))) && foreverOnly(q) && q.has('GAIN', 'LOSS', 'WORTH', 'DIFF') },
@@ -700,5 +763,6 @@ export const INCOME = [
   { id: 'trades-in', need: 'BUY|SELL|TRADE|COST|INVESTED|AVGCOST', may: 'TIME GAIN SYM SHARES HOWMUCH HOLDINGS GROUP TOTAL RECEIVED WHICH ALL COST HAVE WORTH INVESTED EVER SINCEBUY PRICE', uses: 'BUY SELL HOWMANY LIST BIGGEST SMALLEST AVG AVGCOST LAST', syms: [0, 1], groups: [0, 1], time: past, read: (q, b) => `${{ buy: 'buys', sell: 'sales' }[sideOf(q)] ?? 'trades'}${q.syms[0] ? ` of ${q.syms[0].symbol}` : ''} ${q.time ? periodText(q.time) : onAll(b).when}`, run: tradesIn,
     if: (q) => !allActivity(q) && (happened(q) || (q.has('AVG', 'AVGCOST') && !!q.time)) && (!!q.time || (q.has('LAST') && spent(q)) || (q.has('BUY', 'SELL', 'TRADE') && (/\b(i|my|we|our)\b/i.test(q.text) || q.tokens.length <= 2))) && (!q.has('LAST') || spent(q)) && (!q.has('GAIN') || (q.has('TRADE') && earned(q) && q.has('HOWMANY'))) && foreverOnly(q) && !(q.has('BIGGEST') && q.has('SMALLEST')) && (!q.has('AVG', 'AVGCOST') || q.syms.length === 1) && (!q.has('PRICE') || q.syms.length === 1)
       && ((q.has('BUY', 'SELL', 'TRADE') && !justAdded(q)) || q.has('AVGCOST') || (lows(q, 'COST').some((w) => SPENT.test(w)) && q.has('SYM', 'GROUP', 'HOLDINGS') && /\b(i|we)\b/i.test(q.text)) || spent(q) || (q.has('INVESTED') && !q.has('COST') && q.has('HOWMUCH'))) },
+  { id: 'monthly-buys', need: 'COST PERMONTH', may: 'HOWMUCH TOTAL TIME', uses: 'PERMONTH AVG', time: past, read: () => 'what you put into buys a month, on average', run: monthlyBuys, if: (q) => lows(q, 'COST').every((w) => /^(spent|spend|spending)$/.test(w)) && /\b(i|my|we)\b/i.test(q.text) },
   { id: 'realized', need: 'SYM SELL GAIN|LOSS', may: 'HOWMUCH TOTAL SHARES HAVE ALL EVER', uses: 'SELL REALIZED', rank: 1, read: (q) => `what you made on the ${q.syms[0].symbol} you sold`, run: realized, if: (q) => /\bsold|selling|sale\b/i.test(q.text) && !q.has('IF') && /\b(did|have|made|lost)\b/i.test(q.text) },
 ];
