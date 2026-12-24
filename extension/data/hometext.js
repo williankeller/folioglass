@@ -48,7 +48,7 @@ export function homeText({ snap, analysis, conclusions = null, records = [], det
     snap, analysis, conclusions, details, plan, headlines,
     compared: Object.entries(WINDOWS).map(([, w]) => {
       const base = latest && pickBaseline(records, latest.readAt, w.ms);
-      return { label: w.label.toLowerCase(), change: base ? compare(base.record, latest) : null };
+      return { label: w.label.toLowerCase(), change: base ? compare(base.record, latest, records) : null };
     }),
     moves: ['today', 'since'].map((mode) => moveFacts(snap, records, { mode, now: snap.readAt })).filter(Boolean),
     look: lookThrough(analysis),

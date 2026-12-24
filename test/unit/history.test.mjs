@@ -76,3 +76,40 @@ test('asOf says when something was read, relative to today', async () => {
   assert.equal(asOf(at(7, 8, 0), now), 'Mon 8:00 AM');
   assert.equal(asOf(at(1, 8, 0), now), 'Dec 1');
 });
+
+test('a stock split is not a loss', () => {
+  const at = (days, q, price) => snapAt(now - days * DAY, 0, [['NVDA', 'stock', q, price]]);
+  // 12 shares at $760; a 4-for-1 split; 52 shares at $186.50 today, 4 of them bought since.
+  const saved = [at(7, 12, 760), at(6, 12, 768), at(5, 48, 191), at(4, 52, 190), at(0, 52, 186.5)];
+  const [h] = compare(saved[0], saved.at(-1), saved).holdings;
+  assert.equal(h.split, 4);
+  assert.equal(h.sharesBefore, 48);
+  assert.equal(h.priceBefore, 190);
+  assert.ok(Math.abs(h.priceChangePct - (-3.5 / 190) * 100) < 1e-9); // 190 to 186.50
+  assert.equal(h.priceEffect, -168); // 48 x -3.50
+  assert.equal(h.shareEffect, 746); // 4 x 186.50
+  assert.equal(h.valueChange, 578); // 9,698 - 9,120
+
+  // Reverse split, 1-for-10.
+  const [r] = compare(at(1, 100, 2), at(0, 10, 21)).holdings;
+  assert.equal(r.split, 0.1);
+  assert.equal(r.priceEffect, 10); // 10 shares, $20 to $21
+  assert.equal(r.shareEffect, 0);
+});
+
+test('what only looks like a split is not called a loss, and a real fall still is', () => {
+  const at = (days, kind, q, price) => snapAt(now - days * DAY, 0, [['X', kind, q, price]]);
+  // Nothing saved for 30 days, and one more share than 4 for 1: a split and a buy, or not.
+  const maybe = compare(at(30, 'stock', 10, 400), at(0, 'stock', 41, 100)).holdings[0];
+  assert.equal(maybe.status, 'possible split');
+  assert.equal(maybe.priceChangePct, null);
+  assert.equal(maybe.priceEffect, 0);
+  assert.equal(maybe.shareEffect, 100); // 4,100 - 4,000
+  // Halved overnight with the same shares: a loss of 10 x $50.
+  const fell = compare(at(1, 'stock', 10, 100), at(0, 'stock', 10, 50)).holdings[0];
+  assert.equal(fell.priceEffect, -500);
+  // Shares doubled at the same price: a buy.
+  assert.equal(compare(at(1, 'stock', 10, 100), at(0, 'stock', 20, 100)).holdings[0].priceEffect, 0);
+  // Coins don't split.
+  assert.equal(compare(at(1, 'crypto', 10, 100), at(0, 'crypto', 20, 50)).holdings[0].priceEffect, -500);
+});

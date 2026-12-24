@@ -24,11 +24,11 @@ export function weeklyDigest(records, { holdings = null } = {}) {
   const latest = records.reduce((a, b) => (b.readAt > a.readAt ? b : a));
   const base = pickBaseline(records, latest.readAt, WINDOWS['7d'].ms);
   if (!base) return null;
-  const c = compare(base.record, latest);
+  const c = compare(base.record, latest, records);
   const byPrice = c.holdings.filter((h) => Math.abs(h.priceEffect) >= 0.01).sort((a, b) => a.priceEffect - b.priceEffect);
   const losers = byPrice.filter((h) => h.priceEffect < 0).slice(0, 3);
   const gainers = byPrice.filter((h) => h.priceEffect > 0).reverse().slice(0, 3);
-  const trades = c.holdings.filter((h) => Math.abs(h.shareEffect) >= 0.01);
+  const trades = c.holdings.filter((h) => Math.abs(h.shareEffect) >= 0.01 && h.status !== 'possible split');
   const received = [];
   for (const [symbol, h] of Object.entries(holdings ?? {})) {
     for (const d of h.dividends ?? []) {

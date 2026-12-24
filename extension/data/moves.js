@@ -3,7 +3,7 @@
 // model only turns these facts into a few sentences (checked against them).
 // Pure functions, no browser APIs.
 
-import { compare, fromRecord, toRecord } from './history.js';
+import { compare, fromRecord, splitsBetween, toRecord } from './history.js';
 import { fmtMoney, fmtPct } from './portfolio.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -33,12 +33,12 @@ export function lastVisit(records, now = Date.now()) {
 /**
  * Per-holding dollar impact. mode 'today' uses Robinhood's change today; mode
  * 'since' compares with a baseline record and separates price moves from buys
- * and sells. Returns { mode, from, items: [{ symbol, kind, dollars, pct, shares }],
+ * and sells (records: all saved snapshots, to spot a stock split). Returns { mode, from, items: [{ symbol, kind, dollars, pct, shares }],
  * total, split? }, items sorted by |dollars|.
  */
-export function contributions(snap, { mode = 'today', base = null } = {}) {
+export function contributions(snap, { mode = 'today', base = null, records = [] } = {}) {
   if (mode === 'since' && base) {
-    const c = compare(base, toRecord(snap));
+    const c = compare(base, toRecord(snap), records);
     return {
       mode,
       from: base.readAt,
@@ -141,7 +141,10 @@ export function trend(records, snap, symbols = [], maxDays = 7) {
   const lo = Math.min(...totals);
   const movers = symbols.map((s) => {
     const first = window.find((r) => r.positions.some((p) => p.symbol === s));
-    const p0 = first?.positions.find((p) => p.symbol === s)?.price;
+    const was = first?.positions.find((p) => p.symbol === s);
+    const split = was && splitsBetween(first, window.at(-1), window)[`${was.kind}:${s}`];
+    if (split && !split.sure) return null;
+    const p0 = was && was.price / (split?.factor ?? 1); // in today's shares
     const p1 = snap.positions.find((p) => p.symbol === s)?.price;
     return p0 && p1 && first !== window.at(-1) ? { symbol: s, pct: ((p1 - p0) / p0) * 100, since: first.readAt } : null;
   }).filter(Boolean);
@@ -220,7 +223,7 @@ export function draftNarrative(f) {
 export function moveFacts(snap, records, { mode = 'today', now = Date.now() } = {}) {
   const base = mode === 'since' ? lastVisit(records, now) : null;
   if (mode === 'since' && !base) return null;
-  const moves = contributions(snap, { mode, base });
+  const moves = contributions(snap, { mode, base, records });
   const period = mode === 'since' ? `since your last visit (${when(base.readAt)})` : 'today';
   const facts = [];
   const gainers = moves.items.filter((i) => i.dollars >= 0.01).slice(0, 3);
@@ -234,7 +237,7 @@ export function moveFacts(snap, records, { mode = 'today', now = Date.now() } = 
   }
   if (losers.length) facts.push(`Biggest losses ${period}: ${losers.map((i) => `${i.symbol} ${signed(i.dollars)}${i.pct != null ? ` (${fmtPct(i.pct, true)})` : ''}`).join(', ')}.`);
   if (gainers.length) facts.push(`Biggest gains ${period}: ${gainers.map((i) => `${i.symbol} ${signed(i.dollars)}${i.pct != null ? ` (${fmtPct(i.pct, true)})` : ''}`).join(', ')}.`);
-  const trades = mode === 'since' ? moves.items.filter((i) => Math.abs(i.shares) >= 0.01) : [];
+  const trades = mode === 'since' ? moves.items.filter((i) => Math.abs(i.shares) >= 0.01 && i.status !== 'possible split') : [];
   if (trades.length) facts.push(`Your trades ${period}: ${trades.map((i) => `${i.status === 'new' ? 'bought new' : i.status === 'sold' ? 'sold all of' : i.shares > 0 ? 'added to' : 'trimmed'} ${i.symbol} (${signed(i.shares)})`).join(', ')}.`);
 
   const market = marketContext(snap, moves);

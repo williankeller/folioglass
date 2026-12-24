@@ -412,7 +412,7 @@ export const handlers = {
       out.comparison = null;
       out.note = `No snapshot from ${WINDOWS[window].label.toLowerCase()} ago yet (history starts ${describeAge(now - records[0].readAt)} ago).`;
     } else {
-      const c = compare(base.record, latest);
+      const c = compare(base.record, latest, records);
       out.comparison = {
         from: new Date(c.from).toISOString(),
         to: new Date(c.to).toISOString(),
