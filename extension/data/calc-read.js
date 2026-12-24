@@ -30,7 +30,7 @@ const MAX_PHRASE = Math.max(...[...PHRASES.keys()].map((p) => p.split(' ').lengt
 
 // ---- Words that only sometimes matter -----------------------------------------------
 
-const EVENTS = ['BUY', 'SELL', 'TRADE', 'LAST', 'FIRST', 'DIVIDEND', 'RECEIVED', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'WASH', 'PEAK', 'TROUGH', 'IF', 'COST', 'AVGCOST', 'GAIN', 'LOSS', 'CHANGE', 'WINNERS', 'WORSTS', 'MOVERS', 'EARNINGS', 'TAX'];
+const EVENTS = ['BUY', 'SELL', 'TRADE', 'LAST', 'FIRST', 'DIVIDEND', 'RECEIVED', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'WASH', 'PEAK', 'TROUGH', 'DAY', 'STREAK', 'IF', 'COST', 'AVGCOST', 'GAIN', 'LOSS', 'CHANGE', 'WINNERS', 'WORSTS', 'MOVERS', 'EARNINGS', 'TAX'];
 const STATES = ['WORTH', 'HAVE', 'CASH', 'PRICE', 'PCT', 'PORTFOLIO', 'BIGGEST', 'SMALLEST', 'HOWMANY', 'HOWMUCH', 'HOLDINGS', 'MIX', 'SPREAD'];
 const WHATIFS = ['IF', 'BUY', 'SELL', 'HARVEST', 'WASH', 'REACH', 'FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'BREAKEVEN', 'NUM', 'REBALANCE'];
 const NOT_YET = 'That asks about something that hasn’t happened. Give me the what-if in numbers, like “if NVDA falls 10%”.';
@@ -51,6 +51,7 @@ const SOMETIMES = table({
   yet: (c) => c.end,
   ever: isHigh,
   both: (c) => /\bboth\b.*\band\b/.test(c.s),
+  something: (c) => c.has('LAST', 'FIRST') && c.has('BUY', 'SELL'),
   out: (c) => /\b(leave|leaving|leaves)\b.*\bout\b/.test(c.s),
   single: (c) => c.nextTag === 'HOLDINGS',
   some: (c) => c.has('WASH') || /\b(sold|bought|have|own|hold|got|made|lost) some\b/.test(c.s),
@@ -125,6 +126,8 @@ function tokenize(text, dotted) {
     .replace(/\bS\s*&\s*P\b/gi, 's&p').replace(/\bP\s*&\s*L\b/gi, 'p&l').replace(/\b401\s?\(?k\)?(?!\w)/gi, '401k').replace(/(\d)\s*-?\s*per\s*cent\b/gi, '$1%').replace(/(\d)\s+percent\b/gi, '$1%').replace(/(\d+)-(day|week|month|year)s?\b/gi, '$1 $2')
     .replace(/\b(can|won|wouldn|couldn|doesn|didn|don|isn|aren|wasn|weren|haven|hasn|hadn|shouldn)('?t)\b/gi, (w, v, t) => { if (w.toLowerCase() === 'cant' || w.toLowerCase() === "can't") return 'can not'; return t.length === 2 ? { won: 'will not', don: "don't", isn: "isn't", aren: "aren't", didn: "didn't" }[v.toLowerCase()] ?? `${v.slice(0, -1)} not` : w; })
     .replace(/\bcannot\b/gi, 'can not')
+    // "Leave the cash out" isn't cashing out.
+    .replace(/\b(leav(?:e|ing)) ((?:my |the )?cash) out\b/gi, '$1 out $2')
     // "Nov 1-15" is a range of days.
     .replace(/\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}) ?- ?(\d{1,2})\b(?![/%\d])/gi, '$1 to $2');
   // Class shares, however they are written: "brk b", "BRK-B", "berkshire class b".

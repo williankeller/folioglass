@@ -84,14 +84,30 @@ export const per = (label, v) => ({ label, v, unit: 'pct' });
 export const num = (label, v) => ({ label, v, unit: 'count' });
 export const date = (label, v) => ({ label, v, unit: 'date' });
 
+// ---- Periods in a sentence ----------------------------------------------------------
+
+/** A period as it reads after a verb: "you received $5 last week / in the last 3 months / from Oct 1, 2026 to Nov 15, 2026". */
+export function periodText(time) {
+  const { label } = time;
+  if (/^(today|yesterday|tomorrow|this |last |next |since |by )| ago$/.test(label)) return label;
+  if (/^the /.test(label)) return `in ${label}`;
+  if (/ to /.test(label)) return `from ${label}`;
+  return `${time.kind === 'point' ? 'on' : 'in'} ${label}`;
+}
+/** The same for a change: "a week ago" is where it starts, not when it happened. */
+export const changeText = (time) => (time.ago ? `since ${time.label}` : periodText(time));
+
 // ---- Periods over saved snapshots ---------------------------------------------------
 
 const latestRecord = (book) => (book.snap ? toRecord(book.snap) : book.records.at(-1) ?? null);
+const midnight = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+export const daysApart = (a, b) => Math.round((midnight(b) - midnight(a)) / DAY_MS);
 
 /**
  * The two snapshots that bracket a period: the last one saved at or before its
  * start, and the last one at or before its end (or now). Declines if the saved
  * history doesn't reach that far, or the nearest snapshot is too far away.
+ * `off`: whole days between the period's start and the snapshot used for it.
  */
 export function bracket(book, time) {
   needHome(book);
@@ -99,7 +115,8 @@ export function bracket(book, time) {
   const all = book.records.filter((r) => r.readAt < cur.readAt).concat(cur);
   // "Last 7 days" means exactly 7 x 24 hours, as on Snapshot; calendar periods start at midnight.
   const unitDays = { day: 1, week: 7 }[time.unit];
-  const target = time.rolling && unitDays ? cur.readAt - time.n * unitDays * DAY_MS : time.from;
+  const exact = time.rolling && unitDays;
+  const target = exact ? cur.readAt - time.n * unitDays * DAY_MS : time.from;
   const at = (t) => { let best = null; for (const r of all) if (r.readAt <= t) best = r; return best; };
   const base = at(target);
   const end = time.to >= cur.readAt ? cur : at(time.to);
@@ -107,20 +124,38 @@ export function bracket(book, time) {
     const first = all[0];
     throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(target)}. I save one each time you open Folioglass, so this fills in over time.`, { historyStart: first.readAt });
   }
-  const length = Math.max(DAY_MS, (time.to >= cur.readAt ? cur.readAt : time.to) - target);
-  const slack = Math.max(3 * DAY_MS, length * 0.1);
-  if (target - base.readAt > slack || Math.min(time.to, cur.readAt) - end.readAt > slack) {
-    throw new Decline('not-in-data', `The closest snapshot I saved to ${day(target)} is from ${day(base.readAt)}, too far off to give you a reliable number.`);
-  }
+  const until = Math.min(time.to, cur.readAt);
+  // A calendar period starts from the evening before, so that day is the one wanted.
+  const off = daysApart(base.readAt, target) - (exact || midnight(target) !== target ? 0 : 1);
+  const offEnd = daysApart(end.readAt, until);
+  const length = (until - target) / DAY_MS;
+  const slack = length < 3 ? 0 : Math.min(5, Math.max(1, Math.floor(length * 0.1))); // said in a note when it's used
+  const tooFar = (r, t) => { throw new Decline('not-in-data', `The closest snapshot I saved to ${day(t)} is from ${day(r.readAt)}, too far off to give you a reliable number.`); };
+  if (off > slack) tooFar(base, target);
+  if (offEnd > slack) tooFar(end, until);
   if (base === end) throw new Decline('not-in-data', `I only have one snapshot for ${time.label}, so there’s nothing to compare it with.`);
-  return { base, end, now: end === cur };
+  return { base, end, now: end === cur, off, offEnd };
+}
+
+/** Whether a snapshot's holdings and cash add up to the account value Robinhood showed (they don't with margin or unread rows). */
+export function addsUp(record) {
+  if (record.cash == null) return false;
+  if (record.accountValue == null) return true;
+  const sum = record.positions.reduce((n, p) => n + p.quantity * p.price, 0) + record.cash;
+  return record.cash >= 0 && Math.abs(sum - record.accountValue) <= Math.max(1, record.accountValue * 0.01);
 }
 
 /** compare() over a period, plus the return from prices alone (deposits and trades taken out). */
 export function changeOver(book, time) {
-  const { base, end, now } = bracket(book, time);
-  const c = compare(base, end);
-  return { ...c, base, end, now, pricePct: c.totalBefore > 0 ? (c.priceEffect / c.totalBefore) * 100 : null };
+  const { base, end, now, off, offEnd } = bracket(book, time);
+  const c = compare(base, end, book.records);
+  const notes = [];
+  if (off > 0) notes.push(`The closest snapshot I saved is from ${day(base.readAt)}, so this counts from then.`);
+  if (offEnd > 0) notes.push(`The last snapshot I saved in that time is from ${day(end.readAt)}, so this counts to then.`);
+  if (now && daysApart(end.readAt, book.now) > 0) notes.push(`Your account was last read on ${day(end.readAt)}, so this is up to then.`);
+  const splits = c.holdings.filter((h) => h.split);
+  if (splits.length) notes.push(`${joinAnd(splits.map((h) => h.symbol))} split its shares in that time. That isn’t a gain or a loss, so I counted in today’s shares.`);
+  return { ...c, base, end, now, notes, unsure: c.holdings.filter((h) => h.status === 'possible split').map((h) => h.symbol), pricePct: c.totalBefore > 0 ? (c.priceEffect / c.totalBefore) * 100 : null };
 }
 export const spanText = (c) => `${day(c.from)} to ${c.now ? 'now' : day(c.to)}`;
 export const recordTotal = (r) => r.positions.reduce((n, p) => n + p.quantity * p.price, 0) + Math.max(0, r.cash ?? 0);

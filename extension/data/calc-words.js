@@ -12,7 +12,7 @@
  */
 export const FILLER = new Set((
   'a an the i im ive i\'m me my mine myself we our is are be been being am do does did done doing of in on at to for from by with ' +
-  'and as it\'s its there here what whats know see you your ' +
+  'and as it\'s its there here what whats hows know see you your ' +
   'please pls plz hey hi hello ok okay thanks thank just really actually so well um hmm right now currently presently moment atm already ' +
   'exactly roughly approximately about around has into folioglass quick quickly question wondering curious ' +
   'check look looking figure calculate compute money dollars dollar usd bucks buck ' +
@@ -31,13 +31,14 @@ export const CONCEPTS = {
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
   AFTERTAX: 'after tax|after taxes|before tax|before taxes|pre-tax|pretax|after-tax|net of tax',
   HOWMUCH: 'how much|how big is the|how big a|how large is the|how much money|how many dollars',
-  HOWMANY: 'how many|number of|count of',
-  WHEN: 'when|whens|what day|what date|which day|which date|how soon|how long until',
-  HOWLONG: 'how long',
+  HOWMANY: 'how many|how many times|number of|count of',
+  WHEN: 'date|dates|when|whens|what day|what date|which day|which date|how soon|how long until',
+  HOWLONG: 'how long|how long since|how long has it been since|how long ago|how many days since|how many days ago|how many days has it been since|days since',
+  EVER: 'ever|since the beginning|since inception|since day one|since forever|of all time',
   WHICH: 'which|which one|which ones|who',
   WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
   SHOULD: 'should|should i|recommend|recommendation|advice|advise|suggest|good idea|bad idea|smart to|wise to|better to|worth buying|worth selling|worth it|too late to|good time to|safe to',
-  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one',
+  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|per stock|by stock|per company|by company|per ticker|by ticker',
 
   WORTH: 'worth|value|valued|values|market value|total value|balance|worth of',
   PRICE: 'price|prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
@@ -60,10 +61,11 @@ export const CONCEPTS = {
   WORSTS: 'worst performer|worst performers|worst performing|worst stock|worst investment|worst holding|worst position|biggest loser|biggest losers|worst pick',
   BREAKEVEN: 'break even|breakeven|break-even|get back to even|back to even|get even|recover|make my money back|make back',
   SINCEBUY: 'since i bought|since buying|since i bought it|since i bought them|since purchase|since i started|since i opened|since i got|since i invested|since i first bought|on what i paid|from what i paid|vs what i paid|versus what i paid|compared to what i paid|over what i paid|against what i paid|all time|all-time|lifetime|to date',
+  PRICEGAIN: 'price gains|actual price gains|actual gains|actual gain|real gains|market gains|from the market|from price changes|from price moves|from prices',
   UNREALIZED: 'unrealized|unrealised|paper|on paper',
   REALIZED: 'realized|realised',
 
-  BIGGEST: 'biggest|largest|top|most|highest|best|max|maximum|greatest|main|heaviest|number one|#1',
+  BIGGEST: 'biggest|largest|top|most|highest|best|max|maximum|greatest|main|heaviest|number one|#1|single biggest|single largest|biggest single|largest single',
   SMALLEST: 'smallest|lowest|least|worst|tiniest|min|minimum|bottom',
   MORE: 'more|bigger|larger|higher|greater|better',
   LESS: 'less|smaller|lower|fewer|worse',
@@ -91,27 +93,30 @@ export const CONCEPTS = {
   TRADE: 'trade|trades|traded|order|orders|transaction|transactions|activity|history|moves|buys and sells|buy or sell|bought or sold|buy and sell|bought and sold|bought/sold|buy/sell',
   LAST: 'last|latest|most recent|recent|recently|lately|last time|previous|most recently',
   FIRST: 'first|first time|earliest|originally|initially',
-  DEPOSIT: 'money i added|money i put in|money i deposited|me adding money|adding money|added money|new money|deposit|depositing|deposits|deposited|transferred in|transfer in|contribute|contributed|contributions|contribution|added to my account|put into my account|put in my account|put into robinhood|put in robinhood|moved money in|funded|added cash|transferred into',
+  DEPOSIT: 'money added|add to my account|money i added|money i put in|money i deposited|me adding money|adding money|added money|new money|deposit|depositing|deposits|deposited|transferred in|transfer in|contribute|contributed|contributions|contribution|added to my account|put into my account|put in my account|put into robinhood|put in robinhood|moved money in|funded|added cash|transferred into',
   WITHDRAW: 'withdraw|withdrew|withdrawal|withdrawals|withdrawn|took out|taken out|take out|transferred out|pulled out|cashed out',
+  NET: 'net',
   INTEREST: 'interest|interest payments|interest earned',
   LENDING: 'stock lending|lending|securities lending|share lending|lending income',
 
   DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',
   INCOME: 'income|passive income|passively',
   RECEIVED: 'received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
-  EXPECTED: 'yet to come|still to come|left to come|to come|expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future',
+  EXPECTED: 'yet to come|still to come|left to come|to come|expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future|should i expect|should i be getting|should i receive|can i expect|do i expect',
   YIELD: 'yield|yields|yielding|dividend yield|dividend yields|dividend rate',
   ONCOST: 'yield on cost|on cost',
   PERYEAR: 'per year|a year|yearly|annual|annually|each year|every year|/year|/yr|per annum|annualized',
-  PERMONTH: 'per month|a month|monthly|each month|every month|/month|/mo',
+  PERMONTH: 'per month|a month|monthly|/month|/mo',
+  BYMONTH: 'by month|month by month|each month|every month|monthly breakdown',
 
   CHANGE: 'change|changed|changes|move|moved|moving|swing|swung|fluctuate|difference since|gone',
-  MOVERS: 'mover|movers|biggest move|biggest moves|biggest mover|biggest movers|big moves|moved the most|moved my account|moved my portfolio|moving my portfolio|driving|drove|dragging|dragged|hurt|hurting|helped|helping|contributed most|contributed the most',
-  PEAK: 'peak|high|the high|that high|its high|highest saved value|highest saved|all time high|all-time high|ath|highest point|high point|record high|highest value|highest it\'s been|highest its been|high water mark',
-  TROUGH: 'lowest point|low point|lowest value|bottomed',
-  DAY: 'day|days|single day',
+  MOVERS: 'mover|movers|biggest move|biggest moves|biggest mover|biggest movers|big moves|moved the most|moved my account|moved my portfolio|moving my portfolio|driving|drove|dragging|dragged|hurt|hurting|helped|helping|contributed most|contributed the most|held me back|holding me back|weighing on|weighed on|dragged down|dragging down|pulled down|boosted|boosting|lifted',
+  PEAK: 'peak|high|highs|the high|that high|its high|highest saved value|highest saved|all time high|all-time high|ath|highest point|high point|record high|highest value|highest it\'s been|highest its been|high water mark',
+  TROUGH: 'low|lows|trough|the low|all time low|all-time low|record low|lowest point|low point|lowest value|bottomed',
+  DAY: 'day|days|single day|one day|one-day|in a day|in one day|daily',
+  STREAK: 'streak|streaks|longest streak|winning streak|losing streak|longest winning streak|longest losing streak|in a row|days in a row|days straight|straight days|consecutive days',
   BENCH: 's&p|s&p 500|s&p500|s and p|s and p 500|s&p index|sp500|sp 500|snp 500|snp500|snp|the market|market|index|the index|benchmark|spx|stock market|broader market|the stock market|overall market',
-  BEAT: 'beat|beating|beats|outperform|outperforming|outperformed|underperform|underperforming|underperformed|keeping up with|keep up with|doing better than|do better than|did better than|done better than|lagging|trailing|better than|worse than|ahead of',
+  BEAT: 'beat|beating|beats|outperform|outperforming|outperformed|underperform|underperforming|underperformed|keeping up with|keep up with|doing better than|do better than|did better than|done better than|lagging|trailing|lag|lagged|lags|trail|trailed|trails|doing as well as|do as well as|did as well as|done as well as|doing as good as|did as good as|better than|worse than|ahead of',
 
   TARGET: 'what i set|i set|what i wanted|target|targets|target allocation|goal|goals|my plan|desired allocation',
   OFF: 'off|drift|drifted|off target|off track|on target|on track|out of balance|out of whack|balanced|over target|under target|overweight|underweight|away',
