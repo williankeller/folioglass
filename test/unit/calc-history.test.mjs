@@ -79,7 +79,12 @@ test('the account over a period: prices apart from money moved in', () => {
     ['am I up or down this week', null, /^(?!Yes|No)/],
   ].filter(([q]) => q !== 'did I lose money this week'));
   answers([['did I lose money this week', 2, /^No\..*\$2\.00/]]);
-  declines(['how much did I make this month', 'return this year'], book, /only start Dec 6, 2026/);
+  // The saved part is given after why the whole can't be: 10 x (110 - 100) + 10 x (46 - 50) = 60.
+  for (const q of ['how much did I make this month', 'return this year']) {
+    const r = calculate(q, book);
+    assert.equal(r.status, 'partial', q);
+    assert.match(say(r), /only start Dec 6, 2026.*Only from Dec 6, 2026 on: price moves made you \$60\.00/, q);
+  }
 });
 
 test('one holding: its price, and what it did for you', () => {

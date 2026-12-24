@@ -163,7 +163,7 @@ export function bracket(book, time) {
   const end = time.to >= cur.readAt ? cur : at(time.to);
   if (!base || !end) {
     const first = all[0];
-    throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(target)}. I save one each time you open Folioglass, so this fills in over time.`, { historyStart: first.readAt });
+    throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(target)}. I can answer for any time from then on, and I save one each time you open Folioglass.`, { historyStart: first.readAt });
   }
   const until = Math.min(time.to, cur.readAt);
   // A calendar period starts from the evening before, so that day is the one wanted.

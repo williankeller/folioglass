@@ -51,7 +51,7 @@ const SOMETIMES = table({
   still: (c) => !c.has('IF'),
   // "Buy it back", "buy NVDA again".
   back: (c) => c.has('BUY') && c.end,
-  again: (c) => c.has('BUY'),
+  again: (c) => c.has('BUY') || (c.end && /\bpays?\b/.test(c.s)),
   yet: (c) => c.end,
   ever: isHigh,
   both: (c) => /\bboth\b.*\band\b/.test(c.s),
@@ -64,11 +64,12 @@ const SOMETIMES = table({
   want: (c) => /\bwant to (buy|sell|add|invest|put|rebalance)\b/.test(c.s),
   across: (c) => ['PORTFOLIO', 'HOLDINGS', 'GROUP'].includes(c.nextTag),
   // "When does my dividend come".
-  come: (c) => c.end && c.has('DIVIDEND') && !c.has('IF'),
+  come: (c) => (c.end || /\bcome (in|through)\b/.test(c.s)) && c.has('DIVIDEND') && !c.has('IF'),
+  thats: (c) => /\b(anything|any|something|everything)\b.*\bthats\b/.test(c.s),
   // "The current price", but not "the current market trend".
   current: (c) => ['WORTH', 'PRICE', 'HOLDINGS', 'PORTFOLIO', 'CASH', 'GAIN', 'LOSS', 'YIELD', 'MIX', 'PCT', 'AVGCOST', 'SHARES', 'SYM', 'GROUP', 'TOTAL', 'INVESTED'].includes(c.nextTag),
   amount: (c) => (c.next === 'in' ? c.has('PORTFOLIO') : c.next === 'of' ? c.has('SYM', 'DIVIDEND', 'CASH', 'INTEREST', 'DEPOSIT', 'TRADE', 'INCOME') : ['dollar', 'total', 'what', 'the'].includes(c.prev)),
-  robinhood: (c) => ['my', 'in', 'on', 'at', 'from', 'into', 'the', 'with', 'by', 'to'].includes(c.prev) || c.nextTag === 'PORTFOLIO',
+  robinhood: (c) => ['my', 'in', 'on', 'at', 'from', 'into', 'the', 'with', 'by', 'to'].includes(c.prev) || /^(give|gives|gave|paid|pays?|give me)$/.test(c.next) || c.nextTag === 'PORTFOLIO',
   us: (c) => !['GROUP', 'BENCH', 'HOLDINGS', 'COMPANY', 'UNKNOWN'].includes(c.nextTag),
   was: pastOk, were: pastOk, had: pastOk,
   would: maybeOk, could: maybeOk, can: maybeOk, might: maybeOk,
@@ -445,6 +446,8 @@ function inContext(list, s, book) {
       tokens = tokens.map((t) => (t === list[at] ? { ...t, tag: 'TIME', time } : t));
     }
   }
+  // "What's coming in this month": deposits and income. "Coming in each month" is what usually does.
+  if (/\bcoming in\b/.test(s) && !has('DIVIDEND', 'INCOME', 'INTEREST', 'EARNINGS', 'SYM')) tokens = tokens.map((t) => (t.low !== 'coming' ? t : has('PERMONTH', 'BYMONTH', 'PERYEAR') ? { ...t, tag: 'RECEIVED', low: 'bring in' } : has('TIME') ? { ...t, tag: 'MONEYIN' } : t));
   // "When do they pay me the next dividend": whoever pays, not a holding named before.
   if (/\bthey\b/.test(s) && has('DIVIDEND', 'SYM') && has('RECEIVED', 'COST')) tokens = tokens.filter((t) => t.low !== 'they');
 
@@ -459,7 +462,8 @@ function inContext(list, s, book) {
 
   // "If NVDA doesn't fall 10%": the opposite of what the numbers would show.
   const content = tokens.filter((t) => t.tag !== 'FILL');
-  if (content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
+  const whoDoesnt = /\b(which|what|how many|any)\b.*\b(not|don't|dont) (pay|give)\b/.test(s);
+  if (!whoDoesnt && content.some((t, i) => t.tag === 'NOT' && ['FALL', 'RISE', 'HALVE', 'DOUBLE', 'TRIPLE', 'TOZERO', 'REACH', 'BUY', 'SELL', 'GAIN', 'LOSS', 'HAVE', 'RECEIVED'].includes(content[i + 1]?.tag))) unclear('I don’t work out what didn’t happen. Ask it the other way round.');
 
   // "nvidia stock", "stock NVDA", "BTC crypto": the group word only describes the holding.
   const drop = new Set();
@@ -506,6 +510,8 @@ function refersTo(tokens, i, s) {
   if (before.at(-1)?.tag === 'PORTFOLIO' && !has('CASH') && (has('PCT') || OF_WHOLE.test(s))) return 'before';
   // "What dividends does it pay": nor are the dividends.
   if (/^(pay|pays|paid|paying|yield|yields)$/.test(tokens[i + 1]?.low ?? '') && !has('PORTFOLIO')) return 'before';
+  // "When did I buy it": the one named before.
+  if (['BUY', 'SELL'].includes(before.at(-1)?.tag) && !has('IF') && /\b(?:did|have) (?:i|we)\b/.test(s)) return 'before';
   if (has('PORTFOLIO', 'CASH', 'DIVIDEND', 'INTEREST', 'DEPOSIT', 'WITHDRAW', 'LENDING', 'BUY', 'SELL', 'TRADE', 'INVESTED', 'PEAK', 'TROUGH')) return 'here';
   if (pointer) return tokens.every((t) => BARE.has(t.tag)) && !has('GAIN', 'LOSS', 'COST') ? 'before' : 'here';
   // "What would it do to my account if NVDA fell": "it" is what follows.

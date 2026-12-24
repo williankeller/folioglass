@@ -40,7 +40,7 @@ export const CONCEPTS = {
   WHERE: 'where|wheres',
   // "Second biggest": only calculations that count places read it.
   // Deposits, or dividends and interest: an answer gives each.
-  MONEYIN: 'money came in|money come in|money comes in|money coming in|came in',
+  MONEYIN: 'cash received|cash came in|cash coming in|total cash received|money came in|money come in|money comes in|money coming in|came in',
   SUMMARY: 'summary',
   NTH: 'second|2nd|third|3rd|fourth|4th|fifth|5th',
   // Asked for fun: the answer is the account's value.
@@ -50,7 +50,7 @@ export const CONCEPTS = {
   CLOSE: 'closing price|closing prices|close price|closing|close at|closed at|close out at|closed out at',
   WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
   SHOULD: 'should|should i|recommend|recommendation|advice|advise|suggest|good idea|bad idea|smart to|wise to|better to|worth buying|worth selling|worth it|too late to|good time to|safe to',
-  LIST: 'list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|by position|per stock|by stock|per company|by company|per ticker|by ticker',
+  LIST: 'every time|each time|all the times|list|list all|list out|show all|breakdown|break down|each|each of|every|individually|per holding|by holding|per position|one by one|by position|per stock|by stock|per company|by company|per ticker|by ticker|by payer|per payer|by symbol|per symbol|by source',
 
   WORTH: 'worth|value|bal|balances|the market value|valued|values|market value|total value|balance|worth of',
   PRICE: 'price|prices|selling for|sells for|selling at|sells at|goes for|going price|asking price|the market price|trading price|market price|price per share|price a share|per share|stock rate|stock rates|share rate|share rates|stock quote|stock quotes|quotes|share cost|stock cost|share prices|stock prices|share price|stock price|trading at|trade at|trading for|quote|going for|current price|per share price',
@@ -108,7 +108,7 @@ export const CONCEPTS = {
 
   BUY: 'buy it again|buy them again|buy again|buy more again|rebuy|repurchase|buy|buys|bought|buying|purchase|purchased|purchases|add|adding|added|invest|investing|put|putting|throw|goes into|go into|goes in|buy back|buy it back|buy them back|bought back|bought into|buy more|bought more|add to|pick up|picked up|afford',
   SELL: 'sell|sells|sold|selling|sale|sales|unload|dump|get rid of|cash out|liquidate|trim|trimmed|sold off|sell off|sell all',
-  TRADE: 'operation|operations|past transactions|past transaction|transaction history|trade|trades|traded|order|orders|transaction|transactions|activity|history|moves|buys and sells|buy or sell|bought or sold|buy and sell|bought and sold|bought/sold|buy/sell',
+  TRADE: 'everything i did|everything i\'ve done|everything i have done|operation|operations|past transactions|past transaction|transaction history|trade|trades|traded|order|orders|transaction|transactions|activity|history|moves|buys and sells|buy or sell|bought or sold|buy and sell|bought and sold|bought/sold|buy/sell',
   // What a sale brought in.
   PROCEEDS: 'proceeds|sale proceeds|sales proceeds|total proceeds',
   LAST: 'last|latest|most recent|recent|recently|lately|last time|previous|most recently',
@@ -116,7 +116,7 @@ export const CONCEPTS = {
   DEPOSIT: 'inflow|inflows|put money in|put any money in|put in any money|add money|add any money|added any money|add funds|added funds|put into the account|put in the account|put into this account|put in this account|put into my robinhood|put in my robinhood|money added|add to my account|money i added|money i put in|money i deposited|me adding money|adding money|added money|new money|deposit|depositing|deposits|deposited|transferred in|transfer in|contribute|contributed|contributions|contribution|added to my account|put into my account|put in my account|put into robinhood|put in robinhood|moved money in|funded|added cash|transferred into',
   WITHDRAW: 'take money out|take any money out|took money out|took any money out|taken money out|taken any money out|take cash out|taken cash out|took cash out|take any cash out|pull money out|pull any money out|pulled money out|pulled any money out|pull out|moved money out|money out|withdrawing|withdraws|outflow|outflows|withdraw|withdrew|withdrawal|withdrawals|withdrawn|took out|taken out|take out|transferred out|pulled out|cashed out',
   NET: 'net',
-  INTEREST: 'interest|interest payments|interest earned',
+  INTEREST: 'interests|interest|interest payments|interest earned',
   LENDING: 'stock lending|lending|securities lending|share lending|lending income',
 
   DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',

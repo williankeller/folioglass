@@ -69,7 +69,7 @@ test('"how did I do" asks for the gain', () => {
 });
 
 test('a company’s own results, prices and costs are told apart', () => {
-  declines(['how much does nvidia make', 'how much did tesla make last quarter', 'what does a share of KO pay', 'how much am i up per share on NVDA']);
+  declines(['how much does nvidia make', 'how much did tesla make last quarter', 'how much am i up per share on NVDA']);
   answers([['how much did NVDA make me', 5993.52], ['how much does NVDA cost', 186.5], ['how much did NVDA cost me', 3704.48], ['how much is a share of NVDA', 186.5], ['how much is a NVDA share', 186.5], ['how much is one bitcoin', 88250], ['what did i pay a share for NVDA', 71.24]]);
 });
 

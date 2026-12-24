@@ -78,7 +78,7 @@ test('"how is it doing" says today and since you bought', () => {
   ]);
   // Your own gain on it stays since you bought.
   assert.doesNotMatch(say(calculate('how much am i up on nvda', book)), /today/);
-  declines(['how will apple do this week', 'is nvda going up tomorrow', 'will my stocks go up', 'how is the stock market doing', 'are stocks going up', 'is ko increasing its dividend', 'is my dividend growing', 'how is apple expected to do', 'is nvda growing its earnings', 'how would nvda do in a recession', 'what is the current market trend', 'did nvda go up 5% today']);
+  declines(['how will apple do this week', 'is nvda going up tomorrow', 'will my stocks go up', 'how is the stock market doing', 'are stocks going up', 'is ko increasing its dividend', 'how is apple expected to do', 'is nvda growing its earnings', 'how would nvda do in a recession', 'what is the current market trend', 'did nvda go up 5% today']);
 });
 
 test('how something is doing when what you paid wasn’t read', () => {
@@ -129,9 +129,9 @@ test('two periods: both, and the difference', () => {
   answers([
     ['did i spend more this month than last month', /^No\. /, 984.6, 1127.15, -142.55], ['did i spend less this month than last', /^Yes\. /, -142.55], ['how much more did i spend in november than october', 1127.15 - 344], ['compare my spending this month and last month', -142.55],
     ['did i get more dividends this month than last month', /^No\. /, -32.98], ['is my income up from last month', 41.8, 77.65], ['difference in dividends between october and november', 74.78], ['am i up more this week than last week', /^No\. /, -381.69, 1228.07], ['did i make more today than yesterday', /^No\. /, -331.74],
-    ['did nvda do better this week than last week', /^No\. /],
+    ['did nvda do better this week than last week', /^No\. /], ['which was better this week or last week', /Last week was \$1,609\.76 better/],
   ]);
-  declines(['did i make more this month than last month', 'did i spend more this month on nvda than voo', 'were dividends higher in 2025 than 2024', 'which was better this week or last week', 'how does this month compare to last month', 'did i spend more than 500 this month']);
+  declines(['did i make more this month than last month', 'did i spend more this month on nvda than voo', 'were dividends higher in 2025 than 2024', 'how does this month compare to last month', 'did i spend more than 500 this month']);
 });
 
 test('two holdings in one question about a change', () => {
@@ -144,8 +144,9 @@ test('leaving something out', () => {
   answers([
     ['how much did i make this month excluding nvda', 1150.73], ['excluding nvda, how much did i make this month', 1150.73], ['how much did i make on everything but nvda this month', 1150.73], ['how much did i make today without tesla', -377.05], ['how did my portfolio do this week without crypto', -307.72],
     ['biggest holding besides voo', 9698], ['what’s my smallest holding besides pltr', 1006.2], ['biggest holding besides nvda', 14697.6], ['largest holding not counting etfs', 9698],
+    ['dividends this month excluding ko', 41.8], ['dividends this year excluding ko', 455.01], // 544.75 − 89.74
   ]);
-  declines(['biggest holding besides nvda last month', 'is nvda my biggest holding besides voo', 'biggest dividend besides ko', 'dividends this month excluding ko', 'how much did i make this month excluding dividends', 'how much did i spend this month excluding nvda', 'biggest holding besides netflix', 'how much did i make this month excluding netflix']);
+  declines(['biggest holding besides nvda last month', 'is nvda my biggest holding besides voo', 'biggest dividend besides ko', 'how much did i make this month excluding dividends', 'how much did i spend this month excluding nvda', 'biggest holding besides netflix', 'how much did i make this month excluding netflix']);
 });
 
 test('second biggest, more than half', () => {
