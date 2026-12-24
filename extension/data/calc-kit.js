@@ -7,7 +7,7 @@ import { compare, toRecord } from './history.js';
 import { dateLabel, DAY_MS } from './calc-time.js';
 
 /** To the cent, half a cent away from zero, so a gain and a loss of the same size read the same. */
-export const r2 = (x) => (Math.sign(x) * Math.round(Math.abs(x) * 100 + 1e-7)) / 100 || 0;
+export const r2 = (x) => (Math.sign(x) * Math.round(Math.abs(x) * 100 + 1e-7)) / 100 + 0;
 export const money = (n) => fmtMoney(r2(n));
 export const signed = (n) => `${r2(n) > 0 ? '+' : ''}${fmtMoney(r2(n))}`;
 export const pct = (n, digits = 1) => fmtPct(n, false, digits);

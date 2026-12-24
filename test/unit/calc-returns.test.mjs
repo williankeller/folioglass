@@ -27,6 +27,7 @@ test('half a cent rounds the same way up and down', () => {
   assert.equal(r2(5763.335), 5763.34);
   assert.equal(r2(-5763.335), -5763.34);
   assert.equal(r2(0), 0);
+  assert.ok(Number.isNaN(r2(undefined)), 'a missing number is not $0');
 });
 
 test('one holding, several together, and compared', () => {
