@@ -146,7 +146,7 @@ export const CONCEPTS = {
   LONGTERM: 'long term|long-term|short term|short-term',
 
   EARNINGS: 'earning report|earning reports|earning date|earning dates|earning call|earnings|earnings report|earnings reports|earnings date|earnings dates|earnings call|report|reports|reporting|report earnings|reports earnings|reporting earnings|quarterly results|quarterly report',
-  SWAP: 'swap|swapping|swapped|convert|converting|converted|exchange|exchanging|switch|switching',
+  SWAP: 'swap|swapping|swapped|convert|converting|converted|exchange|exchanging|exchanged|switch|switching|switched|roll|rolling|rolled',
   CUT: 'cut|cuts|cutting|slash|slashes|slashed',
   RAISE: 'raise|raises|raised|hike|hikes|hiked',
   FEES: 'costing me|costing|fee|fees|expense ratio|expense ratios|expenses|management fee|management fees|fund fees|er',

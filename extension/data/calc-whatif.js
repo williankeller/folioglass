@@ -172,7 +172,7 @@ export const saysBut = (q) => words(q).some((t) => ['SYM', 'GROUP', 'CASH', 'NUM
 /** Whether a move or a "don't" still follows list[i]. */
 const more1 = (list, i) => list.slice(i).some((x, j) => moveAt(list, i + j) || ['NOT', 'EXCEPT', 'STAY', 'NUM'].includes(x.tag));
 
-const TAIL = new Set(['GAIN', 'LOSS', 'WORTH', 'HOWMUCH', 'TOTAL', 'PORTFOLIO', 'HAVE', 'PRICE']);
+const TAIL = new Set(['GAIN', 'LOSS', 'WORTH', 'HOWMUCH', 'TOTAL', 'PORTFOLIO', 'HAVE', 'PRICE', 'ENOUGH']);
 /**
  * "btc at 200k?", "aapl to 300 profit", "if voo 700", "market down 10", "btc 10x":
  * a what-if without its small words. Gives the words back with those put in,
@@ -181,7 +181,10 @@ const TAIL = new Set(['GAIN', 'LOSS', 'WORTH', 'HOWMUCH', 'TOTAL', 'PORTFOLIO', 
 function shorthand(q) {
   const list = words(q);
   const at = list.findIndex((t) => t.tag === 'NUM');
-  if (at < 1 || q.nums.length !== 1 || q.time || /\b(did|was|were|had|have i|has|bought|sold|paid)\b/.test(q.lower)) return list;
+  if (q.time || /^(is|are|am|has|have|do|does|can|will)\b|\b(did|was|were|had|have i|has|bought|sold|paid)\b/.test(q.lower)) return list;
+  // "Btc 2x how much do I have".
+  if (!q.nums.length && list[0]?.tag === 'SYM' && /^[23]x$/.test(list[1]?.low ?? '') && list.slice(2).every((t) => TAIL.has(t.tag))) return [{ tag: 'IF', low: 'if', gap: '' }, ...list];
+  if (at < 1 || q.nums.length !== 1) return list;
   const n = list[at];
   const opened = list[0].tag === 'IF' && OPENER.test(list[0].low);
   const rest = list.slice(opened ? 1 : 0, at);
@@ -536,6 +539,7 @@ const oneMore = (q) => {
   if (at >= 0 && list[at + 1]?.tag === 'SYM') return list.map((t, i) => (i === at ? { ...t, tag: 'NUM', num: { v: 1, unit: 'shares' } } : t));
   return /^(can|could|do|am) (i|we)\b.*\bafford\b/.test(q.lower) && !q.has('HOWMANY', 'HOWMUCH') ? [...list, { tag: 'NUM', num: { v: 1, unit: 'shares' }, gap: '', low: '' }] : list;
 };
+const cash1 = (book) => Math.max(0, account(book).cash ?? 0);
 const buyParts = (q) => { const list = roles(oneMore(q)); return { list, pairs: orders(list), price: list.filter((t) => t.role === 'price'), target: list.filter((t) => t.role === 'target') }; };
 
 export function whatIfBuy(q, book) {
@@ -548,6 +552,8 @@ export function whatIfBuy(q, book) {
   if (!(at > 0)) throw new Decline('unclear', 'A share price has to be more than zero.');
   const wantsCost = q.has('NEED') || (q.has('COST', 'PRICE') && q.has('HOWMUCH'));
   const { dollars, shares, money: read } = amount(pairs[0].n, at, symbol, wantsCost ? {} : { max: total });
+  // "1000 of SCHD", for more than the cash there is: dollars or shares?
+  if (!read && !price.length && pairs[0].n.unit === 'plain' && pairs[0].n.v >= 100 && /\dk? of\b/.test(q.lower) && cash1(book) < dollars) throw new Decline('unclear', `Is that ${money(pairs[0].n.v)} or ${qty(pairs[0].n.v)} shares of ${symbol}?`);
   const inDollars = read || pairs[0].n.unit === 'usd';
   const { cash } = account(book);
   const wantsAvg = q.has('AVGCOST', 'AVG') || (q.has('COST') && /\bbasis\b/.test(q.lower));
@@ -686,15 +692,16 @@ function multiply(q, book) {
 
 /** "Buy enough KO to have 50", "how much to get to 25 shares of VOO": the number is the count to end with. */
 export function toCount(q) {
-  if (q.syms.length !== 1 || q.nums.length !== 1 || !['shares', 'plain'].includes(q.nums[0].unit) || q.has('AVG', 'AVGCOST', 'PCT', 'PORTFOLIO', 'DIVIDEND', 'SELL', 'WORTH') || (!ahead(q) && !/\bhow many (more )?(do|would|must) i\b/.test(q.lower))) return null;
+  if (q.syms.length !== 1 || q.nums.length !== 1 || !['shares', 'plain'].includes(q.nums[0].unit) || q.has('AVG', 'AVGCOST', 'PCT', 'PORTFOLIO', 'DIVIDEND', 'WORTH', 'RISE', 'FALL') || (!ahead(q) && !/\bhow many (more )?(do|would|must) i\b/.test(q.lower))) return null;
   const list = words(q);
   const at = list.findIndex((t) => t.tag === 'NUM');
   const before = list[at - 1];
-  const goal = (before?.tag === 'HAVE' && /^(have|own|hold)$/.test(before.low) && /\b(to|i|until|till|can|will|must|for me to)$/.test(before.gap) && list[at].gap === '')
+  const goal = (before?.tag === 'HAVE' && /^(have|own|hold)$/.test(before.low) && /\b(to|until i|till i|so i|i can|i will|and)$/.test(before.gap) && list[at].gap === '')
     || (before?.tag === 'REACH' && list[at].gap === '')
+    || (/\bwant$/.test(list[at].gap) && q.has('NEED', 'BUY', 'HOWMANY'))
     || (/\bto$/.test(list[at].gap) && !/^(goes|go|went)$/.test(before?.low ?? ''));
   // "How far is NVDA from reaching 200" is its price; a count needs shares, a buy, or the number right before the name.
-  const counts = q.nums[0].unit === 'shares' || list[at + 1]?.tag === 'SHARES' || q.has('BUY') || (list[at + 1]?.tag === 'SYM' && /^(of)?$/.test(list[at + 1].gap)) || (before?.tag === 'HAVE' && q.has('HOWMUCH', 'HOWMANY'));
+  const counts = q.nums[0].unit === 'shares' || list[at + 1]?.tag === 'SHARES' || q.has('BUY', 'SELL') || (q.has('HOWMANY') && q.has('MORE')) || (list[at + 1]?.tag === 'SYM' && /^(of)?$/.test(list[at + 1].gap)) || (before?.tag === 'HAVE' && q.has('HOWMUCH', 'HOWMANY'));
   return goal && counts ? q.nums[0].v : null;
 }
 /** "If I add 5000 cash, what's NVDA's weight": the money isn't for NVDA. */
@@ -709,6 +716,13 @@ const cashIn = (q) => {
 function sideSold(q) {
   const m = q.lower.match(/\b(?:sell|sold|selling|dump|dumping|unload|get rid of|liquidate|cash out)\b((?: (?:all|the|my|of|every|every single|each))*) (?:(losers?|losing (?:stocks|positions|holdings|ones)|winners?|gainers?|winning (?:stocks|positions|holdings|ones))|(?:everything|all|holdings|positions|stocks|the ones|ones|anything|whatever|what)(?: that)?(?: is| are| i'm| im| i am)? (down|losing(?: me)?(?: money)?|in the red|underwater|under water|negative|at a loss|up|in the green|in profit|profitable)(?: on)?)\b/);
   return m ? (/^(winn|gain|up|in the green|in profit|profitable)/.test(m[2] ?? m[3]) ? 1 : -1) : null;
+}
+
+/** "Sell enough NVDA to get 2000": the sum to raise, or null. */
+export function raises(q) {
+  if (q.syms.length !== 1 || q.nums.length !== 1 || !['usd', 'plain'].includes(q.nums[0].unit) || !ahead(q)) return null;
+  const at = words(q).findIndex((t) => t.tag === 'NUM');
+  return /\bto (get|raise|free up|bring in|cash out|take out|withdraw|generate|collect)( me| about)? \$?[\d.,]+k?/.test(q.lower) && words(q)[at + 1]?.tag !== 'SHARES' ? q.nums[0].v : null;
 }
 
 /** What is sold: { s: subject, n: amount or null, half, price, target, except } or null. */
@@ -888,7 +902,8 @@ export function forParts(q) {
     if (!q.has('SELL', 'SWAP', 'BUY', 'TRADE', 'CHANGE') || (q.has('SELL') && q.has('BUY'))) return null;
     const list = words(q);
     const verb = list.findIndex((t) => t.tag === 'SELL' || t.tag === 'SWAP' || (t.tag === 'TRADE' && t.low === 'trade') || (t.tag === 'BUY' && /^(put|putting|invest|goes into|go into)$/.test(t.low)) || (t.tag === 'CHANGE' && /^(move|moved|moving|change)$/.test(t.low)));
-    if (verb < 0) return null;
+    // "I swapped NVDA for VOO" has happened.
+    if (verb < 0 || (/(ed|ought|old)$/.test(list[verb].low) && !isIf(q))) return null;
     const what = (t) => ['SYM', 'GROUP', 'NUM', 'HALF', 'ALL', 'CASH'].includes(t.tag);
     const rest = list.slice(verb + 1).filter((t) => t.tag !== 'SHARES' && t.tag !== 'WORTH');
     const k = rest.findIndex((t, i) => i > 0 && (t.tag === 'SYM' || (t.tag === 'NUM' && rest[i + 1]?.tag === 'SYM')) && /(^|\b(money|shares|stock|all) |^)(for|to|into|in)( some| more| my)?$/.test(t.gap) && rest.slice(0, i).some((x) => ['SYM', 'GROUP', 'CASH'].includes(x.tag)));
@@ -1042,8 +1057,11 @@ export const WHATIFS = [
     time: isNow, read: (q) => `buying ${joinAnd(buyParts(q).pairs.map((x) => `${x.n.unit === 'usd' ? `${money(x.n.v)} of` : qty(x.n.v)} ${x.symbol}`))}`, run: whatIfBuy,
     if: (q) => ahead(q) && onlyWill(q) && !toCount(q) && !buysHowMany(q) && !cashIn(q) && (!q.has('NOT') || (/\bif not\b/.test(q.lower) && q.has('ENOUGH'))) && every(q, 'OTHER', /^another$/) && !q.has('LIST') && (!q.has('DIFF') || (q.has('NEED') && every(q, 'DIFF', /^how much more$/))) && amounts(q)?.every((u) => u !== 'pct')
       && !buyParts(q).target.length && buyParts(q).price.length <= (q.syms.length === 1 ? 1 : 0) && (!q.has('REACH') || buyParts(q).price.length) && (q.syms.length === 1 || !q.has('PCT', 'AVG', 'AVGCOST')) },
-  { id: 'one-more', need: 'SYM BUY', may: `${ASK} ENOUGH`, uses: 'IF CASH OTHER BUY EXPECTED MORE AVG', time: isNow, read: (q) => `buying one ${q.syms[0].symbol}`, run: whatIfBuy,
+  { id: 'what-if-one', need: 'SYM BUY', may: `${ASK} ENOUGH`, uses: 'IF CASH OTHER BUY EXPECTED MORE AVG', time: isNow, read: (q) => `buying one ${q.syms[0].symbol}`, run: whatIfBuy,
     if: (q) => ahead(q) && onlyWill(q) && oneMore(q).some((t) => t.tag === 'NUM') },
+  // "Do I have enough for 2 VOO", "can I get another share of SCHD": a buy without the word.
+  { id: 'what-if-cover', need: 'SYM CASH|ENOUGH|RECEIVED', may: `${ASK} NUM ENOUGH RECEIVED`, uses: 'CASH OTHER MORE', nums: [0, 1], rank: 1, time: isNow, read: (q) => `whether your cash covers buying ${q.syms[0].symbol}`, run: (q, book) => whatIfBuy({ ...q, lower: `can i afford ${q.lower}` }, book),
+    if: (q) => { const list = oneMore(q); const at = list.findIndex((t) => t.tag === 'NUM'); return ahead(q) && at >= 0 && ['shares', 'plain'].includes(list[at].num.unit) && list[at].num.v < 1000 && list.slice(at + 1).some((t) => t.tag === 'SYM') && (/\bfor$/.test(list[at].gap) ? /^(do|did|have|is|are|will) .*\b(enough|cash|money|buying power)\b/.test(q.lower) : /^(can|could) (i|we) get\b/.test(q.lower) && /\bget$/.test(`${list[at - 1]?.low} ${list[at].gap}`.trim())); } },
   { id: 'what-if-average', need: 'NUM BUY AVGCOST|AVG', may: `${ASK} COST`, uses: 'IF MORE AVG BUY EXPECTED', read: () => 'your average cost after buying more', time: isNow,
     if: (q) => ahead(q) && onlyWill(q),
     run(q, book) {
@@ -1055,22 +1073,24 @@ export const WHATIFS = [
   { id: 'average-to', need: 'SYM NUM BUY AVG|AVGCOST', may: `${ASK} NEED COST LOSS CHANGE RECEIVED`, uses: 'HOWMANY MORE AVG BUY IF', rank: 1, read: (q) => `buying ${q.syms[0].symbol} until your average cost is ${money(q.nums[0].v)}`, run: averageTo,
     if: (q) => ahead(q) && lossIsDown(q) && q.has('HOWMANY', 'HOWMUCH') && ['usd', 'plain'].includes(q.nums[0].unit) && !!buyParts(q).target.length },
   { id: 'how-many-shares', need: 'SYM HOWMANY|HOWMUCH BUY|SHARES|NUM|HOWMANY', may: 'SHARES NUM HAVE WORTH IF TIME ENOUGH RECEIVED', uses: 'HOWMANY BUY MORE CASH IF EXPECTED', nums: [0, 1], time: isNow, read: (q) => `how many ${q.syms[0].symbol} that buys today`, run: howManyShares,
-    if: (q) => buysHowMany(q) || (q.has('HOWMANY') && !q.has('RECEIVED', 'EXPECTED') && q.nums[0]?.unit !== 'plain' && (q.nums[0] ? q.nums[0].unit === 'usd' && !q.has('CASH') : q.has('CASH') || /\bcan i (buy|afford|get)\b/.test(q.lower)) && (q.has('BUY') || q.nums[0]?.unit === 'usd') && ahead(q) && every(q, 'ENOUGH', /^enough/)) },
+    if: (q) => buysHowMany(q) || (!q.nums.length && q.has('HOWMUCH') && q.has('CASH') && !q.has('HOWMANY', 'IF') && /\bcan i (buy|afford|get) with\b/.test(q.lower)) || (q.has('HOWMANY') && !q.has('RECEIVED', 'EXPECTED') && q.nums[0]?.unit !== 'plain' && (q.nums[0] ? q.nums[0].unit === 'usd' && !q.has('CASH') : q.has('CASH') || /\bcan i (buy|afford|get)\b/.test(q.lower)) && (q.has('BUY') || q.nums[0]?.unit === 'usd') && ahead(q) && every(q, 'ENOUGH', /^enough/)) },
   { id: 'cash-into', need: 'SYM CASH BUY', may: `${ASK} NUM AVGCOST`, uses: 'CASH BUY HALF IF PCT EXPECTED', nums: [0, 1], rank: 1, time: isNow, read: (q) => `putting ${q.has('HALF') ? 'half' : q.nums[0] ? `${q.nums[0].v}%` : 'all'} of your cash into ${q.syms[0].symbol}`, run: cashInto,
-    if: (q) => ahead(q) && onlyWill(q) && !q.has('HOWMANY', 'PORTFOLIO', 'WORTH') && (q.nums[0] ? q.nums[0].unit === 'pct' && q.nums[0].v > 0 && q.nums[0].v <= 100 && !q.has('HALF') && /% of (my |the )?(cash|buying power|available cash|uninvested cash)\b/.test(q.lower) : q.has('HALF') !== q.has('ALL') && /\b(all|rest|half)( of)?( my| the)? (\w+ )?(cash|buying power)\b/.test(q.lower)) },
+    if: (q) => ahead(q) && onlyWill(q) && !q.has('HOWMANY', 'PORTFOLIO', 'WORTH') && (q.nums[0] ? q.nums[0].unit === 'pct' && q.nums[0].v > 0 && q.nums[0].v <= 100 && !q.has('HALF') && /% of (my |the )?(cash|buying power|available cash|uninvested cash)\b/.test(q.lower) : /^(if i |what if i )?(use|spend) (all )?(of )?my cash\b/.test(q.lower) || q.has('HALF') !== q.has('ALL') && /\b(all|rest|half)( of)?( my| the)? (\w+ )?(cash|buying power)\b/.test(q.lower)) },
   { id: 'shares-worth', need: 'SYM NUM', may: 'SHARES WORTH COST PRICE HOWMUCH TIME TOTAL', nums: [1, 2], read: (q) => `${qty(countAt(q).n)} ${q.syms[0].symbol} at ${countAt(q).at ? money(countAt(q).at) : 'today’s price'}`, run: sharesWorth, time: isNow,
     if: (q) => !/\b(paid|pay|spent|spend|did)\b/.test(q.lower) && !!countAt(q) && !toCount(q) && (q.has('HOWMUCH', 'WORTH', 'COST', 'PRICE') || countAt(q).at || (words(q).at(-1).tag === 'SYM' && /^(in|to) (dollars|usd|cash|money)$/.test(q.tail)))
       && (!!countAt(q).at || q.nums[0].unit === 'shares' || (q.nums[0].unit === 'plain' && words(q).some((t, i, l) => t.tag === 'NUM' && l[i + 1]?.tag === 'SYM' && /^(of )?(my)?$/.test(l[i + 1].gap)))) },
   { id: 'multiply', need: 'SYM DOUBLE|TRIPLE', may: `${ASK} NEED COST AVGCOST`, uses: 'IF DOUBLE TRIPLE PCT CASH', rank: 1, read: (q) => `buying enough ${q.syms[0].symbol} to ${q.has('TRIPLE') ? 'triple' : 'double'} it`, run: multiply,
     if: (q) => !(q.has('DOUBLE') && q.has('TRIPLE')) && words(q).some((t) => /^(DOUBLE|TRIPLE)$/.test(t.tag) && (/\b(i|we|to)$/.test(t.gap) || t.low === 'doubling' || (t === words(q)[0] && /^double |^triple /.test(q.lower)))) },
-  { id: 'what-if-sell', need: 'SELL|HALVE', may: `${ASK} NUM SYM GROUP GAIN LOSS RECEIVED COST NEED REACH EXCEPT INVESTED CHANGE ENOUGH WINNERS UNREALIZED`, uses: 'REALIZED LIST SELL IF HALF HALVE CASH NOT PCT EXPECTED', syms: [0, 12], groups: [0, 3], nums: [0, 2], time: nowOrTomorrow,
+  { id: 'what-if-sell', need: 'SELL|HALVE', may: `${ASK} NUM SYM GROUP GAIN LOSS RECEIVED COST NEED REACH EXCEPT INVESTED CHANGE ENOUGH WINNERS UNREALIZED`, uses: 'HOWMANY TAX REALIZED LIST SELL IF HALF HALVE CASH NOT PCT EXPECTED', syms: [0, 12], groups: [0, 3], nums: [0, 2], time: nowOrTomorrow,
     read: (q) => { const p = sellParts(q); return `selling ${joinAnd([...p.s.syms, ...p.s.groups, ...(p.s.all ? ['everything'] : []), ...(p.s.side ? [p.s.side < 0 ? 'what is down' : 'what is up'] : [])])} at ${p.price != null ? money(p.price) : 'today’s price'}`; }, run: whatIfSell,
     if: (q) => {
       // "How much does Apple sell" is about its business.
       if (/\b(does|do|did) (?!i\b|we\b|you\b|my\b)[^ ]+(?: [^ ]+)? sell\b/.test(q.lower)) return false;
       // "If I halve my NVDA" sells half; "if NVDA halves" is its price.
       if (!q.has('SELL') && !words(q).some((t) => t.tag === 'HALVE' && /\b(i|we|to)$/.test(t.gap))) return false;
-      if (forParts(q) || !every(q, 'ENOUGH', /^left$/) || (q.has('REALIZED') && !(isIf(q) || /\b(would|will|do|if)\b/.test(q.lower)))) return false;
+      if (forParts(q) || toCount(q) || !every(q, 'ENOUGH', /^left$/) || (q.has('REALIZED') && !(isIf(q) || /\b(would|will|do|if)\b/.test(q.lower)))) return false;
+      // "Total capital gain if I sell": the gain, not the tax on it. "How many do I have left".
+      if (!every(q, 'TAX', /^capital gains?$/) || (q.has('TAX') && !isIf(q)) || (q.has('HOWMANY') && !q.has('ENOUGH')) || raises(q)) return false;
       const p = ahead(q) && onlyWill(q) ? sellParts(q) : null;
       if (!p || (q.has('LIST', 'WINNERS') && !p.s.side) || p.target || p.s.cash || p.s.bench || p.s.rest || (p.half && p.n) || (q.has('REACH') && p.price == null) || (q.has('NEED') && !p.n && !p.half) || (p.n && (p.n.v <= 0 || (p.n.unit === 'pct' && p.n.v > 100)))) return false;
       // A percent that isn't the amount sold has to be asked of the portfolio.
@@ -1078,18 +1098,18 @@ export const WHATIFS = [
     } },
   { id: 'to-weight', need: 'SYM|GROUP NUM SELL|BUY|HOWMANY|SHARES|RECEIVED|CUT|NEED', may: `${ASK} NEED RECEIVED LOSS GAIN REACH CHANGE CUT`, uses: 'SELL BUY PCT IF HOWMANY UNDER MORE', syms: [0, 1], groups: [0, 1], rank: 2, read: (q) => `${q.has('SELL') ? 'selling' : q.has('BUY') ? 'buying' : 'buying or selling'} ${q.syms[0]?.symbol ?? groupWord(q.groups[0])} until it is ${q.nums[0].v}% of your portfolio`, run: toWeight,
     if: (q) => ahead(q) && lossIsDown(q) && q.syms.length + q.groups.length === 1 && !(q.has('BUY') && q.has('SELL')) && q.nums[0].unit === 'pct' && q.nums[0].v > 0 && q.nums[0].v < 100 && weightGoal(q) != null
-      && (q.has('SELL', 'BUY') ? roles(words(q)).some((t) => t.role === 'target') : /^(get|getting|trim|cut) /.test(q.lower) || q.has('NEED') || (q.has('SHARES', 'HOWMANY') && (q.has('PCT', 'PORTFOLIO', 'REACH')))) && every(q, 'RECEIVED', /^(get|getting)$/) && every(q, 'GAIN', /^(make|up)$/) },
-  { id: 'dilute', need: 'DEPOSIT SYM NUM', may: `${ASK} NEED REACH`, uses: 'NOT SELL UNDER PCT IF', rank: 2, read: (q) => `the new money that brings ${q.syms[0].symbol} to ${q.nums[0].v}%`, run: dilute,
-    if: (q) => q.nums[0].unit === 'pct' && q.nums[0].v > 0 && q.nums[0].v < 100 && q.has('HOWMUCH') && every(q, 'DEPOSIT', /^(new money|adding money|me adding money|deposit|contribute|money added)$/) && (q.has('NOT') === q.has('SELL')) && every(q, 'NOT', /^without$/) && (q.has('UNDER') || roles(words(q)).some((t) => t.role === 'target')) },
+      && (q.has('SELL', 'BUY') ? roles(words(q)).some((t) => t.role === 'target') : /^(get|getting|trim|cut) /.test(q.lower) || q.has('NEED') || (q.has('SHARES', 'HOWMANY') && (q.has('PCT', 'PORTFOLIO', 'REACH') || (q.has('HOWMANY') && q.has('SHARES'))))) && every(q, 'RECEIVED', /^(get|getting)$/) && every(q, 'GAIN', /^(make|up)$/) },
+  { id: 'dilute', need: 'DEPOSIT|CASH SYM NUM', may: `${ASK} NEED REACH RECEIVED`, uses: 'NOT SELL UNDER PCT IF CASH BUY', rank: 2, read: (q) => `the new money that brings ${q.syms[0].symbol} to ${q.nums[0].v}%`, run: dilute,
+    if: (q) => q.nums[0].unit === 'pct' && q.nums[0].v > 0 && q.nums[0].v < 100 && q.has('HOWMUCH') && every(q, 'DEPOSIT', /^(new money|adding money|me adding money|deposit|contribute|money added)$/) && every(q, 'BUY', /^(add|add to|adding)$/) && (!q.has('CASH') || q.has('BUY', 'DEPOSIT')) && (q.has('NOT') === q.has('SELL')) && every(q, 'NOT', /^without$/) && (q.has('UNDER') || roles(words(q)).some((t) => t.role === 'target')) },
   { id: 'swap', need: 'SELL BUY SYM', may: `${ASK} NUM GROUP NEED RECEIVED ENOUGH`, uses: 'SELL BUY IF HALF HOWMANY CASH MORE PCT', syms: [1, 8], groups: [0, 2], nums: [0, 2], rank: 2, time: isNow, run: swap,
     read: (q) => `selling ${joinAnd([...swapParts(q).parts.s.syms, ...swapParts(q).parts.s.groups])} to buy ${swapParts(q).to}`,
     if: (q) => ahead(q) && !(q.has('CASH')) && every(q, 'ENOUGH', /^enough/) && !!swapParts(q) },
-  { id: 'swap-for', need: 'SELL|SWAP|BUY|TRADE|CHANGE SYM', may: `${ASK} NUM GROUP RECEIVED TRADE CHANGE SWAP`, uses: 'SELL BUY IF HALF HOWMANY CASH PCT EXPECTED MORE', syms: [1, 8], groups: [0, 2], nums: [0, 2], rank: 3, time: isNow, run: swapFor,
+  { id: 'what-if-swap', need: 'SELL|SWAP|BUY|TRADE|CHANGE SYM', may: `${ASK} NUM GROUP RECEIVED TRADE CHANGE SWAP`, uses: 'SELL BUY IF HALF HOWMANY CASH PCT EXPECTED MORE', syms: [1, 8], groups: [0, 2], nums: [0, 2], rank: 3, time: isNow, run: swapFor,
     read: (q) => { const t = forParts(q); return `selling ${t.cash ? 'nothing, and using your cash' : joinAnd([...t.parts.s.syms, ...t.parts.s.groups])} to buy ${t.to}`; }, if: (q) => (ahead(q) || q.has('SWAP')) && !/\bdid (i|we)\b/.test(q.lower) && onlyWill(q) && !!forParts(q) && (forParts(q).cash || !q.has('CASH')) },
   { id: 'break-even', need: 'BREAKEVEN', may: `${ASK} SYM GROUP GAIN RISE CHANGE REACH NEED COST`, uses: 'IF PCT LIST WHICH', syms: [0, 12], groups: [0, 1], rank: 1, read: (q) => `what ${q.syms.length ? joinAnd(q.syms.map((s) => s.symbol)) : 'your holdings'} need${q.syms.length === 1 ? 's' : ''} to break even`, run: breakEven, time: () => false,
     if: (q) => !q.has('IF') && !/\b(recover|get even)\b/.test(q.syms.length || q.groups.length || q.has('PORTFOLIO', 'HOLDINGS') ? '' : q.lower) },
   { id: 'reach-goal', need: 'NUM', may: `${ASK} REACH CHANGE RISE GAIN NEED OFF TARGET`, uses: 'MORE PCT DIFF', rank: 1, read: (q) => `how far your account is from ${money(q.nums[0].v)}`, run: reachGoal, time: () => false,
-    if: (q) => (q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && q.nums[0].v >= 1000)) && every(q, 'TARGET', /^(goal|target)$/) && (farOrNeed(q) || (q.nums[0].v >= 1000 && /^((my |the )?(goal|target)( is| of| to)?|to|get to|reach) \$?[\d.,]+[km]?$/.test(q.lower)) || (q.has('REACH') && q.has('HOWMUCH', 'DIFF', 'PCT'))) && every(q, 'HAVE', /^have$/) && every(q, 'DIFF', /^how much more$/) && every(q, 'SHARES', /^$/) && every(q, 'PRICE', /^$/) },
+    if: (q) => (q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && q.nums[0].v >= 1000)) && every(q, 'TARGET', /^(goal|target)$/) && (farOrNeed(q) || (q.nums[0].v >= 1000 && /^((my |the )?(goal|target)( is| of| to)?|to|get to|reach|how much more to|how far to) \$?[\d.,]+[km]?$/.test(q.lower)) || (q.has('REACH') && q.has('HOWMUCH', 'DIFF', 'PCT'))) && every(q, 'HAVE', /^have$/) && every(q, 'DIFF', /^how much more$/) && every(q, 'SHARES', /^$/) && every(q, 'PRICE', /^$/) },
   { id: 'holding-goal', need: 'SYM NUM', may: `${ASK} REACH CHANGE RISE FALL NEED GAIN OFF`, uses: 'MORE PCT DIFF', rank: 1, read: (q) => `how far ${q.syms[0].symbol} has to move`, run: holdingGoal, time: () => false,
     if: (q) => ['usd', 'plain'].includes(q.nums[0].unit) && !toCount(q) && (farOrNeed(q) || (q.has('PRICE') && /\b(what|which)( \S+)? price\b/.test(q.lower) && q.has('WORTH', 'GAIN', 'HAVE'))) && (/\bhow far\b/.test(q.lower) || q.has('REACH', 'RISE', 'FALL', 'WORTH', 'OFF', 'PRICE', 'CHANGE', 'GAIN')) && every(q, 'DIFF', /^how much more$/) && !(q.has('FALL') && q.has('RISE')) && every(q, 'GAIN', /^(up|gain|grow|make)$/) },
 ].map((c) => (c.id === 'what-if-move' ? c : { ...c, if: (q) => !saysBut(q) && (!c.if || c.if(q)) }));

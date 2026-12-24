@@ -51,7 +51,7 @@ const maybeOk = (c) => c.next === 'you' || c.next === 'like' || /\b(can|could) i
 const SOMETIMES = table({
   still: (c) => !c.has('IF'),
   // "Buy it back", "buy NVDA again".
-  back: (c) => (c.has('BUY') || (c.has('SELL') && c.has('COST'))) && c.end,
+  back: (c) => ((c.has('BUY') || (c.has('SELL') && c.has('COST'))) && c.end) || (c.has('SELL') && /\bget (back what i (paid|spent|invested|put in)|my (money|cash) back)\b/.test(c.s)),
   again: (c) => c.has('BUY'),
   yet: (c) => c.end,
   ever: isHigh,
@@ -66,10 +66,13 @@ const SOMETIMES = table({
   new: (c) => /^(avg|average|weighted|cost|total|weight|weights|weighting|balance|value|allocation|percentage|percent|basis)$/.test(c.next) && (c.has(...WHATIFS) || c.has('NUM')),
   after: (c) => c.has('BUY', 'SELL') && /\bafter (i |you |we )?(buy|buying|sell|selling|adding|add|putting)\b/.test(c.s),
   only: (c) => /\b(stocks?|etfs?|funds?|crypto) only$/.test(c.s),
-  bring: (c) => c.has('NUM') && c.has('SYM', 'GROUP') && c.has('UNDER', 'OVER', 'DEPOSIT', 'BUY', 'SELL'),
+  bring: (c) => c.has('NUM') && c.has('SYM', 'GROUP'),
+  // "Until I have 30", "use my cash to buy VOO".
+  until: (c) => c.has('NUM') && /\buntil i (have|own|hold|reach|hit|get to)\b/.test(c.s),
+  use: (c) => c.has('BUY') && /\buse (all |all of )?my cash\b/.test(c.s),
   makes: (c) => c.has('NUM') && c.has('PRICE', 'NEED') && c.has('WORTH'),
   means: (c) => c.has('NUM') && /\bmeans how (many|much)\b/.test(c.s),
-  want: (c) => /\bwant (to )?(buy|sell|add|invest|put|rebalance)\b/.test(c.s),
+  want: (c) => (c.has('NUM') && c.has('SYM') && c.has('NEED', 'HOWMANY')) || /\bwant (to )?(buy|sell|add|invest|put|rebalance)\b/.test(c.s),
   across: (c) => ['PORTFOLIO', 'HOLDINGS', 'GROUP'].includes(c.nextTag),
   // "When does my dividend come".
   come: (c) => c.end && c.has('DIVIDEND') && !c.has('IF'),
@@ -268,7 +271,7 @@ function shareAt(lows, i, s) {
     const len = at - i + noun;
     if (!/^(portfolio|account|thing|day|week|month|year|lot|position|holding)$/.test(lows[at] ?? '') && (noun || /\b(buy|afford|get|sell)\b/.test(s))) return { len, token: { tag: 'NUM', num: { v: 1, unit: 'shares' } } };
   }
-  if (!/^(a|one|per|each|single)$/.test(lows[i]) || lows[i + 1] !== 'share') return null;
+  if (!/^(a|one|per|each|single)$/.test(lows[i]) || (lows[i + 1] !== 'share' && !(lows[i + 1] === 'coin' && /^(per|each)$/.test(lows[i])))) return null;
   const of = lows[i + 2] === 'of';
   if (of && /^(my|the|our|everything|total)$/.test(lows[i + 3] ?? '')) return null; // "a share of my portfolio" is a percent
   const len = of ? 3 : 2;
@@ -471,7 +474,7 @@ function inContext(list, s, book) {
     if (t.tag !== 'NUM' || !t.sign) return [t];
     const move = t.sign === '-' ? 'FALL' : 'RISE';
     // "nvda -10%", "btc +25% new total": a what-if with nothing around it.
-    if (t.num.unit === 'pct' && tokens.every((x) => ['SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH', 'NUM', 'FILL', 'TOTAL', 'WORTH'].includes(x.tag) || x.low === 'worth') && tokens.filter((x) => x.tag === 'NUM').length === 1 && has('SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH')) return [{ tag: move, text: t.text, low: t.sign === '-' ? 'falls' : 'rises' }, t];
+    if (t.num.unit === 'pct' && tokens.every((x) => ['SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH', 'NUM', 'FILL', 'TOTAL', 'WORTH', 'ENOUGH'].includes(x.tag) || x.low === 'worth') && tokens.filter((x) => x.tag === 'NUM').length === 1 && has('SYM', 'GROUP', 'PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH')) return [{ tag: move, text: t.text, low: t.sign === '-' ? 'falls' : 'rises' }, t];
     const other = t.sign === '-' ? 'RISE' : 'FALL';
     if (t.num.unit !== 'pct' || has(other) || has('GAIN') || (has('LOSS') && t.sign === '+')) return t.sign === '-' || t.num.unit === 'pct' ? [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there. Say it in words, like “falls 10%”.', text: t.text, low: '' }] : [t];
     return has(move) || !has('IF') ? (has(move) ? [t] : [t, { tag: 'UNCLEAR', why: 'I’m not sure what the sign means there.', text: '', low: '' }]) : [{ tag: move, text: t.text, low: '' }, t];

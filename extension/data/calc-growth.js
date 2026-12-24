@@ -271,5 +271,5 @@ function growth(q, book) {
 }
 
 export const GROWTH = [
-  { id: 'growth', need: 'GROWTH', may: 'SYM', syms: [0, 1], read: () => 'growth at a rate you give, compounded', run: growth },
+  { id: 'what-if-growth', need: 'GROWTH', may: 'SYM', syms: [0, 1], read: () => 'growth at a rate you give, compounded', run: growth },
 ];
