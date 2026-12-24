@@ -244,7 +244,7 @@ function growth(q, book) {
 
   // What it comes to.
   if (!rate) throw invite(flow && span ? ` ${money(Math.abs(flow.v))} ${EACH[flow.unit]} for ${named(span)} is ${money(Math.abs(flow.v) * periods(flow, span))} ${flow.take ? 'taken out' : 'of your own money'}.` : '');
-  if (!span && (flow || !/\b(how much|what|worth|earn)\b/.test(g.text))) throw new Decline('unclear', 'For how long? Give me a number of years, like “for 10 years”.');
+  if (!span && (flow || !/\b(earn|interest)\b/.test(g.text))) throw new Decline('unclear', 'For how long? Give me a number of years, like “for 10 years”.');
   const t = span ?? { n: 1, unit: rate.unit };
   const grown = b.v * factor(rate, t.n, t.unit);
   const how = rate.unit === 'all' ? `${money(b.v)} × ${qty(1 + rate.v / 100)} = ${money(grown)}` : `${money(b.v)} × ${qty(1 + rate.v / 100)} ^ ${qty(rate.unit === t.unit ? t.n : (t.n / A_YEAR[t.unit]) * A_YEAR[rate.unit])} = ${money(grown)}`;

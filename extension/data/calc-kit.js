@@ -111,6 +111,20 @@ export const per = (label, v) => ({ label, v, unit: 'pct' });
 export const num = (label, v) => ({ label, v, unit: 'count' });
 export const date = (label, v) => ({ label, v, unit: 'date' });
 
+/** Two answers to one question, for two periods: both, and the difference of what they measure. Null when they don't measure the same. */
+export function compareTwo([a, b], q, text) {
+  const main = (r) => (q.has('TRADE') && r.values.find((v) => /^(Trades|Transactions)$/.test(v.label))) || (q.has('GAIN', 'LOSS') && r.values.find((v) => v.label === 'From price moves' && v.unit === 'usd')) || r.values[0];
+  const [x, y] = [main(a), main(b)];
+  if (!x || !y || x.unit !== y.unit || (x.label !== y.label && a.id === b.id) || !['usd', 'pct', 'count'].includes(x.unit)) return null;
+  const down = q.has('LOSS', 'FALL') && !q.has('GAIN', 'RISE');
+  const gap = r2(x.v) - r2(y.v);
+  const show = (v) => (x.unit === 'usd' ? money(v) : x.unit === 'pct' ? pct(v) : qty(v));
+  const dir = q.has('MORE') === q.has('LESS') ? 0 : (q.has('MORE') ? 1 : -1) * (down ? -1 : 1);
+  const lead = dir && /^\W*(?:am|is|are|was|were|do|does|did|have|has|had)\b/i.test(text) ? (Math.sign(r2(gap)) === dir ? 'Yes. ' : 'No. ') : '';
+  const end = r2(gap) === 0 ? 'The two are the same.' : x.unit === 'count' ? `That’s ${qty(Math.abs(gap))} ${gap > 0 ? 'more' : 'fewer'} the first time.` : `The first is ${show(Math.abs(gap))} ${gap > 0 ? 'higher' : 'lower'}.`;
+  return { headline: `${lead}${a.headline.replace(/^(Yes|No)\. /, '')} ${b.headline.replace(/^(Yes|No)\. /, '')} ${end}`, values: [{ label: 'Difference', v: gap, unit: x.unit }, ...a.values, ...b.values] };
+}
+
 // ---- Periods in a sentence ----------------------------------------------------------
 
 /** A period as it reads after a verb: "you received $5 last week / in the last 3 months / from Oct 1, 2026 to Nov 15, 2026". */

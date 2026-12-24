@@ -1066,9 +1066,11 @@ export const WHATIFS = [
   { id: 'what-if-sell', need: 'SELL|HALVE', may: `${ASK} NUM SYM GROUP GAIN LOSS RECEIVED COST NEED REACH EXCEPT INVESTED CHANGE ENOUGH WINNERS UNREALIZED`, uses: 'REALIZED LIST SELL IF HALF HALVE CASH NOT PCT EXPECTED', syms: [0, 12], groups: [0, 3], nums: [0, 2], time: nowOrTomorrow,
     read: (q) => { const p = sellParts(q); return `selling ${joinAnd([...p.s.syms, ...p.s.groups, ...(p.s.all ? ['everything'] : []), ...(p.s.side ? [p.s.side < 0 ? 'what is down' : 'what is up'] : [])])} at ${p.price != null ? money(p.price) : 'today’s price'}`; }, run: whatIfSell,
     if: (q) => {
+      // "How much does Apple sell" is about its business.
+      if (/\b(does|do|did) (?!i\b|we\b|you\b|my\b)[^ ]+(?: [^ ]+)? sell\b/.test(q.lower)) return false;
       // "If I halve my NVDA" sells half; "if NVDA halves" is its price.
       if (!q.has('SELL') && !words(q).some((t) => t.tag === 'HALVE' && /\b(i|we|to)$/.test(t.gap))) return false;
-      if (forParts(q) || !every(q, 'ENOUGH', /^(left|left over|leftover)$/) || (q.has('REALIZED') && !(isIf(q) || /\b(would|will|do|if)\b/.test(q.lower)))) return false;
+      if (forParts(q) || !every(q, 'ENOUGH', /^left$/) || (q.has('REALIZED') && !(isIf(q) || /\b(would|will|do|if)\b/.test(q.lower)))) return false;
       const p = ahead(q) && onlyWill(q) ? sellParts(q) : null;
       if (!p || (q.has('LIST', 'WINNERS') && !p.s.side) || p.target || p.s.cash || p.s.bench || p.s.rest || (p.half && p.n) || (q.has('REACH') && p.price == null) || (q.has('NEED') && !p.n && !p.half) || (p.n && (p.n.v <= 0 || (p.n.unit === 'pct' && p.n.v > 100)))) return false;
       // A percent that isn't the amount sold has to be asked of the portfolio.

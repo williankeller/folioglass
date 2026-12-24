@@ -48,6 +48,7 @@ extension/
   sidepanel/
     panel.html/.css/.js  shell, tabs, settings
     views.js             Snapshot and Flags
+    details.js           the Returns & income read: every holding's page, then History
     ask.js               Ask: the calculator first, then the model
     answer.js            how a calculated answer looks
     session.js           Launch Robinhood and the sign-in hand-off
@@ -55,6 +56,7 @@ extension/
     browse.js            developer tool console
   vendor/                WebLLM and fonts, copied by `npm install` (not in git)
 bridge/server.js         MCP (stdio) ↔ WebSocket bridge, localhost only
+scripts/ask-check.mjs    a copy of the extension with a page to check Ask on your own account
 scripts/vendor.mjs       copies WebLLM and fonts into extension/vendor/
 scripts/screenshots.mjs  docs and website screenshots from the test fixtures
 scripts/demo-video.mjs   the website's demo video (npm run demo, needs ffmpeg)

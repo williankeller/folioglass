@@ -1,0 +1,63 @@
+/* The private check: what panel.css doesn't have. Same tokens, same shapes. */
+#content { width: 100%; max-width: 720px; margin: 0 auto; }
+.ftr > * { max-width: 680px; margin-inline: auto; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.card .row { margin: 0; }
+.card progress { margin: 0; }
+.card h4 { margin: 0; }
+#read-error { padding: 8px 10px; border-radius: 8px; }
+#start { width: 100%; height: 44px; display: block; }
+
+.report { list-style: none; margin: 0; padding: 0; display: grid; }
+.report li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.report li:first-child { border-top: 0; }
+.report .mark { font-weight: 700; color: var(--accent); }
+.report .partly .mark, .report .no .mark { color: var(--down); }
+.report .part { font-weight: 600; }
+.report .text { grid-column: 2; color: var(--secondary); }
+details summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 500; }
+#report-warnings { font-size: 13px; overflow-wrap: anywhere; }
+
+.place { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.place .card-title { margin: 0; }
+#view-ask > progress { margin: 0; }
+#q { font: 500 15px/1.45 var(--font-body); margin: 0; }
+#q:focus, #end-title:focus { outline: none; } /* they take focus so they're read out */
+#reading { text-align: right; }
+.sum.differs { background: var(--down-bg); border-color: transparent; }
+.sum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sum li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sum li .is { color: var(--accent-strong); font-size: 13px; }
+.sum li.differs .is { color: var(--down); font-weight: 600; }
+.sum p { font-size: 13.5px; }
+.compare { padding: 12px 14px; }
+.compare p { font-size: 13px; line-height: 1.45; color: var(--secondary); }
+.compare strong { font-weight: 600; color: var(--text); }
+.compare .btn { justify-self: start; }
+#view-ask .under { margin: 0; }
+#view-ask .field { margin: 0; }
+
+kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--ground); color: var(--muted); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices .btn { height: auto; min-height: 44px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.25; }
+.choices .btn.wide { grid-column: 1 / -1; min-height: 36px; }
+.choices .btn.primary kbd { background: transparent; border-color: currentColor; color: inherit; }
+.under { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.under .text-btn { padding: 4px 0; }
+#foot-end .under { margin-top: 0; }
+
+.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.totals div { display: grid; }
+.totals dt { font-size: 13px; color: var(--secondary); order: 2; }
+.totals dd { margin: 0; font: 500 26px/1.15 var(--display); }
+.totals dd small { font-size: 15px; color: var(--muted); }
+.totals .bad dd { color: var(--down); }
+#meaning { display: grid; gap: 8px; }
+#groups ul { list-style: none; margin: 0; padding: 0; display: grid; }
+#groups li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+#groups li strong { display: block; font-weight: 600; }
+#groups li span { color: var(--secondary); }
+#counts { margin: 0; padding: 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; font-family: var(--font-mono); max-height: none; }
+#wording { display: grid; gap: 10px; }
+#wording-text { margin: 0; font: 12.5px/1.5 var(--font-mono); }
+#restart, #finish { padding: 0; }

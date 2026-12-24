@@ -6,6 +6,7 @@
 
 import * as engine from '../llm/engine.js';
 import { renderMarkdown } from './markdown.js';
+import { readEveryHolding } from './details.js';
 import { saveSnapshot, allSnapshots, latestSnapshot, clearSnapshots, saveDetails, latestDetails, clearDetails } from '../data/store.js';
 import { describeAge, fromRecord, asOf } from '../data/history.js';
 import { moveFacts, lastVisit, draftNarrative } from '../data/moves.js';
@@ -649,9 +650,6 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   let detailsLoading = null; // { done, total, current }
   let detailsRun = null; // the read in progress, as a promise
   let detailsSignal = null; // what can stop it
-  const parseYmd = (s) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
-
-  const activityOf = (items) => (items ?? []).map((i) => ({ kind: i.kind, name: i.company, date: parseYmd(i.date), amount: i.amount, shares: i.shares, price: i.price, status: i.status }));
   // About 2.5 s a page, plus scrolling History back a year.
   const detailsSeconds = () => Math.ceil(((snap?.positions.length ?? 0) * 2.5 + 10) / 5) * 5;
 
@@ -665,81 +663,23 @@ export function initViews({ browser, getSession, showView, onTabsChanged, askAbo
   }
 
   async function readDetails(signal) {
-    const syms = snap.positions.map((p) => p.symbol);
-    const holdings = {};
-    const warnings = [];
-    detailsLoading = { done: 0, total: syms.length + 1, current: null };
+    detailsLoading = { done: 0, total: snap.positions.length + 1, current: null };
     renderReturns();
-    let signedOut = false;
-    // Stopped: nothing is saved, so half a read never replaces a whole one.
-    const stopped = () => {
-      if (!signal?.aborted) return false;
-      detailsLoading = null;
-      renderAll();
-      return true;
-    };
-    for (const sym of syms) {
-      if (stopped()) return null;
-      detailsLoading.current = sym;
-      renderReturns();
-      try {
-        const d = await browser.run('holding_detail', { symbol: sym, full_history: true });
-        const activity = activityOf(d.full_history).map((a) => ({ ...a, symbol: sym }));
-        holdings[sym] = {
-          name: activity.find((a) => a.name)?.name ?? null, // as Robinhood writes it
-          activity: activity.filter((a) => a.kind === 'buy' || a.kind === 'sell'),
-          position: d.position && {
-            marketValue: d.position.market_value, shares: d.position.shares, averageCost: d.position.average_cost,
-            totalReturn: d.position.total_return, todayReturn: d.position.today_return,
-          },
-          earnings: d.next_earnings && { date: parseYmd(d.next_earnings.date), timing: d.next_earnings.timing },
-          incomeThisYear: d.income_received?.this_year ?? 0,
-          // For the dividend calendar and yield on cost.
-          dividends: (d.dividend_history ?? []).map((x) => ({ date: parseYmd(x.date), amount: x.amount, status: x.status, name: x.company })),
-          exDate: parseYmd(d.dividend_dates?.ex_dividend),
-          payDate: parseYmd(d.dividend_dates?.pay),
-          dividendYield: d.key_stats?.dividendYield ?? null,
-          averageCost: d.position?.average_cost ?? null,
-          shares: d.position?.shares ?? null,
-        };
-        for (const w of d.layout_warnings ?? []) warnings.push(`${sym}: ${w}`);
-      } catch (e) {
-        if (/not signed in/i.test(e.message)) { signedOut = true; break; }
-        warnings.push(`${sym}: ${e.message}`);
-      }
-      detailsLoading.done++;
-    }
-    let income = null;
-    let activity = null; // every item of the History page
-    if (stopped()) return null;
-    if (!signedOut) {
-      detailsLoading.current = 'History';
-      renderReturns();
-      try {
-        const a = await browser.run('account_activity', { full_history: true });
-        income = {
-          dividendsThisMonth: a.dividends_this_month,
-          dividendsThisYear: a.dividends_this_year,
-          lendingThisYear: a.stock_lending_this_year,
-          interestThisYear: a.interest_this_year,
-          pending: a.pending_dividends.map((p) => ({ name: p.company, amount: p.amount, date: parseYmd(p.date) })),
-          coversSince: parseYmd(a.complete_since),
-          reachedStart: a.reached_account_start, // the list ended at the account's beginning
-        };
-        // A page that couldn't be parsed isn't an empty History.
-        activity = a.items_read || !a.layout_warnings?.length ? activityOf(a.full_history).map((i) => ({ symbol: null, ...i })) : null;
-        for (const w of a.layout_warnings ?? []) warnings.push(`History: ${w}`);
-      } catch (e) {
-        warnings.push(`History: ${e.message}`);
-      }
-    }
-    if (stopped()) return null;
-    if (signedOut) getSession()?.noteSignedOut();
+    const { stopped, signedOut, record } = await readEveryHolding(browser, snap.positions.map((p) => p.symbol), {
+      signal,
+      onProgress: (p) => { detailsLoading = p; renderReturns(); },
+    });
     detailsLoading = null;
+    // Stopped: nothing is saved, so half a read never replaces a whole one.
+    if (stopped) {
+      renderAll();
+      return null;
+    }
+    if (signedOut) getSession()?.noteSignedOut();
     onTabsChanged();
     // Signed out partway: keep an earlier, whole read.
-    if ((Object.keys(holdings).length || income) && !(signedOut && details)) {
-      details = { readAt: Date.now(), holdings, income, activity, warnings };
+    if (record && !(signedOut && details)) {
+      details = record;
       await saveDetails(details).catch(() => {});
     }
     renderAll();
