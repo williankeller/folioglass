@@ -4,14 +4,19 @@
 // here is a promise that every calculation allowing its concept reads it right.
 // Pure data, no browser APIs.
 
-/** Words that carry no meaning for the calculation. Nothing that could change an answer belongs here. */
+/**
+ * Words that carry no meaning for the calculation, wherever they stand. Nothing
+ * that could change an answer belongs here: words that only sometimes matter
+ * ("still", "had", "some", "that") are in SOMETIMES in calc-read.js, and words that
+ * are only safe inside a phrase ("work out", "tell me") are in FILL below.
+ */
 export const FILLER = new Set((
-  'a an the i im me my mine myself we our is are was were be been being am do does did done doing of in on at to for from by with ' +
-  'and as it\'s its there here this that these those what whats tell show give let know see want like would could can you your ' +
-  'please pls hey hi hello ok okay thanks thank just really actually so well um right now currently presently moment atm already ' +
-  'exactly roughly approximately about around has had into robinhood folioglass quick question wondering curious ' +
-  'find out check look looking figure calculate compute work number amount money dollars dollar usd bucks buck far still yet ever ' +
-  'question help understand explain also then how but some too thing things single saved sitting myself comes come once anything if\'s'
+  'a an the i im ive i\'m me my mine myself we our is are be been being am do does did done doing of in on at to for from by with ' +
+  'and as it\'s its there here what whats know see you your ' +
+  'please pls plz hey hi hello ok okay thanks thank just really actually so well um hmm right now currently presently moment atm already ' +
+  'exactly roughly approximately about around has into folioglass quick quickly question wondering curious ' +
+  'check look looking figure calculate compute money dollars dollar usd bucks buck ' +
+  'then how but thing things sitting anything'
 ).split(' '));
 
 /**
@@ -20,12 +25,14 @@ export const FILLER = new Set((
  */
 export const CONCEPTS = {
   // Phrases that mean nothing here, though their words might.
-  FILL: 'thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|over there|for me',
+  FILL: 'work out|find out|figure out|tell me|let me know|let me see|give me|show me|help me|can you help|help me understand|want to know|wanna know|want to see|like to know|like to see|would like to know|need to know|quick question|i have a question|sitting around|come out to|comes out to|comes to|add up to|so far|how far|out of|thinking of|thinking about|after that|after this|biggest first|largest first|highest first|comes from|coming from|do you know|at all|as well|of course|by the way|as far as|look at|over there|for me',
+  // Known words that together mean something no calculation covers: always declined.
+  ODD: 'money market|money markets|money market fund|dollar cost average|dollar cost averaging|dollar-cost average|basis point|basis points|us stock|us stocks|us equities|us market|us companies|under the hood|all but|everything but|anything but|nothing but|everything except|bond market|housing market|mark to market|cost of living|what\'s up with|whats up with|401k|401ks|403b|10-k|10-q|8-k',
   HOWTO: 'how do i|how to|how can i|where do i|where can i|how would i|can you buy|can you sell',
   AFTERTAX: 'after tax|after taxes|before tax|before taxes|pre-tax|pretax|after-tax|net of tax',
   HOWMUCH: 'how much|how big is the|how big a|how large is the|how much money|how many dollars',
   HOWMANY: 'how many|number of|count of',
-  WHEN: 'when|what day|what date|which day|which date|how soon|how long until',
+  WHEN: 'when|whens|what day|what date|which day|which date|how soon|how long until',
   HOWLONG: 'how long',
   WHICH: 'which|which one|which ones|who',
   WHY: 'why|how come|what happened|reason|reasons|because|cause|caused',
@@ -92,7 +99,7 @@ export const CONCEPTS = {
   DIVIDEND: 'dividend|dividends|divs|div|divvy|divvies|divi|divis|distributions|dividend income|dividend payment|dividend payments|dividend payout|dividend payouts',
   INCOME: 'income|passive income|passively',
   RECEIVED: 'received|receive|collected|collect|got paid|been paid|get paid|paid me|pays me|pay me|paid out|pays|payout|payouts|payment|payments|pay out|brought in|bring in|generated|generate|generates|paying|payer|payers|paid to me|gotten|get|getting',
-  EXPECTED: 'expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future',
+  EXPECTED: 'yet to come|still to come|left to come|to come|expect|expected|expecting|upcoming|coming|coming up|next|due|will|gonna|going to|pending|projected|projection|forecast|estimated|estimate|scheduled|on the way|soon|on pace for|on track for|future',
   YIELD: 'yield|yields|yielding|dividend yield|dividend yields|dividend rate',
   ONCOST: 'yield on cost|on cost',
   PERYEAR: 'per year|a year|yearly|annual|annually|each year|every year|/year|/yr|per annum|annualized',
@@ -136,8 +143,8 @@ export const GROUPS = {
 
 /** Names and nicknames -> tickers (the first one held wins). */
 export const NAMES = {
-  AAPL: 'apple|apple stock|appl|aple', MSFT: 'microsoft|msoft', NVDA: 'nvidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet|googl',
-  AMZN: 'amazon', 'META FB': 'meta|facebook|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk|brkb|brk b|brk.b',
+  AAPL: 'apple|apple stock|appl|aple', MSFT: 'microsoft|msoft', NVDA: 'nvidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet',
+  AMZN: 'amazon', 'META FB': 'meta|facebook|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk',
   JPM: 'jpmorgan|jp morgan|jpmorgan chase|chase', V: 'visa', MA: 'mastercard', UNH: 'unitedhealth|united health|unitedhealthcare', LLY: 'eli lilly|lilly',
   JNJ: 'johnson & johnson|johnson and johnson|j&j', PG: 'procter & gamble|procter and gamble|p&g', XOM: 'exxon|exxon mobil|exxonmobil', CVX: 'chevron',
   WMT: 'walmart|wal-mart', COST: 'costco', HD: 'home depot|the home depot', KO: 'coke|coca cola|coca-cola|cocacola|cola', PEP: 'pepsi|pepsico', MCD: 'mcdonalds|mcdonald\'s|mcdonald',
@@ -151,6 +158,7 @@ export const NAMES = {
   GME: 'gamestop|game stop', AMC: 'amc', BB: 'blackberry', NOK: 'nokia', SPOT: 'spotify', RBLX: 'roblox', U: 'unity', SNAP: 'snapchat', PINS: 'pinterest', ROKU: 'roku', DKNG: 'draftkings|draft kings',
   TSM: 'tsmc|taiwan semi|taiwan semiconductor', ASML: 'asml', ARM: 'arm holdings', SMCI: 'super micro|supermicro', DELL: 'dell', HPQ: 'hp inc', NIO: 'nio', BABA: 'alibaba', JD: 'jd.com', 'NVO': 'novo nordisk|novo',
   CCL: 'carnival', DAL: 'delta airlines|delta air lines', AAL: 'american airlines', UAL: 'united airlines', LUV: 'southwest airlines', MSTR: 'microstrategy', IONQ: 'ionq', RKLB: 'rocket lab', ASTS: 'ast spacemobile',
+  BCH: 'bitcoin cash', ETC: 'ethereum classic', 'IBIT FBTC GBTC BITB ARKB': 'bitcoin etf|bitcoin etfs|bitcoin fund', 'ETHA FETH ETHE': 'ethereum etf|ether etf|ethereum fund', 'GLD IAU GLDM': 'gold etf|gold fund',
   BTC: 'bitcoin|bitcoins|bit coin', ETH: 'ethereum|ether|etherium', SOL: 'solana', DOGE: 'dogecoin|doge coin', LTC: 'litecoin', ADA: 'cardano', XRP: 'ripple', SHIB: 'shiba inu|shiba|shib', AVAX: 'avalanche', LINK: 'chainlink',
   'VOO SPY IVV SPLG SPYM': 's&p 500 etf|s&p 500 fund|s&p fund|s&p etf|s&p 500 index fund|sp500 etf|sp500 fund|s&p index fund|vanguard s&p 500|vanguard s&p|vanguard 500|s&p 500 etfs',
   'VTI ITOT SCHB': 'total market fund|total market etf|total stock market|total stock market etf|vanguard total market|total market',
@@ -161,17 +169,65 @@ export const NAMES = {
 /** Tickers that are also everyday words: only read as tickers in capitals or with a $. */
 export const WORDY_TICKERS = new Set(('A ALL AN ANY ARE AS AT BE BIG BY C CAN CAR CASH COST D DAY DO E EAT EOD F FOR FAST FUN FUND GAIN GO GOLD GOOD GROW HAS HE HOLD HOPE HOUR I IF IN IT ' +
   'J K KEY L LIFE LOVE LOW M MA MAIN MAN ME MO MS MY NEXT NICE NOW O OK ON ONE OPEN OR OUT PAY PER PLAY R REAL ROCK RUN S SAFE SAVE SEE SHOP SO SPOT T TAX TELL TIP TOP TRUE TWO U UP US V VERY W WELL WE WORK X Y Z ' +
-  'LINK SNAP COIN HOOD ARM UNIT DOW NET AI AM PM TV DE GE HD CAT UPS HAVE ELSE SUM OF THE TO BUY SELL LOT').split(' '));
+  'LINK SNAP COIN HOOD ARM UNIT DOW NET AI AM PM TV DE GE HD CAT UPS HAVE ELSE SUM OF THE TO BUY SELL LOT SNOW PINS DASH BILL BOX PATH ROOT RUN PLUG TEAM ZIP ICE OPEN WISH MOS FIVE CAKE WING BOOT EYE SKY SUN MAR MAY MON SEP DEC').split(' '));
 
 /** Capitals that are never tickers here. */
-export const NOT_TICKERS = new Set(('ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA UK EU ' +
+export const NOT_TICKERS = new Set(('ETF ETFS IRA ROTH USD EUR GBP PE EPS CEO CFO IPO ATH YTD MTD QTD YOY QOQ ROI PNL PL DCA ESG FDIC SEC SIPC TLDR LLC INC NYSE NASDAQ RH APY APR FAQ IRS ASAP LOL OMG WTF IDK FYI TY PLS DRIP REIT REITS BTW IMO ER API USA US UK EU ' +
+  'HSA SEP RSU RSUS ESPP ESOP ISA TFSA RRSP FSA HYSA CD CDS HELOC CPI GDP FED FOMC AGI RMD RMDS AUM NAV EBITDA EV DCF TTM YTM LTCG STCG PDF CSV OTC ITM OTM DTE SPAC ADR HODL FOMO YOLO TA DD WSB RN TBH IDC MACD RSI SMA EMA MOM MAX MIN AVG PCT TOT QTY ID CC BRB THX AKA VS ' +
   'JAN FEB MAR APR MAY JUN JUL AUG SEP SEPT OCT NOV DEC MON TUE WED THU FRI SAT SUN').split(' '));
 
-/** Everyday words one letter away from a word above: never "corrected" into it. */
-export const REAL_WORDS = new Set(('house houses horse there where here were wear year years like life live love home some same come done gone cone tone bone stone phone clock block black back ' +
-  'stick stack shock share shore short start state store story stare spare score scare chase cheap cheat those these whose close loose lease least cease case cash cast cost host post past fast ' +
-  'found round sound pound mound bound wound hound funds finds minds winds kinds binds bonds ponds bands lands hands sands goods woods foods moods roads loads toads coats boats goats fees feet free tree three ' +
-  'trade grade shade spade trace brace grace place plane plant plans plays price prize pride bride drive rice nice slice voice choice check chick thick think thing sting string spring strong wrong along among ' +
-  'maker taker baker later water rates dates gates hates mates notes votes rotes lots pots dots hots cots bots debit credit edit audit limit option options bond bonds loan loans rent bill bills budget card cards bank savings save ' +
-  'salary retire retirement college kids wife husband car mortgage inflation margin call calls put puts strike expire expiry premium leverage leveraged short shorting hedge hedging split splits merger spinoff ' +
-  'euro euros pounds yen peso pesos canadian rupees tomorrow weather sector sectors sold solid gold silver told bold cold hold mold fold').split(' '));
+/** Common misspellings too short, or too far off, for the general rule. None is a real word used any other way in a money question. */
+export const TYPOS = {
+  the: 'teh hte', what: 'waht whta wat hwat wht', how: 'hwo hw', much: 'mcuh muhc mutch', have: 'ahve hvae hav', my: 'ym', does: 'deos dos', this: 'tihs thsi', with: 'wiht',
+  which: 'wich whcih', worth: 'wroth woth wirth', stock: 'stcok sotck stok', stocks: 'stcoks stoks', share: 'sahre', shares: 'sahres shars', cash: 'cahs csah', gain: 'gian', gains: 'gians',
+  lose: 'loose', lost: 'lsot', losing: 'loosing', today: 'todya tdoay tody', last: 'lsat lst', year: 'yaer', month: 'mnth', week: 'wek', sold: 'slod', sell: 'slel', price: 'pirce prise', prices: 'pirces',
+  buy: 'byu', bought: 'bougth bougt buyed', paid: 'payed piad', total: 'totla', apple: 'appel', bitcoin: 'bitcion bitconi btcoin', crypto: 'cyrpto cypto', etfs: 'eft efts', dividend: 'devidend divedend divident',
+  dividends: 'devidends divedends dividents', received: 'recieved recived', receive: 'recieve', percent: 'precent', really: 'realy', tesla: 'telsa',
+};
+
+/**
+ * The words worth fixing when misspelled, besides company names: money words and
+ * dates. Everything else stays unknown when misspelled, so that a real word is
+ * never read as a different one.
+ */
+export const FIXABLE = new Set((
+  'dividend dividends portfolio account accounts holding holdings position positions percent percentage share shares stock stocks price prices value balance worth crypto cryptocurrency ' +
+  'average returns return profit profits losses invested investment investments allocation target targets earnings interest deposit deposits deposited withdraw withdrawal withdrawals withdrew yield yields ' +
+  'biggest largest smallest highest lowest worst total bought selling purchase purchased transactions transaction trades received receive collected expected upcoming unrealized lending ' +
+  'difference together combined altogether performance performed performing performer performers diversified concentrated concentration rebalance harvest benchmark outperform outperformed breakdown individual ' +
+  'company companies market exposure indirectly directly currently robinhood overall everything uninvested available contributions contributed ' +
+  'january february march april august september october november december monday tuesday wednesday thursday friday saturday sunday today yesterday tomorrow month months quarter quarterly monthly annual annually ' +
+  'since because double triple halved dropped recently latest previous'
+).split(' '));
+
+/**
+ * Real words the spelling fixer would otherwise turn into one of ours: every such
+ * word among the 60,000 most common in English, found by scripts/ask-spelling.mjs.
+ * Run it again after adding to FIXABLE or NAMES.
+ */
+const LOOKALIKES = (
+  'goggle mont different either match modern leading reality mouth prime stick prince shape connected stuck loves prize chose shame pride shock transition boring landing ' +
+  'translation precious shake shore earning correctly boxing invented shade sticks combine companion valve deer hardest contributing concentrate scare stack cease marc ' +
+  'socks prizes shades spelling shapes portions sharks corrected lily shane traders amen collector stare traces marsh vague shave companions positioned warnings shores ' +
+  'contributor mouths translations ample adore macdonald princes shale swelling contributors drafting scares shakes currents deported earrings esther goodman vale sock ' +
+  'collects transitions smelling lowe concentrating shocks halted allegation moth stacks sealing shia tulsa shire lows petitions inverted papal deceived positives ' +
+  'infested lowers shiva stares nadia latent mach snare merch moths shelling tessa purchasers bowing lobes booing ingested crypt sine percentile tonal spock unify ' +
+  'doable shards spares pricks withdraws perforated chas positional avoidable frida allocating complies deference macron valle abbie trifle avril primes transactional ' +
+  'prides stork decently lewes uninvited parentage pryce cinco lolly merc chaste quartered collated shaves sundry sheba boing bough lurid tripe transduction noida ' +
+  'snares chae lopes chaise nida perfumed positron bitchin sharps chaining collette smock blackbeard dripped lally modena shae shames toddy shales lilley montes ' +
+  'dividers boning storks testa annul compasses dere soares snelling cusco lawes looses luci shires agen inte outperforms beatdown shure moldings singe chafe compagnie'
+);
+/** Short everyday words that aren't tickers when someone writes them in capitals ("how much in ONLY stocks"). */
+const SHORT_WORDS = (
+  'that this was his like were had their her time would she new some also only after him think could back these want said way much where even need year years too going ' +
+  'still take many those world great while such home long use same used both come part state three find help old since game give house place again end found must show ' +
+  'feel sure ever keep might free left city name night until few let set group women care start times week case today live point read told yet bad four hard once music ' +
+  'power seen stop water based call head men small took white came far job side try went yes later line party says using area black law makes war face kind maybe story ' +
+  'games means able book early local oh post video young ago talk court fact given guys hand level mind often body death food guy hours south known large room win wrong ' +
+  'along girl air bit needs yeah class close comes idea looks past happy human wait woman ask data late north saw watch light short stay taken age deal third turn among ' +
+  'form heart act asked child fire major media phone art easy near plan quite six west works final front kids ready son bring heard meet type baby march song study word ' +
+  'clear gave gets month self words board cut dr field road seems town wants fight fine force hear issue re shows space term wife date goes land miss sex shot site co ' +
+  'eyes june club died film knew lead won april dead sense star test view weeks break event sorry takes boy girls guess july king learn alone bank east hands hot movie ' +
+  'park press role sent tried areas books cool sound lives rate round stand stuff blue david'
+);
+export const REAL_WORDS = new Set(`${LOOKALIKES} ${SHORT_WORDS}`.split(' '));

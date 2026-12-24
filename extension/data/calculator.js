@@ -57,6 +57,7 @@ const declined = (q, code, reason, extra = {}) => ({ status: 'declined', code, r
 /** Why nothing fit, as specifically as the words allow. */
 function explain(q) {
   if (q.unknown.length) return declined(q, 'unknown-words', `I don’t know what to do with ${joinAnd([...new Set(q.unknown)].map((w) => `“${w}”`))}, so I’d rather not guess.`);
+  if (q.note) return declined(q, 'unclear', q.note);
   if (q.has('SHOULD')) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
   if (q.has('NEWS')) return declined(q, 'not-in-data', 'That needs the news, which I don’t calculate from.');
   if (q.has('WHY')) return declined(q, 'not-in-data', 'I can show what changed and by how much, but not why.');

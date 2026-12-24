@@ -7,7 +7,9 @@ const DAY = 86400e3;
 const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const MONTHS = Object.fromEntries(MONTH_NAMES.flatMap((m, i) => [[m, i], [m.slice(0, 3), i]]).concat([['sept', 8]]));
 const WEEKDAYS = Object.fromEntries(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].flatMap((d, i) => [[d, i], [d.slice(0, 3), i]]).concat([['tues', 2], ['thurs', 4]]));
-const NUMBER_WORDS = { a: 1, an: 1, one: 1, two: 2, couple: 2, 'couple of': 2, 'a couple of': 2, 'a couple': 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, thirty: 30, sixty: 60, ninety: 90 };
+const NUMBER_WORDS = { a: 1, an: 1, one: 1, two: 2, couple: 2, 'couple of': 2, 'a couple of': 2, 'a couple': 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, eighteen: 18, twenty: 20, thirty: 30, forty: 40, 'forty five': 45, fifty: 50, sixty: 60, ninety: 90, hundred: 100, 'a hundred': 100, 'one hundred': 100 };
+const UNITS = { d: 'day', w: 'week', wk: 'week', mo: 'month', qtr: 'quarter', y: 'year', yr: 'year' };
+const ORDINALS = { first: 1, second: 2, third: 3, fourth: 4, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4 };
 
 const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const endOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1; };
@@ -40,15 +42,27 @@ export function calendar(t, unit) {
   return [ymd(y, 0), ymd(y + 1, 0) - 1];
 }
 
-const NUM = '(\\d{1,3}|a couple of|a couple|couple of|couple|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety)';
-const UNIT = '(day|week|month|quarter|year)s?';
-const MON = `(${Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|')})`;
-const WD = `(${Object.keys(WEEKDAYS).sort((a, b) => b.length - a.length).join('|')})`;
+const alt = (o) => Object.keys(o).sort((a, b) => b.length - a.length).join('|');
+const NUM = `(\\d{1,3}|${alt(NUMBER_WORDS)})`;
+const UNIT = '(day|week|month|quarter|year|wk|mo|qtr|yr)s?'; // after "this" or "last"
+const NUNIT = '(day|week|month|quarter|year|wk|mo|qtr|yr|d|w|y)s?'; // after a number: "30 d"
+const MON = `(${alt(MONTHS)})`;
+const WD = `(${alt(WEEKDAYS)})`;
+// A day of the month, unless it counts something: "in march 10 shares".
+const DOM = '\\d{1,2}(?:st|nd|rd|th)?(?! (?:shares?|coins?|units?|percent|pct|dollars?|bucks|trades?|times?|days?|weeks?|months?|years?)\\b)';
+/** Any one date, month, quarter or year, for day(). */
+const DATE = `(?:(?:last |this |next )?(?:the )?(?:${MON}(?: ${DOM})?(?: 20\\d\\d)?|${DOM} (?:of )?${MON}(?: 20\\d\\d)?|\\d{1,2}/\\d{1,2}(?:/(?:\\d{4}|\\d\\d))?|20\\d\\d-\\d\\d-\\d\\d|q[1-4](?: 20\\d\\d)?|20\\d\\d))`.replaceAll(MON, `(?:${alt(MONTHS)})`);
 const PRE = '(?:(?:in|over|for|during|within|from|on|of|the|by|as of|as|at|through|throughout|across|so far) )*';
+const PERIOD_NOUN = '(?= (?:returns?|performance|gains?|loss|losses|change|growth)\\b)';
 const numOf = (s) => NUMBER_WORDS[s] ?? Number(s);
+const unitOf = (s) => UNITS[s] ?? s;
 
 const span = (from, to, label, extra = {}) => ({ kind: 'span', from, to, label, ...extra });
 const point = (at, label, extra = {}) => ({ kind: 'point', from: startOfDay(at), to: endOfDay(at), label, ...extra });
+/** A date that can be read two ways, or doesn't exist: the question is declined, with this reason. */
+const unclear = (why) => ({ unclear: why });
+const thisSoFar = (u, now, extra = {}) => { const [a, b] = calendar(now, u); return span(a, now, `this ${u}`, { unit: u, calendarTo: b, ...extra }); };
+const lastWhole = (u, now) => { const [a, b] = calendar(shift(calendar(now, u)[0], -1, 'day'), u); return span(a, b, `last ${u}`, { unit: u, past: true }); };
 
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [
@@ -56,91 +70,176 @@ const RULES = [
   [`${PRE}yesterday`, (_, now) => ({ ...point(shift(now, -1, 'day'), 'yesterday'), yesterday: true })],
   [`${PRE}since yesterday`, (_, now) => span(startOfDay(shift(now, -1, 'day')), now, 'since yesterday', { since: true })],
   [`${PRE}tomorrow`, (_, now) => ({ ...point(shift(now, 1, 'day'), 'tomorrow'), future: true })],
-  [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => { const [a, b] = calendar(now, m[1]); return span(a, now, `this ${m[1]}`, { unit: m[1], calendarTo: b }); }],
-  [`${PRE}(?:${UNIT} to date|(wtd|mtd|qtd|ytd))`, (m, now) => { const u = m[1] ?? { wtd: 'week', mtd: 'month', qtd: 'quarter', ytd: 'year' }[m[2]]; const [a, b] = calendar(now, u); return span(a, now, `this ${u}`, { unit: u, calendarTo: b }); }],
-  [`(?:(?:in|over|for|during|from|on|of) )*(?:last|previous|prior) (day|week|month|quarter|year)`, (m, now) => { const [a, b] = calendar(shift(calendar(now, m[1])[0], -1, 'day'), m[1]); return span(a, b, `last ${m[1]}`, { unit: m[1], past: true }); }],
-  [`${PRE}(?:the )?(?:past|last|previous|prior|trailing) ${NUM} ${UNIT}`, (m, now) => rolling(numOf(m[1]), m[2], now)],
-  [`(?:(?:in|over|for|during|within|from|on|of|through) )*(?:the (?:past|last|previous)|past) (day|week|month|quarter|year)`, (m, now) => rolling(1, m[1], now)],
-  [`${PRE}(?:next|coming|following|upcoming) ${NUM} ${UNIT}`, (m, now) => ahead(numOf(m[1]), m[2], now)],
-  [`${PRE}(?:the )?(?:next|coming) (week|month|quarter|year)`, (m, now) => {
-    if (/\bthe (next|coming)\b/.test(m[0])) return ahead(1, m[1], now);
-    const [, b] = calendar(now, m[1]); const [a2, b2] = calendar(b + 1, m[1]); return span(a2, b2, `next ${m[1]}`, { future: true, unit: m[1] });
+  [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => thisSoFar(unitOf(m[1]), now)],
+  [`${PRE}all (week|month|quarter|year)(?: long)?`, (m, now) => thisSoFar(m[1], now)],
+  [`${PRE}(?:${UNIT} to date|(wtd|mtd|qtd|ytd))`, (m, now) => thisSoFar(m[1] ? unitOf(m[1]) : { wtd: 'week', mtd: 'month', qtd: 'quarter', ytd: 'year' }[m[2]], now)],
+  [`(?:(?:in|over|for|during|from|on|of) )*(?:last|(?:the )?(?:previous|prior)) ${UNIT}`, (m, now) => lastWhole(unitOf(m[1]), now)],
+  [`${PRE}(?:the |this )?(?:past|last|previous|prior|trailing) ${NUM} ${NUNIT}`, (m, now) => rolling(numOf(m[1]), unitOf(m[2]), now)],
+  [`${PRE}(?:the |this )?(?:past|last) (\\d{1,2})m`, (m, now) => rolling(Number(m[1]), 'month', now)],
+  [`${PRE}(?:the |this )?(?:past|last) (?:24|twenty four) (?:hours|hrs)`, (_, now) => rolling(1, 'day', now)],
+  [`(?:(?:in|over|for|during|within|from|on|of|through) )*(?:the (?:past|last)|(?:this )?past) ${UNIT}`, (m, now) => rolling(1, unitOf(m[1]), now)],
+  [`${NUM} (day|week|month|quarter|year|mo|yr)s?${PERIOD_NOUN}`, (m, now) => rolling(numOf(m[1]), unitOf(m[2]), now)],
+  [`${PRE}(?:next|coming|following|upcoming) ${NUM} ${NUNIT}`, (m, now) => ahead(numOf(m[1]), unitOf(m[2]), now)],
+  [`${PRE}(?:the )?(?:next|coming) ${UNIT}`, (m, now) => {
+    const u = unitOf(m[1]);
+    if (/\bthe (next|coming)\b/.test(m[0])) return ahead(1, u, now);
+    const [, b] = calendar(now, u); const [a2, b2] = calendar(b + 1, u); return span(a2, b2, `next ${u}`, { future: true, unit: u });
   }],
-  [`${PRE}(?:the )?(?:rest of (?:the|this) (month|quarter|year)|(?:before |until |till )?(?:the )?end of (?:the |this )?(month|quarter|year)|year end)`, (m, now) => { const u = m[1] ?? m[2] ?? 'year'; return span(now, calendar(now, u)[1], `the rest of this ${u}`, { future: true }); }],
-  [`(?:before|by|until|till|through) (?:the )?end of (${MON}(?: 20\\d\\d)?)`, (m, now) => until(m[1], now)],
-  [`(?:before|by|until|till) (${MON}(?: \\d{1,2}(?:st|nd|rd|th)?)?(?: 20\\d\\d)?)`, (m, now) => until(m[1], now, true)],
-  [`since ${NUM} ${UNIT} ago`, (m, now) => ({ ...rolling(numOf(m[1]), m[2], now), since: true })],
-  [`${PRE}${NUM} ${UNIT} ago`, (m, now) => point(shift(now, -numOf(m[1]), m[2]), `${m[1]} ${m[2]}${numOf(m[1]) === 1 ? '' : 's'} ago`, { ago: true })],
-  [`since (?:the )?last (week|month|quarter|year)`, (m, now) => { const [a] = calendar(now, m[1]); return span(shift(now, -1, m[1]) < a ? shift(now, -1, m[1]) : a, now, `since a ${m[1]} ago`, { since: true }); }],
-  [`since (?:the )?(?:start|beginning) of (?:the |this )?(week|month|quarter|year)`, (m, now) => span(calendar(now, m[1])[0], now, `this ${m[1]}`, { since: true, unit: m[1] })],
-  [`since (?:last |this past )?${WD}`, (m, now) => { const t = lastWeekday(m[1], now); return span(t, now, `since ${dateLabel(t)}`, { since: true }); }],
-  [`(?:on )?(?:last |this past )?${WD}`, (m, now) => { if (m[1].length <= 3 && !/^on |last/.test(m[0])) return null; const t = lastWeekday(m[1], now); return point(t, dateLabel(t)); }],
-  [`${PRE}(?:between|from) (.+?) (?:and|to|until|through) (.+)`, (m, now) => { const a = day(m[1], now); const b = day(m[2], now); return a && b && b.to >= a.from ? span(a.from, Math.min(b.to, Math.max(now, b.from)), `${dateLabel(a.from)} to ${dateLabel(b.to)}`) : null; }],
-  [`since ((?:last )?${MON}(?: \\d{1,2}(?:st|nd|rd|th)?)?(?: 20\\d\\d)?|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|20\\d\\d-\\d\\d-\\d\\d|20\\d\\d)`, (m, now) => { const d = day(m[1], now); return d && span(d.from, now, `since ${dateLabel(d.from)}`, { since: true }); }],
-  [`((?:${PRE})(?:last )?${MON}(?: \\d{1,2}(?:st|nd|rd|th)?)?(?: 20\\d\\d)?)`, (m, now) => {
+  [`${PRE}(?:the )?(?:rest of (?:the|this) (week|month|quarter|year)|(?:before |until |till )?(?:the )?end of (?:the |this )?(week|month|quarter|year)|(?:before |until |till )?(?:the )?year end)`, (m, now) => { const u = m[1] ?? m[2] ?? 'year'; return span(now, calendar(now, u)[1], `the rest of this ${u}`, { future: true }); }],
+  [`${PRE}end of last (week|month|quarter|year)`, (m, now) => { const t = lastWhole(m[1], now).to; return point(t, dateLabel(t)); }],
+  [`${PRE}(?:start|beginning) of (?:the |this )?(week|month|quarter|year)`, (m, now) => { const [t] = calendar(now, m[1]); return point(t, dateLabel(t)); }],
+  [`(?:before|by|until|till|through) (?:the )?end of (${DATE})`, (m, now) => until(m[1], now)],
+  [`before (${DATE})`, (m, now) => until(m[1], now, true)],
+  [`(?:by|until|till) (${DATE})`, (m, now) => until(m[1], now, !/\d(?:st|nd|rd|th)?$/.test(m[1]) || /^20\d\d$/.test(m[1]))],
+  [`since ${NUM} ${NUNIT} ago`, (m, now) => ({ ...rolling(numOf(m[1]), unitOf(m[2]), now), since: true })],
+  [`${PRE}${NUM} ${NUNIT} ago`, (m, now) => { const [n, u] = [numOf(m[1]), unitOf(m[2])]; return point(shift(now, -n, u), `${n === 1 ? 'a' : n} ${u}${n === 1 ? '' : 's'} ago`, { ago: true }); }],
+  // "Since last year" could start on either January 1, or a year ago.
+  [`since (?:the )?(?:last|past|previous) ${UNIT}`, (m, now) => { const u = unitOf(m[1]); return u === 'week' || u === 'month' ? { ...rolling(1, u, now), label: `since a ${u} ago`, since: true } : unclear(`“${m[0]}” could start on different days. Give me a date, or say “the last ${u}”.`); }],
+  [`since (?:the )?(?:very )?(?:start|beginning) of (?:the |this )?${UNIT}`, (m, now) => { const u = unitOf(m[1]); return span(calendar(now, u)[0], now, `this ${u}`, { since: true, unit: u }); }],
+  [`since (?:the )?(?:start|beginning) of last ${UNIT}`, (m, now) => { const t = lastWhole(unitOf(m[1]), now).from; return span(t, now, `since ${dateLabel(t)}`, { since: true }); }],
+  [`since (?:the )?end of last ${UNIT}`, (m, now) => { const t = lastWhole(unitOf(m[1]), now).to; return span(startOfDay(t), now, `since ${dateLabel(t)}`, { since: true }); }],
+  [`since (?:last |this past )?${WD}`, (m, now) => {
+    if (sameWeekday(m[1], now) && !/last|past/.test(m[0])) return unclear(`Today is a ${fullDay(m[1])}, so I can’t tell which ${fullDay(m[1])} you mean. Give me the date.`);
+    const t = lastWeekday(m[1], now); return span(t, now, `since ${dateLabel(t)}`, { since: true });
+  }],
+  [`${PRE}(?:next|coming|upcoming|this coming) ${WD}`, (m, now) => {
+    if (/next/.test(m[0])) return unclear(`“Next ${fullDay(m[1])}” can mean two different days. Give me the date.`);
+    const t = shift(lastWeekday(m[1], now), sameWeekday(m[1], now) ? 14 : 7, 'day'); return point(t, dateLabel(t), { future: true });
+  }],
+  [`(?:from |on )?(?:last |this past |this )?${WD}`, (m, now) => {
+    if (m[1].length <= 3 && !/^on |last|past/.test(m[0])) return null;
+    if (/^this (?!past)/.test(m[0]) || (sameWeekday(m[1], now) && !/last|past/.test(m[0]))) return unclear(`I can’t tell which ${fullDay(m[1])} you mean. Give me the date.`);
+    const t = lastWeekday(m[1], now); return point(t, dateLabel(t));
+  }],
+  [`${PRE}between (${DATE}) and (${DATE}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
+  [`(?:from )?(${DATE}) (?:to|until|till|through|thru) (${DATE}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
+  [`since (?:the )?(?:(?:start|beginning) of )?(${DATE})`, (m, now) => {
+    const d = day(m[1], now);
+    if (!d || d.unclear) return d;
+    return d.future ? unclear(`${d.label} hasn’t happened yet, so nothing has changed since then.`) : span(d.from, now, `since ${dateLabel(d.from)}`, { since: true });
+  }],
+  [`since (?:the )?end of (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || (d.calendarTo ?? d.to) > now ? null : span(startOfDay(d.to), now, `since ${dateLabel(d.to)}`, { since: true }); }],
+  [`(${PRE})(${DATE})`, (m, now) => {
     // "may" and "mar" alone are everyday words: they need "in", a day or a year.
-    if (/^(may|mar|sun|sat|dec|jan)$/.test(m[1])) return null;
-    return day(m[1].replace(/^(?:in|over|for|during|within|from|on|of|the|by|as of|as|at|through|throughout|across|so far) /g, ''), now);
+    if (/^(may|mar|sun|sat|dec|jan|march|sep)$/.test(m[0])) return null;
+    // A bare "1/2" is as likely a half as a date; "2030" alone as likely a number as a year.
+    if (/^\d\/\d$/.test(m[2]) && !/\b(on|by|as of|from) $/.test(m[1])) return null;
+    if (/^20\d\d$/.test(m[2]) && (Number(m[2]) < 2010 || Number(m[2]) > new Date(now).getFullYear() + 2)) return null;
+    return day(m[2], now);
   }],
-  [`${PRE}(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MON}(?: 20\\d\\d)?`, (m, now) => day(`${m[2]} ${m[1]}${(m[0].match(/ 20\d\d$/) ?? [''])[0]}`, now)],
-  [`${PRE}(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|20\\d\\d-\\d\\d-\\d\\d)`, (m, now) => day(m[1], now)],
-  [`${PRE}(?:year |tax year )?(20\\d\\d)`, (m, now) => day(m[1], now)],
+  [`${PRE}(?:year |tax year )(20\\d\\d)`, (m, now) => day(m[1], now)],
+  [`${PRE}(first|second|third|fourth|1st|2nd|3rd|4th) quarter(?: of)?(?: (20\\d\\d)| (?:the|this) year)?`, (m, now) => day(`q${ORDINALS[m[1]]}${m[2] ? ` ${m[2]}` : / year$/.test(m[0]) ? ` ${new Date(now).getFullYear()}` : ''}`, now)],
+  [`${PRE}(first|second|1st|2nd) half of (?:(20\\d\\d)|(last|this|the) year)`, (m, now) => {
+    const y = m[2] ? Number(m[2]) : new Date(now).getFullYear() - (m[3] === 'last' ? 1 : 0);
+    const n = ORDINALS[m[1]];
+    const [a, b] = [ymd(y, n === 1 ? 0 : 6), ymd(y, n === 1 ? 6 : 12) - 1];
+    return span(a, a <= now ? Math.min(b, now) : b, `the ${n === 1 ? 'first' : 'second'} half of ${y}`, { calendarTo: b, ...(a > now ? { future: true } : {}) });
+  }],
 ].map(([re, fn]) => [new RegExp(`^(?:${re})(?= |$)`), fn]);
 
 function rolling(n, unit, now) {
+  if (!n) return null;
   return span(startOfDay(shift(now, -n, unit)), now, `the last ${n === 1 ? '' : `${n} `}${unit}${n === 1 ? '' : 's'}`, { rolling: true, n, unit });
 }
 function ahead(n, unit, now) {
+  if (!n) return null;
   return span(now, endOfDay(shift(now, n, unit)), `the next ${n === 1 ? '' : `${n} `}${unit}${n === 1 ? '' : 's'}`, { future: true, n, unit });
 }
-/** "Before the end of January": from now until then. */
+/** "Before the end of January": from now until then. "By Mar 3" includes that day, "before Mar 3" doesn't. */
 function until(s, now, startOnly = false) {
   const d = day(s, now);
-  const t = d?.future || (d?.calendarTo ?? 0) > now ? d : d?.ahead;
+  if (!d || d.unclear) return d;
+  const t = d.future || (d.calendarTo ?? 0) > now ? d : d.ahead;
   if (!t) return null;
-  const to = startOnly ? t.from - (t.kind === 'point' ? 0 : 1) : t.calendarTo ?? t.to;
+  // "Before November" said in December is more likely the one just gone.
+  if (t === d.ahead && t.from - now > 183 * DAY) return unclear(`I can’t tell which year you mean by “${s}”. Add the year.`);
+  const to = startOnly ? t.from - 1 : t.calendarTo ?? t.to;
   return to > now ? span(now, to, `by ${dateLabel(to)}`, { future: true }) : null;
 }
+/** "Between Oct 1 and Nov 15", "from nov 1 to 15", "from October to now". */
+function range(s1, s2, now) {
+  const yearless = (s) => !/20\d\d|\/\d+\/|last|this/.test(s);
+  const month = s1.match(new RegExp(`(?:${alt(MONTHS)})`))?.[0];
+  if (/^\d{1,2}(st|nd|rd|th)?$/.test(s2)) { if (!month || !/\d/.test(s1)) return null; s2 = `${month} ${s2}${s1.match(/ 20\d\d$/)?.[0] ?? ''}`; }
+  // "Oct 1 to Nov 15 2025": the year belongs to both.
+  const y = s2.match(/ (20\d\d)$/)?.[1];
+  let a = day(y && month && yearless(s1) ? `${s1} ${y}` : s1, now);
+  const b = s2 === 'now' || s2 === 'today' ? span(startOfDay(now), now, 'now') : s2 === 'yesterday' ? point(shift(now, -1, 'day'), 'yesterday') : day(s2, now);
+  if (!a || !b) return null;
+  if (a.unclear || b.unclear) return a.unclear ? a : b;
+  const end = b.calendarTo ?? b.to;
+  if (end < a.from) {
+    // "Between November and January": last year's November, unless this January is still ahead.
+    if (!yearless(s1) || !yearless(s2) || (b.ahead && b.ahead.from > now && new Date(b.ahead.from).getFullYear() === new Date(now).getFullYear())) return unclear(`I can’t tell which years you mean by “${s1} to ${s2}”. Add the year.`);
+    a = day(/^\d{1,2}\/\d{1,2}$/.test(s1) ? `${s1}/${new Date(a.from).getFullYear() - 1}` : `${s1} ${new Date(a.from).getFullYear() - 1}`, now);
+    if (!a || a.unclear || end < a.from) return null;
+  }
+  const to = a.from > now ? end : Math.min(end, Math.max(now, b.kind === 'point' ? b.to : 0));
+  return span(a.from, to, `${dateLabel(a.from)} to ${dateLabel(to)}`, a.from > now ? { future: true } : {});
+}
+const fullDay = (name) => { const d = Object.keys(WEEKDAYS).find((k) => k.length > 5 && WEEKDAYS[k] === WEEKDAYS[name]); return d[0].toUpperCase() + d.slice(1); };
+const sameWeekday = (name, now) => new Date(now).getDay() === WEEKDAYS[name];
 function lastWeekday(name, now) {
   const back = (new Date(now).getDay() - WEEKDAYS[name] + 7) % 7 || 7;
   return startOfDay(shift(now, -back, 'day'));
 }
 
-/** One date, month or year in words -> a period. Without a year it is the latest one, with the coming one in `ahead`. */
-function day(s, now) {
+/** One date, month, quarter or year in words -> a period. Without a year it is the latest one, with the coming one in `ahead`. */
+function day(text, now) {
+  const which = text.match(/^(last|this|next) /)?.[1] ?? null;
+  const s = text.replace(/^(last|this|next) /, '').replace(/^the /, '').replace(new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MON}`), '$2 $1');
   let m;
   const y0 = new Date(now).getFullYear();
   if ((m = s.match(/^(20\d\d)$/))) {
+    if (which) return null;
     const y = Number(m[1]);
     return span(ymd(y, 0), Math.min(ymd(y + 1, 0) - 1, y === y0 ? now : Infinity), String(y), { unit: 'year', calendarTo: ymd(y + 1, 0) - 1, ...(y > y0 ? { future: true } : {}) });
   }
   if ((m = s.match(/^(20\d\d)-(\d\d)-(\d\d)$/))) return exact(Number(m[1]), Number(m[2]) - 1, Number(m[3]), now);
-  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))) return exact(m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : null, Number(m[1]) - 1, Number(m[2]), now);
-  if ((m = s.match(new RegExp(`^(last )?${MON}(?: (\\d{1,2})(?:st|nd|rd|th)?)?(?: (20\\d\\d))?$`)))) {
-    const mon = MONTHS[m[2]];
-    if (m[3]) return exact(m[4] ? Number(m[4]) : null, mon, Number(m[3]), now);
-    const y = m[4] ? Number(m[4]) : ymd(y0, mon) <= now ? y0 : y0 - 1;
-    const from = ymd(y, mon);
-    const name = `${MONTH_NAMES[mon][0].toUpperCase()}${MONTH_NAMES[mon].slice(1)}`;
-    const next = m[4] || m[1] ? null : ymd(y + (ymd(y, mon + 1) > now ? 0 : 1), mon);
-    return span(from, Math.min(ymd(y, mon + 1) - 1, from <= now ? now : Infinity), `${name} ${y}`, {
-      unit: 'month', calendarTo: ymd(y, mon + 1) - 1, ...(from > now ? { future: true } : {}),
-      ...(next && next !== from ? { ahead: span(next, ymd(new Date(next).getFullYear(), mon + 1) - 1, `${name} ${new Date(next).getFullYear()}`, { future: true, unit: 'month' }) } : {}),
-    });
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d\d))?$/))) return which ? null : exact(m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : null, Number(m[1]) - 1, Number(m[2]), now);
+  if ((m = s.match(/^q([1-4])(?: (20\d\d))?$/))) return named(which, 'quarter', (y) => ymd(y, 3 * m[1] - 3), `Q${m[1]}`, m[2], now);
+  if ((m = s.match(new RegExp(`^${MON}(?: (\\d{1,2})(?:st|nd|rd|th)?)?(?: (20\\d\\d))?$`)))) {
+    const mon = MONTHS[m[1]];
+    if (m[2]) return which && which !== 'this' ? unclear(`I can’t tell which year you mean by “${text}”. Add the year.`) : exact(m[3] ? Number(m[3]) : which ? y0 : null, mon, Number(m[2]), now);
+    return named(which, 'month', (y) => ymd(y, mon), `${MONTH_NAMES[mon][0].toUpperCase()}${MONTH_NAMES[mon].slice(1)}`, m[3], now);
   }
   return null;
 }
+/**
+ * A named month or quarter. Alone it is the latest one that has begun. "Last
+ * March" said in December could be this year's or last year's, so it's unclear
+ * unless the latest one was in another year.
+ */
+function named(which, unit, startIn, name, year, now) {
+  const y0 = new Date(now).getFullYear();
+  if (which && year) return null;
+  const which2 = () => unclear(`“${which} ${name}” could mean two different years. Add the year.`);
+  let y = year ? Number(year) : startIn(y0) <= now ? y0 : y0 - 1;
+  if (which === 'this') y = y0;
+  if (which === 'last') { if (y === y0) { if (calendar(startIn(y0), unit)[1] < now) return which2(); y -= 1; } }
+  if (which === 'next') { if (startIn(y0) > now) return which2(); y = y0 + 1; }
+  const [from, end] = calendar(startIn(y), unit);
+  const next = year || which || end >= now ? null : calendar(startIn(y + 1), unit);
+  return span(from, from <= now ? Math.min(end, now) : end, `${name} ${y}`, {
+    unit, calendarTo: end, ...(from > now ? { future: true } : {}),
+    ...(next ? { ahead: span(next[0], next[1], `${name} ${y + 1}`, { future: true, unit }) } : {}),
+  });
+}
 function exact(y, mon, d, now) {
   const y0 = new Date(now).getFullYear();
-  if (mon > 11 || d < 1 || d > new Date(y ?? 2028, mon + 1, 0).getDate()) return null;
+  if (mon > 11) return null; // "24/7" isn't a date
+  const real = (yr) => mon >= 0 && d >= 1 && d <= new Date(yr, mon + 1, 0).getDate();
+  if (!real(y ?? 2028)) return unclear('That date doesn’t exist.');
   const year = y ?? (ymd(y0, mon, d) <= now ? y0 : y0 - 1);
+  if (!real(year)) return unclear('February 29 only exists in leap years. Add the year.');
   const t = ymd(year, mon, d);
-  return point(t, dateLabel(t), { exact: true, ...(t > now ? { future: true } : {}), ...(y == null ? { ahead: point(ymd(year + 1, mon, d), dateLabel(ymd(year + 1, mon, d)), { exact: true, future: true }) } : {}) });
+  const next = y == null && real(year + 1) ? ymd(year + 1, mon, d) : null;
+  return point(t, dateLabel(t), { exact: true, ...(t > now ? { future: true } : {}), ...(t === startOfDay(now) ? { today: true } : {}), ...(next ? { ahead: point(next, dateLabel(next), { exact: true, future: true }) } : {}) });
 }
 
-/** The longest period starting at words[i], as { len, time }, or null. */
+/** The longest period starting at words[i], as { len, time }, or { len, unclear: why } when it can't be pinned down, or null. */
 export function timeAt(words, i, now) {
-  const s = words.slice(i, i + 12).join(' ');
+  const s = words.slice(i, i + 14).join(' ');
   let best = null;
   for (const [re, fn] of RULES) {
     const m = s.match(re);
@@ -148,11 +247,11 @@ export function timeAt(words, i, now) {
     const len = m[0].split(' ').length;
     if (best && best.len >= len) continue;
     const time = fn(m, now);
-    if (time) best = { len, time };
+    if (time) best = time.unclear ? { len, unclear: time.unclear } : { len, time };
   }
   return best;
 }
 
 /** Every word the rules know, so the spelling fixer can use them. */
-export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd'];
+export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'first', 'second', 'third', 'fourth', 'hours', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd'];
 export const DAY_MS = DAY;
