@@ -32,6 +32,10 @@ if (arg('held')) {
   console.log(`  ${none.length} without an answer: matcher answers ${pct(none.filter((r) => on.includes(r)).length, none.length)}`);
   console.log(`  Wrong answers from the matcher: ${pct(on.filter((r) => !r.right).length, rows.length)} of all, ${pct(on.filter((r) => !r.right).length, on.length)} of its answers`);
   console.log(`  Of ${quiet.length} it leaves unanswered, the right question is among its first three for ${pct(quiet.filter((r) => r.list?.slice(0, 3).some((c) => c.id === r.x.id)).length, quiet.length)}`);
+  // Question in, right number out: the numbers have to be the plain question's, so where it has none (a page that wasn't read, a day before the first one saved) or a follow-up leaves a place open, there is nothing to compare.
+  const can = ask.filter((r) => (r.stage === 'rules' ? !r.unknown : r.stage === 'no' || r.compared));
+  const right = can.filter((r) => (r.stage === 'rules' ? r.right : on.includes(r) && r.same && r.numbers)).length;
+  console.log(`  Question in, right numbers out: ${pct(right, can.length)} of the answerable ones that can be compared; ${on.filter((r) => r.right && !r.numbers).length} more are read right and told why there is no number`);
   if (show) for (const r of on.filter((r) => !r.right).sort((a, b) => sure(b) - sure(a))) console.log(`${sure(r).toFixed(3)} [${r.x.kind ?? r.x.who}] "${r.x.text}"${r.x.about ? ` after "${r.x.about}"` : ''}\n        ${r.x.id} -> ${r.question}`);
 }
 

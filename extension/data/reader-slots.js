@@ -59,7 +59,7 @@ export function dated(text, now) {
   const year = new Date(now).getFullYear();
   // "In a year" is how long money grows, or how much comes in each year.
   const grows = /%|percent|\b(?:grow\w*|add|adding|put|putting|save|saving|invest\w*)\b/i.test(text);
-  return String(text).replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ').replace(/\bgrand (?=totals?\b)/gi, '')
+  return String(text).replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ').replace(/\bgrand (?=(?:totals?|sums?)\b)/gi, '')
     .replace(/\b(?:(?:in|over|during|for|all|through) )?(?:the |this |last |this past |all )?(?:whole )?(spring|summer|autumn|fall|winter)\b(?= *(?:[?.!,]|$|how|what|did|i\b|my\b))/gi, (whole, name) => {
       // "If NVDA should fall": the verb.
       if (/^fall$/i.test(name) && !/\b(?:the|this|last|in|past) fall$/i.test(whole)) return whole;

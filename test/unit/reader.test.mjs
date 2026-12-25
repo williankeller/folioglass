@@ -57,7 +57,8 @@ test('slots must fit: none left over, none made up', () => {
 });
 
 test('words that turn a question around are noticed', () => {
-  assert.deepEqual(turnsIn("which ones didn't go up without tax"), ['which', 'not', 'up', 'without', 'tax']);
+  assert.deepEqual(turnsIn("which ones didn't go up without tax"), ['not', 'up', 'without', 'tax']);
+  assert.deepEqual(turnsIn('which dont pay, or not'), ['not']);
 });
 
 test('the weights compute here what they did in training', () => {
@@ -79,8 +80,11 @@ test('small enough to ship, and every plain question is known as itself', () => 
 });
 
 const NEW = [
-  // [wording the rules decline, a number its answer must have]
-  ['whats the grand total of the whole shebang', 58951.9],
+  // [wording the rules decline, a number its answer must have, the question it is read as]
+  ['what would the Disney fetch if I let it all go', 1006.2, /sell all my DIS/],
+  ['how much has the Coke handed me in dividends since october', 22.95, /KO pay me in dividends since october/],
+  ['how far short of 65,000 are we', 6048.1, /\$65,000/],
+  ['what slice of my money sits in microsoft', 5326.2, /percent of my account is MSFT/],
 ];
 
 test('without the weights nothing changes, and with them the rules still go first', async () => {
@@ -91,12 +95,43 @@ test('without the weights nothing changes, and with them the rules still go firs
   assert.equal(calculate('how much cash do I have', book).status, 'answered');
   assert.equal(await loadReader(async () => bytes()), true);
   assert.equal(calculate('how much cash do I have', book).readAs, undefined);
-  for (const [q, v] of NEW) {
+  for (const [q, v, as] of NEW) {
     const r = calculate(q, book);
     assert.equal(r.status, 'answered', q);
-    assert.ok(r.readAs, q);
+    assert.match(r.readAs ?? '', as, q);
     assert.ok(r.parts[0].values.some((x) => Math.abs(x.v - v) < 0.01), `${q}: ${r.parts[0].headline}`);
   }
+  useMatcher();
+});
+
+test('a question for the opposite is offered, never answered', async () => {
+  await loadReader(async () => bytes());
+  for (const [q, not] of [['10 sorriest picks I ever made that I still own', /best/], ['which of my picks stinks the most', /most money|up\?/]]) {
+    const r = calculate(q, book);
+    if (r.status === 'answered') assert.doesNotMatch(r.readAs, not, q);
+  }
+  const week = matcher.intents.find((x) => x.id === 'worst-week');
+  assert.ok(week.cues.mine.includes('worst') && week.cues.theirs.includes('best'));
+  useMatcher();
+});
+
+test('in a conversation: a whole question is answered, one that leans on the last is only offered', async () => {
+  await loadReader(async () => bytes());
+  const { memory } = calculate('how much is nvda worth', book);
+  const leans = calculate('and what did that one set me back altogether', book, memory);
+  assert.equal(leans.status, 'declined');
+  const own = calculate('what slice of my money sits in microsoft', book, memory);
+  assert.match(own.readAs ?? '', /MSFT/);
+  // What it was read as is what the next question goes on from.
+  assert.equal(calculate('and tesla?', book, own.memory).status, 'answered');
+  useMatcher();
+});
+
+test('no growth rate given: the answer says it counts on none', () => {
+  useMatcher({ match: () => ({ status: 'sure', list: [{ question: 'If I add $500 a month at 0% a year how much in 5 years?', carried: [] }] }) });
+  const r = calculate('chuck 500 in monthly blah 5 years blah', book);
+  assert.ok(r.parts[0].notes.some((n) => /no growth/.test(n)));
+  assert.equal(r.readAs, 'If I add $500 a month at 0% a year how much in 5 years?');
   useMatcher();
 });
 

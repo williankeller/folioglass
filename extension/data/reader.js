@@ -20,9 +20,9 @@ import { slotsOf } from './reader-slots.js';
 const set = (s) => new Set(s.split(/\s+/));
 /** Words that ask for the opposite, or for part of it: only answered as a plain question that people used them for. */
 const HARD = set(`not no never none nothing nobody without except excluding exclude excludes excl unless instead rather besides apart
-  other others another rest else half double twice triple quarter third either neither nor early mid late weekend night evening`);
+  other others another rest else before after until half double twice triple quarter third either neither nor early mid late weekend night evening`);
 /** Words that often turn a question into another one. The more of them a plain question was never asked with, the less sure a match is. */
-const SOFT = set(`minus less more least most fewer only just if would could until before after since first last next previous oldest newest latest best worst
+const SOFT = set(`minus less more least most fewer only just if would could since first last next previous oldest newest latest best worst
   biggest smallest largest lowest highest top bottom higher lower high low peak up down gain gains gained profit loss losses lost lose losing
   winner winners loser losers green red rise rose fall fell drop dropped buy bought buying sell sold selling sale sales purchase deposit deposited deposits
   withdraw withdrew withdrawal withdrawals transfer dividend dividends interest earnings lending cash fees fee tax taxes target targets goal
@@ -31,7 +31,7 @@ const SOFT = set(`minus less more least most fewer only just if would could unti
 export const TURNS = new Set([...HARD, ...SOFT]);
 
 /** The words of a wording that can turn it around. */
-export const turnsIn = (text) => [...new Set((text.replace(/\bor (?:not|no)\b/g, ' ').match(/[a-z]+(?:n't)?|%/g) ?? []).flatMap((w) => (/n't$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
+export const turnsIn = (text) => [...new Set((text.replace(/\bor (?:not|no)\b/g, ' ').match(/[a-z]+(?:'t\b)?|%/g) ?? []).flatMap((w) => (/^(?:did|do|does|is|are|was|were|have|has|had|would|could|should|ca|wo|ai)n'?t$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
 
 const ACCEPTS = { USD: ['USD', 'N'], PRICE: ['USD', 'N'], PCT: ['PCT'], N: ['N'], SHARES: ['SHARES', 'N'] };
 const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -130,6 +130,9 @@ const odds = (p) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4));
 /** What a match's sureness is made of, for the weights in the file's `judge` (calibrate.mjs sets them). */
 export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1)];
 
+/** "Worst week" and "best week": only answered with a word that people use for the one and hardly ever for the other. */
+const couldBeOpposite = ({ cues }, text) => { if (!cues) return false; const words = new Set(text.match(/[a-z]+/g) ?? []); return !cues.mine.some((w) => words.has(w)) || cues.theirs.some((w) => words.has(w)); };
+
 /** Makes a matcher from an opened weights file. */
 export function makeMatcher(weights) {
   const { meta, vocab } = weights;
@@ -187,7 +190,7 @@ export function makeMatcher(weights) {
       list.push({
         id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
-        no: ranked[0].i !== i ? 'not its first choice' : strange.some((w) => HARD.has(w)) ? 'a word that turns it around' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+        no: ranked[0].i !== i ? 'not its first choice' : couldBeOpposite(intent, read.text) ? 'could mean the opposite' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : strange.some((w) => HARD.has(w)) ? 'a word that turns it around' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }

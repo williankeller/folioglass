@@ -39,7 +39,7 @@ const PIECE = /\{[A-Z]+2?\}|[a-z0-9]+|[^\sa-z0-9]/g;
 export const normal = (text) => String(text).split(/(\{[A-Z]+2?\})/).map((s, i) => (i % 2 ? s : s.replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u201c\u201d]/g, '"').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).join('');
 
 /** Longest wording the network reads, in tokens. A longer one is cut, and then never taken as sure. */
-export const MOST = 34;
+export const MOST = 26;
 
 /** Token numbers for a wording, longest known piece first, as BERT does it: { ids, cut }. */
 export function wordPieces(text, vocab) {

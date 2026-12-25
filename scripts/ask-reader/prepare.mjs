@@ -13,7 +13,8 @@ import { gramsOf, wordPieces, normal } from '../../extension/data/reader-net.js'
 import { fitSlots, placesOf, saidAs, turnsIn, written } from '../../extension/data/reader.js';
 import { makeAccount } from '../../test/fixtures/ask-account.mjs';
 import { dice, blur } from './noise.mjs';
-import { valuesFor, filled, PLACE } from './fill.mjs';
+import { valuesFor, filled } from './fill.mjs';
+import { cuesOf } from './opposites.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const here = new URL('.', import.meta.url).pathname;
@@ -171,6 +172,10 @@ for (const x of intents) {
   x.turns = [...new Set([...always, ...seen])].sort();
 }
 
+const said = {};
+for (const r of rows.train) if (r.i >= 0) (said[intents[r.i].id] ??= new Set()).add(r.read);
+const cues = cuesOf(Object.fromEntries(Object.entries(said).map(([id, t]) => [id, [...t]])));
+
 const special = ['[PAD]', '[UNK]', '[CLS]', '[SEP]'];
 const places = ['SYM', 'SYM2', 'SYM3', 'TIME', 'TIME2', 'DAY', 'DAY2', 'USD', 'USD2', 'PCT', 'PCT2', 'N', 'N2', 'SHARES', 'SHARES2'].map((p) => `{${p}}`);
 const all = new Map(bert.map((w, i) => [w, i]));
@@ -191,7 +196,7 @@ mkdirSync(out, { recursive: true });
 const writers = [...new Set(rows.train.map((r) => r.who))];
 writeFileSync(join(out, 'data.json'), JSON.stringify({
   grams: GRAMS, vocab, from: vocab.map((w) => all.get(w) ?? -1), classes,
-  intents: intents.map(({ id, canonical, timed, time, turns, today, said, even }) => ({ id, canonical, turns, ...(timed ? { timed } : {}), ...(time ? { time } : {}), ...(even ? { even } : {}), ...(today ? { today } : {}), ...(said.length ? { said } : {}) })),
+  intents: intents.map(({ id, canonical, timed, time, turns, today, said, even }) => ({ id, canonical, turns, ...(timed ? { timed } : {}), ...(time ? { time } : {}), ...(even ? { even } : {}), ...(today ? { today } : {}), ...(said.length ? { said } : {}), ...(cues[id] ? { cues: cues[id] } : {}) })),
   train: rows.train.map((r) => ({ ...code(r), t: r.read, w: writers.indexOf(r.who) })),
   held: rows.held.map((r) => ({ ...code(r), t: r.read })),
 }));
