@@ -103,7 +103,8 @@ export function fitSlots(intent, slots, { before = [], swapped = false, leans = 
     const ok = (list) => mineToo.every((p, i) => (p.type !== 'FUND' || list[i].fund) && (kind !== 'TIME' || !intent.time || timeFits(intent.time, list[i], now)));
     const ways = have.length === 2 ? [have, [...have].reverse()].filter(ok) : ok(have) ? [have] : [];
     if (!ways.length) return null;
-    const list = ways.length === 2 && swapped ? ways[1] : ways[0];
+    // Both from before ("by how many times?"): in the order they were said there.
+    const list = ways.length === 2 && swapped && have.some((s) => mine.includes(s)) ? ways[1] : ways[0];
     mineToo.forEach((p, i) => { fill[p.key] = list[i]; });
     mine = mine.filter((s) => s.kind !== kind);
   }
@@ -211,7 +212,12 @@ export function makeMatcher(weights) {
     const turns = turnsIn(read.text);
     // "And the Disney?", "how much was it": says less than a question of its own.
     const said = read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length;
-    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || said <= 3 || /\b(?:too|also|as well|then|though)\W*$/.test(read.text);
+    // Words that point back, and questions too short to tell.
+    const start = /(?:^|[.!?] *)(?:and|what about|how about|same|or|more|less|better|worse)\b/.test(read.text) || /\b(?:too|also|as well|then|though|only|em)\W*$/.test(read.text);
+    // "The Disney I sold, what's it at now": what "it" is, the question says itself.
+    const itself = read.points && said >= 4 && (said >= 10 || /\{(?:SYM|GROUP)\d?\}.*\b(?:it|its|that|this|them|they|their|those|these)\b/.test(read.text));
+    const goesBack = start || (read.points && !itself) || (said <= 6 && /^(?:so|just|only|i mean)\b/.test(read.text));
+    const leans = !!read.points || start || goesBack || said <= 3;
     const back = read.points || /^(?:and|what about|how about|same|or|then|so)\b/.test(read.text);
     const ranked = rank(text, about);
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
@@ -240,7 +246,7 @@ export function makeMatcher(weights) {
         id: intent.id, p, sure: sureness(x, limits.judge), features: x, question: written(intent, larger ?? fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
         periodOpen: open,
-        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && fit.carried.filter((k) => k === 'SYM' || k === 'GROUP').length < 2 && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }
@@ -248,7 +254,7 @@ export function makeMatcher(weights) {
     const seen = list.filter((x, k) => list.findIndex((y) => y.question === x.question) === k);
     const [best] = seen;
     const status = !best ? 'none' : !best.no && best.sure >= limits.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
-    return { status, none, list: seen, read, leans, talk: !!about };
+    return { status, none, list: seen, read, leans, goesBack, talk: !!about };
   }
   /** Whether a question already is one of the plain ones, word for word. */
   const isPlain = (question, book) => plain.has(shapeOf(slotsOf(question, book, isWord).text));

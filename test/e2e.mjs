@@ -380,14 +380,9 @@ await step('Ask works money questions out with AI off, reading what it needs', a
   const today = new Date();
   const year = today.getFullYear();
   const total = [[11, 4, 0.3], [11, 1, 2.04], [3, 1, 1.9]].filter(([m, d]) => new Date(year, m, d) <= today).reduce((n, x) => n + x[2], year === 2025 ? 1.85 : 0);
-  // From KO, asked about just before, or from everything: both are offered, and a tap answers.
+  // A whole question is answered as if asked alone, though the one before was about KO.
   text = await ask('how much did I get in dividends this year?');
-  assert.match(text, /Did you mean/);
-  const all = p.locator('.calc-mean button', { hasText: /^Dividends this year\?$/ }).last();
-  const answersBefore = await p.locator('.calc-mean').count();
-  assert.equal(answersBefore, 1);
-  await all.click();
-  await p.waitForFunction((t) => document.body.innerText.includes(t), `$${total.toFixed(2)} in dividends`);
+  assert.ok(text.includes(`$${total.toFixed(2)} in dividends`), text);
 
   text = await ask('what was my last buy');
   assert.match(text, /Dec 5.*bought 0\.055 Microsoft at \$181\.82 for \$10\.00/);

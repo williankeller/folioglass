@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { calculate, makeBook } from '../../extension/data/calculator.js';
+import { calculate, makeBook, sameAnswer } from '../../extension/data/calculator.js';
 import { gramsOf, openWeights, scoresFor, secondOpinion, wordPieces } from '../../extension/data/reader-net.js';
 import { dated, slotsOf } from '../../extension/data/reader-slots.js';
 import { fitSlots, loadReader, makeMatcher, matchQuestion, timeFits, turnsIn, useMatcher, written } from '../../extension/data/reader.js';
@@ -115,15 +115,27 @@ test('a question for the opposite is offered, never answered', async () => {
   useMatcher();
 });
 
-test('in a conversation: a whole question is answered, one that leans on the last is only offered', async () => {
+test('in a conversation: a whole question gets what it gets alone, and one that leans on the last goes on from it', async () => {
   await loadReader(async () => bytes());
-  const { memory } = calculate('how much is nvda worth', book);
-  const leans = calculate('and what did that one set me back altogether', book, memory);
-  assert.equal(leans.status, 'declined');
-  const own = calculate('what slice of my money sits in microsoft', book, memory);
-  assert.match(own.readAs ?? '', /MSFT/);
-  // What it was read as is what the next question goes on from.
-  assert.equal(calculate('and tesla?', book, own.memory).status, 'answered');
+  const after = (first, then) => calculate(then, book, calculate(first, book).memory);
+  for (const [first, then] of [['how much is nvda worth', 'how much cash do I have'], ['When is my next KO dividend?', 'what slice of my money sits in microsoft'], ['If NVDA drops 10% how much do I lose?', 'Which is my largest holding?']]) {
+    const alone = calculate(then, book); const r = after(first, then);
+    assert.equal(r.status, 'answered', then);
+    assert.ok(sameAnswer(alone, r), `${then} after ${first}: ${r.parts[0].headline}`);
+  }
+  // Taken from the question before, and said so.
+  assert.equal(after('How much have I made on KO?', 'and with dividends?').readAs, 'How much have I made on KO with dividends included?');
+  // Two holdings from before keep the order they were said in.
+  assert.equal(after('Is my TSLA worth more than my DIS?', 'by how many times').readAs, 'How many times bigger is my TSLA than my DIS?');
+  // The words of the last question, not those of the account.
+  assert.match(after('How much did I make last month?', 'and this month').parts[0].headline, /made you/);
+  // Changes the question before; it is no trade.
+  assert.equal(after('How much did I get in dividends from KO and O in 2026?', 'swap ko for schd in that').status, 'declined');
+  // What it could mean is offered, and nothing is guessed.
+  const that = after('When did I buy Microsoft this year', 'Has that gone up?');
+  assert.equal(that.status, 'declined');
+  assert.ok(that.suggestions.length > 1);
+  assert.equal(after('How much is VOO worth?', 'thanks').status, 'declined');
   useMatcher();
 });
 

@@ -77,7 +77,7 @@ if (arg('folds')) {
     for (const carries of [0.5]) {
       const got = add(folds.filter((_, i) => arg('only') === null || i === Number(arg('only'))).map((f) => score(f.weights, f.rows, { judge: f.judge, sure, other: OTHER, carries })));
       console.log(`sure ${sure}, carries ${carries}: ${line(got)}`);
-      const wrong = ((got.follow.wrong ?? 0) + (got.none?.wrong ?? 0)) / (got.follow.n + (got.none?.n ?? 0));
+      const wrong = (got.follow.wrong ?? 0) / got.follow.n;
       const value = (got.follow.right ?? 0) / got.follow.n + got.own.same / got.own.alone;
       if (wrong <= goal && (!pick || value > pick.value)) pick = { sure, carries, value };
     }

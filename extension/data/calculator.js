@@ -704,6 +704,8 @@ function lookedAtTwice(r, text, book) {
   const sure = best && !best.no && best.sure >= limits.other;
   if (!sure || (!half && /\bsince yesterday\b/i.test(text))) return r; // since yesterday, or today: nearly the same
   const other = ask(best.question);
+  // "My NVDA transactions" are more than its trades, and list those too.
+  if (r.parts[0].id === 'activity' && other.parts[0].id === 'trade-list') return r;
   if (sameAnswer(half ? { parts: r.parts.filter((p) => p.status === 'answered') } : r, other)) return r;
   const whole = half && m.status === 'sure' ? matched(m, r, book, [best.question]) : null;
   if (whole) return whole;
@@ -830,10 +832,17 @@ function inTalk(own, after, last, text, memory, book) {
   const agrees = (r) => !!says && r.status !== 'declined' && says.status !== 'declined' && main(r) === main(says);
   // "Thanks", "go on": the last answer again is seldom what those are after, so it takes more to give it.
   const echo = !!says && says.status !== 'declined' && says.parts[0].id === memory.intent && has(memory.values) && main(says) === main({ parts: [{ values: memory.values }] });
-  const sure = best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
-  const whole = own.status === 'answered';
+  // "Swap KO for SCHD in that", about dividends from KO: the question with another holding, and no trade. The rules would sell KO.
+  const [from] = readQuestion(text, quiet).syms;
+  const edits = !!from && /^\W*(?:now |ok |and )*(?:swap|switch|change|replace)\b/i.test(text) && readQuestion(memory.text, quiet).syms.some((s) => s.symbol === from.symbol);
+  // "From Tesla only" after money from sales.
+  const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
+  const sure = !edits && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
+  const whole = own.status === 'answered' && !edits;
+  // "And this month" after "how much did I make last month": the same figures, said as they were asked for.
+  if (m?.leans && sure && after.status === 'answered' && agrees(after) && !drops) return after;
   // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
-  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= 0.8 : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
+  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= (m.goesBack ? limits.sure : limits.short ?? 0.8) : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
   if (sure) {
     if (whole && agrees(own)) return { ...own, kind: 'own' };
     if (after.status === 'answered' && agrees(after)) return after;
@@ -842,7 +851,7 @@ function inTalk(own, after, last, text, memory, book) {
   }
   // Both ways it comes to the same, and nothing speaks against it.
   const against = !!best && best.sure >= limits.other;
-  if (whole && after.status === 'answered' && sameAnswer(own, after) && (!against || agrees(own))) return { ...own, kind: 'own' };
+  if (whole && after.status === 'answered' && sameAnswer(own, after) && !m?.leans && (!against || agrees(own))) return { ...own, kind: 'own' };
   // Not sure that anything is carried over, and a question that needs nothing.
   const carries = best && best.carried.length > 0 && best.sure >= limits.carries;
   const buttons = (first) => {
@@ -851,13 +860,17 @@ function inTalk(own, after, last, text, memory, book) {
     first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put);
     return list;
   };
-  if (whole && !carries && !m?.leans && !best?.periodOpen && (!against || agrees(own))) {
+  // "Show all my buys" after "today": whole as it stands, with today's a tap away. "Which lost the most" isn't.
+  const open = best?.periodOpen && !m.goesBack && /\b(?:i|my)\b/i.test(text) ? m.list.find((x) => x.periodOpen && !x.carried.length && x.sure >= limits.other && sameAnswer(own, ask(x.question))) : null;
+  if (whole && (open || (!carries && !m?.leans && !best?.periodOpen && (!against || agrees(own))))) {
     const other = (m?.list ?? []).find((x) => x.carried.length && x.sure >= limits.other) ?? null;
     const x = other ? ask(other.question) : null;
     return x && x.status !== 'declined' && !sameAnswer(own, x) ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' };
   }
   // The rules' own way of following on, if the matcher sees the same in it.
-  if (after.status === 'answered' && (agrees(after) || (!against && (m?.list ?? []).slice(0, 3).some((x) => x.sure >= limits.carries && sameAnswer(ask(x.question), after))))) return after;
+  if (after.status === 'answered' && agrees(after) && !edits && !drops) return after;
+  // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
+  if (own.status === 'declined' && own.suggestions?.length && !m?.leans && !best?.carried.length) return own;
   const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? after : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
   return { status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true };
