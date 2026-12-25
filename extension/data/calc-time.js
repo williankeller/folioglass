@@ -138,6 +138,7 @@ const RULES = [
   // "Since last year" could start on either January 1, or a year ago.
   [`since (?:the )?(?:last|past|previous) ${UNIT}`, (m, now) => { const u = unitOf(m[1]); return u === 'week' || u === 'month' ? { ...rolling(1, u, now), label: `since a ${u} ago`, since: true } : unclear(`“${m[0]}” could start on different days. Give me a date, or say “the last ${u}”.`); }],
   [`since (?:the )?(?:very )?(?:start|beginning) of (?:the |this )?${UNIT}`, (m, now) => { const u = unitOf(m[1]); return span(calendar(now, u)[0], now, `this ${u}`, { since: true, unit: u }); }],
+  [`since (?:the )?(?:first|1st)(?: day)? of (${DATE})`, (m, now) => { const d = edgeOf(m[1], now, true); return !d || d.future ? null : span(d.from, now, `since ${dateLabel(d.from)}`, { since: true }); }],
   [`since (?:the )?(?:start|beginning) of last ${UNIT}`, (m, now) => { const t = lastWhole(unitOf(m[1]), now).from; return span(t, now, `since ${dateLabel(t)}`, { since: true }); }],
   [`since (?:the )?end of last ${UNIT}`, (m, now) => { const t = lastWhole(unitOf(m[1]), now).to; return span(startOfDay(t), now, `since ${dateLabel(t)}`, { since: true }); }],
   [`since (?:last |this past )?${WD}`, (m, now) => {
@@ -186,6 +187,12 @@ const RULES = [
   [`(?:at |around |about |from )*(?:this|the same|same) (?:time|day) (?:last|a|the previous) (week|month|year)(?: ago)?`, (m, now) => point(shift(now, -1, m[1]), `a ${m[1]} ago`, { ago: true })],
   // "What did I have before December": the evening before it.
   [`before (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || d.future ? null : point(d.from - 1, dateLabel(d.from - 1), { edge: true }); }],
+  // "Before New Year", "by Christmas", when it is close: from now until then.
+  [`(?:before|by|until|till) (?:the )?(new years?(?: eve|'s eve|'s)?|christmas|xmas|holidays|end of (?:the|this) year)(?: day)?`, (m, now) => {
+    const y = new Date(now).getFullYear();
+    const to = (/new year|end of/.test(m[1]) ? ymd(y + 1, 0) : ymd(y, 11, 25)) - 1;
+    return to > now && to - now < 60 * DAY ? span(now, to, `by ${dateLabel(to)}`, { future: true }) : null;
+  }],
   // "Two Fridays ago", "the first week of December", "after Thanksgiving".
   [`${PRE}(two|three|2|3) ${WD}s ago`, (m, now) => { const t = shift(lastWeekday(m[2], now), -7 * (numOf(m[1]) - 1), 'day'); return point(t, dateLabel(t)); }],
   [`${PRE}(?:the )?(first|second|third|fourth|last) week of (${DATE})`, (m, now) => {

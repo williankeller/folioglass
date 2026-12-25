@@ -55,6 +55,8 @@ function asked(s) {
 
 /** How people type in a hurry. Only forms that are no ticker and no other word where they stand. */
 const QUICK = [
+  // "What'd I pay": did, unless something is supposed.
+  [/^(?!.*\bif\b)(.*?)\b(what|how much|how many|when|where|who|how)(?:'d| d) (i|we|it|my|he|she|they)\b(?! (?:have|like|be|get)\b)/i, '$1$2 did $3'],
   [/\bam i having\b/gi, 'do i have'], [/\bi(?:'m| am) having\b/gi, 'i have'],
   [/\bgimme\b/gi, 'give me'], [/\blemme\b/gi, 'let me'], [/\btryna\b/gi, 'trying to'], [/\balot\b/gi, 'a lot'], [/\bhowmuch\b/gi, 'how much'], [/\bhowmany\b/gi, 'how many'],
   [/^(\W*)(?:wut|wht|wat)(s?)\b/i, '$1what$2'], [/\bshw\b/gi, 'show'], [/\bspnd\b/gi, 'spend'], [/\b(do|go)in\b/g, '$1ing'], [/\b(?:2day|tdy|2dy)\b/gi, 'today'], [/\bacc(?:n?t)\b/gi, 'account'], [/\bamt\b/gi, 'amount'], [/\b(?:txns|trxns)\b/gi, 'transactions'],
@@ -371,6 +373,7 @@ const EASY = [
 
 /** What a question asks for, put in a way that was once read as something else. */
 const MISREAD = [
+  [/\b(?:over or under|under or over|above or below|below or above|on or off) (?:my |the )?(targets?|plan|goals?)\b/gi, 'over my target'],
   // "Under one eighty": 180.
   [/\b((?:to|from|at|under|over|above|below|hits?|reach(?:es)?|goes|is) )(one|two|three|four|five|six|seven|eight|nine) (twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b(?! (?:thousand|hundred|grand|k|percent|shares))/gi, (_, a, h, t) => `${a}${'one two three four five six seven eight nine'.split(' ').indexOf(h.toLowerCase()) * 100 + 100 + 'ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').indexOf(t.toLowerCase()) * 10 + 10}`],
   // "How much VOO could I get if I sold my Disney": getting is buying here.

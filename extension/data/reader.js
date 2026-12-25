@@ -185,10 +185,10 @@ export function makeMatcher(weights) {
       const next = Math.max(...ranked.filter((x) => x.i !== i).map((x) => x.p));
       const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length });
       list.push({
-        id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried,
+        id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
         no: ranked[0].i !== i ? 'not its first choice' : strange.some((w) => HARD.has(w)) ? 'a word that turns it around' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
-          : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : leans && frame?.whatIf && !/^if\b/i.test(intent.canonical) ? 'a what-if left out' : null,
+          : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }
     // Two plain questions can come to the same words.

@@ -3,10 +3,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, makeBook, frameOf, applyFrame } from '../../extension/data/calculator.js';
+import { calculate, makeBook, frameOf, applyFrame, kindOf } from '../../extension/data/calculator.js';
 import { sceneOf, say } from '../../extension/data/calc-frame.js';
 import { asOwner } from '../../extension/data/calc-owner.js';
 import { makeAccount } from '../fixtures/ask-account.mjs';
+import { tapping } from '../fixtures/tap.mjs';
 
 const NOW = new Date(2026, 11, 16, 15).getTime();
 const book = makeBook(makeAccount(NOW));
@@ -24,11 +25,11 @@ const ALL = worth(...Object.keys(H)) + CASH;
 const ETFS = ['VOO', 'QQQM', 'SCHD'];
 const pct = (x) => (x / ALL) * 100;
 
-/** Asks the questions one after the other, each with what the one before left. */
+/** Asks the questions one after the other, each with what the one before left, and taps what is offered. */
 export function talk(chain, b = book) {
   let memory = null;
   let r = null;
-  for (const q of chain.split(' >> ')) { r = calculate(q, b, memory); memory = r.memory; }
+  for (const q of chain.split(' >> ')) { r = tapping(q, b, memory); memory = r.memory; }
   return r;
 }
 const said = (r) => r.parts.map((p) => p.headline ?? `(${p.reason})`).join(' | ');
@@ -220,10 +221,11 @@ test('what was understood of a question that was declined still counts', () => {
 test('a part of the last question is never dropped without a word', () => {
   // What is kept is in the reading.
   assert.match(reading('how did i do today >> worst one'), /today/);
-  assert.match(reading('if i put $2,800 in cash how much is my account worth >> how much cash do i have then'), /with your \$2,800\.00 added/);
-  assert.match(reading('how much was my account worth on Nov 30 >> and the cash?'), /on Nov 30 2026/);
+  assert.match(talk('if i put $2,800 in cash how much is my account worth >> how much cash do i have then').offered[0], /^If I add \$2800 cash, how much cash do I have\?$/);
+  assert.match(reading('how much was my account worth on Nov 30 >> and the cash?'), /on Nov 30, 2026/);
   assert.match(reading('how much have i made on nvidia >> avg cost on that?'), /NVDA/);
-  assert.deepEqual(talk('how did i do today >> worst one').parts[0].carried, 'today');
+  assert.deepEqual(talk('how did i do today >> worst one').offered, ['Worst holding today?']);
+  assert.equal(talk('dividends this month >> just ko').parts[0].carried, 'this month');
   // What can't be kept means there is no answer, and not the answer without it.
   declines([
     'If I put 13º salary, 2.800, how much stays the total >> and the cash in percent?',
@@ -241,12 +243,13 @@ test('a question of its own starts fresh', () => {
     ['if nvidia drops 20% how much do i lose >> how much cash do i have', CASH],
     ['how did i do today >> how much am i up on tesla since i bought', gain('TSLA')],
     ['dividends this month >> how much is my account worth', ALL],
-    ['how much nvda do i have >> how much am i up', gain(...Object.keys(H))],
     ['how much was my account worth on Nov 30 >> how much is my tesla worth', worth('TSLA')],
     ['how much did i make on apple this month >> what is my biggest holding', worth('VOO')],
-    ['if i sell all my disney how much do i get >> dividends this year', 544.75],
     ['what did i buy last month >> what did i sell this year', 884.2 + 327.75],
   ]);
+  // On the holding, or on everything: both are offered.
+  assert.deepEqual(talk('how much nvda do i have >> how much am i up').offered, ['How much am I up on NVDA?', 'How much am I up overall?']);
+  assert.deepEqual(talk('if i sell all my disney how much do i get >> dividends this year').offered, ['Dividends from DIS this year?', 'Dividends this year?']);
   for (const c of ['if nvidia drops 20% how much do i lose >> how much cash do i have', 'dividends this month >> how much is my account worth']) assert.equal(talk(c).parts[0].carried, undefined, c);
 });
 
@@ -331,7 +334,10 @@ test('frameOf and applyFrame, for a question read by rules or by a matcher', () 
   // A matcher's result: an id, and the question it was matched to.
   const matched = { status: 'answered', id: 'holding-return', headline: 'You paid $1,562.00 for your TSLA.', values: [{ label: 'TSLA cost', v: 1562, unit: 'usd' }], memory: { sym: 'TSLA', group: null, text: 'how much did i pay for TSLA' } };
   const g = frameOf(matched, 'the tesla purchase set me back how much', book);
-  assert.deepEqual(applyFrame('and disney?', g, book), { text: 'how much did i pay for DIS', sure: false, used: [] });
+  const went = applyFrame('and disney?', g, book);
+  assert.equal(went.text, 'how much did i pay for DIS');
+  assert.equal(kindOf('and disney?', went.text, g, book), 'swap');
+  assert.equal(kindOf('and disney too', went.text, g, book), 'other');
   assert.equal(frameOf(matched, 'x').sym, 'TSLA', 'also without the book');
   assert.deepEqual(applyFrame('avg cost', f, book).used, ['AAPL']);
   assert.equal(applyFrame('how much cash do i have', f, book), null);
@@ -340,7 +346,7 @@ test('frameOf and applyFrame, for a question read by rules or by a matcher', () 
   assert.equal(applyFrame('avg cost', { sym: 'KO', group: null, text: 'how much is KO worth' }, book).text, 'average cost of KO');
   assert.equal(calculate('and tesla?', book, { sym: 'KO', group: null, text: 'how much is KO worth' }).status, 'answered');
   assert.equal(calculate('how much is it worth', book, { sym: 'KO' }).status, 'answered');
-  assert.match(said(calculate('which is best', book, { sym: null, group: 'ETFs', text: 'how are my etfs doing' })), /^VOO/);
+  assert.match(said(tapping('which is best', book, { sym: null, group: 'ETFs', text: 'how are my etfs doing' })), /^VOO/);
 });
 
 test('what a frame says is a question the calculator answers', () => {
@@ -366,7 +372,7 @@ test('what the third blind test got wrong', () => {
     ['What did I pay for the purchases I still hold', paid(...Object.keys(H))],
     ['How much the Tesla was at when I sold, and now?', [442.1, 481.2]],
     ['My solicitor wants the value of the Apple holding and what was paid for it', [worth('AAPL'), paid('AAPL')]],
-    ['Is any one share more than a fifth of the lot?', null, /VOO.*24\.9%/],
+    ['Is any one share more than a fifth of the lot?', null, /VOO \(24\.9%\) is over 20%/],
     ['days til tsla er', null, /TSLA.*Jan 18, 2027/],
     ["How'd I come out last week", null, /last week/],
     ['The form asks for "current fair market value of brokerage account". What do I write?', ALL],
@@ -375,4 +381,72 @@ test('what the third blind test got wrong', () => {
   ]);
   // It threw a TypeError.
   declines(['is this better than my old account', 'is that better than a savings account', 'which one pays the best like for what it costs >> is that better than a savings account']);
+});
+
+test('what fresh conversations got wrong or were refused at first', () => {
+  chains([
+    ['how did i do yesterday >> worst holding', null, /lost you the most yesterday/],
+    ['what did i get paid in august >> which companies', null, /6 holdings paid you \$81\.52/],
+    ['dividends from microsoft this year >> what about apple >> add them up', 39.14 + 28.46],
+    ['my dividends last month >> how much of it was coke >> and schd', 28.6],
+    ['dividends in the last 6 months >> who paid most', null, /in the last 6 months/],
+    ['last buy >> price', 713.6], ['last buy >> price >> total', 713.6],
+    ['if i take 500 out >> and 800 >> how much cash is left', CASH - 800],
+    ['suppose bitcoin goes to 120k >> how much is mine worth', 0.042 * 120000],
+    ['all my trades in december >> just the buys', 713.6 + 271],
+    ['number of trades this year >> how many were buys', null, /11 trades this year/],
+    ['how much have i spent buying voo this year >> how many shares did that get me', 3 * 512.2 + 598.75],
+    ['how much of my gains are nvidia >> apple', (gain('AAPL') / gain(...Object.keys(H))) * 100],
+    ["what's my split >> how far off target is that", null, /ETFs are 12\.2 points under/],
+    ['i have 800 to invest >> how much schd is that', 800 / 27.45],
+    ['did i sell apple this year >> did i buy any', 528.4],
+    ['if i sold nvidia how much cash would i have >> and tesla on top', worth('NVDA', 'TSLA')],
+    ['what was the best day last month >> how much did i make that day', null, /on Nov 7, 2026/],
+    ['my worst day last week >> what caused it', null, /on Dec 9, 2026/],
+    ['how much of apple is in voo >> in qqqm', null, /7\.3% of QQQM/],
+    ['what did nvidia do yesterday >> and the day before', null, /on Dec 14, 2026/],
+    ['how much was my account up on december 7 >> and the next day', null, /on Dec 8, 2026/],
+    ['tell me my three biggest positions >> what do they add up to', worth('VOO', 'NVDA', 'AAPL')],
+    ['how much dividend income did i have in q3 >> how does that compare to q2', null, /Q3 2026.*Q2 2026/],
+    ['tell me about my disney position >> how much am i losing', gain('DIS')],
+    ['if nvda goes up 15% >> down 15%', -0.15 * worth('NVDA')],
+    ['if i sold apple and microsoft what would i get >> just apple', worth('AAPL')],
+    ['total worth of apple microsoft and nvidia >> minus microsoft', worth('AAPL', 'NVDA')],
+    ['if my account grows 8% a year for 5 years >> 10 years', ALL * 1.08 ** 10],
+    ['price of voo >> 10 of those >> can i afford them', 6124],
+    ['top 5 holdings >> bottom 5', worth('PLTR', 'DIS', 'O', 'TSLA', 'SCHD')],
+    ['how much is my nvidia worth >> as a share of my stocks', 30.6289],
+    ["what's my cash >> what if i put it all in schd", CASH / 27.45],
+    ['how much was voo on november 20 >> and qqqm >> what are they now', [612.4, 252.6]],
+    ['total deposits in 2026 >> withdrawals? >> so net?', 7450],
+    ['if i sell all my disney >> and palantir too', worth('DIS', 'PLTR')],
+    ['if voo drops 10% >> nvidia too', -0.1 * worth('VOO', 'NVDA')],
+  ]);
+  declines([
+    'how much is my apple worth >> what about the moon >> total',
+    'how much do i make from dividends a year >> from coke only >> a fortnight',
+    'the first one i bought >> how much was it in total',
+    'how much would a 5% drop cost me >> in just crypto',
+    'last 3 trades >> the first one, is it up',
+    'how many of the red ones would make 50 a month >> and the outlay?',
+  ]);
+});
+
+test('a follow-up is answered only when its kind is reliable, and offered in full otherwise', () => {
+  const last = (chain) => {
+    let memory = null; let r;
+    for (const q of chain.split(' >> ')) { r = calculate(q, book, memory); memory = r.memory; }
+    return r;
+  };
+  for (const c of ['how much is my apple worth >> and tesla?', 'dividends this month >> last month', 'how much am i up on nvidia >> in percent', 'if nvidia falls 10% how much do i lose >> 25%',
+    "what's my tesla worth >> what did i pay for it", 'I changed jobs on October 20. What did I buy after that?']) assert.equal(last(c).status, 'answered', c);
+  // Each was answered wrong once, in a conversation written after the rule.
+  for (const c of ['how much is my o position >> worth it?', 'what are my three smallest positions >> get rid of the lot, what do I pocket', 'am I beating voo last week >> and nvidia, is she beating it',
+    'how much cash would i have if i sold all my coke >> and disney', 'What is my Vanguard fund worth? >> And the Schwab one? >> And as a percentage?', 'what if my account drops 5% >> 15%?',
+    'dividends last month >> this month so far', 'what is my average on schd >> on voo',
+    'do my etfs beat voo this month >> do my stocks', 'voo expense ratio >> qqqm >> what does that cost me']) assert.equal(last(c).status, 'declined', c);
+  // What is offered is a whole question, and tapping it answers.
+  const r = last('how much nvda do i have >> how much am i up');
+  assert.equal(r.offered, true);
+  for (const q of r.suggestions) assert.equal(calculate(q, book, r.memory).status, 'answered', q);
 });

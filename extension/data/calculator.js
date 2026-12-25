@@ -35,9 +35,11 @@ import { suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { matchQuestion } from './reader.js';
 import { asOwner } from './calc-owner.js';
-import { follow, frameOf, sceneOf } from './calc-frame.js';
+import { follow, frameOf, LEANS, sceneOf } from './calc-frame.js';
+import { decide, matchStands, standsAlone, WHY_OFFERED } from './calc-sure.js';
 
 export { frameOf, applyFrame } from './calc-frame.js';
+export { decide, kindOf, RELIABLE } from './calc-sure.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -575,10 +577,34 @@ export function calculate(question, book, memory = null) {
   const asked = String(question ?? '').trim();
   const owner = asOwner(asked);
   if (owner?.other) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'not-in-data', 'I can only see the account that’s open here, not someone else’s.')], question: asked, need: null, memory };
-  const r = answer(owner?.text ?? asked, book, memory);
+  const text = owner?.text ?? asked;
+  // A "Did you mean" that was tapped is a whole question, whatever was asked before it.
+  const tapped = !!memory?.offered?.includes(asked);
+  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : answer(text, book, memory), text, tapped ? null : memory, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
-  const { leans: _, ...out } = r;
-  return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: frameOf(r, owner?.text ?? asked, quietly(book), memory) };
+  const { leans: _, how: __, meant: ___, match: ____, ...out } = r;
+  const kept = frameOf(r, text, quietly(book), memory);
+  return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
+}
+
+/**
+ * Only a follow-up of a kind that has proved reliable is answered (calc-sure.js).
+ * For any other, the whole question it seems to be is offered, one tap away.
+ */
+function settled(r, text, memory, book) {
+  if (!memory && r.how?.via !== 'scene') return r;
+  const quiet = quietly(book);
+  const offer = (questions, kind) => { const part = { ...declined({ text, corrections: [] }, 'unclear', questions.length ? WHY_OFFERED : LEANS), ...(questions.length ? { suggestions: questions, offered: true } : {}) }; return { status: 'declined', kind, parts: [part], suggestions: questions, offered: questions.length > 0, question: r.question, need: null, memory: null, leans: true }; };
+  // Matched to a plain question (reader.js), which may have taken something from the one before.
+  if (memory && (r.readAs || r.meant?.length)) return r.readAs && matchStands(text, r.readAs, r.match, memory, quiet) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
+  if (r.status === 'declined') {
+    // What can be made of the follow-up alone isn't what was asked.
+    if (!r.leans && (r.need || standsAlone(text, memory, quiet))) return r;
+    return { ...r, suggestions: [], parts: r.parts.map(({ suggestions, ...p }) => p) };
+  }
+  const { answer: sure, kind, questions } = decide(text, r, memory, quiet, (q) => work(q, quiet, null));
+  if (sure) return { ...r, kind };
+  return offer(questions, kind);
 }
 
 /** The book without counting what is looked at: remembering a question isn't answering it. */
@@ -599,25 +625,25 @@ function answer(question, book, memory) {
   }
   // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
   const match = r.parts.every((p) => p.open || (p.code === 'unclear' && !p.id && !p.need)) ? matchQuestion(question, book, memory) : null;
+  const quiet = quietly(book);
+  const ask = (q) => work(q, quiet, null);
+  const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
   if (match?.status === 'sure') {
     const readAs = match.list[0].question;
     const known = work(readAs, book, null);
     // Answered, or declined for a reason of its own: a page to read first, a day before the first one saved.
     if (known.status !== 'declined' || !known.parts.some((p) => p.code === 'unclear' || p.code === 'unknown-words')) {
       const flat = /\bat 0% a year\b/.test(readAs) ? ['You gave no yearly rate, so this counts on no growth at all.'] : [];
-      return { ...known, question: r.question, readAs, parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
+      return { ...known, question: r.question, readAs, meant, match: match.list[0], parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
     }
   }
-  const quiet = quietly(book);
-  const ask = (q) => work(q, quiet, null);
-  const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
   const parts = r.parts.map(({ open, ...p }) => {
     if (p.status !== 'declined') return p;
     if (meant.length) return { ...p, suggestions: meant };
     const list = suggestionsFor(p, plain(p.question), quiet, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
     return list.length ? { ...p, suggestions: list } : p;
   });
-  return { ...r, parts, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
+  return { ...r, parts, meant, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
 }
 
 /** An answer to a follow-up put in one whole question: says what came from the question before. */
@@ -638,14 +664,16 @@ function keepsAll(again, text, memory, book) {
 /** A follow-up, or a question after a sentence that sets the scene, asked in full. Null when it stands by itself. */
 function leaning(text, asked, book, memory) {
   const works = (t) => work(t, quietly(book), null).status === 'answered';
+  // "How much cash is left" is "how much cash do I have" in plain words, but not after a what-if.
+  const kept = memory?.whatIf && /\bleft\b/i.test(asked) && !/\bleft\b/i.test(text) ? `${text} left` : text;
   const scene = sceneOf(text, quietly(book));
-  const found = scene ? follow(scene.question, scene.frame, quietly(book), works) : memory ? follow(text, memory, quietly(book), works) : null;
+  const found = scene ? follow(scene.question, scene.frame, quietly(book), works) : memory ? follow(kept, memory, quietly(book), works) : null;
   if (!found || (scene && !scene.leans && (found.why || answerOne(text, quietly(book), memory).status === 'answered'))) return null;
   if (found.text) {
     const r = work(found.text, book, null);
-    if (r.status !== 'declined' || r.need || r.parts.some((p) => p.id)) return carriedOn(r, asked, found.text, found.used);
+    if (r.status !== 'declined' || r.need || r.parts.some((p) => p.id)) return { ...carriedOn(r, asked, found.text, found.used), how: { via: scene ? 'scene' : 'frame', shape: found.shape, text: found.text, clear: !!scene?.leans } };
   }
-  return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', found.why ?? 'This leans on the question before it, and I can’t put the two together. Ask it in full.', { open: true })], question: asked, need: null, memory: null, leans: true, ...(found.text ? { restated: found.text } : {}) };
+  return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', found.why ?? LEANS, { open: true })], question: asked, need: null, memory: null, leans: true, ...(found.text ? { restated: found.text } : {}) };
 }
 
 function work(question, book, memory) {
@@ -676,7 +704,7 @@ function work(question, book, memory) {
     status: ok.length === parts.length ? 'answered' : ok.length ? 'partial' : 'declined',
     parts, question: asked,
     need: parts.find((p) => p.need)?.need ?? null,
-    ...(again ? { leans: true } : {}),
+    ...(again ? { leans: true, how: { via: 'older', text: again } } : {}),
     memory: ok.length ? { sym: about?.sym ?? null, syms: about?.sym || about?.group ? null : last.find((p) => p.memory?.syms)?.memory.syms ?? null, group: about?.group ?? null, text: ok.at(-1).memory?.text ?? null } : null,
   };
 }

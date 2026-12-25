@@ -38,8 +38,8 @@ export function runAll(weightsFile, held) {
     const all = calculate(x.text, book, frame);
     useMatcher(null);
     const list = m?.list ?? [];
-    const row = { x, list: list.map((c) => ({ id: c.id, question: c.question })), top: list[0]?.id === x.id, top3: list.slice(0, 3).some((c) => c.id === x.id), offered: all.status === 'declined' && list.slice(0, 3).some((c) => c.id === x.id && plainAnswer(c.question).status !== 'declined'), suggests: (all.suggestions ?? []).length > 0 };
-    if (!all.readAs) return { ...row, stage: 'no', why: !m ? 'blocked' : !list.length ? 'no slots fit' : list[0].no ?? 'the rules refuse it, or its plain question' };
+    const row = { x, offeredOnly: !!all.offered, list: list.map((c) => ({ id: c.id, question: c.question })), top: list[0]?.id === x.id, top3: list.slice(0, 3).some((c) => c.id === x.id), offered: all.status === 'declined' && list.slice(0, 3).some((c) => c.id === x.id && plainAnswer(c.question).status !== 'declined'), suggests: (all.suggestions ?? []).length > 0 };
+    if (!all.readAs) return { ...row, stage: 'no', why: !m ? 'blocked' : !list.length ? 'no slots fit' : list[0].no ?? (all.offered ? 'a follow-up, only offered' : 'the rules refuse it, or its plain question') };
     const [best] = list;
     return { ...row, stage: 'matcher', id: best.id, question: all.readAs, features: best.features, p: best.p, right: !!x.id && (best.id === x.id || (want !== null && saysOf(all) === want)) };
   });
