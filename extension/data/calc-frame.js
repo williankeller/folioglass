@@ -263,7 +263,8 @@ export function say(m) {
       if (m.side && !m.syms?.length) return without ? null : `which ${m.group ? `of my ${m.group === 'Stocks' ? 'stocks' : NAMES[m.group]}` : 'holdings'} are ${m.side}${when}`;
       if (m.each) return m.syms?.length || without ? null : `gain of each ${ONE_OF[m.group] ?? 'holding'}${when}`;
       if (m.cash) return m.when ? `how did my cash change${when}` : null;
-      if (!m.when) return who ? `how much am i up on ${who}${pct}` : without ? `how much am i up on everything except ${without.slice(9)}` : `how much am i up overall${pct}`;
+      if (!m.when) return who && without ? null : who ? `how much am i up on ${who}${pct}` : without ? `how much am i up on everything except ${without.slice(9)}` : `how much am i up overall${pct}`;
+      if (who && without) return null;
       if (m.netOfDeposits) return who ? null : `how did my account do${when} not counting deposits`;
       return who ? (m.group ? `how did ${who} do${when}` : `how much did ${who} change${when}`) : `how did my account do${when}${without}`;
     case 'cost': return m.when ? null : who ? `how much did i pay for ${who}` : `how much did i pay for all my holdings${without && ` except ${without.slice(9)}`}`;
@@ -368,9 +369,10 @@ export function frameOf(result, question, book = null, before = null) {
   const nothing = !m.topic && !m.syms.length && !m.group && !m.cash && !m.time && !m.move && !m.end && !m.figure;
   // Not understood at all: a remark leaves things as they were, but after a real question "that" could be anything in it.
   // A follow-up that couldn't be answered leaves what it leaned on as it was.
+  // gap: a question in between wasn't understood ("and the Schwab one?"), so what follows may be about that: offered, not answered.
   // Except that what it asked for itself ("how many of those would give me 50") was missed, which the next one may lean on.
-  if (!ok.length && result.leans && before) return m.q.nums.length || m.move || /\b(?:would|if|could)\b/i.test(text) ? { ...before, missed: true } : before;
-  if (!ok.length && nothing) return !m.q.unknown.some((w) => !HARMLESS.test(w)) || result.leans || m.q.tokens.length <= 3 || m.q.has('SHOULD', 'WHY', 'TAX', 'IT', 'POINTER') ? before : null;
+  if (!ok.length && result.leans && before) return m.q.nums.length || m.move || /\b(?:would|if|could)\b/i.test(text) ? { ...before, missed: true } : text.trim().split(/\s+/).length > 1 ? { ...before, gap: true } : before;
+  if (!ok.length && nothing) return !m.q.unknown.some((w) => !HARMLESS.test(w)) || result.leans || m.q.tokens.length <= 3 || m.q.has('SHOULD', 'WHY', 'TAX', 'IT', 'POINTER') ? (before && m.q.unknown.some((w) => !HARMLESS.test(w)) ? { ...before, gap: true } : before) : null;
   // One question about several things: every holding it was about, and what else it asked.
   if (m.without.length) Object.assign(base, { sym: null, syms: null, group: null });
   const syms = m.syms.length ? m.syms : read ? [...new Set(read.flatMap((x) => x.syms))] : base.sym && !m.group && !m.last ? [base.sym] : [];

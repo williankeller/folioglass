@@ -431,3 +431,22 @@ test('what fresh conversations got wrong or were refused at first', () => {
     'how many of the red ones would make 50 a month >> and the outlay?',
   ]);
 });
+
+test('a follow-up is answered only when its kind is reliable, and offered in full otherwise', () => {
+  const last = (chain) => {
+    let memory = null; let r;
+    for (const q of chain.split(' >> ')) { r = calculate(q, book, memory); memory = r.memory; }
+    return r;
+  };
+  for (const c of ['how much is my apple worth >> and tesla?', 'dividends this month >> last month', 'how much am i up on nvidia >> in percent', 'if nvidia falls 10% how much do i lose >> 25%',
+    "what's my tesla worth >> what did i pay for it", 'I changed jobs on October 20. What did I buy after that?']) assert.equal(last(c).status, 'answered', c);
+  // Each was answered wrong once, in a conversation written after the rule.
+  for (const c of ['how much is my o position >> worth it?', 'what are my three smallest positions >> get rid of the lot, what do I pocket', 'am I beating voo last week >> and nvidia, is she beating it',
+    'how much cash would i have if i sold all my coke >> and disney', 'What is my Vanguard fund worth? >> And the Schwab one? >> And as a percentage?', 'what if my account drops 5% >> 15%?',
+    'dividends last month >> this month so far', 'what is my average on schd >> on voo',
+    'do my etfs beat voo this month >> do my stocks', 'voo expense ratio >> qqqm >> what does that cost me']) assert.equal(last(c).status, 'declined', c);
+  // What is offered is a whole question, and tapping it answers.
+  const r = last('how much nvda do i have >> how much am i up');
+  assert.equal(r.offered, true);
+  for (const q of r.suggestions) assert.equal(calculate(q, book, r.memory).status, 'answered', q);
+});
