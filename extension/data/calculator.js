@@ -37,6 +37,7 @@ import { joined, withoutChat } from './calc-said.js';
 import { asksFor, misses, repaired } from './calc-guard.js';
 import { isMeant, notOurs, SAYS, wants } from './calc-refuse.js';
 import { because } from './calc-reason.js';
+import { changed } from './calc-altered.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
@@ -645,7 +646,7 @@ function looked(question, book, memory, buttons) {
   const r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
-  if (!talkDoubtsOf()?.tell) { delete out.signs; delete out.stands; }
+  if (!talkDoubtsOf()?.tell) for (const k of ['signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
   if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
@@ -816,6 +817,18 @@ function monthOnly(text, now) {
 
 const has = (xs) => !!xs?.length;
 const ALSO = 'I took this as a question of its own.';
+/** What the rules make of a follow-up that changes one thing in the question just answered. The matcher has no say in these. */
+const ONE_CHANGE = new Set(['swap', 'time', 'number', 'figure', 'more', 'last', 'what-if']);
+function altered(after, last, text, memory, book) {
+  if (memory.lost || memory.missed || memory.gap || memory.answered === false) return null;
+  const quiet = quietly(book);
+  const q = changed(text, memory.text, quiet);
+  if (q) {
+    const x = work(q, quiet, null);
+    if (x.status === 'answered') { const r = last({ ...x, parts: x.parts.map((p) => ({ ...p, restated: q })) }, null); if (!r.guard && r.status === 'answered') return { ...r, kind: 'change' }; }
+  }
+  return after.status === 'answered' && ONE_CHANGE.has(after.kind) ? after : null;
+}
 /** Words no question of its own starts with, when it is short: "and last week", "in dividends", "or Nvidia, how many", "minus 7000". */
 const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:and|or|in|by|with|without|minus|plus|now|just|only|since|of|half of|more than|less than|same|i mean|what about|how about|everything except|instead)\b/i;
 /** 1 for the best, the highest, the most; -1 for the worst, the lowest, the least; 0 for neither, or both. */
@@ -842,6 +855,8 @@ const sureOf = (weights, x) => 1 / (1 + Math.exp(-(weights ?? []).reduce((sum, w
  * the first; what it could be as a follow-up is then a button.
  */
 function inTalk(own, after, last, text, memory, book) {
+  const quick = altered(after, last, text, memory, book);
+  if (quick) return quick;
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const limits = talkDoubtsOf();
@@ -870,7 +885,7 @@ function inTalk(own, after, last, text, memory, book) {
   const leaning = !!m && (m.said === 0 || (m.said <= 5 && MIDWAY.test(text)) || (m.said <= 6 && m.goesBack && /\b(?:it|its|that|those|them|these|they|em)\b|\b(?:too|also|as well|then|though)\W*$/i.test(text)));
   const signs = whole && !leaning && ownSigns({ text, m, best, agrees: agrees(own), other, alone: matchQuestion(text, quiet)?.list?.[0], own, says: (q) => { const x = ask(q); return x.status !== 'declined' && main(x) === main(own); }, after: after.status !== 'answered' ? 0 : sameAnswer(own, after) ? 1 : -1, unsure, echo });
   const stands = signs ? sureOf(limits.own, signs) : 0;
-  const tell = (r) => (limits.tell ? { ...r, signs, stands } : r);
+  const tell = (r) => (limits.tell ? { ...r, signs, stands, ruled: after, best, leaning } : r);
   if (whole && stands >= limits.stands) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;
     return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
