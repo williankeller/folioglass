@@ -9,7 +9,7 @@ import { frequencyOf } from './dividends.js';
 import { calendar, shift } from './calc-time.js';
 import {
   money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, needDetails, needWhole, needActivity, costOf, heldOrSay, notHeld, Decline, r2, daysApart, addsUp, changeOver,
-  recordOn, wholeRecord, recordTotal, periodText, changeText, DAY_MS,
+  recordOn, recordSince, wholeRecord, recordTotal, periodText, changeText, DAY_MS,
 } from './calc-kit.js';
 import { sum, list, newest, cap, tradeText, historySource, onRecord, onAll, periodOf, periodNotes, fromStart, monthName } from './calc-ledger.js';
 import { account } from './calc-whatif.js';
@@ -264,7 +264,7 @@ function biggestThen(q, book) {
   return { headline: `On ${day(r.readAt)}, ${n > 1 ? `your ${n} biggest were ${joinAnd(rows.slice(0, n).map((x) => `${x.s} ${money(x.v)} (${share(x.v)})`))}` : `your biggest holding was ${rows[0].s}: ${money(rows[0].v)}, ${share(rows[0].v)} of your account`}. ${n === 1 ? (now[0]?.symbol === rows[0].s ? `It still is, at ${money(now[0].value)}.` : `Now it’s ${now[0]?.symbol}, ${money(now[0]?.value ?? 0)}.`) : `Now they’re ${joinAnd(now.slice(0, n).map((p) => `${p.symbol} ${money(p.value)}`))}.`}`, values: rows.slice(0, n).map((x) => usd(x.s, x.v)), steps: rows.map((x) => `${x.s}: ${money(x.v)}`), source: saved };
 }
 function valuesThen(q, book) {
-  const r = recordOn(book, q.time);
+  const r = recordSince(book, q.time);
   const { positions } = needHome(book);
   const was = new Map(worthIn(r).map((x) => [x.s, x.v]));
   const rows = [...new Set([...positions.map((p) => p.symbol), ...was.keys()])].map((s) => ({ s, then: was.get(s) ?? 0, now: r2(positions.find((p) => p.symbol === s)?.value ?? 0) })).sort((a, b) => b.now - a.now);

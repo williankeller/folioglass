@@ -66,7 +66,7 @@ test('one share’s price, however it is asked', () => {
 });
 
 test('a closing price comes from a saved day, and today’s price is never called one', () => {
-  answers([['what did nvidia close at yesterday', /at \$190\.99 on Dec 15, 2026/], ['closing price of apple on friday', /on Dec 11, 2026/], ['difference between yesterdays and todays price for apple', 0.84, 271.3], ['is apple higher than yesterday', 0.84], ['is apple higher than last week', /^Yes\. AAPL is up 1\.1%/]]);
+  answers([['what did nvidia close at yesterday', /at \$190\.99 on Dec 15, 2026/], ['closing price of apple on friday', /on Dec 11, 2026/], ['difference between yesterdays and todays price for apple', 0.84, 271.3], ['is apple higher than yesterday', 0.84], ['is apple higher than last week', /^Yes\. AAPL is up 1\.7%/]]);
 });
 
 test('"how is it doing" says today and since you bought', () => {

@@ -44,10 +44,9 @@ const only = (k, from = -Infinity, symbol = null) => done.filter((a) => a.kind =
 const amounts = (xs) => sum(xs.map((a) => a.amount));
 const latest = (xs) => xs.reduce((a, b) => (b.date > a.date ? b : a));
 
-// ---- Saved snapshots: "N days ago" is the last one saved on that calendar day
+// ---- Saved snapshots: "N days ago" is the last one at least N days old
 const worth = (r) => sum(r.positions.map((p) => p.quantity * p.price)) + r.cash;
-const endOfDay = (n) => { const d = new Date(NOW); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n + 1).getTime() - 1; };
-const daysBack = (n) => latest(records.filter((r) => r.readAt <= endOfDay(n)).map((r) => ({ ...r, date: r.readAt })));
+const daysBack = (n) => latest(records.filter((r) => r.readAt <= NOW - n * DAY).map((r) => ({ ...r, date: r.readAt })));
 const then = (r, s) => r.positions.find((p) => p.symbol === s);
 // Yesterday's shares times the price change; shares bought since are not a gain.
 const priceEffect = (r) => sum(r.positions.map((p) => p.quantity * (pos[p.symbol].price - p.price)));
@@ -159,7 +158,7 @@ const ORACLE = {
   'trade-3': () => { const xs = only('sell', new Date(2026, 8, 16).getTime()); return A([usd(amounts(xs))], symbols(xs)); },
   // buys on record are fewer shares than are held, so the first is older
   'trade-4': () => missing(sum(only('buy', undefined, 'NVDA').map((b) => b.shares)) < pos.NVDA.quantity),
-  // total now - total in the snapshot of 7 days ago; over the latter
+  // total now - total in the snapshot at least 7 days old; over the latter
   'time-1': () => A([usd(total - worth(week)), pct(total - worth(week), worth(week))]),
   // the same for 30 days; and shares held then x price change since
   'time-2': () => A([usd(total - worth(month)), usd(priceEffect(month))]),

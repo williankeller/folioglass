@@ -9,7 +9,7 @@ import { THAT_ANSWERS } from './calc-that.js';
 import { WHOLE_ANSWERS } from './calc-whole.js';
 import { NAMES } from './calc-words.js';
 import {
-  money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, needWhole, needDetails, costOf, heldOrSay, notHeld, Decline, periodText, daysApart, recordOn, wholeRecord, r2, unreadNote,
+  money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, needWhole, needDetails, costOf, heldOrSay, notHeld, Decline, periodText, daysApart, recordOn, recordSince, wholeRecord, r2, unreadNote,
 } from './calc-kit.js';
 import { sum, list, newest, nameOf, cap, itemLine, historySource, onRecord, onAll, periodOf, periodNotes, readBack } from './calc-ledger.js';
 import { KIND, asRead, groupWord, account, heldPriced, needCash } from './calc-whatif.js';
@@ -291,7 +291,7 @@ const worth = (ps) => r2(ps.reduce((n, p) => n + p.quantity * p.price, 0));
 const TRADED = 'This is what they were worth, so buys and sales since count too, not only prices.';
 function groupsThen(q, book) {
   const a = needHome(book);
-  const r = wholeRecord(recordOn(book, q.time));
+  const r = wholeRecord(recordSince(book, q.time));
   const now = (g) => a.positions.filter((p) => p.kind === KIND[g]).reduce((n, p) => n + p.value, 0);
   const rows = GROUPS.map((g) => ({ g, then: worth(inRecord(r, g)), now: r2(now(g)) }));
   const cash = a.state === 'ok' ? [{ g: 'Cash', then: r2(r.cash), now: r2(a.cash) }] : [];
@@ -301,7 +301,7 @@ function groupsThen(q, book) {
 function partThen(q, book) {
   const a = needHome(book);
   const g = q.groups[0] ?? null;
-  const r = wholeRecord(recordOn(book, q.time));
+  const r = wholeRecord(recordSince(book, q.time));
   const list1 = inRecord(r, g);
   const v = worth(list1);
   const now = r2(a.positions.filter((p) => !g || p.kind === KIND[g]).reduce((n, p) => n + p.value, 0));
