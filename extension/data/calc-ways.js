@@ -3,7 +3,9 @@
 // date", "down today but up overall". A pattern takes the whole question or
 // nothing. Pure functions, no browser APIs.
 
-const X = "(?:my |the )?((?!(?:my|the|all|any|what|which|when|how|if|every|each|total|best|worst|i|it|is|a|to|in|into|on|of|for|from|with|last|first|it|that|them|this|those|everything)\\b)[a-z][a-z0-9.&'-]*(?: (?!(?:and|or|not|for|with|today|this|last|since|a|each|every|when|at|in|on|to|instead|do|does|did|is|are|was|were|gain|gains|loss|profit|return|weight|dividend|dividends|ex|shares|including|a|per|until|would|will|needed|pay|pays|paid|go|goes|gone|altogether|made|have|i|buys?|purchases?|percent|share)\\b)[a-z][a-z0-9.&'-]*)?)(?: stock| shares| fund)?";
+import { KNOWN_ETFS } from './portfolio.js';
+
+const X = "(?:my |the )?((?!(?:my|the|all|any|what|which|when|how|if|every|each|total|best|worst|i|it|is|a|to|in|into|on|of|for|from|with|last|first|it|that|them|this|those|everything|today|yesterday|now|and|or|by)\\b)[a-z][a-z0-9.&'-]*(?: (?!(?:and|or|not|for|with|today|this|last|since|a|each|every|when|at|in|on|to|instead|do|does|did|is|are|was|were|gain|gains|loss|profit|return|weight|dividend|dividends|ex|shares|including|a|per|until|would|will|needed|pay|pays|paid|go|goes|gone|altogether|made|have|i|buys?|purchases?|percent|share)\\b)[a-z][a-z0-9.&'-]*)?)(?: stock| shares| fund)?";
 const USD = '(\\$?\\d[\\d,.]*(?: ?(?:k|m|grand|thousand|million|dollars|bucks))?)';
 const N = '(\\d+|two|three|four|five|six|seven|eight|nine|ten)';
 const THING = '(?:holdings?|stocks?|positions?|investments?|ones?|things?|funds?|companies|company|names?|shares?|tickers?|etfs?)';
@@ -17,6 +19,8 @@ const re = (s) => new RegExp(`^\\W*(?:(?:so|and|ok|okay|hey|hi|please|well|now),
 const time = (t) => (t?.trim() ? ` ${t.trim()}` : '');
 const day = (t) => t.trim();
 const many = (kind) => (/^etf/i.test(kind) ? 'ETFs' : 'holdings');
+const NTH = '(2nd|3rd|4th|5th|6th|second|third|fourth|fifth|sixth)';
+const nth = (w) => ({ '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth', '6th': 'sixth' }[w.toLowerCase()] ?? w.toLowerCase());
 const SAME = '(?:instead of|and not|rather than|not|over)';
 
 export const WAYS = [
@@ -124,6 +128,37 @@ export const WAYS = [
   [re('(?:my |the )?bonds?(?: funds?| etfs?| holdings| allocation)?'), () => 'do i own any bonds'],
   [re('(?:when )?(?:was (?:this|it|that|the data|my data|my account) )?(?:last |latest )(?:updated?|read|refreshed|synced|sync|refresh)(?: when)?'), () => 'when were my numbers updated'],
   [re('when (?:were|was) (?:my |the |these )?(?:numbers?|data|account(?: value| data)?|balance|figures) last (?:read|updated|refreshed|synced)'), () => 'when were my numbers updated'],
+
+  // ---- Places in an order, events, and what is close to them (calc-rank.js) ----
+  [re(`(?:which|what) ?(?:${THING})? (?:made|earned|gained|brought)(?: me)? (?:the )?${NTH} (?:most|best)(?: money| profit)?${WHEN}`), (m) => `what was my ${nth(m[1])} best holding${time(m[2])}`],
+  [re(`(?:which|what) ?(?:${THING})? (?:lost|cost)(?: me)? (?:the )?${NTH} (?:most|worst)(?: money)?${WHEN}`), (m) => `what was my ${nth(m[1])} worst holding${time(m[2])}`],
+  [re(`${LEAD}${NTH}[- ](best|worst) (?:${THING}|performer)${HOLD}${WHEN}`), (m, s) => (/\b(?:my|holdings?|performer|i (?:own|have|hold))\b/i.test(s) ? `what was my ${nth(m[1])} ${m[2]} holding${time(m[3])}` : null)],
+  [re(`(?:which |what )?(?:of my )?${THING}? ?(?:has|have|with|is|had|pays?|yields?)? ?(?:the |my )?${NTH}[- ]?(highest|lowest|biggest|largest|smallest|most|least)(?: in)? (dividend yield|yield on cost|yield|value|gain|percent gain|percent return|share price|price per share|cost|dividends?)${WHEN}`), (m) => `which holding has the ${nth(m[1])} ${/high|big|larg|most/i.test(m[2]) ? 'highest' : 'lowest'} ${{ yield: 'dividend yield', 'percent return': 'percent gain', 'price per share': 'share price', dividend: 'dividends' }[m[3].toLowerCase()] ?? m[3]}${time(m[4])}`],
+  [re(`(?:what |how much )?(?:percent|percentage|%|share)? ?(?:of (?:my |the )?(?:account|portfolio) )?(?:is |are |of )?(?:in )?(?:my |the )?top ${N}(?: holdings| stocks| positions)? (?:without|excluding|except|not counting|leaving out|minus|ignoring|besides) (?:my |the )?(etfs|funds|individual stocks|crypto|[a-z.]+)(?:,? (?:(?:in|as) )?(?:a )?(?:percent|%|share)(?: of (?:my )?(?:account|portfolio))?)?`), (m, s) => (/percent|%|share|how much/i.test(s) ? `what percent of my account are my top ${m[1]} holdings without ${/etfs|funds/i.test(m[2]) ? 'my etfs' : /^(?:individual|crypto)/i.test(m[2]) ? `my ${m[2]}` : m[2]}` : null)],
+  [re(`(?:rank|compare|order|sort) ${X},? (?:and )?${X},? (?:and |or )?${X}(?: by (.+))?`), (m) => { const by = m[4] ?? 'gain'; const t = by.match(/ (this .+|last .+|today|since .+|in the .+)$/i); const w = t ? by.slice(0, t.index) : by; const to = /percent|%/i.test(w) ? 'percent gain' : /gain|made|profit|return|performance|p&l/i.test(w) ? 'how much i made on each' : /value|size|worth/i.test(w) ? 'value' : /dividend/i.test(w) ? 'dividends' : /price/i.test(w) ? 'share price' : null; return to && `rank ${m[1]}, ${m[2]} and ${m[3]} by ${to}${t ? ` ${t[1]}` : ''}`; }],
+  [re(`which (?:one )?(?:of (?:them |these )?)?(?:did i|have i) (?:buy|bought) first,? (?:of |out of )?${X},? (?:or |and )?${X}(?:,? (?:or|and) ${X})?`), (m) => `which did i buy first ${m[1]} ${m[3] ? `${m[2]} or ${m[3]}` : `or ${m[2]}`}`],
+  [re(`which (?:one )?(?:did i|have i|do i) (?:buy|bought)(?: the)? most (?:often|times),? (?:of |out of )?${X},? (?:or |and )?${X}(?:,? (?:or|and) ${X})?`), (m) => `which did i buy most often ${m[1]} ${m[3] ? `${m[2]} or ${m[3]}` : `or ${m[2]}`}`],
+  [re(`(?:how much |what )?(?:(?:cash|money)(?: did i have| was there| i had)?|(?:was )?my (cash|account)(?: balance| value| worth)?(?: worth)?|was my account(?: worth)?|account value) (?:at|on|on the day of|the day of|when i (?:was at|hit)) (?:my |the )?(peak|highest value|lowest value|(?:last|first|biggest) (?:deposit|buy|sale|withdrawal))`), (m, s) => `how much ${/cash|money/i.test(s) ? 'cash did i have' : 'was my account worth'} on the day of my ${m[2]}`],
+  [re(`(?:how much |what )?(?:was|is) (?:my )?${X} worth (?:at|on|on the day of|the day of) my (peak|highest value|lowest value|(?:last|first|biggest) (?:deposit|buy|sale|withdrawal))`), (m) => `how much was my ${m[1]} worth on the day of my ${m[2]}`],
+  [re(`(?:how much (?:did i|have i) )(deposit|deposited|withdraw|withdrawn|(?:get|got|received?) in dividends|(?:spend|spent) on buys) since my (?:account(?:'s)? )?(peak|high|highest value|low|lowest value|(?:last|first|biggest) (?:deposit|buy|sale|withdrawal))`), (m) => `how much did i ${/^dep/i.test(m[1]) ? 'deposit' : /^with/i.test(m[1]) ? 'withdraw' : /div/i.test(m[1]) ? 'get in dividends' : 'spend on buys'} since my ${/^high$/i.test(m[2]) ? 'peak' : /^low$/i.test(m[2]) ? 'lowest value' : m[2]}`],
+  [re(`(?:did i |do i |are my |were my |was |have my |is )?(?:(?:reinvest|drip)(?:ing)? (?:my |the )?)?(?:${X} )?dividends? ?(?:been |being |get |getting )?(?:reinvested|reinvest|dripped|drip)?`), (m, s) => (/reinvest|\bdrip/i.test(s) ? `were my ${m[1] ? `${m[1]} ` : ''}dividends reinvested` : null)],
+  [re(`(?:what if |how much (?:if|would i have if) )?(?:if )?(?:i(?:'d| had) )(?:reinvested|dripped) (?:my |the |all (?:my |the )?)?${X}(?:'s)? dividends?`), (m) => `how much would my ${m[1]} be worth if its dividends had been reinvested`],
+  [re(`(?:what |how much )?(?:do |does )?${X} and ${X} (?:pay|paying|pays)(?: me)?(?: together| combined)?(?: a year| per year| yearly)?(?: together| combined)?(?: in dividends)?`), (m, s) => (/\b(?:together|combined)\b/i.test(s) && /year/i.test(s) ? `how much do ${m[1]} and ${m[2]} pay me a year together` : null)],
+  [re(`(?:which|what|who) ?(?:of my )?${THING}? (?:will )?(?:pays?|paying|pay out)(?: me)?(?: (?:a )?dividends?)? (in (?:january|february|march|april|may|june|july|august|september|october|november|december)|next (?:week|month|quarter))`), (m) => `which holdings will pay me a dividend ${m[1]}`],
+  [re(`(?:which|what) ?(?:of my )?${THING}? (?:have i|did i|i have|i've) never (?:sold|sell)(?: any(?: of)?)?`), () => 'which holdings have i never sold any of'],
+  [re(`(?:which|what) ?${THING}? (?:did i|i) (?:have|own|hold) ${AGO}`), (m) => `which holdings did i have ${m[1]}`],
+  [re(`${LEAD}(?:gain|profit|return) on (?:my |the )?${X} (?:that )?i bought${WHEN}`), (m) => `how much am i up on the ${m[1]} i bought${time(m[2])}`],
+  [re(`(?:what )?if i(?:'d never|'d not| had never| had not| hadn'?t| never) (?:sold|sell) (?:my )?${X}`), (m) => `how much would my account be worth if i had never sold ${m[1]}`],
+  [re('(?:what )?if i(?: had|\'d)? (?:never|not) withdr[ae]wn?(?: (?:anything|any money))?'), () => 'how much would my account be worth if i had never withdrawn anything'],
+  [re(`(?:which|what) (?:is|costs) (?:cheaper|less),? (?:a share of |one )?${X} or ${X}(?: per share)?`), (m) => (KNOWN_ETFS.has(m[1].toUpperCase()) && KNOWN_ETFS.has(m[2].toUpperCase()) ? null : `is a share of ${m[1]} cheaper than a share of ${m[2]}`)],
+  [re(`is ${X} (?:cheaper|less expensive)(?: per share)? than ${X}`), (m) => `is a share of ${m[1]} cheaper than a share of ${m[2]}`],
+  [re(`how (?:much|far) (?:do|must|would|should) (?:my )?(?:losers|losing (?:stocks|holdings|positions)|(?:holdings|stocks) (?:that are )?down) (?:need to |have to )?(?:rise|go up|gain|climb|recover)(?: (?:to )?(?:break even|be even|recover|get (?:back )?(?:to )?even))?`), () => 'how much do my losing holdings need to rise to break even'],
+  [re(`${LEAD}(?:top )?${N} (best|worst) days${WHEN}`), (m) => `what were my ${m[1]} ${m[2]} days${time(m[3])}`],
+  [re(`(?:how many )?(weeks|months)(?: in a row)?(?: have i been| am i| i've been| i am)? ?(up|down|green|red|losing|winning) ?(?:in a row|straight|running)?`), (m, s) => (/in a row|straight|running/i.test(s) ? `how many ${m[1]} in a row have i been ${/up|green|win/i.test(m[2]) ? 'up' : 'down'}` : null)],
+  [re('(?:have i|has my account) (?:really )?been (up|down) (?:\\d+|two|three|four|five|six) (weeks|months) in a row'), (m) => `how many ${m[2]} in a row have i been ${m[1]}`],
+  [re('(?:average monthly (?:buys|purchases)|(?:my )?average (?:buys|purchases|spend(?:ing)? on (?:buys|stocks)) (?:a|per|each) month|how much do i (?:buy|invest)(?: for)? (?:a|per|each) month(?: on average)?)'), () => 'how much do i spend on buys a month on average'],
+  [re('how (?:often do i deposit|long between (?:my )?deposits|many days between (?:my )?deposits)(?: on average)?'), () => 'how many days are there between my deposits on average'],
+  [re(`(?:at|with) my (?:usual|normal|average|regular) deposits?,? (?:when|how long|how many months)(?: (?:do|will|would|does it take|until|till|to))?(?: (?:i|to))? ?(?:reach|hit|get to|have)? ?${USD}`), (m) => `at my usual deposits when do i reach ${m[1]}`],
 
   // ---- Said another way ----
   [re(`(?:which |what |list |show me )?(?:of )?(?:my )?${THING}${HOLD} ?(?:that )?(?:are |is |trading )?(?:under ?water|below (?:my |their |the )?(?:cost|purchase price|buy price|average(?: cost)?|what i paid(?: for (?:it|them))?))`), (m, s) => `which ${many(s.match(/etf|funds?/i)?.[0] ? 'etf' : '')} are down`],

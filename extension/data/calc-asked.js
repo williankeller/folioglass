@@ -9,6 +9,7 @@
 
 import { THAT } from './calc-that.js';
 import { WHOLE } from './calc-whole.js';
+import { RANK } from './calc-rank.js';
 
 const U = '(?:@u|@n)';
 const H = '(?:@h|@n shares?)';
@@ -105,6 +106,7 @@ const SENTENCES = [
 
   ...THAT,
   ...WHOLE,
+  ...RANK,
 ].map(([id, re, names = [], more = {}]) => ({ id, re: new RegExp(`^${re}$`), names, ...more }));
 
 const MARK = { usd: '@u', pct: '@p', shares: '@h' };

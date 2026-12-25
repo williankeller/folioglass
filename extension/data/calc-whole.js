@@ -70,7 +70,7 @@ export const WHOLE = [
 
 const last = (book) => { const { snap } = book; const r = book.records.at(-1); return snap && (!r || r.readAt < snap.readAt) ? { readAt: snap.readAt, accountValue: snap.accountValue, cash: snap.buyingPower, positions: snap.positions } : r; };
 /** A holding's price in a snapshot, in today's shares, or null. */
-function priceIn(book, r, symbol) {
+export function priceIn(book, r, symbol) {
   const p = r.positions.find((x) => x.symbol === symbol);
   if (!(p?.price > 0)) return null;
   const split = r === last(book) ? null : splitsBetween(r, last(book), book.records)[`${p.kind}:${symbol}`];
@@ -295,7 +295,7 @@ function atHigh(q, book) {
 // ---- One by one ---------------------------------------------------------------------------------------
 
 /** What prices made in each day, week, month or quarter of a time, oldest first. */
-function periods(q, book, unit) {
+export function periods(q, book, unit) {
   const [first] = needRecords(book); const end = last(book);
   const t = q.time;
   if (t?.future) throw new Decline('unclear', 'That time hasn’t come yet.');
@@ -312,12 +312,12 @@ function periods(q, book, unit) {
     if (!c || c.unsure.length) continue;
     const name = unit === 'day' ? day(a) : unit === 'week' ? `week of ${day(a)}` : unit === 'month' ? monthName(a) : `Q${Math.floor(new Date(a).getMonth() / 3) + 1} ${new Date(a).getFullYear()}`;
     const total = c.change?.amount ?? r2(valueIn(till) - valueIn(base));
-    rows.push({ name, v: r2(c.priceEffect), pct: c.pricePct, all: total, cut: b > book.now ? 'so far' : base === first && first.readAt >= a ? `from ${day(first.readAt)}` : null });
+    rows.push({ name, v: r2(c.priceEffect), pct: c.pricePct, days: daysApart(base.readAt, till.readAt), all: total, cut: b > book.now ? 'so far' : base === first && first.readAt >= a ? `from ${day(first.readAt)}` : null });
   }
   if (!rows.length) throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare those ${unit}s.`, { historyStart: first.readAt });
   return { rows, early, first };
 }
-const named = (r) => `${r.name}${r.cut ? ` (${r.cut})` : ''}`;
+export const named = (r) => `${r.name}${r.cut ? ` (${r.cut})` : ''}`;
 const FROM_PRICES = 'From price moves. Deposits, withdrawals and dividends aren’t in it.';
 function eachPeriod(q, book) {
   const { unit } = q.ask; const { rows, early, first } = periods(q, book, unit);
