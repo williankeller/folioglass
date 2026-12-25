@@ -96,8 +96,9 @@ export function expected(q, book) {
   const entries = calendarFor(book, to).filter((e) => (!sym || e.symbol === sym) && (from <= book.now || e.date >= from));
   const total = sum(entries);
   const conf = sum(entries.filter((e) => e.status === 'confirmed'));
+  const count = q.has('HOWMANY') && entries.length ? `${plural(entries.length, 'payment')}: ` : '';
   const split = !total ? '' : !conf ? ', an estimate' : r2(conf) === total ? ', confirmed by Robinhood' : `: ${money(conf)} confirmed and ${money(total - conf)} estimated`;
-  const values = [usd('Expected', total), usd('Confirmed', conf), usd('Estimated', total - conf)];
+  const values = [...(count ? [num('Payments', entries.length)] : []), usd('Expected', total), usd('Confirmed', conf), usd('Estimated', total - conf)];
   const steps = [...list(entries, entryLine), `Added up: ${money(total)}`];
   const base = { notes: [...(total > conf ? [ESTIMATE] : []), ...gaps, ...(t ? [] : ['You didn’t say a period, so this is the next 90 days, as on Snapshot.'])], source: `Each holding’s dividend history, read ${day(book.details.readAt)}` };
   // "This year" holds both what came and what is to come.
@@ -109,12 +110,12 @@ export function expected(q, book) {
     if (got == null) return { headline: `About ${money(total)} more in dividends${sym ? ` from ${sym}` : ''} is expected ${when}, by ${day(to)}${split}. I can’t say what you already received ${when}.`, values, steps, ...base };
     values.push(usd('Already received', got), ...(conf && r2(conf) !== total ? [usd('Received and confirmed', got + conf)] : []), usd(`In all ${when}`, got + total));
     steps.push(`Already received: ${money(got)}`, `${money(got)} + ${money(total)} = ${money(got + total)}`);
-    return { headline: !total ? `I don’t see any more dividends${sym ? ` from ${sym}` : ''} coming ${when}. You ${got ? `already received ${money(got)}` : 'haven’t received any yet'}.` : left ? `About ${money(total)} in dividends${sym ? ` from ${sym}` : ''} is still to come ${when}${split}. You’ve already received ${money(got)}.`
+    return { headline: !total ? `I don’t see any more dividends${sym ? ` from ${sym}` : ''} coming ${when}. You ${got ? `already received ${money(got)}` : 'haven’t received any yet'}.` : left ? `${count}${count ? 'about' : 'About'} ${money(total)} in dividends${sym ? ` from ${sym}` : ''} is still to come ${when}${split}. You’ve already received ${money(got)}.`
       : `${sym ? `${sym} should pay you` : 'You should get'} about ${money(got + total)} in dividends ${when}: ${money(got)} already received${conf && r2(conf) !== total ? `, ${money(conf)} confirmed (${money(got + conf)} so far) and about ${money(total - conf)} estimated` : ` and about ${money(total)} still to come`} by ${day(to)}.`, values, steps, ...base };
   }
   const when = t ? periodText(t) : 'in the next 90 days';
   if (!entries.length) return { headline: `I don’t see any dividends${sym ? ` from ${sym}` : ''} coming ${when}.`, values, steps: [], ...base };
-  return { headline: `${sym ? `${sym} should pay you` : 'You can expect'} about ${money(total)} in dividends ${when}${split}.`, values, steps, ...base };
+  return { headline: `${count}${sym ? `${sym} should pay you` : count ? 'you can expect' : 'You can expect'} about ${money(total)} in dividends ${when}${split}.`, values, steps, ...base };
 }
 
 export function nextDividend(q, book) {
@@ -215,7 +216,7 @@ export function incomeKinds(q, book) {
   const time = periodOf(q, book);
   const items = onRecord(book, time, `your income ${time.when}`);
   const rows = KINDS.filter(([t]) => q.has(t)).map(([tag, k, name, sign]) => ({ tag, name, sign, items: items.filter((a) => a.kind === k) }));
-  if (rows.some((r) => ['deposits', 'withdrawals', 'buys', 'sales'].includes(r.name))) return moneyKinds(q, book, time, rows);
+  if (q.has('MORE', 'LESS', 'OVER', 'UNDER', 'THAN', 'DIFF') || rows.some((r) => ['deposits', 'withdrawals', 'buys', 'sales'].includes(r.name))) return moneyKinds(q, book, time, rows);
   const total = sum(rows.flatMap((r) => r.items));
   return { headline: `You received ${joinAnd(rows.map((r) => `${money(sum(r.items))} in ${r.name}`))} ${time.when}: ${money(total)} together.`, values: [usd('Together', total), ...rows.map((r) => usd(cap(r.name), sum(r.items)))], steps: [...rows.map((r) => `${cap(r.name)}: ${plural(r.items.length, 'payment')}, ${money(sum(r.items))}`), `Added up: ${money(total)}`], ...pastBase(book, time) };
 }

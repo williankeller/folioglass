@@ -202,7 +202,7 @@ function sameAbout(text, before, book) {
     const noun = Object.entries(ONE_OF).find(([t]) => was.has(t))?.[1];
     return noun && Object.keys(ONE_OF).filter((t) => was.has(t)).length === 1 ? `${text.replace(/\bone\b/i, noun)}${was.syms.length === 1 ? `${/buy|sale/.test(noun) ? ' of' : ' from'} ${was.syms[0].symbol}` : ''}` : null;
   }
-  const lead = text.match(/^\W*(?:(?:and|so|ok|but|then)\s+)*(?:(?:what|how) about|and)\s+(?:(?:on|for|from|in|with|the)\s+)?/i) ?? text.match(/^\W*(?:just |only )?(?:from|for|on|in)\s+(?=\S+(?: \S+){0,2}\W*$)/i);
+  const lead = text.match(/^\W*(?:(?:and|so|ok|but|then)\s+)*(?:(?:what|how) about|and|any)\s+(?:(?:on|for|from|in|with|the)\s+)?/i) ?? text.match(/^\W*(?:just |only )?(?:from|for|on|in)\s+(?=\S+(?: \S+){0,2}\W*$)/i);
   const rest = bareText(text.slice(lead?.[0].length ?? 0));
   const [q, old] = [readQuestion(rest, book), readQuestion(before, book)];
   if (!q.tokens.length || q.tokens.length > 3 || q.unknown.length || q.note) return null;
@@ -243,6 +243,7 @@ function sameAbout(text, before, book) {
     } else if (t.tag === 'TIME') out = `${bareText(out)} ${t.text}`;
     else if (['SYM', 'GROUP', 'BENCH'].includes(t.tag)) {
       if (old.has('DIVIDEND', 'INCOME') && t.tag !== 'BENCH') out = `${bareText(out)} from ${t.text}`;
+      else if (old.has('DAY') && old.has('BIGGEST', 'SMALLEST')) out = `${bareText(out)} for ${t.text}`;
       // "How did I do this month", "and VOO?".
       else if (time && old.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL') && !old.has('BIGGEST', 'SMALLEST', 'WHICH', ...FLOWS)) out = `how did ${t.tag === 'GROUP' ? 'my ' : ''}${t.text} do ${time}`;
       else return null;
@@ -315,6 +316,8 @@ function moreOf(text, memory, book) {
     }
   }
   if (POINTS.test(text)) return null;
+  // "Which stock helped most", after a week's gain: in that week.
+  if (q.has('MOVERS') && !q.time && readQuestion(memory.text, book).time) return `${bareText(text)} ${readQuestion(memory.text, book).tokens.find((t) => t.tag === 'TIME').text}`;
   // "From who", "which one": the answer before names it.
   if (/^\W*(?:and )?(?:from |by )?(?:who|whom|which(?: one| stock| company| fund)?|what(?: stock| company| one))\W*$/i.test(text)) {
     const old = readQuestion(memory.text, book);

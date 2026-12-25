@@ -199,6 +199,19 @@ test('histories, shares of days, and what one trade or period says about another
   ]);
 });
 
+test('averages, ranks and pairs', () => {
+  answers([
+    ['rank my stocks by gain this week', [48, 36], /^This week, by holding/], // AAA 50 to 46 on 12
+    ['average AAA price this week', 47], // 48, 47, 46
+    ['average purchase size', [180, 360]], // 260 and 100
+    ['how many buys vs sells this year', [2, 1]],
+    ['deposit history', [], /Dec 13, 2026 \$200\.00; Oct 5, 2026 \$100\.00/],
+    ['did i have more money on dec 14 than now', 24, /^Yes\. /],
+    ['how much is my account up this week >> which stock helped most', 50, /this week/], // VOO 105 to 110 on 10
+    ['did i sell any VOO >> any AAA', 90],
+  ]);
+});
+
 test('shorthand becomes a period only when it can be nothing else', () => {
   answers([
     ['1w AAA', 6.12], // $49 on Dec 9 to $46

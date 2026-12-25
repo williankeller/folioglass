@@ -61,6 +61,11 @@ const RULES = [
   [/\b(dividends?|income|deposits|spending|trades|buys|gains?|performance|returns?|interest)( (?:i|we) (?:got|made|received))? (vs\.?|versus|compared to|than|against) last (week|month|quarter|year)(?=\W*$)/gi, (w, what, who, v, u, at, all) => (/\b(?:this|today|yesterday|last|since|in)\b/i.test(all.slice(0, at)) ? w : `${what} this ${u} ${v} last ${u}`)],
   [/\b(?:am|are) (i|we) (deposit|spend|buy|earn|gett?|invest|withdraw|sell|receiv|mak|contribut)(?:e)?ing (more|less)( [a-z ]+?)? than last (week|month|quarter|year)\b/gi, (_, who, v, more, what, u) => `did ${who} ${{ gett: 'get', receiv: 'receive', mak: 'make', contribut: 'contribute' }[v.toLowerCase()] ?? v} ${more}${what ?? ''} this ${u} than last ${u}`],
 
+  [/^(\W*)(?:what(?:'s|s| is| was) )?the damage(?= |\W*$)/i, '$1how did i do'],
+  [/\bhow much (richer|better off|wealthier|poorer|worse off) (?:am i|are we) than (?:(?:i|we) (?:was|were) )?(?=(?:a|an|one|two|three|\d+) )/gi, (_, x) => `how much am i ${/rich|better|wealth/i.test(x) ? 'up' : 'down'} since `],
+  [/\bdid (?:i|we) have (more|less)(?: money| cash)? (?:on |in |at )?(?=(?:the )?(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d|last|start|end|a )[^?]* than (?:now|today|i do(?: now)?|we do(?: now)?)\W*$)(.*?) than .*$/gi, (_, x, at) => `is my account ${/more/i.test(x) ? 'down' : 'up'} compared to ${at}`],
+  [/\bany days? (over|above|under|below|with more than|better than|of more than) (?=\$?\d)/gi, 'any days i gained over '],
+
   // ---- Highs, days ----
   [/\b(?:graph|chart|plot|timeline|log) of (?:my )?(account|portfolio|balance|account balance|account value|[a-z.]+(?='s price| price))(?:'s)?(?: price)?\b/gi, (w, x) => (/^(?:account|portfolio|balance|account balance|account value)$/i.test(x) ? 'my balance history' : `${x} price history`)],
   [/\b(did|has|have) (?:everything|all (?:of )?my (?:stocks|holdings|positions)|all of them|every (?:stock|holding|position)) (?:go|gone|went|drop|dropped|fall|fell|rise|rose|been)(?: (up|down))?(?= (?:today|yesterday|this|last|since)\b)/gi, (w, v, dir) => `which holdings went ${dir ?? (/drop|fall|fell/i.test(w) ? 'down' : 'up')}`],
@@ -85,6 +90,9 @@ const RULES = [
 
   // ---- Money in and out ----
   [/\b(deposit|trade|buy|purchase|sale|dividend|withdrawal|order|payment) size\b/gi, '$1'],
+  [/\b(?:show|list|see)?(?: me)?(?: all)?(?: of)?(?: my| the)? ?\b(deposit|withdrawal|interest) (?:history|log|record|list|records)\b/gi, (_, x) => ` when were my ${x}${/interest/i.test(x) ? ' payments' : 's'}`],
+  [/^(\W*)(?:list|show)(?: me)?(?: all| each| every)?(?: of)?(?: my| the)? (deposit|withdrawal)s?\b/i, '$1when were my $2s'],
+  [/\b(put in|deposited|added) (vs\.?|versus|compared to|against) what (?:it's|its|it is|i have|my account is|i've got)(?: worth)?(?: now| today)?/gi, 'deposited $2 my account value'],
   [/\bhow much (?:did|have) (i|we) saved?(?= (?:in|this|last|since|so far)\b)/gi, 'how much did $1 deposit'],
   [/\b(?:did|has) (?:the|my) (\$?\d[\d,.]*k?)(?: deposit| transfer)? (?:go in|go through|gone in|gone through|arrived?|landed?|cleared?|hit|come in|came in)(?: yet)?\b/gi, 'did i deposit $1'],
   [/^(\W*)(?:is|did|has) (?:my|the) (?:last |latest )?(deposit|transfer) (?:in|go in|go through|gone through|arrived?|landed?|cleared?|there|posted)(?: yet| already)?(?=\W*$)/i, '$1when was my last deposit'],
@@ -135,6 +143,9 @@ const RULES = [
   [/\bhow much(?: money)? (?:did|have) (i|we) (?:add|added)(?= (?:in|on|this|last|since|yesterday|today|over|so far)\b| *[?.!]*$)/gi, 'how much were my deposits and buys'],
 
   [/^(\W*)(?:(?:is|are) (?:there )?)?(?:anything|something|any (?:orders?|trades?|transactions?|transfers?))(?: still)? pending\b/i, '$1pending transactions'],
+
+  [/\blast time (i|we) (?:touched|messed with|did anything with|moved)\b/gi, 'last time $1 traded'],
+  [/\bhow much do (?:i|we) (?:usually|normally|typically|generally) (buy|sell|spend|invest|put in|deposit)(?: (?:at a time|at once|each time|every time|per (?:trade|buy|purchase)|on a (?:trade|buy|purchase)))\b/gi, (_, v) => `what is my average ${{ sell: 'sale', 'put in': 'deposit', deposit: 'deposit' }[v.toLowerCase()] ?? 'buy'}`],
 
   // ---- Trades ----
   [/\b(?:did|do|have|am) (i|we) (buy|bought|sell|sold|buying|selling) or (?:sell|sold|buy|bought|selling|buying) more\b/gi, (_, who, v) => (/^b/i.test(v) ? `how much more did ${who} buy than sell` : `how much more did ${who} sell than buy`)],

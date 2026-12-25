@@ -366,6 +366,18 @@ export function averageValue(q, book) {
   return { headline: `Your account averaged ${money(avg)} ${q.time ? periodText(q.time) : `since ${day(rows[0].at)}`}, over the ${rows.length} days I saved.`, values: [usd('Average', avg), num('Days', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${money(r.v)}`), notes: [savedDays(rows)], source: saved };
 }
 
+/** "Average NVDA price this month": over the days that were saved. */
+export function averagePrice(q, book) {
+  const { symbol } = q.syms[0];
+  if (!heldOrSay(book, symbol)) return notHeld(symbol);
+  oneOf(book, symbol);
+  const rows = [...new Map(priceRows(q, book, symbol).map((r) => [new Date(r.at).toDateString(), r])).values()];
+  if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved prices of ${symbol} for that yet.`);
+  if (daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved prices of ${symbol} only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
+  const avg = rows.reduce((n, r) => n + r.v, 0) / rows.length;
+  return { headline: `${symbol} averaged ${money(avg)} ${periodText(q.time)}, over the last price of each of the ${rows.length} days I saved.`, values: [usd('Average price', avg), num('Days', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${money(r.v)}`), notes: ['That’s its market price, not what you paid.'], source: saved };
+}
+
 export const CROSSED = /\b(cross|crossed|hit|reach|reached|pass|passed|surpass|surpassed|get to|got to|go over|went over|go above|went above|go below|went below|go under|went under|break|broke)\b/i;
 /** Days above or below an amount: how many, the last one, whether there ever was one, or when it was first crossed. */
 export function daysAbove(q, book) {

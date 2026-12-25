@@ -10,7 +10,7 @@ import {
   accountChange, cashChange, symbolChange, groupChange, movers, whatMoved, sideOver, justPeriod, groupPeriod, overAmount, shareOfMove, byHolding, costMe,
 } from './calc-change.js';
 import {
-  valueOn, sharesBefore, highLow, priceHighLow, drawdown, oneDay, bestDay, countDays, averageMove, track, countWeeks, streak, againstDay, averageValue, CROSSED, daysAbove,
+  valueOn, sharesBefore, highLow, priceHighLow, drawdown, oneDay, bestDay, countDays, averageMove, track, countWeeks, streak, againstDay, averageValue, averagePrice, CROSSED, daysAbove,
   lastThis, backTo, bestWeek, howFarBack,
 } from './calc-days.js';
 import { direction, sides, versus, betterThanFund, marketChange, thenAndNow, comparePeriods, noPeriod } from './calc-versus.js';
@@ -69,9 +69,10 @@ export const HISTORY = [
     if: (q) => YES(q) && (q.nums[0].unit === 'pct' || amountIsMoney(q.nums[0])) && q.has('OVER') !== q.has('UNDER') && !(q.syms.length && q.groups.length) && !anything(q) && !TO_LEVEL.test(q.lower) },
   { id: 'share-of-move', need: 'TIME SYM|GROUP', may: T, uses: 'PCT SHAREOF', syms: [0, 5], groups: [0, 1], time: past, rank: 7, read: (q) => `how much of the move ${q.time.today ? 'today' : when(q)} came from ${q.syms.length ? joinAnd(q.syms.map((s) => s.symbol)) : `your ${NAMED[q.groups[0]]}`}`, run: shareOfMove,
     if: (q) => partOfMove(q) && q.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL', 'SHAREOF') },
-  { id: 'by-holding', need: 'TIME LIST CHANGE|SHAREOF|GAIN', may: `${T} SHAREOF COMPANY`, uses: 'LIST', time: past, rank: 4, read: (q) => `each holding’s move ${q.time.today ? 'today' : when(q)}`, run: byHolding, if: (q) => q.has('CHANGE', 'SHAREOF') || (up(q) && down(q)) },
+  { id: 'by-holding', need: 'TIME LIST|RANK CHANGE|SHAREOF|GAIN|LOSS', may: `${T} SHAREOF COMPANY RANK GROUP`, uses: 'LIST PCT', groups: [0, 1], time: past, rank: 4, read: (q) => `each holding’s move ${q.time.today ? 'today' : when(q)}`, run: byHolding, if: (q) => q.has('CHANGE', 'SHAREOF', 'RANK') || (up(q) && down(q)) || lows(q, 'LIST').some((w) => /^(?:per|by) /.test(w)) },
   { id: 'cost-me', need: 'COST TIME', may: 'HOWMUCH SYM GROUP HAVE HOLDINGS TOTAL', syms: [0, 1], groups: [0, 1], time: past, rank: 4, read: (q) => `what ${whoseOf(q)} lost you ${q.time.today ? 'today' : when(q)}`, run: costMe,
     if: (q) => /\bcost me\b/.test(q.lower) && !(q.syms.length && q.groups.length) && (q.syms.length || q.groups.length || /\b(?:today|yesterday|week|month) (?:has |have |had |did )?cost me\b|\bdid (?:today|yesterday|this week|last week|this month|last month) cost me\b/.test(q.lower)) },
+  { id: 'average-price', need: 'AVG SYM PRICE TIME', may: 'HAVE', uses: 'AVG', time: (t) => past(t) && t.kind === 'span', rank: 3, read: (q) => `the average price of ${q.syms[0].symbol} ${periodText(q.time)}`, run: averagePrice, if: (q) => !/\b(?:i|my|we)\b/.test(q.lower) },
   { id: 'average-value', need: 'AVG PORTFOLIO|WORTH', may: 'PORTFOLIO WORTH TIME TOTAL HOWMUCH EVER', uses: 'DAY', time: (t) => past(t) && t.kind === 'span', rank: 2, read: (q) => `your account’s average value ${q.time ? periodText(q.time) : 'in my snapshots'}`, run: averageValue, if: (q) => q.has('WORTH') || !!q.time },
   { id: 'days-above', need: 'NUM', may: 'PORTFOLIO WORTH TIME HAVE IT EVER REACH CROSS TOTAL SYM PRICE FALL RISE', uses: 'OVER UNDER HOWMANY DAY LAST WHEN FIRST HOWLONG', syms: [0, 1], time: past, rank: 4, read: (q) => `days your account was ${q.has('UNDER') ? 'under' : 'over'} ${money(q.nums[0].v)}`, run: daysAbove,
     if: (q) => (q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && (q.nums[0].v >= 1000 || q.syms.length === 1))) && !(q.has('OVER') && q.has('UNDER')) && (!q.syms.length || !q.has('WORTH', 'PORTFOLIO', 'HAVE')) && (!q.has('FALL', 'RISE') || TO_LEVEL.test(q.lower)) && (q.time?.kind !== 'point' || YES(q)) && (

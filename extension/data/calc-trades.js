@@ -154,6 +154,17 @@ export function tradesOver(q, book) {
   return { headline: `${hits.length} of your ${plural(all.length, wordFor(side))}${sym ? ` of ${sym}` : ''} ${time.when} ${hits.length === 1 ? 'was' : 'were'} ${q.has('OVER') ? 'over' : 'under'} ${money(n)}${hits.length ? `: ${list(hits, tradeLine, 10).join('; ')}` : ''}.`, values: [num('Trades', hits.length), usd('Added up', sum(hits)), ...hits.slice(0, 10).map((a) => usd(nameOf(a), a.amount))], steps: hits.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
 }
 
+/** "Average purchase", "how much do I usually buy at a time". */
+export function averageTrade(q, book) {
+  const side = sideOf(q);
+  const sym = q.syms[0]?.symbol;
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort(newest);
+  const word = wordFor(side);
+  if (!items.length) return { headline: `You made no ${word}${sym ? ` of ${sym}` : ''} ${time.when}.`, values: [num('Trades', 0)], steps: [] };
+  return { headline: `Your average ${word}${sym ? ` of ${sym}` : ''} ${time.when} was ${money(sum(items) / items.length)}: ${money(sum(items))} over ${plural(items.length, word)}.`, values: [usd('Average', sum(items) / items.length), usd('In all', sum(items)), num('Count', items.length)], steps: [...list(items, tradeLine), `${money(sum(items))} ÷ ${items.length} = ${money(sum(items) / items.length)}`], notes: periodNotes(book, time), source: historySource(book) };
+}
+
 /** "My three biggest buys this year". */
 export function topTrades(q, book) {
   const side = sideOf(q);
@@ -195,6 +206,10 @@ export function boughtSold(q, book) {
   const time = q.time ? periodOf(q, book) : onAll(book);
   const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => !sym || a.symbol === sym);
   const [b, s] = [sum(items.filter((a) => a.kind === 'buy')), sum(items.filter((a) => a.kind === 'sell'))];
+  if (q.has('HOWMANY') && !/\bmore\b|\bless\b/i.test(q.text)) {
+    const n = (k) => items.filter((a) => a.kind === k).length;
+    return { headline: `${plural(n('buy'), 'buy')} for ${money(b)} and ${plural(n('sell'), 'sale')} for ${money(s)}${sym ? ` of ${sym}` : ''} ${time.when}.`, values: [num('Buys', n('buy')), num('Sales', n('sell')), usd('Bought', b), usd('Sold', s)], steps: list(items.filter((a) => a.kind === 'buy' || a.kind === 'sell').sort(newest), tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+  }
   const order = q.tokens.findIndex((t) => t.tag === 'BUY') < q.tokens.findIndex((t) => t.tag === 'SELL') ? 1 : -1;
   const yes = YES_NO.test(q.text) && /\b(?:more|less|fewer)\b/i.test(q.text) ? ((b - s) * order * (/\bmore\b/i.test(q.text) ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
   return { headline: `${yes}You bought ${money(b)} and sold ${money(s)}${sym ? ` of ${sym}` : ''} ${time.when}: ${b === s ? 'the same' : `${money(Math.abs(b - s))} more ${b > s ? 'bought than sold' : 'sold than bought'}`}.`, values: [usd('Difference', b - s), usd('Bought', b), usd('Sold', s)], steps: [`${money(b)} − ${money(s)} = ${signed(b - s)}`], notes: periodNotes(book, time), source: historySource(book) };
