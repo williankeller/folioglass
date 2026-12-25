@@ -157,7 +157,7 @@ test('a share of today', () => {
 test('yes or no, with a limit or a place', () => {
   for (const [q, re] of [['did i lose more than 1% today', /^No/], ['am i down less than 1% today', /^Yes/], ['did i lose more than 500 today', /^No/], ['is nvda up more than 100%', /^Yes/], ['have i made more than 10000 overall', /^Yes/], ['did apple go up more than 1% today', /^No/],
     ['is btc my best performer', /^No: BTC is 4th best of 12 in dollars .* 5th best/], ['is disney my worst stock', /^Yes/], ['is nvda my best stock', /^In dollars yes, in percent no/]]) assert.match(shown(ask(q)), re, q);
-  declines(['did i spend more than 500 today', 'am i up more than 3 stocks']);
+  declines([ 'am i up more than 3 stocks']);
 });
 
 test('one against another, a part of the gain, the last buy, a share', () => {

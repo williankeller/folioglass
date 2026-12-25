@@ -52,6 +52,9 @@ const WD = `(${alt(WEEKDAYS)})`;
 const DOM = '\\d{1,2}(?:st|nd|rd|th)?(?! (?:shares?|coins?|units?|percent|pct|dollars?|bucks|trades?|times?|days?|weeks?|months?|years?)\\b)';
 /** Any one date, month, quarter or year, for day(). */
 const DATE = `(?:(?:last |this |next )?(?:the )?(?:${MON}(?: ${DOM})?(?: 20\\d\\d)?|${DOM} (?:of )?${MON}(?: 20\\d\\d)?|\\d{1,2}/\\d{1,2}(?:/(?:\\d{4}|\\d\\d))?|20\\d\\d-\\d\\d-\\d\\d|q[1-4](?: 20\\d\\d)?|20\\d\\d))`.replaceAll(MON, `(?:${alt(MONTHS)})`);
+const HOLIDAY = "christmas eve|christmas|xmas|halloween|new year's|new years|new year|valentines|valentine's|independence|fourth of july|4th of july|thanksgiving|black friday|labor day";
+/** A date, a weekday or a holiday: the ends of "from Monday to now". */
+const ANYDAY = `(?:${DATE}|(?:last )?(?:${Object.keys(WEEKDAYS).filter((d) => d.length > 5).join('|')})|${HOLIDAY})`;
 const PRE = '(?:(?:in|over|for|during|within|from|on|of|the|by|as of|as|at|through|throughout|across|so far) )*';
 const PERIOD_NOUN = '(?= (?:returns?|performance|gains?|loss|losses|change|growth)\\b)';
 const numOf = (s) => NUMBER_WORDS[s] ?? Number(s);
@@ -79,6 +82,14 @@ function theNth(said, n, month, now) {
   return point(at, dateLabel(at), { exact: true, ...(at > now ? { future: true } : {}), ...(at === startOfDay(now) ? { today: true } : {}), ...(ahead ? { ahead: point(ahead, dateLabel(ahead), { exact: true, future: true }) } : {}) });
 }
 
+/** Something on record a period can be measured from. */
+const EVENT = '(?:last|latest|most recent|previous|first) (?:buy|purchase|trade|sale|sell|deposit|withdrawal)';
+/** Folioglass's own first snapshot: "since you started tracking". */
+const KEEPING = '(?:tracking|saving|recording|watching|keeping (?:track|records|history)|using|collecting)';
+const FIRST_SAVED = `since (?:(?:the |your |my )?(?:very )?first (?:saved )?(?:snapshot|save|(?:saved )?day|record)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked))?|(?:you|i|we|folioglass|this|the app|this app|the extension|this extension) (?:have |has )?(?:first |last )?(?:(?:started|began|begun|start) ${KEEPING}|saved|installed|(?:been )?${KEEPING})(?: (?:it|this|me|my account|my portfolio|folioglass|the app|the extension|this app|this extension|track))*|(?:folioglass|the app|this app|the extension) (?:started|began)|(?:the |your )?(?:tracking|saving|records?|snapshots?|data) (?:started|began|starts|begins|start|begin))`;
+const ALL_OF = '(?:all|the whole|your whole|the entire|the full|all the|all your|all of the)';
+const ALL_SAVED = `(?:(?:over|in|across|from) ${ALL_OF} (?:saved |recorded )?|${ALL_OF} (?:saved|recorded) )(?:history|snapshots?|records?|data)(?: (?:that )?(?:you|we) (?:have|saved|keep))?`;
+
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [
   [`${PRE}(?:so far )?todays?(?: so far)?`, (_, now) => ({ ...point(now, 'today'), today: true })],
@@ -89,7 +100,7 @@ const RULES = [
   [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => thisSoFar(unitOf(m[1]), now)],
   [`(?:for|in|over|during) the (week|month|quarter|year)(?: so far)?`, (m, now) => thisSoFar(m[1], now)],
   // "On the 10th", "the 1st of last month". "The 10th biggest" isn't a date.
-  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of ))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
+  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of |$| (?:and|to|how|what)\\b))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
   [`(?:from|between) the ${NTH} (?:to|and|until|till|through|thru) (?:the )?${NTH}(?: of (?:the )?(this month|last month))?`, (m, now) => {
     const [a, b] = [theNth('on', m[1], m[3], now), theNth('on', m[2], m[3], now)];
     if (a?.unclear || b?.unclear) return a?.unclear ? a : b;
@@ -142,8 +153,8 @@ const RULES = [
     if (/^this (?!past)/.test(m[0]) || (sameWeekday(m[1], now) && !/last|past/.test(m[0]))) return unclear(`I can’t tell which ${fullDay(m[1])} you mean. Give me the date.`);
     const t = lastWeekday(m[1], now); return point(t, dateLabel(t));
   }],
-  [`${PRE}between (${DATE}) and (${DATE}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
-  [`(?:from )?(${DATE}) (?:to|until|till|through|thru) (${DATE}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
+  [`${PRE}between (${ANYDAY}) and (${ANYDAY}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
+  [`(?:from )?(${ANYDAY}) (?:to|until|till|through|thru) (${ANYDAY}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
   [`since (?:the )?(?:(?:start|beginning) of )?(${DATE})`, (m, now) => {
     const d = day(m[1], now);
     if (!d || d.unclear) return d;
@@ -166,7 +177,81 @@ const RULES = [
     const y = m[2] ? Number(m[2]) : new Date(now).getFullYear() - (m[3] === 'last' ? 1 : 0);
     return half(ORDINALS[m[1]], y, now);
   }],
+  // "The start of November", "the end of October".
+  [`${PRE}(?:the )?(?:start|beginning|open|opening|first day|1st day|first|1st) of (${DATE})`, (m, now) => edgeOf(m[1], now, true)],
+  [`${PRE}(?:the )?(?:end|close|closing|last day) of (${DATE})`, (m, now) => edgeOf(m[1], now, false)],
+  // "What was I worth this time last month".
+  [`(?:at |around |about |from )*(?:this|the same|same) (?:time|day) (?:last|a|the previous) (week|month|year)(?: ago)?`, (m, now) => point(shift(now, -1, m[1]), `a ${m[1]} ago`, { ago: true })],
+  // "What did I have before December": the evening before it.
+  [`before (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || d.future ? null : point(d.from - 1, dateLabel(d.from - 1), { edge: true }); }],
+  // "Two Fridays ago", "the first week of December", "after Thanksgiving".
+  [`${PRE}(two|three|2|3) ${WD}s ago`, (m, now) => { const t = shift(lastWeekday(m[2], now), -7 * (numOf(m[1]) - 1), 'day'); return point(t, dateLabel(t)); }],
+  [`${PRE}(?:the )?(first|second|third|fourth|last) week of (${DATE})`, (m, now) => {
+    const d = day(m[2], now);
+    if (!d || d.unclear || d.unit !== 'month') return null;
+    const from = m[1] === 'last' ? shift(calendar(d.from, 'month')[1] + 1, -7, 'day') : shift(d.from, 7 * (ORDINALS[m[1]] - 1), 'day');
+    const to = shift(from, 7, 'day') - 1;
+    return from > now ? null : span(from, Math.min(to, now), `${dateLabel(from)} to ${dateLabel(Math.min(to, now))}`);
+  }],
+  [`after (${ANYDAY})`, (m, now) => { const d = named2(m[1], now) ?? day(m[1], now); return !d || d.unclear || d.future || (d.calendarTo ?? d.to) >= startOfDay(now) ? null : span((d.calendarTo ?? d.to) + 1, now, `after ${d.kind === 'point' ? dateLabel(d.from) : d.label}`, { since: true }); }],
+  [`${PRE}(?:the )?(?:week of )?(${HOLIDAY})(?: day)?(?: week)?`, (m, now) => { if (!/\bweek\b/.test(m[0])) return null; const [a, b] = calendar(holiday(m[1], now), 'week'); return span(a, Math.min(b, now), `${dateLabel(a)} to ${dateLabel(Math.min(b, now))}`); }],
+  // Measured from something on record: resolveEvents() puts the date in.
+  [`since (?:my |the )?(${EVENT})(?: (?:it|that|them))?`, (m, now) => eventOf(m[1], now, 'since')],
+  [`before (?:my |the )?(${EVENT})`, (m, now) => eventOf(m[1], now, 'before')],
+  [`${PRE}(?:${FIRST_SAVED}|${ALL_SAVED})`, (_, now) => ({ ...span(0, now, 'since my first snapshot', { since: true }), event: { what: 'snapshot' } })],
+  [`${PRE}(?:the |your )?(?:very )?first (?:saved )?(?:snapshot|(?:saved )?day)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked)| of (?:the |your )?(?:history|records?|snapshots?|data))`, (_, now) => ({ ...point(now, 'the day of my first snapshot'), event: { what: 'snapshot', on: true } })],
+  [`(since |${PRE})(?:last )?(${HOLIDAY})(?: day)?`, (m, now) => {
+    const t = holiday(m[2], now);
+    return /since/.test(m[1]) ? span(t, now, `since ${dateLabel(t)}`, { since: true }) : point(t, dateLabel(t), { exact: true });
+  }],
 ].map(([re, fn]) => [new RegExp(`^(?:${re})(?= |$)`), fn]);
+
+/** The latest one of a holiday that has come, in the United States, where Robinhood is. */
+function holiday(name, now) {
+  const nth = (y, month, weekday, n) => { const first = new Date(y, month, 1).getDay(); return ymd(y, month, 1 + ((weekday - first + 7) % 7) + 7 * (n - 1)); };
+  const on = {
+    christmas: (y) => ymd(y, 11, 25), xmas: (y) => ymd(y, 11, 25), 'christmas eve': (y) => ymd(y, 11, 24), halloween: (y) => ymd(y, 9, 31), 'new year': (y) => ymd(y, 0, 1), 'new years': (y) => ymd(y, 0, 1), 'new year\'s': (y) => ymd(y, 0, 1), 'valentines': (y) => ymd(y, 1, 14), 'valentine\'s': (y) => ymd(y, 1, 14),
+    'independence': (y) => ymd(y, 6, 4), 'fourth of july': (y) => ymd(y, 6, 4), '4th of july': (y) => ymd(y, 6, 4), thanksgiving: (y) => nth(y, 10, 4, 4), 'black friday': (y) => shift(nth(y, 10, 4, 4), 1, 'day'), 'labor day': (y) => nth(y, 8, 1, 1),
+  }[name];
+  const y = new Date(now).getFullYear();
+  return on(y) <= now ? on(y) : on(y - 1);
+}
+
+/** The first or last day of a named month, quarter or year. */
+function edgeOf(name, now, first) {
+  const d = day(name, now);
+  if (!d || d.unclear || !['month', 'quarter', 'year'].includes(d.unit)) return null;
+  const at = first ? d.from : d.calendarTo ?? d.to;
+  return point(at, dateLabel(at), { edge: true, ...(at > now ? { future: true } : {}) });
+}
+function eventOf(said, now, which) {
+  const kinds = /buy|purchase/.test(said) ? ['buy'] : /sale|sell/.test(said) ? ['sell'] : /deposit/.test(said) ? ['deposit'] : /withdraw/.test(said) ? ['withdrawal'] : ['buy', 'sell'];
+  const event = { what: said.replace(/^(?:latest|most recent|previous)/, 'last').replace('sell', 'sale'), kinds, first: /^first/.test(said) };
+  return which === 'since' ? { ...span(0, now, `since your ${event.what}`, { since: true }), event } : { ...point(now, `before your ${event.what}`), event: { ...event, before: true } };
+}
+
+/**
+ * Puts the date in a period that starts at something on record: "since my last
+ * buy" of the holding the question names, or "since you started tracking".
+ * Returns the time, or { unclear } saying why there is no such date.
+ */
+export function resolveEvent(time, sym, book) {
+  const { event } = time;
+  if (!event) return time;
+  if (event.what === 'snapshot') {
+    const from = book.records[0]?.readAt;
+    if (!from) return { unclear: 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.' };
+    return event.on ? point(from, dateLabel(from)) : { ...time, from, label: `since ${dateLabel(from)}, my first snapshot`, whole: true };
+  }
+  const trade = event.kinds.some((k) => k === 'buy' || k === 'sell');
+  const items = (book.activity ?? []).filter((a) => a.status === 'done' && event.kinds.includes(a.kind) && (!trade || !sym || a.symbol === sym)).sort((a, b) => b.date - a.date);
+  if (!items.length) return { unclear: `I don’t see ${/^first/.test(event.what) ? 'that' : `your ${event.what}${trade && sym ? ` of ${sym}` : ''}`} on your History page.` };
+  if (event.first) return { unclear: `Your ${event.what} may be older than the History I read. Give me a date instead.` };
+  const [item] = items;
+  const of = trade ? ` of ${item.symbol ?? item.name}` : '';
+  if (event.before) return { ...point(startOfDay(item.date) - 1, `before your ${event.what}${of}`), event: { ...event, item } };
+  return { ...span(startOfDay(item.date), book.now, `since your ${event.what}${of} on ${dateLabel(item.date)}`, { since: true }), event: { ...event, item } };
+}
 
 function half(n, year, now) {
   const y0 = new Date(now).getFullYear();
@@ -193,6 +278,12 @@ function until(s, now, startOnly = false) {
   const to = startOnly ? t.from - 1 : t.calendarTo ?? t.to;
   return to > now ? span(now, to, `by ${dateLabel(to)}`, { future: true }) : null;
 }
+/** A weekday or a holiday as one end of a range, or null. */
+function named2(s, now) {
+  const wd = s.match(new RegExp(`^(last )?(${Object.keys(WEEKDAYS).filter((d) => d.length > 5).join('|')})$`));
+  if (wd) { const t = lastWeekday(wd[2], now); return point(t, dateLabel(t)); }
+  return new RegExp(`^(?:${HOLIDAY})$`).test(s) ? point(holiday(s, now), dateLabel(holiday(s, now))) : null;
+}
 /** "Between Oct 1 and Nov 15", "from nov 1 to 15", "from October to now". */
 function range(s1, s2, now) {
   const yearless = (s) => !/20\d\d|\/\d+\/|last|this/.test(s);
@@ -200,8 +291,8 @@ function range(s1, s2, now) {
   if (/^\d{1,2}(st|nd|rd|th)?$/.test(s2)) { if (!month || !/\d/.test(s1)) return null; s2 = `${month} ${s2}${s1.match(/ 20\d\d$/)?.[0] ?? ''}`; }
   // "Oct 1 to Nov 15 2025": the year belongs to both.
   const y = s2.match(/ (20\d\d)$/)?.[1];
-  let a = day(y && month && yearless(s1) ? `${s1} ${y}` : s1, now);
-  const b = s2 === 'now' || s2 === 'today' ? span(startOfDay(now), now, 'now') : s2 === 'yesterday' ? point(shift(now, -1, 'day'), 'yesterday') : day(s2, now);
+  let a = named2(s1, now) ?? day(y && month && yearless(s1) ? `${s1} ${y}` : s1, now);
+  const b = s2 === 'now' || s2 === 'today' ? span(startOfDay(now), now, 'now') : s2 === 'yesterday' ? point(shift(now, -1, 'day'), 'yesterday') : named2(s2, now) ?? day(s2, now);
   if (!a || !b) return null;
   if (a.unclear || b.unclear) return a.unclear ? a : b;
   const end = b.calendarTo ?? b.to;
@@ -293,5 +384,5 @@ export function timeAt(words, i, now) {
 }
 
 /** Every word the rules know, so the spelling fixer can use them. */
-export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'first', 'second', 'third', 'fourth', 'hours', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd', 'ttm', 'eoy', 'eom', 'eoq', 'todays', 'yesterdays'];
+export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'first', 'second', 'third', 'fourth', 'hours', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd', 'ttm', 'eoy', 'eom', 'eoq', 'todays', 'yesterdays', 'thanksgiving', 'christmas', 'halloween'];
 export const DAY_MS = DAY;

@@ -130,7 +130,7 @@ export function compareTwo([a, b], q, text) {
 /** A period as it reads after a verb: "you received $5 last week / in the last 3 months / from Oct 1, 2026 to Nov 15, 2026". */
 export function periodText(time) {
   const { label } = time;
-  if (/^(today|yesterday|tomorrow|this |last |next |since |by )| ago$/.test(label)) return label;
+  if (/^(today|yesterday|tomorrow|this |last |next |since |before |after |by )| ago$/.test(label)) return label;
   if (/^the /.test(label)) return `in ${label}`;
   if (/ to /.test(label)) return `from ${label}`;
   return `${time.kind === 'point' ? 'on' : 'in'} ${label}`;

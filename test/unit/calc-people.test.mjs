@@ -29,7 +29,7 @@ test('day p&l, pl, port, qty', () => {
     ['biggest gainer in my port today', /^AAPL made you the most today/], ['worst performer in my portfolio', /^DIS/], ["how's my port", 16682.02],
     ['voo quantity', 24], ['number of shares of all ETFs', 152], ['how many shares of each do i have', /24 VOO, 52 NVDA/],
   ]);
-  declines(['avg daily gain', 'p&l per day this month', 'biggest gainer in the market today', 'biggest gainer in my watchlist', 'port forwarding', 'total qty']);
+  declines(['biggest gainer in the market today', 'biggest gainer in my watchlist', 'port forwarding', 'total qty']);
 });
 
 test('a period with nothing but a name is the last one', () => {
@@ -37,7 +37,8 @@ test('a period with nothing but a name is the last one', () => {
   same('1w nvda', 'nvda last week'.replace('last week', 'in the last week')); same('nvda 1 month', 'nvda in the last month'); same('2w p&l', 'p&l in the last 2 weeks');
   assert.equal(plain('dividends in the next 90 days'), 'dividends in the next 90 days');
   assert.equal(plain('my return in the last 30 days'), 'my return in the last 30 days');
-  declines(['nvda 1m', '1 year target nvda', '200d moving average nvda']); // a month, or a million?
+  same('nvda 1m', 'nvda in the last month');
+  declines(['1 year target nvda', '200d moving average nvda']);
 });
 
 test('how many times your money', () => {

@@ -40,7 +40,7 @@ const WHATIFS = ['IF', 'BUY', 'SELL', 'HARVEST', 'WASH', 'REACH', 'FALL', 'RISE'
 const NOT_YET = 'That asks about something that hasn’t happened. Give me the what-if in numbers, like “if NVDA falls 10%”.';
 const WHEN = 'I’m not sure which day you mean. Name a date or a period.';
 /** "The highest value my account has ever had": a high or low is about the past anyway. */
-const isHigh = (c) => c.has('PEAK', 'TROUGH') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && (c.has('PORTFOLIO') || /\b(?:lowest|highest|biggest|smallest) (?:account )?(?:balance|value)\b/.test(c.s)) && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS', 'GROUP'));
+const isHigh = (c) => c.has('PEAK', 'TROUGH', 'DRAWDOWN') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && (c.has('PORTFOLIO') || /\b(?:lowest|highest|biggest|smallest) (?:account )?(?:balance|value)\b/.test(c.s)) && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS', 'GROUP'));
 /** Asking how things stood ("how much cash did I have") needs a day; asking what happened doesn't. */
 const pastOk = (c) => isHigh(c) || (c.has('WHEN') && c.has('BIGGEST', 'SMALLEST')) || c.has('TIME') || c.has(...EVENTS) || !c.has(...STATES) || WHEN;
 const maybeOk = (c) => c.has('TARGETMIX') || /\bwould (?:my|all my) (?:[a-z.]+ ){1,3}be (?:worth )?in (?:shares of )?[a-z.]+(?: shares)?$|\b(?:can|could) i (?:buy|get) with (?:all )?my (?:whole |entire )?(?:account|portfolio)$/.test(c.s) || /\bhow much (?:\w+ )?(can|could) (i|we) (spend|invest|buy|put in|afford)\b/.test(c.s) || c.next === 'you' || c.next === 'like' || /\b(can|could) i (please )?(see|know|check|look)\b/.test(c.s) || c.has(...WHATIFS) || NOT_YET;
@@ -56,10 +56,11 @@ const SOMETIMES = table({
   back: (c) => ((c.has('BUY') || (c.has('SELL') && c.has('COST'))) && c.end) || (c.has('SELL') && /\bget (back what i (paid|spent|invested|put in)|my (money|cash) back)\b/.test(c.s)),
   // "The difference between VOO and NVDA", "bitcoin only".
   between: (c) => /\b(difference|gap|overlap|overlaps|ratio|split|compare)\b/.test(c.s),
+  near: (c) => c.has('PEAK', 'TROUGH'),
   only: (c) => ['GROUP', 'SYM', 'HOLDINGS'].includes(c.nextTag) || ['GROUP', 'SYM', 'HOLDINGS'].includes(c.prevTag),
   real: (c) => c.has('THROUGH'),
   actual: () => true,
-  plus: (c) => ['SYM', 'GROUP', 'CASH'].includes(c.prevTag) && /\bplus (?:my )?[a-z.&]+\b(?! (?:how|what|when)\b)/.test(c.s),
+  plus: (c) => ['SYM', 'GROUP', 'CASH', 'DIVIDEND', 'INTEREST', 'DEPOSIT'].includes(c.prevTag) && /\bplus (?:my )?[a-z.&]+\b(?! (?:how|what|when)\b)/.test(c.s),
   means: (c) => ['HOWMANY', 'HOWMUCH'].includes(c.nextTag),
   new: (c) => ['PCT', 'AVGCOST', 'AVG', 'TOTAL', 'WORTH', 'PORTFOLIO', 'MIX'].includes(c.nextTag) && (c.has('BUY', 'SELL', 'DEPOSIT', 'IF') || c.has('NUM')),
   within: (c) => /\bwithin (30|thirty) days\b/.test(c.s),

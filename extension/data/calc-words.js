@@ -234,6 +234,18 @@ export const MORE_CONCEPTS = [
   ['RISE', 'mooning|ripping|pumping|flying|soaring|popping off|taking off'],
   ['SINCEBUY', 'since i purchased|since i purchased it|since i purchased them|since i picked it up|since i picked them up|since i got it|since i got them|since i got in|since getting it|since getting in|since buying it|since purchasing|since purchasing it|since i\'ve owned it|since i\'ve had it|since i own it|since owning it'],
   ['RISE', 'climb'],
+  ['DRAWDOWN', 'current drawdown|the current drawdown|drawdown|drawdowns|draw down|draw downs|peak to trough|peak-to-trough|peak to trough drop|peak to trough loss|drop from a high|drop from a peak|fall from a high|fall from a peak'],
+  ['FALL', 'fallen'],
+  ['PEAK', 'new high|a new high|new highs|at all time high|at all time highs|at all-time high|a record|record highs|new record|a new record'],
+  ['STREAK', 'current streak|consecutively'],
+  ['WITHDRAW', 'take anything out|took anything out|taken anything out|take something out|pull anything out|pulled anything out|take out anything|taken out anything|anything out'],
+  ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|money in minus money out|in vs out|in versus out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
+  ['MISS', 'miss|missed|skip|skipped'],
+  ['TRACK', 'balance history|value history|price history|account balance history|account value history|portfolio history|portfolio value history|historical prices|historical price|historical value|historical balance'],
+  ['REACHES', 'how far back'],
+  ['OFTEN', 'most often|most times|the most times|most frequently|most traded|most bought|most sold'],
+  ['GAIN', 'green|in the black'],
+  ['AVG', 'typical|typically'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 
