@@ -236,7 +236,7 @@ const EASY = [
   [new RegExp(`^\\W*(?:(?:some|any|more|all|the|an?|my|full|detailed|quick|brief|latest|current|recent) )*${META} (?:on|of|about|for|regarding|concerning|around|behind) (?=\\S)`, 'i'), ''],
   [new RegExp(`^\\W*(?:what|which)(?: is|'s|s| are)? (?:the |some |my )?${META} (?:on|of|about|for|regarding) (?=\\S)`, 'i'), ''],
   [new RegExp(`(?<=\\b(?:transactions?|trades?|dividends?|income|holdings?|positions?|stocks?|purchases?)) ${META}(?=\\s*[?.!]*$)`, 'i'), ''],
-  [/^\W*(?:(?:something|anything|more|everything) )?(?:about|on) (?!(?:the )?\d)(?=\S)/i, ''],
+  [/^\W*(?:(?:something|anything|more|everything) )?(?:about|on) (?!(?:the )?\d|cost\b|what i paid\b)(?=\S)/i, ''],
   [/^\W*(?:(?:a|the|my|full|quick|brief) )*(?:summary|overview|rundown|recap) (?:of|for|on) (?=(?:my |the |all )*(?:recent )?(?:trades|transactions|dividends|income|purchases|spending|activity)\b)/i, ''],
   [/\b(dividend|transaction|trade|income)s? (?:information|info|data|details|summary) (?:for|on|about|of|from)\b/gi, '$1s for'],
   [/\b(?:stock|share) (?:information|info|data|details) (?:for|on|about|of) /gi, ''],
@@ -368,10 +368,47 @@ const EASY = [
   [/50% of of\b/gi, '50% of'],
 ];
 
+
+/** What a question asks for, put in a way that was once read as something else. */
+const MISREAD = [
+  // "Under one eighty": 180.
+  [/\b((?:to|from|at|under|over|above|below|hits?|reach(?:es)?|goes|is) )(one|two|three|four|five|six|seven|eight|nine) (twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b(?! (?:thousand|hundred|grand|k|percent|shares))/gi, (_, a, h, t) => `${a}${'one two three four five six seven eight nine'.split(' ').indexOf(h.toLowerCase()) * 100 + 100 + 'ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').indexOf(t.toLowerCase()) * 10 + 10}`],
+  // "How much VOO could I get if I sold my Disney": getting is buying here.
+  [/\b(how (?:much|many)(?: shares)?(?: of)?) ([a-z.$&' ]+?) (could|can|would|will|do) i get (if i (?:sold|sell|dumped?|liquidated?|cashed? out)\b)/i, '$1 $2 $3 i buy $4'],
+  // "My Apple is from what price": what was paid.
+  [/^\W*(?:my )?(\S+(?: \S+)?) (?:is|are|was|were) from (?:what|which) price\W*$/i, 'average cost of $1'], [/^\W*(?:from|at) (?:what|which) price (?:is|are|am i in|did i get(?: into)?) (?:my )?(\S+)\W*$/i, 'average cost of $1'],
+  // "What did I put in, purchases still held": the cost of what is held, not a year of buys.
+  [/^\W*(?:what|how much) (?:did|have) i (?:put in|paid?|spent|spend|invested?)(?: then)?,?(?: in total| in all| altogether)?,? (?:for |on |in )?(?:(?:only )?(?:the |my )?)?(?:purchases|buys|shares|things|stuff|stocks|holdings|positions)(?: that)? (?:i )?(?:still|currently) (?:held|hold|holding|own|owned|have)\W*$/i, 'how much did i pay for all my holdings'],
+  // Everything in order, not its two ends.
+  [/^.*\b(?:names?|list|all|everything|holdings|each)\b.*,? from (?:the )?(?:greatest|biggest|largest|highest|most) (?:down )?to (?:the )?(?:least|smallest|lowest|littlest)\W*$/i, 'list all my holdings from biggest to smallest'],
+  // "Anything green": which ones, not the total.
+  [/^\W*(?:is |are |do i have |there )*(?:there )?any(?:thing| of (?:them|it|my (?:stocks|holdings)))(?: that(?:'s| is))? (?:in the )?(green|up|positive|winning|red|down|negative|losing)(?: at all)?((?: today| yesterday| this (?:week|month))?)\W*$/i, (_, w, t) => `which of my holdings are ${/green|up|pos|win/i.test(w) ? 'up' : 'down'}${t}`],
+  // Two things about one holding.
+  [/^(?:.*\b(?:wants?|needs?|asks? for|asked for|asking for) )?(?:the |a )?value of (?:the |my )?(\S+(?: \S+)?) (?:holding|position|stock|shares) and (?:what|how much) (?:was|i|did i|have i) ?(?:paid?|pay) for (?:it|them)\W*$/i, 'how much is my $1 worth? how much did i pay for $1'],
+  [/^\W*(?:how much|what) (?:was )?(?:the |my )?(\S+) (?:was )?(?:at|worth|trading at) when i sold(?: it)?,? and (?:what(?:'s| is) it |where is it |how much )?(?:right )?now\W*$/i, 'last sale of $1? share price of $1'],
+  // "The lot" is everything; "the December lot" a purchase. Only a "tax lot" is one.
+  [/\b(of|sell|sold|flog|dump|for) the (?:whole )?lot\b(?! of)/gi, (_, w) => (w.toLowerCase() === 'of' ? 'of my portfolio' : `${w} everything`)],
+  [/\ba (third|quarter|fifth|sixth|tenth) of (?=my (?:portfolio|account)\b)/gi, (_, w) => `${{ third: '33.33', quarter: 25, fifth: 20, sixth: '16.67', tenth: 10 }[w.toLowerCase()]}% of `],
+  [/^\W*(?:is|are) any (?:one |single |of my )*(?:shares?|stocks?|holdings?|positions?) (?=(?:more|over|above|bigger|larger|greater)\b.*%)/i, 'which of my holdings are '],
+  [/\bthe (january|february|march|april|may|june|july|august|september|october|november|december) lot\b/gi, 'the $1 purchase'],
+  // "ER" is an earnings report next to a holding or a date, and a fund's expense ratio next to a fund.
+  [/\b((?:days?|weeks?|how long) (?:until|til|till|to)|when(?:'s| is)?|next) ([a-z.$]+) er\b/gi, '$1 $2 earnings'], [/^\W*([a-z.$]+) er (date|when)\W*$/i, '$1 earnings $2'],
+  // How a week went.
+  [/\bhow(?:'d| did| have) i (?:come out|make out|fare|get on)\b/i, 'how did i do'],
+  // A form's words for the account.
+  [/^.{0,50}?["“]?(?:current |total )?(?:fair )?market value of (?:the |my |your |this )?(?:brokerage |investment )?account["”]?.{0,30}$/i, 'how much is my account worth'],
+  // "Sitting there not doing anything": cash.
+  [/^\W*(?:so )?(?:what|how much)(?:'s|s| is)? (?:just )?(?:sitting|lying) (?:there|here|around)(?: (?:not )?doing (?:anything|nothing))\W*$/i, 'how much cash do i have'],
+  [/,? so (?:that )?there(?:'s| is) no (?:gain|tax|profit)(?=\W*$)/i, ''],
+  // "That Vanguard, the safe one": which one is meant, not what is safe.
+  [/,? the (?:safe|good|boring|big|old|other|cheap) one(?=\W*$)/i, ''], [/\b(in|of|on) that (?=(?:vanguard|invesco|ishares|schwab|apple|tesla|[A-Z]{2,5})\b)/g, '$1 '],
+];
+
 /** The question in plainer words. The same text comes back when no rule applies. */
 export function plain(text) {
   let s = String(text ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
   for (let before; before !== s;) { before = s; s = s.replace(TAILS, ''); }
+  for (const [re, to] of MISREAD) s = s.replace(re, to);
   s = noise(s);
   for (const [re, to] of [...QUICK, ...HOUSEHOLD]) s = s.replace(re, to);
   s = spans(s);
