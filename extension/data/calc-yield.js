@@ -1,7 +1,7 @@
 // Ask's calculations from dividend yields: what holdings pay a year, and what a
 // purchase, a sale or a swap would change. Pure functions; see calculator.js.
 
-import { yieldOnCost } from './dividends.js';
+import { frequencyOf, yieldOnCost } from './dividends.js';
 import {
   money, pct, qty, joinAnd, plural, usd, per, num, day, needHome, needDetails, needAllReturns, heldOrSay, notHeld, Decline, daysApart, r2,
 } from './calc-kit.js';
@@ -45,9 +45,12 @@ export function yieldCard(q, book) {
     if (q.has('ONCOST') && r?.onCost == null) throw new Decline('missing', `I don’t have your average cost for ${sym}.`, { need: { details: true } });
     const v = a.positions.find((p) => p.symbol === sym).value;
     const made = (v * y) / 100;
+    // "What does O pay me each month": when it does pay monthly, the last payment says it best.
+    const paid = q.has('PERMONTH') ? everPaid(book, sym) : [];
+    const monthly = paid.length > 2 && frequencyOf(paid.map((x) => x.date))?.name === 'monthly';
     return {
-      headline: `${sym} yields ${pct(y, 2)} at today’s price${r?.onCost != null ? `, ${pct(r.onCost, 2)} on what you paid` : ''}. That’s about ${money(made)} a year for you${every(made)}.`,
-      values: [per('Yield', y), ...(r?.onCost != null ? [per('Yield on cost', r.onCost)] : []), usd('Per year', made), ...(each ? [usd(cap(each[1]), made / each[0])] : [])],
+      headline: `${sym} yields ${pct(y, 2)} at today’s price${r?.onCost != null ? `, ${pct(r.onCost, 2)} on what you paid` : ''}. That’s about ${money(made)} a year for you${every(made)}.${monthly ? ` It pays every month: the last one was ${money(paid[0].amount)} on ${day(paid[0].date)}.` : ''}`,
+      values: [per('Yield', y), ...(r?.onCost != null ? [per('Yield on cost', r.onCost)] : []), usd('Per year', made), ...(each ? [usd(cap(each[1]), made / each[0])] : []), ...(monthly ? [num('Payments a year', 12), usd('Last payment', paid[0].amount)] : [])],
       steps: [`Dividend yield on its Robinhood page: ${pct(y, 2)}`, `${money(v)} × ${pct(y, 2)} = ${money(made)} a year`, ...(r?.onCost != null ? [`${pct(y, 2)} × ${money(price)} ÷ ${money(d.holdings[sym].averageCost)} average cost = ${pct(r.onCost, 2)}`] : [])], source: yieldSource(book),
     };
   }

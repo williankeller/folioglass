@@ -47,7 +47,7 @@ export function notOurs(text, read, held = () => null) {
   const about = (x, list) => (held(x) ? list : []);
   const no = (reason, suggest = []) => ({ code: 'not-in-data', reason, suggest });
   let m;
-  if (!THIS.test(s) && !/^should (?:i|we)\b/i.test(s) && OTHER.some((re) => re.test(s))) return no(LINES.other);
+  if (!THIS.test(s) && !/^should (?:i|we)\b|\b(?:interest|rate)\b.*\bon my savings\b|\bsavings rate\b/i.test(s) && OTHER.some((re) => re.test(s))) return no(LINES.other);
   if (/^(?:please |can you |could you )?(?:set|place|put in|put) (?:up )?(?:an? |my )?(?:limit |stop |market |buy |sell )*(?:order|stop|limit)\b/i.test(s)) return no(LINES.order);
   if (/\b(?:(?:pending|open|unfilled|outstanding|queued|working|limit|stop|unexecuted) (?:orders?|limit orders?)|(?:open|unfilled|queued|limit|unexecuted) (?:trades?|buys?|sells?))\b|\borders? (?:pending|open|outstanding|waiting|still open|that (?:haven'?t|have not) (?:filled|gone through))\b|\b(?:did|has|have) (?:my|the) (?:limit |last )?(?:order|trade) (?:fill(?:ed)?|execute[d]?|gone? through)\b/i.test(s) && !/\bin order\b/i.test(s)) return no(LINES.orders, ['what was my last trade']);
   const sum = /\b(?:how (?:much|many)|what(?:'s| is| do| would| will)?|if|percent)\b/i.test(s);

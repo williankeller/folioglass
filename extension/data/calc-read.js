@@ -10,6 +10,7 @@ import { FILLER, CONCEPTS, MORE_CONCEPTS, NOT_HERE, GROUPS, NAMES, NOT_TICKERS, 
 import { timeAt, TIME_WORDS } from './calc-time.js';
 import { readGrowth } from './calc-growth.js';
 import { readAsked } from './calc-asked.js';
+import { tidied } from './calc-tidy.js';
 
 /** A lookup table where "constructor" isn't a key. */
 const table = (o) => Object.assign(Object.create(null), o);
@@ -308,7 +309,8 @@ function shareAt(lows, i, s) {
  * Returns { text, tokens: [{ tag, text, ... }], tags, syms, groups, nums, time, times, unknown, corrections, note }.
  * A token tagged UNCLEAR, which no calculation allows, means the question can be read two ways: note says why.
  */
-export function readQuestion(text, book, memory = null) {
+export function readQuestion(asked, book, memory = null) {
+  const text = tidied(asked, book);
   const words = tokenize(text, new Set(['BRK.A', 'BRK.B', 'BF.A', 'BF.B', ...book.symbols.filter((s) => /^[A-Z]+\.[A-Z]$/.test(s))]));
   const letters = String(text).replace(/[^A-Za-z]/g, '');
   const shouting = words.length > 2 && letters.length > 6 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7;

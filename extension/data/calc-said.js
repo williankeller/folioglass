@@ -3,11 +3,41 @@
 // off by a comma ("Coke stock, what did I pay for it"). Like calc-phrase.js,
 // every rule has to keep the meaning exactly. Pure functions, no browser APIs.
 
+import { plainly } from './calc-plainly.js';
+
 const X = "((?:my |the |our )*[a-z][a-z0-9&.'-]*(?: (?!(?:for|to|in|on|so|this|last|today|now|lately|me|and|or|if|when|since)\\b)[a-z][a-z0-9&.'-]*)?)";
 const WHEN = '((?: (?:today|lately|recently|now|this \\w+|last \\w+|so far|since .+|overall))?)';
 
 const RULES = [
   // ---- Around the question ----
+  // Words that only open a question, whoever talks: "omg wait", "lowkey", "tax man asks".
+  [/^\W*(?:(?:omg|omfg|wait|lowkey|highkey|low key|aight|ight|alright|bruh|bro|dude|yo|hun|hon|babe|mate|sis|fam|ngl|tbh|istg|lol|lmao|haha|hey|hi|hello|ok|okay|so|right|well|now|and|good (?:morning|evening|afternoon|day)|quick (?:one|question)|real quick|random but|serious question|dumb question|sorry)\b[\s,.!:;-]*)+(?=(?:what|whats|what's|how|hows|how's|which|who|whos|who's|when|where|is|are|am|do|does|did|if|was|were|has|have|can|show|give|list)\b)/i, (m) => (/^\W*(?:(?:hey|hi|ok|okay|so|right|well|now|and|sorry)\b\W*)+$/i.test(m) ? m : '')],
+  [/^\W*(?:in|using) (?:plain|simple|normal|regular) (?:english|words|terms|language)[\s,.:-]+/i, ''], [/,? (?:in|using) (?:plain|simple|normal|regular) (?:english|words|terms|language)(?=\W*$)/i, ''],
+  [/^\W*(?:the )?(?:tax ?man|irs|tax (?:guy|lady|person|people)|bank|bookkeeper|form|spreadsheet)(?: (?:form|here))? (?:is asking|asks?|asked|wants to know|wants|needs(?: to know)?|says it needs|is asking for)(?: me)?(?: for| about)?[\s,:]+(?=(?:what|how|which|when|if|my|the)\b)/i, ''],
+  [/^\W*(?:please |kindly |can you |could you )*(?:teach|enlighten|inform|update|remind|fill) me (?:in )?(?:on |about |of |what is |what's )?(?=(?:my|the|how|what)\b)/i, 'what is '], [/^what is (?=(?:how|what)\b)/i, ''],
+  [/^\W*(?:i(?:'d| would) like to know|i need to know|i want to know|i(?:'m| am) (?:trying to (?:find out|figure out|work out|see|understand)|wondering)|lemme (?:see|know)|let me (?:see|know)|tell me|any idea)[\s,]+(?:if|whether) (?=[a-z.' -]+ (?:has|is|did|was|are|have)\b)/i, 'tell me if '],
+  [/^\W*(?:lemme|let me|let's) (?:see|know|check|find out)[\s,]+(?=(?:what|how|which|when|who)\b)/i, ''],
+  [/^.{0,40}?\b(?:just )?(?:want|need|give me|after|checking) the usual[\s,:.!-]+(?=\S+ \S)/i, ''],
+  // ---- One thing said another way ----
+  [/^(\W*(?:what(?:'?s| is)|how(?:'?s| is)) (?:my|the) (?:account )?balance) looking(?: like)?(?: (?:now|today))?(?=\W*$)/i, "what's my balance"],
+  [/^\W*(?:how|where) (?:do|can) i (?:get|see|find|check|look up|pull up) (?=(?:the|my) (?:(?:total |current |overall )?(?:portfolio|account|return|returns|balance|gains?|profit|dividends?|cash))\b)/i, 'what is '],
+  [/^\W*i(?:'d| would)? (?:want|like|need) (?:my|the) (?:account|portfolio|balance) (?:at|to (?:be|hit|reach|get to|be at|be worth)|to be worth|worth) (\$?[\d.,]*\d ?[km]?)\b[\s,.;?!]+(?:so )?how (?:far|close|much)\b.*$/i, 'how far am i from $1'],
+  [/^(\W*)([a-z.$&' ]{1,20}?),? how much (?:is it )?(?:up |down |up or down )?today(?=\W*$)/i, (w, a, n) => (/\b(?:up|down|i|we|did|have|has|cash|dividends?|my|the|account|interest|and|so)\b/i.test(n) ? w : `${a}how much is ${n} up or down today`)],
+  [/\bhow much (?:would|will|does) it (?:cost|take)(?: me)? to (?:get|go|bring me|take me)(?: up)? to (\d[\d.]*) (?:shares? of |of )?(?=[a-z$])/i, 'how many more shares to have $1 '],
+  [/\b(spend|spent|put) (?:on )?(?:buying|purchasing) (?:stocks?|shares|things|stuff|investments)\b/i, '$1 on buys'],
+  [/^(\W*)(?:my |the )?(?:single )?(?:biggest|largest|greatest)(?: single)? (gain|win|loss)(?: so far)?(?:,? (?:in|by) (?:dollars?|money|cash))(?=\W*$)/i, (w, a, k) => `${a}which holding ${/loss/i.test(k) ? 'lost' : 'made'} me the most money`],
+  [/\bwhat was i paid (?:the )?last time (?:the |my )?([a-z.&' ]+?) (?:check|dividend|payment|money) (?:came|arrived|hit|landed)(?: in)?(?=\W*$)/i, 'what was my last $1 dividend'],
+  [/^(\W*)(?:the )?(?:top|biggest) gainer today,? and how much (?:i|we) made (?:off|on|from) (?:it|that)(?=\W*$)/i, '$1which holding is up the most today'],
+  [/\bmonthly pay out\b/i, 'monthly payout'],
+  [/\bhow much (?:could|can|would) i (?:take out|pull out|withdraw|spend|get out|use) (?:right now |today )?without (?:selling|touching|having to sell)(?: (?:any|my|a|any of my))*(?: (?:shares?|stocks?|thing|anything|holdings?|investments?))?(?=\W*$)/i, 'how much cash do i have'],
+  [/\b(?:is |was )?(?:my |the )?(?:dividend|payment|check) from ([a-z.&']+(?: [a-z.&']+)?) (?:more|less|bigger|smaller|higher|lower) this time than (?:the )?last(?: time| one)?\b/i, 'how did the $1 dividend change from payment to payment'],
+  [/^(\W*)worst day (?:lately|recently)(?=\W*$)/i, '$1what was my worst day'], [/^(\W*)best day (?:lately|recently)(?=\W*$)/i, '$1what was my best day'],
+  [/\bwhich (holding|stock|one|fund|position)s? (?:contributed|added|helped|brought in|gave)(?: me)?(?: the)? most to ((?:this|last) (?:week|month|quarter|year))'s (?:gains?|growth|profit)\b/i, 'what was my best $1 $2'],
+  [/\bput in back in (?=(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/i, 'deposit in '], [/\b(?:receipts|proceeds) (?=by (?:month|quarter)\b)/i, ' '], [/\bdividend (?=by (?:month|quarter)\b)/i, 'dividends '],
+  [/\b(?:rank|sort|order|list) (?:my |all my |the )?(?:holdings|stocks|stuff|positions|investments|everything) by (?:how much (?:it'?s|they'?ve|it has|they have|i'?ve)(?: been)? made(?: me)?(?: on (?:it|them|each))?|(?:total )?(?:return|gain|profit)s?)(?: ?%| percent| percentage| in percent)?(?=\W*$)/i, 'how much have i made on each holding'],
+  [/\b(?:unrealized|paper) losses(?: available)?(?: (?:across|in|on|for) (?:all )?(?:my |the )?(?:positions|holdings|account|portfolio))?(?=\W*$)/i, 'which holdings are down'],
+  [/\bbalance (?:and|&|\+|plus) (?:how (?:we|i) did|today(?:'s| s)? (?:change|chg|move|gain|loss)) today\b/i, 'how much is my account worth and how much am i up or down today'], [/^\W*(?:acct|account|portfolio)(?: total| value| balance)? (?:\+|and|&|plus) today'?s? (?:chg|change|move|gain|p\/?l)(?=\W*$)/i, 'how much is my account worth and how much am i up or down today'],
+  [/^\W*(?:score|scoreboard|tally|count)(?: for)? today\b.*\b(?:winners|up|green|gainers)\b.*\b(?:losers|down|red)\b.*$|^\W*(?:number of )?(?:winners|gainers|losing|losers|gaining|up)(?: stocks| holdings)?(?: today)? ?(?:\/|vs\.?|versus|and|against|to) ?(?:winners|gainers|losers|losing|gaining|down)(?: stocks| holdings)?(?: count)?(?: today)?(?=\W*$)/i, (m) => (/\btoday\b/i.test(m) ? 'how many holdings are up and how many are down today' : m)],
   [/\b(if i|have i|i) got rid of\b/gi, '$1 sold'], [/\b(how much cash would i) (?:end up with|be left with|be sitting on|wind up with)\b/i, '$1 have'],
   // What was made since the buy never counts dividends.
   [/^(.*\b(?:gains?|profits?|returns?|made|up)\b.*?),? (?:without|not|excluding|before) (?:counting |including )?(?:the |my |any )?dividends(?=\W*$)/i, '$1'],
@@ -148,7 +178,7 @@ export function withoutChat(text) {
 export function said(text) {
   let s = String(text);
   for (const [re, to] of RULES) s = s.replace(re, to);
-  return s.replace(/\s+/g, ' ').trim();
+  return plainly(s.replace(/\s+/g, ' ').trim());
 }
 
 const ASK = /^\W*(?:how|what|whats|what's|which|when|whens|who|where|is|are|am|do|does|did|was|were|has|have|had|can|could)\b/i;

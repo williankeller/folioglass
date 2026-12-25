@@ -17,6 +17,7 @@ import { allYields, yieldSource, yieldNow, HOLDS } from './calc-yield.js';
 import { dayMoves } from './calc-days.js';
 import { saved } from './calc-moves.js';
 import { BASIS } from './calc-basis.js';
+import { WIDER } from './calc-wider.js';
 
 const round1 = (n) => (n > 0 && n < 0.005 ? 'less than 0.01' : qty(Number(n.toFixed(n < 1 ? 2 : 1))));
 /** A percent as it was asked: 10%, 2.5%. */
@@ -173,9 +174,11 @@ function sideMoney(q, book) {
   if (!rows.length) return { headline: `None of your holdings is ${q.ask.side === 'losing' ? 'below' : 'above'} what you paid for it.`, values: [num('Holdings', 0)], steps: [], source: asRead(book) };
   const [value, paid, gain] = [sumOf(rows, 'value'), sumOf(rows, 'cost'), sumOf(rows, 'totalReturn')];
   const [k, main, other] = cost ? ['cost', paid, value] : ['value', value, paid];
+  const whole = needHome(book);
+  const share = !cost && !['margin', 'no-cash', 'uncovered'].includes(whole.state) && whole.total > 0 ? (value / whole.total) * 100 : null;
   return {
-    headline: `${cost ? `You paid ${money(main)} for your` : 'Your'} ${plural(rows.length, `${q.ask.side} holding`)}${cost ? `, now worth ${money(other)}` : ` ${rows.length > 1 ? 'are' : 'is'} worth ${money(main)}, and cost you ${money(other)}`}: ${joinAnd(rows.map((r) => `${r.symbol} ${money(r[k])}`))}. Together ${up(gain)} (${spct((gain / paid) * 100)}) since you bought.`,
-    values: [usd(cost ? 'Paid' : 'Worth', main), usd(cost ? 'Worth' : 'Paid', other), usd('Gain', gain), num('Holdings', rows.length), ...rows.map((r) => usd(r.symbol, r[k]))], steps: rows.map(retStep), source: asRead(book),
+    headline: `${cost ? `You paid ${money(main)} for your` : 'Your'} ${plural(rows.length, `${q.ask.side} holding`)}${cost ? `, now worth ${money(other)}` : ` ${rows.length > 1 ? 'are' : 'is'} worth ${money(main)}, and cost you ${money(other)}`}: ${joinAnd(rows.map((r) => `${r.symbol} ${money(r[k])}`))}. Together ${up(gain)} (${spct((gain / paid) * 100)}) since you bought.${share == null ? '' : ` That’s ${pct(share)} of your account.`}`,
+    values: [usd(cost ? 'Paid' : 'Worth', main), ...(share == null ? [] : [per('Of your account', share)]), usd(cost ? 'Worth' : 'Paid', other), usd('Gain', gain), num('Holdings', rows.length), ...rows.map((r) => usd(r.symbol, r[k]))], steps: rows.map(retStep), source: asRead(book),
   };
 }
 const GROUPS = ['ETFs', 'Stocks', 'Crypto'];
@@ -397,6 +400,7 @@ function companyName(q, book) {
 /** id -> [how it read the question, the calculation]. */
 const ANSWERS = {
   ...BASIS,
+  ...WIDER,
   'bill-dividends': [() => 'how many months of a bill your dividends cover', billDividends],
   'bill-cash': [() => 'how many months of a bill your cash covers', billCash],
   'size-for-dividends': [(q) => `the size it takes for ${money(q.nums[0].v)} a ${q.ask.unit} in dividends`, sizeForDividends],
