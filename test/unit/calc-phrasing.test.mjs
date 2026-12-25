@@ -131,7 +131,7 @@ test('two periods: both, and the difference', () => {
     ['did i get more dividends this month than last month', /^No\. /, -32.98], ['is my income up from last month', 41.8, 77.65], ['difference in dividends between october and november', 74.78], ['am i up more this week than last week', /^No\. /, -381.69, 1228.07], ['did i make more today than yesterday', /^No\. /, -331.74],
     ['did nvda do better this week than last week', /^No\. /], ['which was better this week or last week', /Last week was \$1,609\.76 better/],
   ]);
-  declines(['did i make more this month than last month', 'did i spend more this month on nvda than voo', 'were dividends higher in 2025 than 2024', 'how does this month compare to last month', 'did i spend more than 500 this month']);
+  declines(['did i make more this month than last month', 'did i spend more this month on nvda than voo', 'were dividends higher in 2025 than 2024', 'how does this month compare to last month',]);
 });
 
 test('two holdings in one question about a change', () => {

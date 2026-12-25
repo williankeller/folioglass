@@ -195,6 +195,14 @@ const ONE_OF = { DEPOSIT: 'deposit', WITHDRAW: 'withdrawal', DIVIDEND: 'dividend
  */
 function sameAbout(text, before, book) {
   if (!before) return null;
+  // "Compared to AAPL", after how something did in a time.
+  const against = text.match(/^\W*(?:and |but )?(?:how (?:does|did) (?:that|it) )?(?:compared? (?:to|with)|vs\.?|versus|against)\s+(.+?)\W*$/i)?.[1];
+  if (against) {
+    const [x, was] = [readQuestion(against, book), readQuestion(before, book)];
+    const when = was.tokens.find((t) => t.tag === 'TIME')?.text;
+    if (when && !x.unknown.length && x.tokens.length === 1 && x.has('SYM', 'GROUP', 'BENCH') && was.syms.length + was.groups.length < 2) return was.syms.length ? `${was.syms[0].symbol} vs ${against} ${when}` : was.groups.length ? `my ${was.groups[0]} vs ${against} ${when}` : `how did i do vs ${against} ${when}`;
+  }
+  if (/^\W*(?:and )?(?:how much|what) (?:is|was|would) (?:that|it)(?: be)? (?:in (?:percent|%)|as a percent(?:age)?)\W*$/i.test(text)) return `${bareText(before)} in percent`;
   // "When was the last one", after deposits: the last deposit.
   const one = text.match(/\b(?:last|latest|most recent|first|biggest|largest|smallest) one\b/i);
   if (one) {
@@ -316,6 +324,8 @@ function moreOf(text, memory, book) {
     }
   }
   if (POINTS.test(text)) return null;
+  // "What did I last pay", after a question about VOO: for VOO.
+  if (memory.sym && !q.syms.length && !q.groups.length && !q.time && q.has('LAST') && q.has('COST', 'PRICE', 'AVGCOST')) return `${bareText(text)} for ${memory.sym}`;
   // "Which stock helped most", after a week's gain: in that week.
   if (q.has('MOVERS') && !q.time && readQuestion(memory.text, book).time) return `${bareText(text)} ${readQuestion(memory.text, book).tokens.find((t) => t.tag === 'TIME').text}`;
   // "From who", "which one": the answer before names it.
@@ -484,9 +494,9 @@ function twoPeriods(text, book, memory) {
   return both && { status: 'answered', id: 'two-periods', reading: alone.map((r) => r.reading).join(', against '), notes: [...new Set(alone.flatMap((r) => r.notes))], steps: alone.flatMap((r) => r.steps.slice(-2)), ...both, source: alone[0].source, question: text, corrections: q.corrections, memory: alone[0].memory };
 }
 
-const LISTED = 'WORTH PORTFOLIO CASH PRICE DIVIDEND INCOME INTEREST LENDING DEPOSIT WITHDRAW TRADE BUY SELL GAIN LOSS CHANGE HOLDINGS YIELD AVGCOST COST SHARES MIX FEES'.split(' ');
+const LISTED = 'PRICEGAIN WORTH PORTFOLIO CASH PRICE DIVIDEND INCOME INTEREST LENDING DEPOSIT WITHDRAW TRADE BUY SELL GAIN LOSS CHANGE HOLDINGS YIELD AVGCOST COST SHARES MIX FEES'.split(' ');
 const TOGETHER = /\b(?:if|between|both|sum|combined|together|ratio|vs|versus|than|compare\w*|difference|split|or|minus|less|plus|if|would|should|will|either|average|total of|percent|share of)\b|%/i;
-const ONGOING = ['DIVIDEND', 'INCOME', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'TRADE', 'BUY', 'SELL', 'GAIN', 'LOSS', 'CHANGE'];
+const ONGOING = ['PRICEGAIN', 'DIVIDEND', 'INCOME', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'TRADE', 'BUY', 'SELL', 'GAIN', 'LOSS', 'CHANGE'];
 /** "Balance, cash and dividends this year": each on its own. Only when every one of them can be answered; null otherwise. */
 function listed(text, book, memory) {
   if (TOGETHER.test(text)) return null;
@@ -527,7 +537,8 @@ function listed(text, book, memory) {
  */
 export function calculate(question, book, memory = null) {
   const asked = String(question ?? '').trim();
-  const said = plain(asked);
+  // "What did I last pay", about the holding in the last answer. In plain() it becomes any last purchase.
+  const said = plain(memory?.sym && /^\W*(?:and )?(?:what|how much) did i last pay\W*$/i.test(asked) ? `${bareText(asked)} for ${memory.sym}` : asked);
   const text = shorthand(said, book) ?? supposed(said, book);
   const again = sinceThat(text, memory, book) ?? sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);

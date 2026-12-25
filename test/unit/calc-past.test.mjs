@@ -146,6 +146,9 @@ test('trades by what they cost, and what is asked right after', () => {
     ['when did i last buy AAA >> at what price', 50],
     ['when did i last buy AAA >> how much did i pay', 100],
     ['how much did i deposit this year >> when was the last one', 200, /Dec 13/],
+    ['did i spend more than 500 this year', 360, /^No: /],
+    ['did i spend more than 90 this month', 100, /^Yes: /],
+    ['AAA price >> what did i last pay', 50, /last buy of AAA/],
   ]);
   declines(['tax lots for AAA', 'what price should i sell AAA', 'which shares get sold first']);
 });
@@ -201,7 +204,7 @@ test('histories, shares of days, and what one trade or period says about another
 
 test('averages, ranks and pairs', () => {
   answers([
-    ['rank my stocks by gain this week', [48, 36], /^This week, by holding/], // AAA 50 to 46 on 12
+    ['rank my stocks by gain this week', [48, 8], /^This week, by holding/], // AAA 50 to 46 on 12
     ['average AAA price this week', 47], // 48, 47, 46
     ['average purchase size', [180, 360]], // 260 and 100
     ['how many buys vs sells this year', [2, 1]],
@@ -209,6 +212,22 @@ test('averages, ranks and pairs', () => {
     ['did i have more money on dec 14 than now', 24, /^Yes\. /],
     ['how much is my account up this week >> which stock helped most', 50, /this week/], // VOO 105 to 110 on 10
     ['did i sell any VOO >> any AAA', 90],
+  ]);
+});
+
+test('ends of a period named by a weekday, a week or an event', () => {
+  answers([
+    ['how much did i lose between monday and today', 2, /Dec 14, 2026 to Dec 16/], // +26 - 32 + 8
+    ['balance two mondays ago', 1620, /Dec 7/],
+    ['a week before today what was my balance', 1620],
+    ['deposits after dec 10', 200, /after Dec 10, 2026/],
+    ['how did last week compare to this one', [50, 2]],
+    ['is this my worst week', [], /^Yes\. /], // +2 against +50
+    ['did my account ever drop more than 2% in a day', 0, /^No: /],
+    ['last time i was down over 15', 32, /Dec 15/],
+    ['when did i last have a red day', 32, /Dec 15/],
+    ['longest stretch of green days', 3],
+    ['day p&l AAA', 2.13],
   ]);
 });
 

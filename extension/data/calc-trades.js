@@ -21,7 +21,7 @@ const isTrade = (side) => (a) => (side ? a.kind === side : a.kind === 'buy' || a
 /** Words for trades that already happened. */
 export const LISTED = /\b(?:buys|sells|sales|purchases|orders|trades|(?:sale|sold|purchase|bought) price|(?:purchase|buy|sale|trade|order) history|(?:each|every|all|list)\b.*\b(?:buy|sell|sale|purchase|order|trade|bought|sold))\b/i;
 /** "What did I buy" happened; "what to buy" and "NVDA buy or sell" ask for advice. */
-export const happened = (q) => /\b(proceeds|(?:sale|sold|purchase|bought) prices?|buys|sells|sales|purchases|orders|(?:purchase|buy|sale|trade|order) history|(?:biggest|largest|smallest|highest|lowest|tiniest)\b.* (?:buy|purchase|sale|sell|trade|order|transaction)s?|operations?|purchase date|date of (?:purchase|sale)|sale date|the \S+ (?:sale|purchase|buy)|did|have|has|every|each|bought|sold|traded|purchased|added|invested|spent|paid|trades|transactions|orders|purchases|sales|buys|sells|activity|history|(my|last|latest|recent|first|biggest|largest) (trade|buy|sale|sell|purchase|order|transaction))\b/i.test(q.text) && !/\b(should|to|can|could|would) (i )?(buy|sell|trade)\b|\b(?:gets?|are|be|being) (?:actually )?(?:sold|bought)\b/i.test(q.text);
+export const happened = (q) => /\b(proceeds|(?:sale|sold|purchase|bought) prices?|buys|sells|sales|purchases|orders|(?:purchase|buy|sale|trade|order) history|(?:biggest|largest|smallest|highest|lowest|tiniest)\b.* (?:buy|purchase|sale|sell|trade|order|transaction)s?|(?:my|the) first \S+ (?:buy|purchase|sale|trade|order)|operations?|purchase date|date of (?:purchase|sale)|sale date|the \S+ (?:sale|purchase|buy)|did|have|has|every|each|bought|sold|traded|purchased|added|invested|spent|paid|trades|transactions|orders|purchases|sales|buys|sells|activity|history|(my|last|latest|recent|first|biggest|largest) (trade|buy|sale|sell|purchase|order|transaction))\b/i.test(q.text) && !/\b(should|to|can|could|would) (i )?(buy|sell|trade)\b|\b(?:gets?|are|be|being) (?:actually )?(?:sold|bought)\b/i.test(q.text);
 export const wordFor = (side) => ({ sell: 'sale', buy: 'buy' })[side] ?? 'trade';
 const onlyKind = (q, book) => (t) => !q.groups[0] || kindOf(book, t.symbol) === KIND[q.groups[0]];
 
@@ -152,6 +152,17 @@ export function tradesOver(q, book) {
   const all = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort(newest);
   const hits = all.filter((a) => (q.has('OVER') ? a.amount > n : a.amount < n));
   return { headline: `${hits.length} of your ${plural(all.length, wordFor(side))}${sym ? ` of ${sym}` : ''} ${time.when} ${hits.length === 1 ? 'was' : 'were'} ${q.has('OVER') ? 'over' : 'under'} ${money(n)}${hits.length ? `: ${list(hits, tradeLine, 10).join('; ')}` : ''}.`, values: [num('Trades', hits.length), usd('Added up', sum(hits)), ...hits.slice(0, 10).map((a) => usd(nameOf(a), a.amount))], steps: hits.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "Did I spend more than 1,000 in November". */
+export function spentOver(q, book) {
+  const n = q.nums[0].v;
+  const side = sideOf(q) ?? 'buy';
+  const { nums, ...rest } = q;
+  const r = tradesIn({ ...rest, nums: [] }, book);
+  const v = r.values.find((x) => x.label === (side === 'sell' ? 'Sold' : 'Bought'))?.v ?? 0;
+  const ok = q.has('OVER') ? v > n : v < n;
+  return { ...r, headline: `${ok ? 'Yes' : 'No'}: ${r.headline[0].toLowerCase()}${r.headline.slice(1, -1)}, ${v > n ? 'more' : 'less'} than ${money(n)}.` };
 }
 
 /** "Average purchase", "how much do I usually buy at a time". */

@@ -255,6 +255,14 @@ export function bestDay(q, book) {
   return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [note], source: saved };
 }
 
+/** The latest day that fits: "the last time I was down over 500". */
+function lastHit(hits, what, rows, note) {
+  const r = hits.at(-1);
+  const base = { steps: rows.map((x) => `${day(x.at)}: ${signed(x.dollars)}`), notes: [note], source: saved };
+  if (!r) return { ...base, headline: `There’s no day ${what} among the ${rows.length} I can compare.`, values: [num('Days', 0)] };
+  return { ...base, headline: `The last day ${what} was ${day(r.at)}: ${signed(r.dollars)} (${spct(r.pct)}).`, values: [date('Date', r.at), usd('Day’s price moves', r.dollars), per('Day’s price moves', r.pct)] };
+}
+
 export function countDays(q, book) {
   const { rows, note } = dayMoves(q, book);
   const sym = q.syms[0]?.symbol;
@@ -264,8 +272,11 @@ export function countDays(q, book) {
     const s = q.has('LOSS', 'FALL', 'BADDAYS') ? -1 : 1;
     const hits = rows.filter((r) => { const v = s * (limit.unit === 'pct' ? r.pct : r.dollars); return q.has('OVER') ? v > limit.v : v > 0 && v < limit.v; });
     const size = `${s < 0 ? 'down' : 'up'} ${q.has('OVER') ? 'more' : 'less'} than ${limit.unit === 'pct' ? `${limit.v}%` : money(limit.v)}`;
-    return { headline: `${sym ?? 'Your account'} was ${size} on ${hits.length} of the ${rows.length} days I can compare${q.time ? ` ${periodText(q.time)}` : ''}${hits.length ? `: ${joinAnd(hits.slice(-10).map((r) => `${day(r.at)} (${signed(r.dollars)}, ${spct(r.pct)})`))}` : ''}.`, values: [num('Days', hits.length), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+    if (q.has('LAST')) return lastHit(hits, `${sym ?? 'your account'} was ${size}`, rows, note);
+    const yes = YES_NO.test(q.text) && !q.has('HOWMANY') ? (hits.length ? 'Yes: ' : 'No: ') : '';
+    return { headline: `${yes}${sym ?? (yes ? 'your account' : 'Your account')} was ${size} on ${hits.length} of the ${rows.length} days I can compare${q.time ? ` ${periodText(q.time)}` : ''}${hits.length ? `: ${joinAnd(hits.slice(-10).map((r) => `${day(r.at)} (${signed(r.dollars)}, ${spct(r.pct)})`))}` : ''}.`, values: [num('Days', hits.length), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
   }
+  if (q.has('LAST') && q.has('BADDAYS', 'GOODDAYS') && !/\b(?:recent|recently|lately)\b/i.test(q.text)) { const s = q.has('BADDAYS') ? -1 : 1; return lastHit(rows.filter((r) => Math.sign(r2(r.dollars)) === s), `${sym ?? 'your account'} was ${s < 0 ? 'down' : 'up'}`, rows, note); }
   const n = (s) => rows.filter((r) => Math.sign(r2(r.dollars)) === s).length;
   const [ups, downs] = [n(1), n(-1)];
   const lows1 = q.has('BADDAYS', 'LOSS', 'FALL') && !q.has('GOODDAYS', 'GAIN', 'RISE');
@@ -476,6 +487,9 @@ export function bestWeek(q, book) {
   };
   const end = endOf(q);
   const parts = end === 'both' ? [one(false), one(true)] : [one(end === 'worst')];
+  // "Is this my worst week".
+  const asked = q.text.match(/^\W*(?:is|was) (this|last)\b/i)?.[1].toLowerCase();
+  if (asked && end !== 'both') { const r = rows.reduce((x, y) => ((end === 'worst' ? y.dollars < x.dollars : y.dollars > x.dollars) ? y : x)); parts[0].headline = `${r === rows[asked === 'this' ? 0 : 1] ? 'Yes. ' : 'No. '}${parts[0].headline}`; }
   return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [`Of the ${rows.length} ${unit}s I have from start to end, since ${day(first)}.${skipped ? ` ${plural(skipped, unit)} had too few snapshots to count.` : ''}`], source: saved };
 }
 
