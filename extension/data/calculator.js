@@ -648,7 +648,7 @@ function looked(question, book, memory, buttons) {
   r = unrepeated(r, text, asked, book, (others) => (!memory || (others && !/\b(?:the lot|them|those|it|that|all of|these)\b/i.test(text)) ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
-  if (!talkDoubtsOf()?.tell) for (const k of ['signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
+  if (!talkDoubtsOf()?.tell) for (const k of ['guarded', 'guardedAs', 'signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
   if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
@@ -893,11 +893,16 @@ function inTalk(own, after, last, text, memory, book) {
   const edits = !!from && /^\W*(?:now |ok |and )*(?:swap|switch|change|replace)\b/i.test(text) && readQuestion(memory.text, quiet).syms.some((s) => s.symbol === from.symbol);
   // "From Tesla only" after money from sales.
   const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
+  // "How far is it from 80k", after a question about Bitcoin, isn't about the account.
+  const holding = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : null);
+  const named = (q) => readQuestion(q, quiet).syms.length > 0;
+  const about = !!holding && /\b(?:it|its)\b/i.test(text) && !/\b(?:is it|does it|was it) (?:possible|true|normal|good|bad|safe|ok|time|too)\b/i.test(text) && !readQuestion(text, quiet).syms.length;
+  const astray = about && !!best && !named(best.question);
   const unsure = !!(memory.lost || memory.missed || memory.gap);
   // "Last month" after "my worst holding this month" is about the worst one, whatever the matcher picks.
   const flips = !!best && !sideOf(text) && !!sideOf(memory.text) && !!sideOf(best.question) && sideOf(memory.text) !== sideOf(best.question);
-  const sure = !edits && !flips && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
-  const whole = own.status === 'answered' && !edits;
+  const sure = !edits && !flips && !astray && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
+  const whole = own.status === 'answered' && !edits && !(about && (m?.said ?? 9) < 12);
   const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));
   // Does it stand by itself? Weighed from all of this, by weights learned from conversations (scripts/ask-reader/talk.mjs).
   // A bare name, a word that points back, a start in the middle: never by itself, whatever the matcher makes of it.
@@ -910,18 +915,24 @@ function inTalk(own, after, last, text, memory, book) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;
     return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
   }
-  const same = whole && agrees(own) && !(leaning && m.said > 0 && best.sure >= limits.sure); // what was just found not to stand by itself
+  const same = whole && agrees(own) && !(best.sure >= limits.sure); // what was just found not to stand by itself
   if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !(same && sameAnswer(own, after))) return tell(after);
   if (sure && !same) {
     const known = matched(m, own, book, [best.question]);
-    if (known) { const r = last(known, memory); return tell(r.guard ? r : { ...r, kind: 'matched' }); }
+    if (known) {
+      const r = last(known, memory);
+      if (!r.guard) return tell({ ...r, kind: 'matched' });
+      // The guard compares words with the answer, which the rules' own reading needs. This one was read whole.
+      if (best.sure >= limits.sure + (1 - limits.sure) * (limits.guarded ?? 0.5)) return tell({ ...saysSo(withLimit(known, text), text, book), kind: 'matched', guarded: r.guard });
+      return tell({ ...r, guardedAs: r.guard });
+    }
   }
   // What it asks by itself, in plain words and not in its own again.
   const mine = () => { const q = spelled(plainer(text, own, quiet, ask)); return repeats(q, text, quiet) ? [...(m?.list ?? []), ...(matchQuestion(text, quiet)?.list ?? [])].find((x) => sameAnswer(own, ask(x.question)))?.question ?? null : q; };
   const buttons = (first) => {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
-    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (whole && leaning) put(mine());
+    if (best?.sure >= 0.5 && !echo) put(best.question); first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (echo) put(best.question); if (whole && leaning) put(mine());
     for (let i = list.length; i--;) if (repeats(list[i], text, quiet)) list.splice(i, 1);
     return list;
   };

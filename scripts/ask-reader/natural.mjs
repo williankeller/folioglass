@@ -18,7 +18,7 @@ const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); 
 const here = new URL('.', import.meta.url).pathname;
 const said = (r) => (r.parts[0].headline ?? r.parts[0].reason ?? '').slice(0, 110);
 /** What goes between threads: no answers, only what came of them. */
-const brief = (rows) => rows.map(({ t, k, before, r, mark }) => ({ t: { q: t.q, kind: t.kind, i: t.i, means: t.means, plain: t.plain }, k, before: before?.q ?? null, mark, how: r.kind ?? null, readAs: r.readAs ?? null, said: said(r), offers: r.suggestions ?? [], stands: r.stands ?? null, sure: r.best?.sure ?? null }));
+const brief = (rows) => rows.map(({ t, k, had, before, r, mark }) => ({ t: { q: t.q, kind: t.kind, i: t.i, means: t.means, plain: t.plain }, k, before: before?.q ?? null, mark, how: r.guarded ? 'matched past the guard' : r.guardedAs ? 'guarded' : r.kind ?? null, readAs: r.readAs ?? null, said: said(r), offers: r.suggestions ?? [], stands: r.stands ?? null, sure: r.best?.sure ?? null, best: r.best?.question ?? null, no: r.best?.no ?? null, lost: !!(had?.lost || had?.missed || had?.gap), text: had?.text ?? null, supposed: !!had?.supposed, bestRight: !!r.best && (t.plain.includes(r.best.question) || fits(plain(r.best.question), t)) }));
 
 /** Everything there is to learn from the sets of one fold. */
 function rowsToLearn(m, sessions) {
@@ -77,6 +77,7 @@ if (!isMainThread) {
     const share = (kind, what, of = kind) => { const x = rows.filter((r) => groupOf(r) === of); return (count(x)[what] ?? 0) / x.length; };
     console.log(`first ${first}, stands ${stands}, sure ${sure}, doubt ${doubt}\n${table(rows)}`);
     const firsts = rows.filter((r) => groupOf(r) === 'new'); for (const [name, x] of [['first in a session', firsts.filter((r) => !r.k)], ['later', firsts.filter((r) => r.k)]]) { const c = count(x); console.log(`    new, ${name} ${x.length}: right ${((((c.right ?? 0) + (c.told ?? 0)) / x.length) * 100).toFixed(1)}%, wrong ${c.wrong ?? 0} (${(((c.wrong ?? 0) / x.length) * 100).toFixed(1)}%)`); }
+    if (arg('dump')) writeFileSync(arg('dump'), JSON.stringify(rows));
     for (const x of rows) if ((arg('show') ?? '').split(',').includes(x.mark)) print(x);
     const value = share('new', 'right') + share('follow', 'right');
     if (share('new', 'wrong') <= Number(arg('new', 0.007)) && share('follow', 'wrong') <= Number(arg('follow', 0.015)) && share('none', 'wrong') <= Number(arg('none', 0.04)) && (!pick || value > pick.value)) pick = { ...l, value };
