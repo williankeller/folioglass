@@ -215,7 +215,7 @@ test('every plain question in intents.json reads as the calculation it names', (
   const all = JSON.parse(readFileSync(new URL('../../scripts/ask-reader/intents.json', import.meta.url), 'utf8'));
   const ids = new Set(all.map((x) => x.id));
   assert.equal(ids.size, all.length);
-  for (const x of all) { assert.equal(x.examples.length, 8, x.id); for (const n of x.not) assert.ok(ids.has(n), `${x.id}: ${n}`); }
+  for (const x of all) { assert.ok(x.examples.length >= 4, x.id); for (const n of x.not) assert.ok(ids.has(n), `${x.id}: ${n}`); }
   const FILL = { SYM: 'AAA', SYM2: 'FND', GROUP: 'stocks', GROUP2: 'ETFs', USD: '$20', PCT: '10%', N: '3', SHARES: '2' };
   const TIME = { day: 'on Dec 9', flow: 'this month', length: '5 years' };
   // Each is read by one of the whole sentences, whatever the answer turns out to be.

@@ -28,11 +28,9 @@
 {"i": "none", "q": "who didn't pay me {TIME} but normally does", "kind": "near-exclusion"}
 {"i": "none", "q": "holdings I never added to after the first purchase", "kind": "near-exclusion"}
 {"i": "none", "q": "holdings that I have never sold any of", "kind": "near-exclusion"}
-{"i": "none", "q": "stocks I didn't touch {TIME}", "kind": "near-exclusion"}
 {"i": "none", "q": "which ones did not move at all today", "kind": "near-exclusion"}
 {"i": "none", "q": "days when nothing happened in the account", "kind": "near-exclusion"}
 {"i": "none", "q": "which months did I not trade", "kind": "near-exclusion"}
-{"i": "none", "q": "what haven't I bought in over a year", "kind": "near-exclusion"}
 {"i": "none", "q": "best day {TIME} not counting the day I deposited", "kind": "near-exclusion"}
 {"i": "none", "q": "the worst one, but only among those I didn't buy {TIME}", "kind": "near-exclusion"}
 {"i": "none", "q": "average deposit without the big one of {USD}", "kind": "near-exclusion"}
@@ -341,7 +339,6 @@
 {"i": "none", "q": "percentage of dividends from consumer staples", "kind": "near-sector-country"}
 {"i": "none", "q": "total in stocks that start with A", "kind": "near-sector-country"}
 {"i": "none", "q": "market cap breakdown please", "kind": "near-sector-country"}
-{"i": "none", "q": "my mag 7 total", "kind": "near-sector-country"}
 {"i": "none", "q": "how much is in companies run by Musk", "kind": "near-sector-country"}
 {"i": "none", "q": "do I have more banks or more tech", "kind": "near-sector-country"}
 {"i": "none", "q": "money in real estate", "kind": "near-sector-country"}
@@ -541,7 +538,6 @@
 {"i": "none", "q": "dividend stocks under {PRICE} a share that I have", "kind": "near-second-condition"}
 {"i": "none", "q": "holdings between {USD} and {USD2}", "kind": "near-second-condition"}
 {"i": "none", "q": "holdings worth under {USD}", "kind": "near-second-condition"}
-{"i": "none", "q": "anything less than {PCT} of the account", "kind": "near-second-condition"}
 {"i": "none", "q": "positions I put more than {USD} into", "kind": "near-second-condition"}
 {"i": "none", "q": "which ones doubled", "kind": "near-second-condition"}
 {"i": "none", "q": "have any of them tripled", "kind": "near-second-condition"}
@@ -561,7 +557,6 @@
 {"i": "none", "q": "when {SYM} drops does {SYM2} usually go up", "kind": "near-second-condition"}
 {"i": "none", "q": "was there a week where everything was green", "kind": "near-second-condition"}
 {"i": "none", "q": "months with deposits and also withdrawals", "kind": "near-second-condition"}
-{"i": "none", "q": "stocks that pay monthly", "kind": "near-second-condition"}
 {"i": "none", "q": "which holdings pay every quarter and which every month", "kind": "near-second-condition"}
 {"i": "none", "q": "payers with a yield over {PCT}", "kind": "near-second-condition"}
 {"i": "none", "q": "paying less than {PCT}, which are they", "kind": "near-second-condition"}
@@ -745,13 +740,11 @@
 {"i": "none", "q": "average price per share across all my stocks", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "number of shares I own in total, all names added up", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "average cost of my {GROUP}", "kind": "near-unsupported-scope"}
-{"i": "none", "q": "break even for the whole account", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "back to break even across all losers, how much of a rise", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "biggest single day loss from {SYM} alone", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "how many times has {SYM} paid me", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "number of dividend payments from {GROUP}", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "biggest payment {SYM} ever sent", "kind": "near-unsupported-scope"}
-{"i": "none", "q": "dividends from {SYM}, month by month", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "which quarter does {SYM} pay the most", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "next dividend from my {GROUP}", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "yearly dividends of just my {GROUP}", "kind": "near-unsupported-scope"}
@@ -800,7 +793,6 @@
 {"i": "none", "q": "third biggest loser", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "second best performer today", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "runner up in dividends", "kind": "near-unsupported-scope"}
-{"i": "none", "q": "weight of the losers in the account", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "how much of my dividends comes from ETFs, in percent", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "how much of {FUND2} and {FUND} is tech overlap", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "overlap between three of my funds", "kind": "near-unsupported-scope"}
@@ -808,7 +800,6 @@
 {"i": "none", "q": "what monthly deposit gets me to {USD}", "kind": "near-solve-for-other"}
 {"i": "none", "q": "how much do I need today so it becomes {USD} later at {PCT}", "kind": "near-solve-for-other"}
 {"i": "none", "q": "how much would the market have to rise for me to reach {USD}", "kind": "near-solve-for-other"}
-{"i": "none", "q": "what does {SYM} have to do for me to break even overall", "kind": "near-solve-for-other"}
 {"i": "none", "q": "how big can the drop be before I lose {USD}", "kind": "near-solve-for-other"}
 {"i": "none", "q": "how far can {SYM} fall before I'm below what I deposited", "kind": "near-solve-for-other"}
 {"i": "none", "q": "what fall in crypto would wipe out my gains", "kind": "near-solve-for-other"}
@@ -1015,7 +1006,6 @@
 {"i": "none", "q": "who cut their dividend {TIME}", "kind": "near-dividend-growth"}
 {"i": "none", "q": "which of mine froze the payout", "kind": "near-dividend-growth"}
 {"i": "none", "q": "five year dividend growth of my portfolio in percent", "kind": "near-dividend-growth"}
-{"i": "none", "q": "{SYM} dividend per share history", "kind": "near-dividend-growth"}
 {"i": "none", "q": "did {SYM} pay me less this time, and why", "kind": "near-dividend-growth"}
 {"i": "none", "q": "is the {SYM} increase because I have more shares or because they pay more", "kind": "near-dividend-growth"}
 {"i": "none", "q": "special dividends {TIME}", "kind": "near-dividend-growth"}
@@ -1047,7 +1037,6 @@
 {"i": "none", "q": "which of my payers go ex this week", "kind": "near-dividend-growth"}
 {"i": "none", "q": "when was {SYM}'s dividend declared", "kind": "near-dividend-growth"}
 {"i": "none", "q": "is the {SYM} payment in shares or in cash", "kind": "near-dividend-growth"}
-{"i": "none", "q": "how many shares did my dividends buy {TIME}", "kind": "near-dividend-growth"}
 {"i": "none", "q": "shares I got free through drip", "kind": "near-dividend-growth"}
 {"i": "none", "q": "reinvested dividend total for {SYM}", "kind": "near-dividend-growth"}
 {"i": "none", "q": "how much are the reinvested shares worth now", "kind": "near-dividend-growth"}
@@ -1080,7 +1069,6 @@
 {"i": "none", "q": "do dividends cover my {PCT} withdrawal", "kind": "near-spend-dividends"}
 {"i": "none", "q": "take {PCT} of this month's gain and set it aside, how much", "kind": "near-spend-dividends"}
 {"i": "none", "q": "half my gain {TIME} for my sister, how much is that", "kind": "near-spend-dividends"}
-{"i": "none", "q": "{PCT} of my {SYM} in dollars", "kind": "near-spend-dividends"}
 {"i": "none", "q": "a quarter of my crypto, how much", "kind": "near-spend-dividends"}
 {"i": "none", "q": "twenty percent of the cash", "kind": "near-spend-dividends"}
 {"i": "none", "q": "what is {PCT} of my {GROUP}", "kind": "near-spend-dividends"}
@@ -1093,7 +1081,6 @@
 {"i": "none", "q": "weekly spending money from this account", "kind": "near-spend-dividends"}
 {"i": "none", "q": "what allowance can I give my son from the dividends", "kind": "near-spend-dividends"}
 {"i": "none", "q": "how many nights in a hotel is my gain", "kind": "near-spend-dividends"}
-{"i": "none", "q": "one month of dividends buys how many shares of {SYM}", "kind": "near-spend-dividends"}
 {"i": "none", "q": "how much is in my roth", "kind": "near-other-account"}
 {"i": "none", "q": "what did my 401k do {TIME}", "kind": "near-other-account"}
 {"i": "none", "q": "total of this and my Schwab account", "kind": "near-other-account"}
@@ -2293,9 +2280,7 @@
 {"i": "none", "q": "longest time without a dividend", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "total i ever made on {SYM}, sold ones and kept ones and dividends all in", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "which holding swings the most in a day", "kind": "near-unsupported-scope"}
-{"i": "none", "q": "calmest stock i own", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "who's third from the bottom", "kind": "near-unsupported-scope"}
-{"i": "none", "q": "average return of my holdings, simple average not weighted", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "percent of my holdings that beat the S&P since bought", "kind": "near-unsupported-scope"}
 {"i": "none", "q": "what does my account have to earn each year so i can take {USD} a month and never touch the rest", "kind": "near-solve-for-other"}
 {"i": "none", "q": "how much {SYM} can i sell and still have {USD} coming in dividends", "kind": "near-solve-for-other"}

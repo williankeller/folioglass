@@ -8,7 +8,7 @@ const PAIRS = `best-week/worst-week best-day/worst-day best-n/worst-n best-retur
   account-high/account-low sym-high/sym-low buy-highest-price/buy-lowest-price biggest-holding/smallest-holding div-top-payer/div-least-payer
   deposits/withdrawals deposits-list/withdrawals-list deposit-last/withdrawal-last account-plus/account-minus if-sym-pct/if-sym-rises if-all-pct/if-all-rises if-group-pct/if-group-rises
   last-buy/last-sale last-buy-sym/last-sale-sym bought-list/sold-list buys-sym/sales-sym buys-total/sales-total buys-count/sales-count buy-price-sym/sell-price-sym
-  if-buy-shares/if-sell-shares days-up/days-down streak-up/streak-down target-over/target-under cash-share-buy/cash-share-sell`.split(/\s+/).map((p) => p.split('/'));
+  if-buy-shares/if-sell-shares days-up/days-down streak-up/streak-down target-over/target-under cash-share-buy/cash-share-sell losers-weight/winners-weight if-sell-losers/if-sell-winners`.split(/\s+/).map((p) => p.split('/'));
 
 /** Words with a direction. Which way each one points for a question comes from the wordings: "the most" can be lost or made. */
 const POLAR = new Set(`best better finest strongest greatest good great nicest top star stars hero heroes champion carried carrying helped helping lucky

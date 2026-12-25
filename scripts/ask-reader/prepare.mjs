@@ -4,7 +4,7 @@
 // exactly what the panel will see. Usage, from the repo's root:
 //   node scripts/ask-reader/prepare.mjs --data <folder of .jsonl> --base <bge-micro-v2 folder> --out <folder>
 //        [--hold writer1,writer2] [--fold 2/6] [--copies 3] [--intents file] [--none file] [--seed 7]
-// --fold 2/6 also holds out every sixth line without an answer, from the second on.
+// --fold 2/6 also holds out every sixth line without an answer, and of new.jsonl, from the second on.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { makeBook, calculate } from '../../extension/data/calculator.js';
@@ -87,7 +87,7 @@ for (const f of existsSync(data) ? readdirSync(data).filter((x) => x.endsWith('.
     let x;
     try { x = JSON.parse(l); } catch { wrong.unreadable = (wrong.unreadable ?? 0) + 1; continue; }
     if (x.i !== 'none' && !number.has(x.i)) { wrong[`unknown intent ${x.i}`] = (wrong[`unknown intent ${x.i}`] ?? 0) + 1; continue; }
-    if (typeof x.q === 'string' && x.q.trim()) lines.push({ who, i: x.i === 'none' ? -1 : number.get(x.i), q: x.q, f: !!x.f, held: hold.has(who) || (x.i === 'none' && folds > 1 && n++ % folds === fold % folds), kind: x.kind ?? null });
+    if (typeof x.q === 'string' && x.q.trim()) lines.push({ who, i: x.i === 'none' ? -1 : number.get(x.i), q: x.q, f: !!x.f, held: hold.has(who) || ((x.i === 'none' || who === 'new') && folds > 1 && n++ % folds === fold % folds), kind: x.kind ?? null });
   }
 }
 for (const [i, x] of intents.entries()) for (const q of [x.canonical, ...(x.examples ?? [])]) lines.push({ who: 'intents', i, q: typeof q === 'string' ? q : q.q, f: false, held: false });

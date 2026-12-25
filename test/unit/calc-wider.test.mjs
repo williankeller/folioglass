@@ -16,10 +16,12 @@ const answers = (list) => { for (const [q, want] of list) { const r = calculate(
 
 test('every new plain question has an answer', () => {
   const fill = { SYM: 'NVDA', SYM2: 'AAPL', SYM3: 'VOO', TIME: 'this month', TIME2: 'on Dec 10', USD: '$1,000', USD2: '$75,000', PCT: '10%', PCT2: '20%', N: '3', SHARES: '100', GROUP: 'individual stocks', GROUP2: 'ETFs' };
-  const intents = JSON.parse(readFileSync(new URL('../../scripts/ask-reader/intents-new.json', import.meta.url)));
-  const known = new Set(intents.map((x) => x.id));
+  const all = JSON.parse(readFileSync(new URL('../../scripts/ask-reader/intents.json', import.meta.url)));
+  const known = new Set(all.map((x) => x.id));
   const wordings = readFileSync(new URL('../../scripts/ask-reader/data/new.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   for (const w of wordings) assert.ok(known.has(w.i), w.i);
+  const intents = all.filter((x) => wordings.some((w) => w.i === x.id));
+  assert.equal(intents.length, 56);
   for (const x of intents) {
     assert.ok(wordings.filter((w) => w.i === x.id).length >= 25, x.id);
     const more = { ...(x.id === 'shares-two-days' ? { TIME: 'on Dec 8' } : {}), ...(x.id === 'sold-and-now' ? { SYM: 'TSLA' } : {}) };
