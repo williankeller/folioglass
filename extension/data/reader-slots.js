@@ -127,8 +127,11 @@ export function slotsOf(text, book, isWord = () => false) {
       // "In 10 years": how long, not when.
       slot('TIME', 'N', `length:${t.num.v} ${raw[i + 1].low}`, `${t.text} ${raw[i + 1].low}`, raw[i + 1], { time: { kind: 'length' }, shown: (x) => `${x} ${raw[i + 1].low}` });
       i++;
-    } else if (t.tag === 'NUM') slot('NUM', kindOf(t.num), t.num.v, t.text, t, { num: t.num });
-    else if (/^\d+(?:\.\d+)?x$/.test(t.low)) slot('NUM', 'N', parseFloat(t.low), t.low.slice(0, -1), t, { num: { v: parseFloat(t.low), unit: 'x' }, shown: (x) => `${x} x` });
+    } else if (t.tag === 'NUM') {
+      // "-$200 voo": taken out, or a fall?
+      if (t.sign === '-') out.odd.push(`-${t.text}`);
+      slot('NUM', kindOf(t.num), t.num.v, t.text, t, { num: t.num });
+    } else if (/^\d+(?:\.\d+)?x$/.test(t.low)) slot('NUM', 'N', parseFloat(t.low), t.low.slice(0, -1), t, { num: { v: parseFloat(t.low), unit: 'x' }, shown: (x) => `${x} x` });
     else if (t.tag === 'GROUP') slot('GROUP', 'GROUP', t.group, { ETFs: 'ETFs', Stocks: 'individual stocks', Crypto: 'crypto' }[t.group], t, { loose: /^(?:stocks?|funds?|equit(?:y|ies))$/.test(t.low), shown: () => t.low });
     else if (t.tag === 'UNCLEAR') {
       if (t.sure) out.blocked = 'not-here'; else out.odd.push(t.text);

@@ -15,7 +15,7 @@ from safetensors.torch import load_file
 ap = argparse.ArgumentParser()
 ap.add_argument('--data', required=True); ap.add_argument('--base', required=True); ap.add_argument('--out', default='reader.bin')
 ap.add_argument('--epochs', type=int, default=8); ap.add_argument('--threads', type=int, default=3)
-ap.add_argument('--batch', type=int, default=64); ap.add_argument('--lr', type=float, default=1.5e-4)
+ap.add_argument('--batch', type=int, default=96); ap.add_argument('--lr', type=float, default=2e-4)
 ap.add_argument('--seed', type=int, default=7); ap.add_argument('--smooth', type=float, default=0.05)
 ap.add_argument('--minutes', type=float, default=14); ap.add_argument('--check'); ap.add_argument('--baseline', action='store_true')
 a = ap.parse_args()
@@ -105,9 +105,10 @@ def predict(net, rows):
 
 
 def weights_for(rows):
-    """Rare questions count for more, but not in full."""
+    """Rare questions count for more, but not in full. "None" is many things, so it counts in full."""
     n = np.bincount([r['y'] for r in rows], minlength=len(classes)); w = 1 / np.sqrt(np.maximum(n, 1))
-    return torch.tensor(w / np.average(w, weights=np.maximum(n, 1)), dtype=torch.float32)
+    w /= np.average(w[1:], weights=np.maximum(n[1:], 1)); w[0] = 1
+    return torch.tensor(w, dtype=torch.float32)
 
 
 class Bag(nn.Module):
@@ -159,7 +160,7 @@ net = Net(len(classes)); pretrained(net)
 # Word vectors barely move, so words that aren't in the training data keep their place among those that are.
 groups = [{'params': [net.words.weight, net.places.weight], 'lr': a.lr * 0.15}, {'params': net.head.parameters(), 'lr': a.lr * 8}, {'params': [p for n, p in net.named_parameters() if n.split('.')[0] not in ('words', 'places', 'head')], 'lr': a.lr}]
 nn.init.normal_(net.head.weight, std=0.02); nn.init.zeros_(net.head.bias)
-opt = torch.optim.AdamW(groups, weight_decay=0.01); base = [g['lr'] for g in groups]
+opt = torch.optim.AdamW(groups, weight_decay=0.01, fused=True); base = [g['lr'] for g in groups]
 w = weights_for(train); steps = a.epochs * math.ceil(len(train) / a.batch); step = 0; start = time.time()
 for e in range(a.epochs):
     # Alike lengths together, in a random order.

@@ -22,7 +22,7 @@ const hold = new Set((arg('hold', '') || '').split(',').filter(Boolean));
 const copies = Number(arg('copies', 3));
 const COMMON = Number(arg('words', 5000));
 const [fold, folds] = (arg('fold', '0/1')).split('/').map(Number);
-const GRAMS = 32768;
+const GRAMS = 16384;
 const d = dice(Number(arg('seed', 7)));
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const listOf = (x) => (Array.isArray(x) ? x : x.intents ?? x.examples ?? x.none ?? Object.values(x));
@@ -114,7 +114,8 @@ function row(l, noisy, before = null) {
   const text = filled(noisy ? blur(l.q, d) : l.q, values);
   const got = slotsOf(text, book, isWord);
   let past = null;
-  if (before) past = slotsOf(filled(before.q, valuesFor(before.q, d, intents[before.i] ?? {})), book, isWord);
+  const beforeText = before && filled(before.q, valuesFor(before.q, d, intents[before.i] ?? {}));
+  if (before) past = slotsOf(beforeText, book, isWord);
   let swapped = false;
   let fits = null;
   if (x) {
@@ -126,7 +127,7 @@ function row(l, noisy, before = null) {
     fits = right(false);
     if (!fits && right(true)) { fits = true; swapped = true; }
   }
-  return { text, read: got.text, about: past?.text ?? '', slots: got.slots, i: l.i, swapped, fits, who: l.who, kind: l.kind, f: l.f, blocked: got.blocked, place: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.say])) };
+  return { text, read: got.text, about: beforeText ?? '', slots: got.slots, i: l.i, swapped, fits, who: l.who, kind: l.kind, f: l.f, blocked: got.blocked, place: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.say])) };
 }
 
 /** A question before this one that names what it leaves out. */
@@ -182,7 +183,7 @@ for (const r of rows.train) for (const m of r.read.matchAll(/[a-z0-9]+|[^\sa-z0-
 }
 const pieces = bert.filter((w) => /^##[a-z]{2,}$/.test(w)).slice(0, 900);
 const letters = [...'abcdefghijklmnopqrstuvwxyz0123456789'].flatMap((c) => [c, `##${c}`]);
-const vocab = [...new Set([...special, ...places, ...[..."?.,!'\"$%&+-/=@()#*"], ...letters, ...whole, ...pieces, ...[...uses].filter(([, n]) => n >= 3).map(([w]) => w)])].filter((w) => places.includes(w) || all.has(w));
+const vocab = [...new Set([...special, ...places, ...[..."?.,!'\"$%&+-/=@()#*"], ...letters, ...whole, ...pieces, ...[...uses].filter(([, n]) => n >= 8).map(([w]) => w)])].filter((w) => places.includes(w) || all.has(w));
 const ids = new Map(vocab.map((w, i) => [w, i]));
 
 const code = (r) => { return { x: wordPieces(r.read, ids).ids, g: gramsOf(r.read, GRAMS), y: classOf.get(`${r.i}:${r.swapped ? 1 : 0}`) ?? classOf.get(`${r.i}:0`) }; };

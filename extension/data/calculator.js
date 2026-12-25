@@ -597,7 +597,8 @@ function answer(question, book, memory) {
   if (aside && !aside.maybe && !again.parts.some((p) => p.code === 'unknown-words') && r.parts.some((p) => p.code === 'unknown-words') && again.parts.some((p) => p.id || p.need || p.status === 'answered')) {
     return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
   }
-  const match = r.parts.every((p) => p.open) ? matchQuestion(question, book, memory) : null;
+  // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
+  const match = r.parts.every((p) => p.open || (p.code === 'unclear' && !p.id && !p.need)) ? matchQuestion(question, book, memory) : null;
   if (match?.status === 'sure') {
     const readAs = match.list[0].question;
     const known = work(readAs, book, null);

@@ -1,0 +1,2908 @@
+{"i": "account-value", "q": "acct bal"}
+{"i": "account-value", "q": "net liq"}
+{"i": "account-value", "q": "Total account value incl. cash"}
+{"i": "account-value", "q": "NLV {TIME}"}
+{"i": "account-value", "q": "positions + cash, grand total"}
+{"i": "account-value", "q": "closing balance of the account {TIME}"}
+{"i": "account-value", "q": "what's the port at rn"}
+{"i": "account-value", "q": "total equity {TIME}, securities and cash"}
+{"i": "invested-value", "q": "Holdings value ex-cash"}
+{"i": "invested-value", "q": "long market value"}
+{"i": "invested-value", "q": "mkt value of securities only"}
+{"i": "invested-value", "q": "total assets less the uninvested bit"}
+{"i": "invested-value", "q": "sum of position values"}
+{"i": "invested-value", "q": "strip out the cash", "f": true}
+{"i": "invested-value", "q": "equity in positions, nothing else"}
+{"i": "invested-value", "q": "how much do i have deployed in dollars"}
+{"i": "cash-amount", "q": "bp?"}
+{"i": "cash-amount", "q": "Cash balance {TIME}"}
+{"i": "cash-amount", "q": "uninvested cash, USD"}
+{"i": "cash-amount", "q": "settlement fund balance"}
+{"i": "cash-amount", "q": "how much powder left"}
+{"i": "cash-amount", "q": "available to trade"}
+{"i": "cash-amount", "q": "Cash and equivalents, {TIME}"}
+{"i": "cash-amount", "q": "free cash sitting in acct"}
+{"i": "cash-share", "q": "cash %"}
+{"i": "cash-share", "q": "Cash as % of total assets"}
+{"i": "cash-share", "q": "what pct am i sitting out of the market"}
+{"i": "cash-share", "q": "ratio of cash to net liq"}
+{"i": "cash-share", "q": "uninvested share of the portfolio"}
+{"i": "cash-share", "q": "cash allocation right now, %"}
+{"i": "cash-share", "q": "and as a percent of the account", "f": true}
+{"i": "is-cash-enough", "q": "cash >= {USD} ?"}
+{"i": "is-cash-enough", "q": "can cover {USD} bill w/o selling anything"}
+{"i": "is-cash-enough", "q": "{USD} tax payment due, sufficient cash on hand?"}
+{"i": "is-cash-enough", "q": "short or ok on cash if {USD} goes to rent"}
+{"i": "is-cash-enough", "q": "Cash less {USD} expense, surplus or shortfall"}
+{"i": "is-cash-enough", "q": "{USD} invoice, would the cash balance cover it"}
+{"i": "is-cash-enough", "q": "what if the bill is {USD}", "f": true}
+{"i": "is-cash-enough", "q": "got {USD} liquid for a car repair or no"}
+{"i": "percent-of-account", "q": "{PCT} of acct in $"}
+{"i": "percent-of-account", "q": "{PCT} of net liq"}
+{"i": "percent-of-account", "q": "position size at {PCT} of the port"}
+{"i": "percent-of-account", "q": "max risk per trade = {PCT} of equity, dollar figure"}
+{"i": "percent-of-account", "q": "Dollar equivalent of {PCT} of total account value"}
+{"i": "percent-of-account", "q": "{PCT} sizing, how many bucks"}
+{"i": "percent-of-account", "q": "and {PCT} of the acct", "f": true}
+{"i": "percent-of-account", "q": "total balance x {PCT}"}
+{"i": "usd-share", "q": "{USD} as % of acct"}
+{"i": "usd-share", "q": "{USD} / net liq"}
+{"i": "usd-share", "q": "express {USD} as a percentage of total account value"}
+{"i": "usd-share", "q": "risking {USD}, what pct of the port is that"}
+{"i": "usd-share", "q": "{USD} relative to the whole book, percent"}
+{"i": "usd-share", "q": "what % is {USD} of that", "f": true}
+{"i": "usd-share", "q": "a {USD} position would be what weight overall"}
+{"i": "usd-share", "q": "{USD} over total balance, ratio"}
+{"i": "half-account", "q": "50% of acct $"}
+{"i": "half-account", "q": "net liq / 2"}
+{"i": "half-account", "q": "Account value, one-half"}
+{"i": "half-account", "q": "half the port in dollars"}
+{"i": "half-account", "q": "total split two ways, amount per person"}
+{"i": "half-account", "q": "halve that", "f": true}
+{"i": "half-account", "q": "0.5 x total account value"}
+{"i": "half-account", "q": "equal split between two owners, each share"}
+{"i": "account-high", "q": "ath of my acct"}
+{"i": "account-high", "q": "equity curve high {TIME}"}
+{"i": "account-high", "q": "Max account value, date"}
+{"i": "account-high", "q": "peak net liq {TIME}"}
+{"i": "account-high", "q": "record balance and when it was set"}
+{"i": "account-high", "q": "highest close of the account {TIME}"}
+{"i": "account-high", "q": "top tick on the port"}
+{"i": "account-low", "q": "equity curve low {TIME}"}
+{"i": "account-low", "q": "Min account value, date"}
+{"i": "account-low", "q": "acct low {TIME}"}
+{"i": "account-low", "q": "trough balance"}
+{"i": "account-low", "q": "lowest net liq on record"}
+{"i": "account-low", "q": "port bottomed at what"}
+{"i": "account-low", "q": "and the low", "f": true}
+{"i": "account-low", "q": "low water mark {TIME}"}
+{"i": "off-peak", "q": "% off ath, my acct"}
+{"i": "off-peak", "q": "current drawdown from high water mark"}
+{"i": "off-peak", "q": "Account vs. peak, % below"}
+{"i": "off-peak", "q": "am i at highs or how far under"}
+{"i": "off-peak", "q": "port down how much from the top as of now"}
+{"i": "off-peak", "q": "distance below record account value"}
+{"i": "off-peak", "q": "gap between peak balance and current balance"}
+{"i": "off-peak", "q": "still underwater from the high? how deep"}
+{"i": "back-to-peak", "q": "% needed to make new ath on the acct"}
+{"i": "back-to-peak", "q": "gain required to regain high water mark"}
+{"i": "back-to-peak", "q": "Required return to prior peak"}
+{"i": "back-to-peak", "q": "how much upside to old highs, whole port"}
+{"i": "back-to-peak", "q": "dollars to go til im back at the record balance"}
+{"i": "back-to-peak", "q": "rise needed to erase the current drawdown"}
+{"i": "back-to-peak", "q": "port needs +what% for a new high"}
+{"i": "back-to-peak", "q": "recovery to peak account value, required gain"}
+{"i": "drawdown", "q": "max dd"}
+{"i": "drawdown", "q": "mdd {TIME}"}
+{"i": "drawdown", "q": "Maximum drawdown, %"}
+{"i": "drawdown", "q": "biggest peak-to-trough on the equity curve {TIME}"}
+{"i": "drawdown", "q": "deepest dd {TIME} and dates"}
+{"i": "drawdown", "q": "worst high-to-low decline in account value"}
+{"i": "drawdown", "q": "how bad was the biggest drawdown i sat through"}
+{"i": "drawdown", "q": "largest cumulative decline before recovery {TIME}"}
+{"i": "days-over", "q": "count of days acct > {USD}"}
+{"i": "days-over", "q": "Days above {USD}, {TIME}"}
+{"i": "days-over", "q": "no. of closes over {USD} {TIME}"}
+{"i": "days-over", "q": "frequency of balance exceeding {USD}"}
+{"i": "days-over", "q": "how many sessions did i hold above {USD}"}
+{"i": "days-over", "q": "number of daily values greater than {USD} {TIME}"}
+{"i": "days-over", "q": "how many days over {USD}", "f": true}
+{"i": "days-over", "q": "days with net liq north of {USD}"}
+{"i": "ever-over", "q": "acct ever print {USD}?"}
+{"i": "ever-over", "q": "Peak value above {USD} at any date, y/n"}
+{"i": "ever-over", "q": "ever crack {USD}"}
+{"i": "ever-over", "q": "has the balance at any point exceeded {USD}"}
+{"i": "ever-over", "q": "did the port ever tag {USD}, even for a day"}
+{"i": "ever-over", "q": "max(account value) > {USD} ?"}
+{"i": "ever-over", "q": "ever been over {USD}?", "f": true}
+{"i": "ever-over", "q": "any day on record with a balance above {USD}"}
+{"i": "is-account-over", "q": "acct > {USD} rn?"}
+{"i": "is-account-over", "q": "Current balance exceeds {USD}, y/n"}
+{"i": "is-account-over", "q": "over the {USD} pdt minimum today?"}
+{"i": "is-account-over", "q": "net liq still above {USD}"}
+{"i": "is-account-over", "q": "does the present total value exceed {USD}"}
+{"i": "is-account-over", "q": "currently north or south of {USD}"}
+{"i": "is-account-over", "q": "is that more than {USD}", "f": true}
+{"i": "is-account-over", "q": "at or above {USD} as things stand"}
+{"i": "goal-gap", "q": "{USD} goal, shortfall"}
+{"i": "goal-gap", "q": "$ to go til {USD}"}
+{"i": "goal-gap", "q": "Target {USD} less current account value"}
+{"i": "goal-gap", "q": "{USD} minus net liq"}
+{"i": "goal-gap", "q": "how far off a {USD} account"}
+{"i": "goal-gap", "q": "remaining to {USD}, dollars and percent"}
+{"i": "goal-gap", "q": "and how far from {USD}", "f": true}
+{"i": "goal-gap", "q": "acct needs how much more for {USD}"}
+{"i": "history-reach", "q": "data start date"}
+{"i": "history-reach", "q": "Earliest date in saved history"}
+{"i": "history-reach", "q": "how many months of data in here"}
+{"i": "history-reach", "q": "lookback available"}
+{"i": "history-reach", "q": "period covered by these records, from"}
+{"i": "history-reach", "q": "first day in the equity curve series"}
+{"i": "history-reach", "q": "history depth, days"}
+{"i": "history-reach", "q": "time series begins when"}
+{"i": "summary", "q": "port overview"}
+{"i": "summary", "q": "Portfolio summary"}
+{"i": "summary", "q": "snapshot: value, cash, day, total return"}
+{"i": "summary", "q": "quick stats on the acct"}
+{"i": "summary", "q": "Account at a glance"}
+{"i": "summary", "q": "tldr of my portfolio"}
+{"i": "summary", "q": "kpis for the account"}
+{"i": "summary", "q": "one-paragraph recap of the whole port"}
+{"i": "withdraw-rate", "q": "{PCT} swr in $"}
+{"i": "withdraw-rate", "q": "{PCT} withdrawal rate, monthly and annual"}
+{"i": "withdraw-rate", "q": "safe withdrawal at {PCT}, dollars per year"}
+{"i": "withdraw-rate", "q": "Annual draw at {PCT}"}
+{"i": "withdraw-rate", "q": "{PCT} per yr drawdown in retirement pays me what a month"}
+{"i": "withdraw-rate", "q": "yearly distribution at a {PCT} rate"}
+{"i": "withdraw-rate", "q": "and at {PCT} a year", "f": true}
+{"i": "withdraw-rate", "q": "fire math: {PCT} rule on this portfolio"}
+{"i": "account-plus", "q": "acct plus {USD} = ?"}
+{"i": "account-plus", "q": "Pro forma balance after {USD} contribution"}
+{"i": "account-plus", "q": "wire in {USD}, new total"}
+{"i": "account-plus", "q": "net liq after a {USD} deposit"}
+{"i": "account-plus", "q": "fund it with another {USD}, where's the balance"}
+{"i": "account-plus", "q": "Account value plus {USD} addition"}
+{"i": "account-plus", "q": "and if i add {USD}", "f": true}
+{"i": "account-plus", "q": "{USD} transfer lands, total and cash become"}
+{"i": "account-minus", "q": "acct less {USD} = ?"}
+{"i": "account-minus", "q": "Pro forma balance after {USD} withdrawal"}
+{"i": "account-minus", "q": "pull {USD}, whats left in the port"}
+{"i": "account-minus", "q": "net liq after wiring out {USD}"}
+{"i": "account-minus", "q": "Remaining value following a {USD} distribution"}
+{"i": "account-minus", "q": "yank {USD} for taxes, account total then"}
+{"i": "account-minus", "q": "minus {USD}", "f": true}
+{"i": "account-minus", "q": "total and cash once {USD} leaves"}
+{"i": "value-now-vs-then", "q": "acct now vs {TIME}"}
+{"i": "value-now-vs-then", "q": "Balance today less balance {TIME}"}
+{"i": "value-now-vs-then", "q": "net liq {TIME} vs current, delta"}
+{"i": "value-now-vs-then", "q": "higher or lower than where the port stood {TIME}"}
+{"i": "value-now-vs-then", "q": "Account value: current / {TIME} / difference"}
+{"i": "value-now-vs-then", "q": "how does the total stack up against {TIME}"}
+{"i": "value-now-vs-then", "q": "vs {TIME}", "f": true}
+{"i": "value-now-vs-then", "q": "bigger account than {TIME}?"}
+{"i": "holding-value", "q": "{SYM} mkt value"}
+{"i": "holding-value", "q": "{SYM} position size $"}
+{"i": "holding-value", "q": "Market value, {SYM} {TIME}"}
+{"i": "holding-value", "q": "notional in {SYM}"}
+{"i": "holding-value", "q": "{SYM} shares x price"}
+{"i": "holding-value", "q": "dollar exposure to my {SYM} position"}
+{"i": "holding-value", "q": "and {SYM}", "f": true}
+{"i": "holding-value", "q": "what was the {SYM} position worth {TIME}"}
+{"i": "holding-shares", "q": "{SYM} qty"}
+{"i": "holding-shares", "q": "{SYM} position, # shares"}
+{"i": "holding-shares", "q": "Shares held, {SYM}"}
+{"i": "holding-shares", "q": "how many shs {SYM} am i long"}
+{"i": "holding-shares", "q": "{SYM} share balance {TIME}"}
+{"i": "holding-shares", "q": "units of {SYM} on the books {TIME}"}
+{"i": "holding-shares", "q": "how many shares is that", "f": true}
+{"i": "holding-shares", "q": "enough {SYM} for a covered call? share count"}
+{"i": "share-price", "q": "{SYM} last"}
+{"i": "share-price", "q": "{SYM} px"}
+{"i": "share-price", "q": "Closing price per share, {SYM}, {TIME}"}
+{"i": "share-price", "q": "{SYM} spot"}
+{"i": "share-price", "q": "{SYM} close {TIME}"}
+{"i": "share-price", "q": "current quote per share {SYM}"}
+{"i": "share-price", "q": "price?", "f": true}
+{"i": "share-price", "q": "where's {SYM} trading rn"}
+{"i": "holding-weight", "q": "{SYM} % of port"}
+{"i": "holding-weight", "q": "Position weight, {SYM}"}
+{"i": "holding-weight", "q": "{SYM} as pct of net liq"}
+{"i": "holding-weight", "q": "{SYM} allocation in the account"}
+{"i": "holding-weight", "q": "how overweight am i in {SYM}, % of total"}
+{"i": "holding-weight", "q": "{SYM} market value / total account value"}
+{"i": "holding-weight", "q": "what % of the acct is that", "f": true}
+{"i": "holding-weight", "q": "concentration in {SYM} alone, percent"}
+{"i": "two-values", "q": "{SYM} + {SYM2} mkt value"}
+{"i": "two-values", "q": "Combined market value, {SYM} and {SYM2}"}
+{"i": "two-values", "q": "{SYM} & {SYM2} total $"}
+{"i": "two-values", "q": "sum of the {SYM} and {SYM2} positions"}
+{"i": "two-values", "q": "aggregate notional {SYM}/{SYM2}"}
+{"i": "two-values", "q": "plus {SYM2}", "f": true}
+{"i": "two-values", "q": "{SYM}, {SYM2} subtotal"}
+{"i": "two-values", "q": "how much capital sits in {SYM} and {SYM2} altogether"}
+{"i": "two-weights", "q": "{SYM}+{SYM2} % of port"}
+{"i": "two-weights", "q": "Combined weight {SYM}, {SYM2}"}
+{"i": "two-weights", "q": "sum of allocations: {SYM} and {SYM2}"}
+{"i": "two-weights", "q": "{SYM} and {SYM2} as a pct of net liq, added up"}
+{"i": "two-weights", "q": "joint share of account, {SYM} & {SYM2}"}
+{"i": "two-weights", "q": "with {SYM2}, what percent", "f": true}
+{"i": "two-weights", "q": "how much of the portfolio is tied up in {SYM} and {SYM2}, percentage"}
+{"i": "two-weights", "q": "{SYM}/{SYM2} together what weight"}
+{"i": "two-value-diff", "q": "{SYM} position > {SYM2} position?"}
+{"i": "two-value-diff", "q": "Market value {SYM} less market value {SYM2}"}
+{"i": "two-value-diff", "q": "bigger bag, {SYM} or {SYM2}"}
+{"i": "two-value-diff", "q": "{SYM} minus {SYM2}, position size"}
+{"i": "two-value-diff", "q": "$ gap between the {SYM} and {SYM2} holdings"}
+{"i": "two-value-diff", "q": "which carries more dollars, {SYM} or {SYM2}"}
+{"i": "two-value-diff", "q": "is it bigger than {SYM2}", "f": true}
+{"i": "two-value-diff", "q": "larger holding of the two: {SYM}, {SYM2}"}
+{"i": "two-ratio", "q": "{SYM}/{SYM2} position ratio"}
+{"i": "two-ratio", "q": "{SYM} value as a multiple of {SYM2} value"}
+{"i": "two-ratio", "q": "{SYM}:{SYM2} by market value, x to 1"}
+{"i": "two-ratio", "q": "my {SYM} is what x of {SYM2} in size"}
+{"i": "two-ratio", "q": "Ratio, {SYM} holding to {SYM2} holding"}
+{"i": "two-ratio", "q": "how many times over would {SYM} cover {SYM2}"}
+{"i": "two-ratio", "q": "how many times {SYM2} is that", "f": true}
+{"i": "two-ratio", "q": "position multiple {SYM} vs {SYM2}"}
+{"i": "n-shares-cost", "q": "{SHARES} {SYM} @ mkt"}
+{"i": "n-shares-cost", "q": "{SHARES} shs {SYM} notional"}
+{"i": "n-shares-cost", "q": "Purchase price of {SHARES} {SYM} at current quote"}
+{"i": "n-shares-cost", "q": "{SHARES} x {SYM} price"}
+{"i": "n-shares-cost", "q": "cost of {SHARES} {SYM} for a cash secured put assignment at todays price"}
+{"i": "n-shares-cost", "q": "{SHARES} {SYM} = $?"}
+{"i": "n-shares-cost", "q": "and {SHARES} shares", "f": true}
+{"i": "n-shares-cost", "q": "capital required, {SHARES} shares {SYM}"}
+{"i": "usd-to-shares", "q": "{USD} / {SYM} px"}
+{"i": "usd-to-shares", "q": "{USD} worth of {SYM}, share count"}
+{"i": "usd-to-shares", "q": "shares purchasable: {USD}, {SYM}"}
+{"i": "usd-to-shares", "q": "{USD} budget how many shs {SYM}"}
+{"i": "usd-to-shares", "q": "size for a {USD} {SYM} position in shares"}
+{"i": "usd-to-shares", "q": "{USD} buys me x {SYM}, solve for x"}
+{"i": "usd-to-shares", "q": "and with {USD}", "f": true}
+{"i": "usd-to-shares", "q": "convert {USD} into {SYM} shares"}
+{"i": "holding-rank", "q": "{SYM} rank by size"}
+{"i": "holding-rank", "q": "Rank, {SYM}, by market value"}
+{"i": "holding-rank", "q": "{SYM} is my #?"}
+{"i": "holding-rank", "q": "where does {SYM} sit in the position size ranking"}
+{"i": "holding-rank", "q": "is {SYM} top 5 by weight"}
+{"i": "holding-rank", "q": "sorted by value, {SYM} lands at which row"}
+{"i": "holding-rank", "q": "what rank is it", "f": true}
+{"i": "holding-rank", "q": "{SYM} ordinal position in holdings"}
+{"i": "list-holdings", "q": "positions"}
+{"i": "list-holdings", "q": "Schedule of holdings"}
+{"i": "list-holdings", "q": "all open positions w/ size"}
+{"i": "list-holdings", "q": "ticker list"}
+{"i": "list-holdings", "q": "what am i long"}
+{"i": "list-holdings", "q": "full holdings table"}
+{"i": "list-holdings", "q": "Portfolio constituents and values"}
+{"i": "list-holdings", "q": "dump the position list"}
+{"i": "count-holdings", "q": "no. of of positions"}
+{"i": "count-holdings", "q": "Holdings, count"}
+{"i": "count-holdings", "q": "how many names on the book"}
+{"i": "count-holdings", "q": "ticker count"}
+{"i": "count-holdings", "q": "n distinct securities held"}
+{"i": "count-holdings", "q": "open positions, total number"}
+{"i": "count-holdings", "q": "how many lines in the portfolio"}
+{"i": "count-holdings", "q": "how many is that", "f": true}
+{"i": "count-group", "q": "no. of {GROUP}"}
+{"i": "count-group", "q": "Count of {GROUP} held"}
+{"i": "count-group", "q": "{GROUP}, number of positions"}
+{"i": "count-group", "q": "how many of my tickers are {GROUP}"}
+{"i": "count-group", "q": "n holdings where type = {GROUP}"}
+{"i": "count-group", "q": "distinct {GROUP} on the books, number"}
+{"i": "count-group", "q": "{GROUP} position count"}
+{"i": "list-group", "q": "{GROUP} tickers"}
+{"i": "list-group", "q": "Holdings filtered to {GROUP}"}
+{"i": "list-group", "q": "{GROUP} positions only pls"}
+{"i": "list-group", "q": "Schedule of {GROUP}"}
+{"i": "list-group", "q": "everything i hold tagged {GROUP}"}
+{"i": "list-group", "q": "which tickers fall under {GROUP}"}
+{"i": "list-group", "q": "just the {GROUP}", "f": true}
+{"i": "list-group", "q": "{GROUP} names on my book"}
+{"i": "group-value", "q": "{GROUP} mkt value"}
+{"i": "group-value", "q": "Subtotal, {GROUP}"}
+{"i": "group-value", "q": "$ in {GROUP}"}
+{"i": "group-value", "q": "{GROUP} sleeve in dollars"}
+{"i": "group-value", "q": "notional across all {GROUP}"}
+{"i": "group-value", "q": "combined market value of {GROUP} held"}
+{"i": "group-value", "q": "and the {GROUP}", "f": true}
+{"i": "group-value", "q": "{GROUP} bucket size, USD"}
+{"i": "group-weight", "q": "{GROUP} pct of port"}
+{"i": "group-weight", "q": "{GROUP} as % of total account value"}
+{"i": "group-weight", "q": "{GROUP} sleeve weight"}
+{"i": "group-weight", "q": "exposure to {GROUP}, percent"}
+{"i": "group-weight", "q": "{GROUP} / net liq"}
+{"i": "group-weight", "q": "proportion of assets in {GROUP}"}
+{"i": "group-weight", "q": "what weight is {GROUP}", "f": true}
+{"i": "group-weight", "q": "asset allocation line for {GROUP}, %"}
+{"i": "group-vs-group", "q": "{GROUP} $ vs {GROUP2} $"}
+{"i": "group-vs-group", "q": "{GROUP} subtotal against {GROUP2} subtotal"}
+{"i": "group-vs-group", "q": "{GROUP}/{GROUP2} dollar split"}
+{"i": "group-vs-group", "q": "which sleeve is bigger, {GROUP} or {GROUP2}"}
+{"i": "group-vs-group", "q": "Market value: {GROUP} | {GROUP2}"}
+{"i": "group-vs-group", "q": "how do {GROUP} and {GROUP2} compare in size"}
+{"i": "group-vs-group", "q": "against {GROUP2}", "f": true}
+{"i": "group-vs-group", "q": "{GROUP} less {GROUP2}, market value"}
+{"i": "sym-of-group", "q": "{SYM} % of {GROUP} sleeve"}
+{"i": "sym-of-group", "q": "{SYM} weight within {GROUP}"}
+{"i": "sym-of-group", "q": "{SYM} / total {GROUP}"}
+{"i": "sym-of-group", "q": "{SYM} as a proportion of {GROUP} market value"}
+{"i": "sym-of-group", "q": "how dominant is {SYM} among the {GROUP}"}
+{"i": "sym-of-group", "q": "inside the {GROUP} bucket, {SYM} gets what pct"}
+{"i": "sym-of-group", "q": "and as a share of {GROUP}", "f": true}
+{"i": "sym-of-group", "q": "{GROUP} concentration: {SYM}"}
+{"i": "mix", "q": "asset allocation"}
+{"i": "mix", "q": "ETF / stock / crypto / cash %"}
+{"i": "mix", "q": "Allocation by asset class"}
+{"i": "mix", "q": "sleeve breakdown"}
+{"i": "mix", "q": "funds vs single names vs coins vs cash"}
+{"i": "mix", "q": "pie by asset type"}
+{"i": "mix", "q": "group by type, sum value, pct"}
+{"i": "mix", "q": "how am i allocated across classes"}
+{"i": "all-weights", "q": "wt by ticker"}
+{"i": "all-weights", "q": "Ticker | % of account"}
+{"i": "all-weights", "q": "weight column for all holdings"}
+{"i": "all-weights", "q": "% of port, every position"}
+{"i": "all-weights", "q": "portfolio weights, sorted"}
+{"i": "all-weights", "q": "allocation per ticker"}
+{"i": "all-weights", "q": "each line item as a percentage of total"}
+{"i": "all-weights", "q": "in percent for each", "f": true}
+{"i": "all-values", "q": "Ticker | market value"}
+{"i": "all-values", "q": "position sizes $ all"}
+{"i": "all-values", "q": "mkt val by ticker"}
+{"i": "all-values", "q": "Schedule of holdings at fair value"}
+{"i": "all-values", "q": "dollar amount of every line"}
+{"i": "all-values", "q": "notional per position, full list"}
+{"i": "all-values", "q": "market value column"}
+{"i": "all-values", "q": "in dollars, each", "f": true}
+{"i": "biggest-holding", "q": "largest position"}
+{"i": "biggest-holding", "q": "top weight"}
+{"i": "biggest-holding", "q": "Largest holding by market value"}
+{"i": "biggest-holding", "q": "#1 position by size"}
+{"i": "biggest-holding", "q": "max(position value), ticker"}
+{"i": "biggest-holding", "q": "whats my heaviest bag"}
+{"i": "biggest-holding", "q": "single name im most exposed to on the position list"}
+{"i": "biggest-holding", "q": "argmax of market value"}
+{"i": "smallest-holding", "q": "min position"}
+{"i": "smallest-holding", "q": "Smallest holding by market value"}
+{"i": "smallest-holding", "q": "lightest weight in the port"}
+{"i": "smallest-holding", "q": "which ticker barely registers by size"}
+{"i": "smallest-holding", "q": "bottom row when sorted by value"}
+{"i": "smallest-holding", "q": "least capital currently sitting in which name"}
+{"i": "smallest-holding", "q": "tiniest bag"}
+{"i": "biggest-group", "q": "largest {GROUP} by mkt value"}
+{"i": "biggest-group", "q": "#1 of my {GROUP} by size"}
+{"i": "biggest-group", "q": "heaviest weight in the {GROUP} sleeve"}
+{"i": "biggest-group", "q": "{GROUP}, max position"}
+{"i": "biggest-group", "q": "of the {GROUP}, biggest position"}
+{"i": "biggest-group", "q": "dominant holding within {GROUP}"}
+{"i": "biggest-group", "q": "the biggest among {GROUP}", "f": true}
+{"i": "biggest-group", "q": "{GROUP} sorted by value, first row"}
+{"i": "top-n", "q": "top {N} by weight"}
+{"i": "top-n", "q": "{N} largest positions"}
+{"i": "top-n", "q": "Largest {N} holdings, market value"}
+{"i": "top-n", "q": "sort desc by value limit {N}"}
+{"i": "top-n", "q": "{N} biggest bags"}
+{"i": "top-n", "q": "which {N} names dominate the port by size"}
+{"i": "top-n", "q": "top {N}", "f": true}
+{"i": "top-n", "q": "the {N} heaviest lines on the holdings schedule"}
+{"i": "nth-biggest", "q": "#2 position by size"}
+{"i": "nth-biggest", "q": "2nd largest weight"}
+{"i": "nth-biggest", "q": "Second-largest holding, market value"}
+{"i": "nth-biggest", "q": "rank 2 by value"}
+{"i": "nth-biggest", "q": "silver medal for size"}
+{"i": "nth-biggest", "q": "second row sorted by market value"}
+{"i": "nth-biggest", "q": "and the second", "f": true}
+{"i": "nth-biggest", "q": "who sits right behind my top holding"}
+{"i": "top-n-weight", "q": "top {N} concentration %"}
+{"i": "top-n-weight", "q": "sum of {N} largest weights"}
+{"i": "top-n-weight", "q": "Aggregate weight, {N} largest positions"}
+{"i": "top-n-weight", "q": "top-{N} share of net liq"}
+{"i": "top-n-weight", "q": "how much of the acct is in just {N} names"}
+{"i": "top-n-weight", "q": "cumulative pct of the first {N} holdings"}
+{"i": "top-n-weight", "q": "what do the top {N} add up to in percent", "f": true}
+{"i": "top-n-weight", "q": "biggest {N} combined, pct of port"}
+{"i": "most-shares", "q": "max qty ticker"}
+{"i": "most-shares", "q": "Largest share count"}
+{"i": "most-shares", "q": "which position has the most shs"}
+{"i": "most-shares", "q": "highest number of units held"}
+{"i": "most-shares", "q": "sort by quantity, first row"}
+{"i": "most-shares", "q": "the one i own most shares of regardless of value"}
+{"i": "most-shares", "q": "argmax(shares)"}
+{"i": "most-shares", "q": "biggest qty on the book"}
+{"i": "holdings-over-pct", "q": "positions > {PCT}"}
+{"i": "holdings-over-pct", "q": "Holdings exceeding {PCT} of total value"}
+{"i": "holdings-over-pct", "q": "weight > {PCT}, list and count"}
+{"i": "holdings-over-pct", "q": "anything breaching a {PCT} position limit"}
+{"i": "holdings-over-pct", "q": "names over {PCT} of net liq"}
+{"i": "holdings-over-pct", "q": "filter weight above {PCT}"}
+{"i": "holdings-over-pct", "q": "which are above {PCT}", "f": true}
+{"i": "holdings-over-pct", "q": "{PCT} cap violations"}
+{"i": "concentration", "q": "concentration risk"}
+{"i": "concentration", "q": "hhi of the portfolio"}
+{"i": "concentration", "q": "am i too top heavy"}
+{"i": "concentration", "q": "Diversification level"}
+{"i": "concentration", "q": "how lopsided is the port"}
+{"i": "concentration", "q": "single name risk, overall"}
+{"i": "concentration", "q": "is this diversified or basically a few names"}
+{"i": "concentration", "q": "portfolio spread or clustered"}
+{"i": "average-holding", "q": "avg position size $"}
+{"i": "average-holding", "q": "Mean market value per holding"}
+{"i": "average-holding", "q": "market value of holdings / number of holdings"}
+{"i": "average-holding", "q": "avg(position value)"}
+{"i": "average-holding", "q": "typical bag size in dollars"}
+{"i": "average-holding", "q": "Average holding value"}
+{"i": "average-holding", "q": "mean ticket on the book, by current value"}
+{"i": "average-holding", "q": "what does the avg position come to"}
+{"i": "account-without-sym", "q": "acct ex {SYM}"}
+{"i": "account-without-sym", "q": "net liq less {SYM}"}
+{"i": "account-without-sym", "q": "Total account value excluding {SYM}"}
+{"i": "account-without-sym", "q": "port value if you leave {SYM} off"}
+{"i": "account-without-sym", "q": "balance net of the {SYM} position"}
+{"i": "account-without-sym", "q": "strip {SYM} from the total"}
+{"i": "account-without-sym", "q": "and the acct total ex {SYM}", "f": true}
+{"i": "account-without-sym", "q": "rest of the book besides {SYM}, cash included, $"}
+{"i": "account-without-group", "q": "acct ex {GROUP}"}
+{"i": "account-without-group", "q": "Total value excluding {GROUP}"}
+{"i": "account-without-group", "q": "net liq minus the {GROUP} sleeve"}
+{"i": "account-without-group", "q": "port total with {GROUP} stripped out"}
+{"i": "account-without-group", "q": "balance net of {GROUP}"}
+{"i": "account-without-group", "q": "all assets other than {GROUP}, sum"}
+{"i": "account-without-group", "q": "total without the {GROUP}", "f": true}
+{"i": "account-without-group", "q": "total less {GROUP} subtotal"}
+{"i": "own-any", "q": "any {SYM}?"}
+{"i": "own-any", "q": "long {SYM} y/n"}
+{"i": "own-any", "q": "{SYM} held, directly or via funds?"}
+{"i": "own-any", "q": "do i have {SYM} exposure whatsoever"}
+{"i": "own-any", "q": "{SYM} on the book or in one of the etfs"}
+{"i": "own-any", "q": "is {SYM} anywhere in this portfolio"}
+{"i": "own-any", "q": "do i own that at all", "f": true}
+{"i": "own-any", "q": "{SYM} ownership, yes or no"}
+{"i": "sym-high", "q": "{SYM} hod {TIME}"}
+{"i": "sym-high", "q": "{SYM} ath price"}
+{"i": "sym-high", "q": "{SYM} 52wk high"}
+{"i": "sym-high", "q": "Maximum price, {SYM}, {TIME}"}
+{"i": "sym-high", "q": "where did {SYM} top out {TIME}"}
+{"i": "sym-high", "q": "{SYM} max close"}
+{"i": "sym-high", "q": "what was its high", "f": true}
+{"i": "sym-high", "q": "resistance on {SYM}, highest it traded {TIME}"}
+{"i": "sym-low", "q": "{SYM} 52wk low"}
+{"i": "sym-low", "q": "Minimum price, {SYM}, {TIME}"}
+{"i": "sym-low", "q": "{SYM} bottomed where {TIME}"}
+{"i": "sym-low", "q": "{SYM} lod {TIME}"}
+{"i": "sym-low", "q": "{SYM} min close"}
+{"i": "sym-low", "q": "cheapest {SYM} has been {TIME}"}
+{"i": "sym-low", "q": "and its low", "f": true}
+{"i": "sym-low", "q": "support level {SYM}, the lowest print"}
+{"i": "sym-off-high", "q": "{SYM} % off highs"}
+{"i": "sym-off-high", "q": "{SYM} drawdown from ath"}
+{"i": "sym-off-high", "q": "{SYM} current price vs peak price, % below"}
+{"i": "sym-off-high", "q": "{SYM} dip from the top, how deep"}
+{"i": "sym-off-high", "q": "{SYM} distance to 52w high"}
+{"i": "sym-off-high", "q": "Decline from high, {SYM}"}
+{"i": "sym-off-high", "q": "how far off the high", "f": true}
+{"i": "sym-off-high", "q": "{SYM} pullback size from its best level"}
+{"i": "dividend-payer-value", "q": "$ in div payers"}
+{"i": "dividend-payer-value", "q": "Market value of dividend-paying holdings"}
+{"i": "dividend-payer-value", "q": "income producing portion of the port"}
+{"i": "dividend-payer-value", "q": "div stocks sleeve, value and weight"}
+{"i": "dividend-payer-value", "q": "sum of positions with yield > 0"}
+{"i": "dividend-payer-value", "q": "capital allocated to dividend paying names"}
+{"i": "dividend-payer-value", "q": "payers as % of holdings and in dollars"}
+{"i": "dividend-payer-value", "q": "how much of the portfolio is in stuff with a yield"}
+{"i": "index-funds", "q": "s&p exposure via index funds"}
+{"i": "index-funds", "q": "Value of S&P 500 trackers"}
+{"i": "index-funds", "q": "500 index sleeve $"}
+{"i": "index-funds", "q": "total in funds benchmarked to the S&P 500"}
+{"i": "index-funds", "q": "spx tracking etfs, market value"}
+{"i": "index-funds", "q": "large cap index core, S&P 500, how much"}
+{"i": "index-funds", "q": "S&P 500 index fund balance"}
+{"i": "index-funds", "q": "$ in s&p etfs"}
+{"i": "holding-cost", "q": "Cost basis, {SYM}, total"}
+{"i": "holding-cost", "q": "{SYM} capital in"}
+{"i": "holding-cost", "q": "aggregate purchase cost of {SYM} still held"}
+{"i": "holding-cost", "q": "what am i in {SYM} for, all in dollars"}
+{"i": "holding-cost", "q": "outlay on the current {SYM} position"}
+{"i": "holding-cost", "q": "cost?", "f": true}
+{"i": "holding-cost", "q": "{SYM} basis $"}
+{"i": "two-costs", "q": "{SYM}, {SYM2} total basis"}
+{"i": "two-costs", "q": "Combined cost basis, {SYM} and {SYM2}"}
+{"i": "two-costs", "q": "capital in {SYM} + {SYM2} at cost"}
+{"i": "two-costs", "q": "{SYM} | {SYM2} | cost of each and sum"}
+{"i": "two-costs", "q": "outlay on the {SYM} and {SYM2} positions"}
+{"i": "two-costs", "q": "what im in for on {SYM} and {SYM2}"}
+{"i": "two-costs", "q": "and with {SYM2}, at cost", "f": true}
+{"i": "two-costs", "q": "basis for {SYM} plus basis for {SYM2}"}
+{"i": "average-cost", "q": "{SYM} avg"}
+{"i": "average-cost", "q": "Cost basis per share, {SYM}"}
+{"i": "average-cost", "q": "{SYM} average entry"}
+{"i": "average-cost", "q": "my {SYM} dca price"}
+{"i": "average-cost", "q": "{SYM} basis/share"}
+{"i": "average-cost", "q": "weighted average purchase price {SYM}"}
+{"i": "average-cost", "q": "avg?", "f": true}
+{"i": "average-cost", "q": "where's my {SYM} avg sitting"}
+{"i": "cost-and-value", "q": "{SYM} cost / mkt value"}
+{"i": "cost-and-value", "q": "{SYM}: basis and current value side by side"}
+{"i": "cost-and-value", "q": "Cost basis | Market value | {SYM}"}
+{"i": "cost-and-value", "q": "{SYM} in at, now at, total dollars"}
+{"i": "cost-and-value", "q": "book value and fair value for {SYM}"}
+{"i": "cost-and-value", "q": "{SYM} money in vs worth today, both numbers"}
+{"i": "cost-and-value", "q": "cost and value both", "f": true}
+{"i": "cost-and-value", "q": "paid vs present value, {SYM} position"}
+{"i": "total-cost", "q": "port cost basis"}
+{"i": "total-cost", "q": "Aggregate cost basis, open positions"}
+{"i": "total-cost", "q": "book value of all securities held"}
+{"i": "total-cost", "q": "sum(cost basis)"}
+{"i": "total-cost", "q": "total capital in current positions at cost"}
+{"i": "total-cost", "q": "what am i in for across everything i still hold"}
+{"i": "total-cost", "q": "Cost of investments held"}
+{"i": "total-cost", "q": "total basis?", "f": true}
+{"i": "group-cost", "q": "{GROUP} total basis"}
+{"i": "group-cost", "q": "Cost basis subtotal, {GROUP}"}
+{"i": "group-cost", "q": "capital in {GROUP} at cost"}
+{"i": "group-cost", "q": "sum of cost where type = {GROUP}"}
+{"i": "group-cost", "q": "book value, {GROUP} sleeve"}
+{"i": "group-cost", "q": "outlay for the {GROUP} i still hold"}
+{"i": "group-cost", "q": "cost of the {GROUP}", "f": true}
+{"i": "group-cost", "q": "{GROUP} at purchase price, total"}
+{"i": "biggest-cost", "q": "max cost basis ticker"}
+{"i": "biggest-cost", "q": "Largest position at cost"}
+{"i": "biggest-cost", "q": "which name got the most of my capital going in"}
+{"i": "biggest-cost", "q": "sort by total cost, first row"}
+{"i": "biggest-cost", "q": "highest book value holding"}
+{"i": "biggest-cost", "q": "position i spent the most building"}
+{"i": "biggest-cost", "q": "largest outlay among current holdings"}
+{"i": "biggest-cost", "q": "ranked by basis not by market value, whos first"}
+{"i": "price-vs-cost", "q": "{SYM} px vs my avg"}
+{"i": "price-vs-cost", "q": "{SYM} last minus avg cost"}
+{"i": "price-vs-cost", "q": "{SYM} price / basis per share, % diff"}
+{"i": "price-vs-cost", "q": "Current price vs cost basis per share, {SYM}"}
+{"i": "price-vs-cost", "q": "trading above or below my entry avg on {SYM}?"}
+{"i": "price-vs-cost", "q": "{SYM} spread to my average"}
+{"i": "price-vs-cost", "q": "vs my avg?", "f": true}
+{"i": "price-vs-cost", "q": "per share, {SYM} market less cost"}
+{"i": "break-even", "q": "{SYM} b/e"}
+{"i": "break-even", "q": "{SYM} be price"}
+{"i": "break-even", "q": "Breakeven price, {SYM}"}
+{"i": "break-even", "q": "what px gets me flat on {SYM}"}
+{"i": "break-even", "q": "{SYM} level where i stop being red"}
+{"i": "break-even", "q": "required move for {SYM} to return to cost"}
+{"i": "break-even", "q": "where's my breakeven", "f": true}
+{"i": "break-even", "q": "{SYM} share price needed to recover my cost"}
+{"i": "multiple", "q": "{SYM} moic"}
+{"i": "multiple", "q": "{SYM} how many x am i up"}
+{"i": "multiple", "q": "Market value / cost basis, {SYM}"}
+{"i": "multiple", "q": "{SYM} a multibagger yet?"}
+{"i": "multiple", "q": "value-to-cost multiple on {SYM}"}
+{"i": "multiple", "q": "is {SYM} a 2x for me or what"}
+{"i": "multiple", "q": "thats what multiple", "f": true}
+{"i": "multiple", "q": "{SYM} money multiple"}
+{"i": "fund-fees", "q": "fund er $ total"}
+{"i": "fund-fees", "q": "Annual fund expenses, USD"}
+{"i": "fund-fees", "q": "weighted expense ratio in dollars"}
+{"i": "fund-fees", "q": "total er drag per year"}
+{"i": "fund-fees", "q": "yearly cost of holding my etfs"}
+{"i": "fund-fees", "q": "sum of (fund value x expense ratio)"}
+{"i": "fund-fees", "q": "how much are the fund companies skimming annually"}
+{"i": "fund-fees", "q": "Management fees, all funds, per annum"}
+{"i": "fund-fee-sym", "q": "{FUND} er"}
+{"i": "fund-fee-sym", "q": "{FUND} expense ratio in $ on my balance"}
+{"i": "fund-fee-sym", "q": "Annual fee, {FUND}"}
+{"i": "fund-fee-sym", "q": "{FUND} mgmt fee"}
+{"i": "fund-fee-sym", "q": "bps on {FUND} and what it costs me"}
+{"i": "fund-fee-sym", "q": "{FUND} fee drag per year"}
+{"i": "fund-fee-sym", "q": "and its fee", "f": true}
+{"i": "fund-fee-sym", "q": "yearly expense, {FUND} position"}
+{"i": "total-gain", "q": "total p/l"}
+{"i": "total-gain", "q": "unrealized pnl"}
+{"i": "total-gain", "q": "Unrealized gain/loss, all positions"}
+{"i": "total-gain", "q": "open p&l whole book"}
+{"i": "total-gain", "q": "since-purchase return, total, $ and %"}
+{"i": "total-gain", "q": "sum(market value - cost)"}
+{"i": "total-gain", "q": "overall up or down on what i hold"}
+{"i": "total-gain", "q": "all time pnl on open positions"}
+{"i": "gain-vs-deposits", "q": "net liq vs money i put in"}
+{"i": "gain-vs-deposits", "q": "Account value less contributions"}
+{"i": "gain-vs-deposits", "q": "growth on contributed capital"}
+{"i": "gain-vs-deposits", "q": "balance vs total funding, ahead or behind"}
+{"i": "gain-vs-deposits", "q": "ending value minus net contributions"}
+{"i": "gain-vs-deposits", "q": "profit relative to what i funded the acct with"}
+{"i": "gain-vs-deposits", "q": "money put in vs what its become"}
+{"i": "gain-vs-deposits", "q": "return on deposits, whole account"}
+{"i": "holding-gain", "q": "{SYM} p/l since entry"}
+{"i": "holding-gain", "q": "{SYM} open pnl"}
+{"i": "holding-gain", "q": "Unrealized gain/loss, {SYM}"}
+{"i": "holding-gain", "q": "{SYM} total return since entry"}
+{"i": "holding-gain", "q": "bagholding {SYM}, how bad"}
+{"i": "holding-gain", "q": "{SYM} market value less cost basis"}
+{"i": "holding-gain", "q": "up or down on it?", "f": true}
+{"i": "holding-gain", "q": "{SYM} up how much overall since i got in"}
+{"i": "group-gain", "q": "{GROUP} open p/l"}
+{"i": "group-gain", "q": "Unrealized gain/loss, {GROUP}"}
+{"i": "group-gain", "q": "{GROUP} sleeve return since purchase"}
+{"i": "group-gain", "q": "sum of gains where type = {GROUP}"}
+{"i": "group-gain", "q": "{GROUP} total pnl vs cost"}
+{"i": "group-gain", "q": "overall am i green on {GROUP}"}
+{"i": "group-gain", "q": "gain on the {GROUP}", "f": true}
+{"i": "group-gain", "q": "{GROUP}: value less basis"}
+{"i": "two-gains", "q": "{SYM} {SYM2} open p/l"}
+{"i": "two-gains", "q": "Unrealized gain, {SYM} and {SYM2}, each and sum"}
+{"i": "two-gains", "q": "pnl on the {SYM}/{SYM2} pair since entry"}
+{"i": "two-gains", "q": "{SYM} gain + {SYM2} gain"}
+{"i": "two-gains", "q": "combined return on cost, {SYM} & {SYM2}"}
+{"i": "two-gains", "q": "{SYM} and {SYM2} net green or red together"}
+{"i": "two-gains", "q": "with {SYM2}, total gain", "f": true}
+{"i": "two-gains", "q": "overall profit from my {SYM} and {SYM2} positions"}
+{"i": "which-did-better", "q": "{SYM} or {SYM2}, higher p/l"}
+{"i": "which-did-better", "q": "Return on cost: {SYM} vs {SYM2}"}
+{"i": "which-did-better", "q": "better trade for me overall {SYM} or {SYM2}"}
+{"i": "which-did-better", "q": "{SYM} open pnl > {SYM2} open pnl?"}
+{"i": "which-did-better", "q": "larger unrealized gain, {SYM} or {SYM2}"}
+{"i": "which-did-better", "q": "who's the better pick since entry, {SYM} / {SYM2}"}
+{"i": "which-did-better", "q": "did it beat {SYM2} since i bought", "f": true}
+{"i": "which-did-better", "q": "{SYM} total gain vs {SYM2} total gain"}
+{"i": "groups-did-better", "q": "{GROUP} or {GROUP2}, higher return on cost"}
+{"i": "groups-did-better", "q": "{GROUP} p/l vs {GROUP2} p/l"}
+{"i": "groups-did-better", "q": "Since-purchase return: {GROUP} | {GROUP2}"}
+{"i": "groups-did-better", "q": "which sleeve performed better overall, {GROUP} or {GROUP2}"}
+{"i": "groups-did-better", "q": "have {GROUP} outperformed {GROUP2} since i bought in"}
+{"i": "groups-did-better", "q": "unrealized gain comparison, {GROUP} against {GROUP2}"}
+{"i": "groups-did-better", "q": "better than the {GROUP2}?", "f": true}
+{"i": "groups-did-better", "q": "{GROUP} beating {GROUP2} on total gain y/n"}
+{"i": "gain-without-sym", "q": "total p/l ex {SYM}"}
+{"i": "gain-without-sym", "q": "Unrealized gain, all positions excluding {SYM}"}
+{"i": "gain-without-sym", "q": "open pnl minus the {SYM} part"}
+{"i": "gain-without-sym", "q": "strip {SYM}, whats my overall gain"}
+{"i": "gain-without-sym", "q": "is the book green if i never owned {SYM}"}
+{"i": "gain-without-sym", "q": "return on cost net of {SYM}"}
+{"i": "gain-without-sym", "q": "ex {SYM}, total gain", "f": true}
+{"i": "gain-without-sym", "q": "sum of gains where ticker != {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "{SYM} % of total p/l"}
+{"i": "gain-of-total-from-sym", "q": "{SYM} contribution to unrealized gain"}
+{"i": "gain-of-total-from-sym", "q": "{SYM} gain / total gain"}
+{"i": "gain-of-total-from-sym", "q": "how much of my open pnl is just {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "share of overall profit attributable to {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "is {SYM} doing all the heavy lifting on total gains, pct"}
+{"i": "gain-of-total-from-sym", "q": "what % of my total gain is that", "f": true}
+{"i": "gain-of-total-from-sym", "q": "attribution since purchase: {SYM}"}
+{"i": "account-part-gain", "q": "gains as % of net liq"}
+{"i": "account-part-gain", "q": "Unrealized gain / account value"}
+{"i": "account-part-gain", "q": "how much of this balance is appreciation vs principal, %"}
+{"i": "account-part-gain", "q": "profit portion of the port"}
+{"i": "account-part-gain", "q": "house money pct"}
+{"i": "account-part-gain", "q": "share of total value that isnt cost"}
+{"i": "account-part-gain", "q": "percent of the acct thats pure gain"}
+{"i": "account-part-gain", "q": "growth component of the balance, as a fraction"}
+{"i": "percent-of-gain", "q": "{PCT} of open pnl"}
+{"i": "percent-of-gain", "q": "{PCT} of unrealized gain, USD"}
+{"i": "percent-of-gain", "q": "set aside {PCT} of my profits, how much"}
+{"i": "percent-of-gain", "q": "total gain x {PCT}"}
+{"i": "percent-of-gain", "q": "{PCT} cut of the gains"}
+{"i": "percent-of-gain", "q": "estimated tax at {PCT} on total gain"}
+{"i": "percent-of-gain", "q": "{PCT} of that profit", "f": true}
+{"i": "percent-of-gain", "q": "skim {PCT} off my overall profit in $"}
+{"i": "gain-each", "q": "total p/l table, every ticker"}
+{"i": "gain-each", "q": "Unrealized gain/loss by holding"}
+{"i": "gain-each", "q": "Ticker | gain $ | gain %"}
+{"i": "gain-each", "q": "open pnl per ticker"}
+{"i": "gain-each", "q": "return on cost for every line"}
+{"i": "gain-each", "q": "gain/loss column, all rows"}
+{"i": "gain-each", "q": "per holding, gains", "f": true}
+{"i": "gain-each", "q": "which position made what since purchase, full table"}
+{"i": "best-return", "q": "top p/l position"}
+{"i": "best-return", "q": "Largest unrealized gain"}
+{"i": "best-return", "q": "best trade on the book since entry"}
+{"i": "best-return", "q": "max gain ticker, $ and %"}
+{"i": "best-return", "q": "my biggest multibagger"}
+{"i": "best-return", "q": "highest return on cost among holdings"}
+{"i": "best-return", "q": "#1 contributor to total gain"}
+{"i": "best-return", "q": "goat pick so far"}
+{"i": "worst-return", "q": "worst p/l position"}
+{"i": "worst-return", "q": "Largest unrealized loss"}
+{"i": "worst-return", "q": "heaviest bag im holding, by loss"}
+{"i": "worst-return", "q": "min gain ticker, $ and %"}
+{"i": "worst-return", "q": "lowest return on cost in the port"}
+{"i": "worst-return", "q": "biggest open loser on the book"}
+{"i": "worst-return", "q": "top detractor since purchase"}
+{"i": "worst-return", "q": "and the worst", "f": true}
+{"i": "best-n", "q": "top {N} by p/l"}
+{"i": "best-n", "q": "{N} largest unrealized gains"}
+{"i": "best-n", "q": "sort by return desc limit {N}"}
+{"i": "best-n", "q": "{N} highest gain% positions"}
+{"i": "best-n", "q": "{N} best trades still open"}
+{"i": "best-n", "q": "leaderboard since purchase, first {N}"}
+{"i": "best-n", "q": "best {N}", "f": true}
+{"i": "best-n", "q": "which {N} holdings have gained the most vs cost"}
+{"i": "worst-n", "q": "worst {N} by p/l"}
+{"i": "worst-n", "q": "{N} largest unrealized losses"}
+{"i": "worst-n", "q": "sort by return asc limit {N}"}
+{"i": "worst-n", "q": "{N} worst bags"}
+{"i": "worst-n", "q": "bottom {N} positions vs cost basis"}
+{"i": "worst-n", "q": "{N} biggest detractors since purchase"}
+{"i": "worst-n", "q": "worst {N}", "f": true}
+{"i": "worst-n", "q": "which {N} holdings have performed poorest against cost"}
+{"i": "best-in-group", "q": "top p/l among {GROUP}"}
+{"i": "best-in-group", "q": "Highest unrealized gain, {GROUP}"}
+{"i": "best-in-group", "q": "best return on cost inside the {GROUP} sleeve"}
+{"i": "best-in-group", "q": "{GROUP} winner since entry"}
+{"i": "best-in-group", "q": "max gain where type = {GROUP}"}
+{"i": "best-in-group", "q": "strongest of the {GROUP} since i bought"}
+{"i": "best-in-group", "q": "best one of the {GROUP}", "f": true}
+{"i": "best-in-group", "q": "{GROUP}: number one by total return"}
+{"i": "worst-in-group", "q": "worst p/l among {GROUP}"}
+{"i": "worst-in-group", "q": "Largest unrealized loss, {GROUP}"}
+{"i": "worst-in-group", "q": "{GROUP} laggard since purchase"}
+{"i": "worst-in-group", "q": "min gain where type = {GROUP}"}
+{"i": "worst-in-group", "q": "which {GROUP} is the biggest bag"}
+{"i": "worst-in-group", "q": "{GROUP} with the lowest return on cost"}
+{"i": "worst-in-group", "q": "worst one of the {GROUP}", "f": true}
+{"i": "worst-in-group", "q": "bottom of the {GROUP} by overall gain"}
+{"i": "best-and-worst", "q": "best / worst p/l"}
+{"i": "best-and-worst", "q": "Largest gain and largest loss, by holding"}
+{"i": "best-and-worst", "q": "top and bottom position since entry"}
+{"i": "best-and-worst", "q": "max and min return on cost"}
+{"i": "best-and-worst", "q": "extremes of the gain column"}
+{"i": "best-and-worst", "q": "hero and zero of the port"}
+{"i": "best-and-worst", "q": "best pick + worst pick, overall"}
+{"i": "best-and-worst", "q": "top contributor, top detractor, since purchase"}
+{"i": "winners", "q": "green positions overall"}
+{"i": "winners", "q": "Holdings with unrealized gains"}
+{"i": "winners", "q": "positions above basis"}
+{"i": "winners", "q": "filter: total gain positive"}
+{"i": "winners", "q": "names trading over my avg"}
+{"i": "winners", "q": "list of open winners"}
+{"i": "winners", "q": "which ones am i in profit on, since entry"}
+{"i": "winners", "q": "Appreciated holdings"}
+{"i": "losers", "q": "red positions overall"}
+{"i": "losers", "q": "Holdings with unrealized losses"}
+{"i": "losers", "q": "filter: total gain negative"}
+{"i": "losers", "q": "underwater positions"}
+{"i": "losers", "q": "names trading below my avg"}
+{"i": "losers", "q": "bags"}
+{"i": "losers", "q": "what am i still holding at a loss"}
+{"i": "losers", "q": "Depreciated holdings, vs cost"}
+{"i": "count-winners", "q": "no. of green vs cost"}
+{"i": "count-winners", "q": "Number of holdings with unrealized gains"}
+{"i": "count-winners", "q": "count of positive total gains"}
+{"i": "count-winners", "q": "how many positions over basis"}
+{"i": "count-winners", "q": "open winners, count"}
+{"i": "count-winners", "q": "how many of my picks are above avg cost"}
+{"i": "count-winners", "q": "x out of y positions in profit"}
+{"i": "count-winners", "q": "how many are winners", "f": true}
+{"i": "count-losers", "q": "no. of red vs cost"}
+{"i": "count-losers", "q": "Number of holdings with unrealized losses"}
+{"i": "count-losers", "q": "count of negative total gains"}
+{"i": "count-losers", "q": "how many bags am i holding"}
+{"i": "count-losers", "q": "positions under basis, count"}
+{"i": "count-losers", "q": "underwater names, how many"}
+{"i": "count-losers", "q": "open losers, number"}
+{"i": "count-losers", "q": "how many are below cost", "f": true}
+{"i": "winners-total", "q": "sum of open gains"}
+{"i": "winners-total", "q": "Gross unrealized gains"}
+{"i": "winners-total", "q": "total of positive p/l only"}
+{"i": "winners-total", "q": "sum of gain column, positives only"}
+{"i": "winners-total", "q": "winners combined, since entry, $"}
+{"i": "winners-total", "q": "green side of the book adds up to"}
+{"i": "winners-total", "q": "gains before netting losses"}
+{"i": "winners-total", "q": "add those gains up", "f": true}
+{"i": "losers-total", "q": "sum of open losses"}
+{"i": "losers-total", "q": "Gross unrealized losses"}
+{"i": "losers-total", "q": "total of negative p/l only"}
+{"i": "losers-total", "q": "sum of gain column, negatives only"}
+{"i": "losers-total", "q": "combined damage from my bags"}
+{"i": "losers-total", "q": "red side of the book, total since purchase"}
+{"i": "losers-total", "q": "losses before netting against gains"}
+{"i": "losers-total", "q": "aggregate loss on positions under cost"}
+{"i": "biggest-and-return", "q": "largest position p/l"}
+{"i": "biggest-and-return", "q": "Largest holding: unrealized gain"}
+{"i": "biggest-and-return", "q": "return on cost for my #1 weight"}
+{"i": "biggest-and-return", "q": "top holding by size, how has it done"}
+{"i": "biggest-and-return", "q": "is my heaviest position green"}
+{"i": "biggest-and-return", "q": "gain % on whichever is the biggest position"}
+{"i": "biggest-and-return", "q": "and is it up", "f": true}
+{"i": "biggest-and-return", "q": "max weight ticker + its total return"}
+{"i": "today-change", "q": "day p/l whole acct"}
+{"i": "today-change", "q": "Daily change, account, $ and %"}
+{"i": "today-change", "q": "pnl today"}
+{"i": "today-change", "q": "net liq change on the day"}
+{"i": "today-change", "q": "how red am i today"}
+{"i": "today-change", "q": "today's return"}
+{"i": "today-change", "q": "Change since prior close"}
+{"i": "today-change", "q": "acct +/- on the session"}
+{"i": "account-change", "q": "net liq change {TIME}"}
+{"i": "account-change", "q": "Change in account value, {TIME}"}
+{"i": "account-change", "q": "balance delta {TIME}, trades and cash flows incl."}
+{"i": "account-change", "q": "acct moved how much {TIME}"}
+{"i": "account-change", "q": "{TIME} beginning vs ending value"}
+{"i": "account-change", "q": "equity curve {TIME}, net move"}
+{"i": "account-change", "q": "and {TIME}", "f": true}
+{"i": "account-change", "q": "account value change {TIME}, broken down"}
+{"i": "made-in-period", "q": "{TIME} investment gain net of contributions"}
+{"i": "made-in-period", "q": "return ex deposits {TIME}"}
+{"i": "made-in-period", "q": "market gains only {TIME}"}
+{"i": "made-in-period", "q": "earnings from holdings {TIME}, excl. cash added"}
+{"i": "made-in-period", "q": "p/l {TIME} without counting money i wired in"}
+{"i": "made-in-period", "q": "how much did my positions earn me {TIME}"}
+{"i": "made-in-period", "q": "net of deposits, {TIME}", "f": true}
+{"i": "made-in-period", "q": "investment profit {TIME} after backing out contributions"}
+{"i": "today-sym", "q": "{SYM} day chg"}
+{"i": "today-sym", "q": "{SYM} intraday move"}
+{"i": "today-sym", "q": "Daily change, {SYM}"}
+{"i": "today-sym", "q": "{SYM} % today"}
+{"i": "today-sym", "q": "{SYM} ripping or dumping today"}
+{"i": "today-sym", "q": "{SYM} day p/l on my shares"}
+{"i": "today-sym", "q": "and today?", "f": true}
+{"i": "today-sym", "q": "{SYM} vs yesterday's close"}
+{"i": "sym-change", "q": "{SYM} % chg {TIME}"}
+{"i": "sym-change", "q": "{SYM} return {TIME}"}
+{"i": "sym-change", "q": "Price change, {SYM}, {TIME}"}
+{"i": "sym-change", "q": "how far has {SYM} run {TIME}"}
+{"i": "sym-change", "q": "{SYM} move {TIME}, $ and %"}
+{"i": "sym-change", "q": "{SYM} perf {TIME}"}
+{"i": "sym-change", "q": "what about {TIME}", "f": true}
+{"i": "sym-change", "q": "{SYM} trend {TIME}, up or down how much"}
+{"i": "today-group", "q": "{GROUP} day chg"}
+{"i": "today-group", "q": "Daily change, {GROUP} subtotal"}
+{"i": "today-group", "q": "{GROUP} pnl today"}
+{"i": "today-group", "q": "my {GROUP} red or green on the session"}
+{"i": "today-group", "q": "{GROUP} sleeve % today"}
+{"i": "today-group", "q": "{GROUP} since yesterday's close"}
+{"i": "today-group", "q": "{GROUP} today?", "f": true}
+{"i": "today-group", "q": "today's move, {GROUP} only"}
+{"i": "group-change", "q": "{GROUP} return {TIME}"}
+{"i": "group-change", "q": "{GROUP} pnl {TIME}"}
+{"i": "group-change", "q": "Change in {GROUP} value, {TIME}"}
+{"i": "group-change", "q": "{GROUP} sleeve {TIME}, % move"}
+{"i": "group-change", "q": "how much did {GROUP} run {TIME}"}
+{"i": "group-change", "q": "gain/loss on {GROUP} {TIME}"}
+{"i": "group-change", "q": "the {GROUP} {TIME}", "f": true}
+{"i": "group-change", "q": "{TIME} performance, {GROUP} bucket"}
+{"i": "cash-change", "q": "cash delta {TIME}"}
+{"i": "cash-change", "q": "Change in cash balance, {TIME}"}
+{"i": "cash-change", "q": "bp change {TIME}"}
+{"i": "cash-change", "q": "cash: opening vs closing {TIME}"}
+{"i": "cash-change", "q": "net movement in cash {TIME}"}
+{"i": "cash-change", "q": "how much cash got used up {TIME}"}
+{"i": "cash-change", "q": "cash {TIME}, higher or lower", "f": true}
+{"i": "cash-change", "q": "uninvested balance, change {TIME}"}
+{"i": "today-biggest-gainer", "q": "Largest daily gain, holding"}
+{"i": "today-biggest-gainer", "q": "my best runner today"}
+{"i": "today-biggest-gainer", "q": "max day chg % in the port"}
+{"i": "today-biggest-gainer", "q": "who's ripping today"}
+{"i": "today-biggest-gainer", "q": "leading position on the session"}
+{"i": "today-biggest-gainer", "q": "#1 daily contributor"}
+{"i": "today-biggest-gainer", "q": "strongest name on my book this session"}
+{"i": "today-biggest-loser", "q": "top loser today"}
+{"i": "today-biggest-loser", "q": "Largest daily loss, holding"}
+{"i": "today-biggest-loser", "q": "min day chg % in the port"}
+{"i": "today-biggest-loser", "q": "who's getting smoked today"}
+{"i": "today-biggest-loser", "q": "weakest name on my book this session"}
+{"i": "today-biggest-loser", "q": "#1 daily detractor"}
+{"i": "today-biggest-loser", "q": "which position is bleeding most today"}
+{"i": "today-biggest-loser", "q": "worst one today?", "f": true}
+{"i": "period-best", "q": "top gainer {TIME}"}
+{"i": "period-best", "q": "best performing position {TIME}"}
+{"i": "period-best", "q": "max return {TIME}, ticker"}
+{"i": "period-best", "q": "Largest gain by holding, {TIME}"}
+{"i": "period-best", "q": "strongest name on the book {TIME}"}
+{"i": "period-best", "q": "{TIME} mvp of the port"}
+{"i": "period-best", "q": "best one {TIME}", "f": true}
+{"i": "period-best", "q": "which ticker led my portfolio {TIME}"}
+{"i": "period-worst", "q": "top loser {TIME}"}
+{"i": "period-worst", "q": "Largest decline by holding, {TIME}"}
+{"i": "period-worst", "q": "min return {TIME}, ticker"}
+{"i": "period-worst", "q": "who got smoked hardest {TIME}"}
+{"i": "period-worst", "q": "laggard of the portfolio {TIME}"}
+{"i": "period-worst", "q": "position that bled the most {TIME}"}
+{"i": "period-worst", "q": "worst {TIME}", "f": true}
+{"i": "period-worst", "q": "{TIME} lowest performing ticker i hold"}
+{"i": "movers", "q": "p/l drivers {TIME}"}
+{"i": "movers", "q": "attribution {TIME}"}
+{"i": "movers", "q": "Contributors and detractors, {TIME}"}
+{"i": "movers", "q": "which positions account for the move {TIME}"}
+{"i": "movers", "q": "what drove net liq {TIME}"}
+{"i": "movers", "q": "top contributors to change in value {TIME}, + and -"}
+{"i": "movers", "q": "what caused that {TIME}", "f": true}
+{"i": "movers", "q": "performance attribution by holding {TIME}, main ones"}
+{"i": "today-up", "q": "green today"}
+{"i": "today-up", "q": "Holdings with a positive daily change"}
+{"i": "today-up", "q": "filter: positive day chg"}
+{"i": "today-up", "q": "which of my names are running today"}
+{"i": "today-up", "q": "advancers on the session"}
+{"i": "today-up", "q": "list of tickers above yesterday's close"}
+{"i": "today-up", "q": "gainers list, today"}
+{"i": "today-up", "q": "which are green today", "f": true}
+{"i": "today-down", "q": "red today"}
+{"i": "today-down", "q": "Holdings with a negative daily change"}
+{"i": "today-down", "q": "filter: negative day chg"}
+{"i": "today-down", "q": "decliners on the session"}
+{"i": "today-down", "q": "which of my tickers are bleeding today"}
+{"i": "today-down", "q": "list of names below yesterday's close"}
+{"i": "today-down", "q": "losers list, today"}
+{"i": "today-down", "q": "which are red today", "f": true}
+{"i": "period-up", "q": "positions green {TIME}"}
+{"i": "period-up", "q": "Holdings with positive return, {TIME}"}
+{"i": "period-up", "q": "tickers with positive return {TIME}"}
+{"i": "period-up", "q": "advancers {TIME}"}
+{"i": "period-up", "q": "names that ran {TIME}"}
+{"i": "period-up", "q": "which positions finished higher {TIME}"}
+{"i": "period-up", "q": "which ones rose {TIME}", "f": true}
+{"i": "period-up", "q": "list of gainers {TIME}"}
+{"i": "period-down", "q": "positions red {TIME}"}
+{"i": "period-down", "q": "Holdings with negative return, {TIME}"}
+{"i": "period-down", "q": "tickers with negative return {TIME}"}
+{"i": "period-down", "q": "decliners {TIME}"}
+{"i": "period-down", "q": "names that sold off {TIME}"}
+{"i": "period-down", "q": "which positions finished lower {TIME}"}
+{"i": "period-down", "q": "which ones fell {TIME}", "f": true}
+{"i": "period-down", "q": "list of losers {TIME}"}
+{"i": "today-each", "q": "day p/l all positions"}
+{"i": "today-each", "q": "Ticker | day $ | day %"}
+{"i": "today-each", "q": "Daily change by holding"}
+{"i": "today-each", "q": "1d change per ticker"}
+{"i": "today-each", "q": "intraday moves across the whole book"}
+{"i": "today-each", "q": "today's change column, every row"}
+{"i": "today-each", "q": "how's each name trading vs yesterday's close"}
+{"i": "today-each", "q": "today, per position", "f": true}
+{"i": "period-each", "q": "Ticker | change {TIME}"}
+{"i": "period-each", "q": "return by holding {TIME}"}
+{"i": "period-each", "q": "p/l per ticker {TIME}"}
+{"i": "period-each", "q": "Period change, each position, {TIME}"}
+{"i": "period-each", "q": "full table of moves {TIME}"}
+{"i": "period-each", "q": "{TIME} performance for every line in the port"}
+{"i": "period-each", "q": "{TIME}, one by one", "f": true}
+{"i": "period-each", "q": "% chg {TIME} all my names"}
+{"i": "today-count-up", "q": "no. of green today"}
+{"i": "today-count-up", "q": "Number of holdings with a daily gain"}
+{"i": "today-count-up", "q": "advancers count, my book"}
+{"i": "today-count-up", "q": "count of positive day changes across tickers"}
+{"i": "today-count-up", "q": "how many of my tickers are running today"}
+{"i": "today-count-up", "q": "x of y names up on the session"}
+{"i": "today-count-up", "q": "breadth today, how many positive"}
+{"i": "today-count-up", "q": "how many are green today", "f": true}
+{"i": "today-count-down", "q": "no. of red today"}
+{"i": "today-count-down", "q": "Number of holdings with a daily loss"}
+{"i": "today-count-down", "q": "decliners count, my book"}
+{"i": "today-count-down", "q": "count of negative day changes across tickers"}
+{"i": "today-count-down", "q": "how many names are bleeding this session"}
+{"i": "today-count-down", "q": "positions below yesterdays close, number"}
+{"i": "today-count-down", "q": "breadth today, how many negative"}
+{"i": "today-count-down", "q": "how many are red today", "f": true}
+{"i": "today-winners-total", "q": "sum of green day p/l"}
+{"i": "today-winners-total", "q": "Gross daily gains"}
+{"i": "today-winners-total", "q": "total $ from todays gainers"}
+{"i": "today-winners-total", "q": "day change column, positives summed"}
+{"i": "today-winners-total", "q": "gains side of today before netting the red"}
+{"i": "today-winners-total", "q": "advancers combined, dollars, this session"}
+{"i": "today-winners-total", "q": "upside today from the ones that rose"}
+{"i": "today-winners-total", "q": "how much did those add today", "f": true}
+{"i": "today-losers-total", "q": "sum of red day p/l"}
+{"i": "today-losers-total", "q": "Gross daily losses"}
+{"i": "today-losers-total", "q": "total $ lost on todays decliners"}
+{"i": "today-losers-total", "q": "day change column, negatives summed"}
+{"i": "today-losers-total", "q": "loss side of today before netting the green"}
+{"i": "today-losers-total", "q": "decliners combined, dollars, this session"}
+{"i": "today-losers-total", "q": "damage from the red names today, all in"}
+{"i": "today-losers-total", "q": "how much did those lose today", "f": true}
+{"i": "sym-of-today", "q": "{SYM} % of day p/l"}
+{"i": "sym-of-today", "q": "{SYM} contribution to today's change"}
+{"i": "sym-of-today", "q": "{SYM} share of the daily move"}
+{"i": "sym-of-today", "q": "how much of my day is just {SYM}"}
+{"i": "sym-of-today", "q": "{SYM} day $ / account day $"}
+{"i": "sym-of-today", "q": "is {SYM} what's driving net liq today, how much"}
+{"i": "sym-of-today", "q": "how much of today is that one", "f": true}
+{"i": "sym-of-today", "q": "Daily attribution: {SYM}"}
+{"i": "sym-of-change", "q": "{SYM} contribution to acct move {TIME}"}
+{"i": "sym-of-change", "q": "{SYM} % of p/l {TIME}"}
+{"i": "sym-of-change", "q": "{SYM} attribution {TIME}"}
+{"i": "sym-of-change", "q": "how much of the account's change {TIME} came from {SYM} alone"}
+{"i": "sym-of-change", "q": "{SYM} portion of my return {TIME}"}
+{"i": "sym-of-change", "q": "{TIME}: {SYM} change / total change"}
+{"i": "sym-of-change", "q": "how much of that was {SYM}", "f": true}
+{"i": "sym-of-change", "q": "did {SYM} drive the book {TIME}, what pct"}
+{"i": "change-without-sym", "q": "pnl ex-{SYM} {TIME}"}
+{"i": "change-without-sym", "q": "Change in value excluding {SYM}, {TIME}"}
+{"i": "change-without-sym", "q": "strip out {SYM}, account return {TIME}"}
+{"i": "change-without-sym", "q": "{TIME} move of everything other than {SYM}"}
+{"i": "change-without-sym", "q": "rest of the book {TIME}, no {SYM}"}
+{"i": "change-without-sym", "q": "sum of changes {TIME} where ticker != {SYM}"}
+{"i": "change-without-sym", "q": "and that move ex {SYM}", "f": true}
+{"i": "change-without-sym", "q": "would i have been green {TIME} w/o {SYM}"}
+{"i": "change-without-group", "q": "pnl ex-{GROUP} {TIME}"}
+{"i": "change-without-group", "q": "Change in value excluding {GROUP}, {TIME}"}
+{"i": "change-without-group", "q": "account move {TIME}, {GROUP} stripped out"}
+{"i": "change-without-group", "q": "{TIME} return on everything other than {GROUP}"}
+{"i": "change-without-group", "q": "sum of changes {TIME} where type != {GROUP}"}
+{"i": "change-without-group", "q": "if you drop the {GROUP}, how did the port do {TIME}"}
+{"i": "change-without-group", "q": "and that move ex {GROUP}", "f": true}
+{"i": "change-without-group", "q": "non-{GROUP} p/l {TIME}"}
+{"i": "period-over-usd", "q": "{TIME} p/l > {USD} ?"}
+{"i": "period-over-usd", "q": "Gain exceeded {USD}, {TIME}, y/n"}
+{"i": "period-over-usd", "q": "clear {USD} {TIME}?"}
+{"i": "period-over-usd", "q": "did profit top {USD} {TIME}"}
+{"i": "period-over-usd", "q": "hit my {USD} target {TIME}, gains wise"}
+{"i": "period-over-usd", "q": "investment gain {TIME} in excess of {USD}?"}
+{"i": "period-over-usd", "q": "was that over {USD}", "f": true}
+{"i": "period-over-usd", "q": "gains {TIME} at or past the {USD} mark, yes or no"}
+{"i": "compare-periods", "q": "p/l {TIME} vs {TIME2}"}
+{"i": "compare-periods", "q": "Account change: {TIME} | {TIME2}"}
+{"i": "compare-periods", "q": "better stretch for the account, {TIME} or {TIME2}"}
+{"i": "compare-periods", "q": "my return {TIME} against my return {TIME2}"}
+{"i": "compare-periods", "q": "{TIME} pnl higher than {TIME2} pnl?"}
+{"i": "compare-periods", "q": "performance {TIME} minus performance {TIME2}"}
+{"i": "compare-periods", "q": "against {TIME2}", "f": true}
+{"i": "compare-periods", "q": "which period had the stronger account performance: {TIME}, {TIME2}"}
+{"i": "best-day", "q": "max daily p/l"}
+{"i": "best-day", "q": "Largest one-day gain, date and amount"}
+{"i": "best-day", "q": "best session {TIME}"}
+{"i": "best-day", "q": "top daily return {TIME}"}
+{"i": "best-day", "q": "max(day chg), account"}
+{"i": "best-day", "q": "greenest day ever"}
+{"i": "best-day", "q": "record single-day profit {TIME}"}
+{"i": "worst-day", "q": "min daily p/l"}
+{"i": "worst-day", "q": "Largest one-day loss, date and amount"}
+{"i": "worst-day", "q": "worst session {TIME}"}
+{"i": "worst-day", "q": "reddest day ever"}
+{"i": "worst-day", "q": "min(day chg), account {TIME}"}
+{"i": "worst-day", "q": "and the worst day", "f": true}
+{"i": "worst-day", "q": "most painful single session {TIME}"}
+{"i": "last-loss-over", "q": "last red day > {USD}"}
+{"i": "last-loss-over", "q": "Most recent daily loss exceeding {USD}, date"}
+{"i": "last-loss-over", "q": "last time i got hit for {USD}+ in one session"}
+{"i": "last-loss-over", "q": "latest date where day p/l < -{USD}"}
+{"i": "last-loss-over", "q": "when was my last {USD} down day"}
+{"i": "last-loss-over", "q": "last session with a loss greater than {USD}"}
+{"i": "last-loss-over", "q": "when did i last drop more than {USD}", "f": true}
+{"i": "last-loss-over", "q": "days since a daily loss over {USD}"}
+{"i": "today-vs-worst", "q": "today vs max daily loss"}
+{"i": "today-vs-worst", "q": "Is today's change the largest daily loss on record"}
+{"i": "today-vs-worst", "q": "new record red day?"}
+{"i": "today-vs-worst", "q": "todays drop compared to my worst session"}
+{"i": "today-vs-worst", "q": "worst day ever or have i seen worse"}
+{"i": "today-vs-worst", "q": "rank of today's loss in the daily series"}
+{"i": "today-vs-worst", "q": "did today beat my worst day"}
+{"i": "today-vs-worst", "q": "today = min(day chg)?"}
+{"i": "days-up", "q": "no. of green days {TIME}"}
+{"i": "days-up", "q": "Number of positive days"}
+{"i": "days-up", "q": "count of days with positive account change {TIME}"}
+{"i": "days-up", "q": "daily win rate, days closed up"}
+{"i": "days-up", "q": "sessions finished higher {TIME}"}
+{"i": "days-up", "q": "up days {TIME}, count"}
+{"i": "days-up", "q": "how many sessions did the acct close green {TIME}"}
+{"i": "days-up", "q": "how many up days", "f": true}
+{"i": "days-down", "q": "no. of red days {TIME}"}
+{"i": "days-down", "q": "Number of negative days"}
+{"i": "days-down", "q": "count of days with negative account change {TIME}"}
+{"i": "days-down", "q": "sessions finished lower {TIME}"}
+{"i": "days-down", "q": "down days {TIME}, count"}
+{"i": "days-down", "q": "how many times did the acct close red {TIME}"}
+{"i": "days-down", "q": "total losing sessions, not consecutive"}
+{"i": "days-down", "q": "how many down days", "f": true}
+{"i": "streak-down", "q": "red streak length"}
+{"i": "streak-down", "q": "Consecutive daily losses, current"}
+{"i": "streak-down", "q": "losing streak count rn"}
+{"i": "streak-down", "q": "how many sessions in a row in the red"}
+{"i": "streak-down", "q": "current run of down closes"}
+{"i": "streak-down", "q": "nth straight red day?"}
+{"i": "streak-down", "q": "consecutive negative days up to today"}
+{"i": "streak-down", "q": "no green close since how many days"}
+{"i": "average-day", "q": "avg daily p/l {TIME}"}
+{"i": "average-day", "q": "Mean daily change, account"}
+{"i": "average-day", "q": "daily vol in dollars {TIME}"}
+{"i": "average-day", "q": "avg(day chg) {TIME}"}
+{"i": "average-day", "q": "mean absolute daily move"}
+{"i": "average-day", "q": "expected daily swing on this port"}
+{"i": "average-day", "q": "typical day's $ and % change {TIME}"}
+{"i": "average-day", "q": "average return per session {TIME}"}
+{"i": "vs-market", "q": "alpha {TIME}"}
+{"i": "vs-market", "q": "me vs spx {TIME}"}
+{"i": "vs-market", "q": "Portfolio return less index return, {TIME}"}
+{"i": "vs-market", "q": "under or overperformed the benchmark {TIME}"}
+{"i": "vs-market", "q": "excess return over the S&P 500 {TIME}"}
+{"i": "vs-market", "q": "port vs index {TIME}"}
+{"i": "vs-market", "q": "vs the market", "f": true}
+{"i": "vs-market", "q": "did i even beat an index fund {TIME}"}
+{"i": "market-change", "q": "spx {TIME}"}
+{"i": "market-change", "q": "Index return, {TIME}"}
+{"i": "market-change", "q": "S&P 500 % chg {TIME}"}
+{"i": "market-change", "q": "benchmark performance {TIME}"}
+{"i": "market-change", "q": "broad market move {TIME}"}
+{"i": "market-change", "q": "how did the index itself finish {TIME}"}
+{"i": "market-change", "q": "and the market", "f": true}
+{"i": "market-change", "q": "market up or down {TIME}, percent"}
+{"i": "account-vs-sym", "q": "port return - {SYM} return {TIME}"}
+{"i": "account-vs-sym", "q": "my acct vs just holding {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "Account return | {SYM} return | {TIME}"}
+{"i": "account-vs-sym", "q": "relative performance against {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "did the whole port outrun {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "using {SYM} as benchmark, how did i do {TIME}"}
+{"i": "account-vs-sym", "q": "me vs {SYM}", "f": true}
+{"i": "account-vs-sym", "q": "excess return of the account over {SYM} {TIME}"}
+{"i": "sym-vs-sym-period", "q": "{SYM} / {SYM2} rel perf {TIME}"}
+{"i": "sym-vs-sym-period", "q": "{SYM} return less {SYM2} return, {TIME}"}
+{"i": "sym-vs-sym-period", "q": "{TIME} outperformer, {SYM} or {SYM2}"}
+{"i": "sym-vs-sym-period", "q": "{TIME} % chg, {SYM} against {SYM2}"}
+{"i": "sym-vs-sym-period", "q": "did {SYM} outpace {SYM2} {TIME}"}
+{"i": "sym-vs-sym-period", "q": "pair comparison {SYM}, {SYM2}, {TIME}"}
+{"i": "sym-vs-sym-period", "q": "vs {SYM2} {TIME}", "f": true}
+{"i": "sym-vs-sym-period", "q": "which one ran harder {TIME}, {SYM} or {SYM2}"}
+{"i": "beat-market-period", "q": "holdings with alpha {TIME}"}
+{"i": "beat-market-period", "q": "Holdings outperforming the index, {TIME}"}
+{"i": "beat-market-period", "q": "positions where return > S&P {TIME}"}
+{"i": "beat-market-period", "q": "which names beat spx {TIME}"}
+{"i": "beat-market-period", "q": "relative strength winners vs the market {TIME}"}
+{"i": "beat-market-period", "q": "tickers of mine that did better than the benchmark {TIME}"}
+{"i": "beat-market-period", "q": "which ones beat the index", "f": true}
+{"i": "beat-market-period", "q": "filter: holding return exceeds market return {TIME}"}
+{"i": "since-last-sale", "q": "{SYM} px vs my last exit"}
+{"i": "since-last-sale", "q": "{SYM} move since i sold"}
+{"i": "since-last-sale", "q": "Current price less last sale price, {SYM}"}
+{"i": "since-last-sale", "q": "paperhanded {SYM}? where is it vs my exit"}
+{"i": "since-last-sale", "q": "{SYM} run after my sell"}
+{"i": "since-last-sale", "q": "{SYM} now / last sold price, % diff"}
+{"i": "since-last-sale", "q": "since i sold?", "f": true}
+{"i": "since-last-sale", "q": "how much did i leave on the table selling {SYM}, price since"}
+{"i": "div-received", "q": "divs {TIME}"}
+{"i": "div-received", "q": "Dividends received, {TIME}"}
+{"i": "div-received", "q": "cash dividends paid to account"}
+{"i": "div-received", "q": "divvies collected so far"}
+{"i": "div-received", "q": "dividend receipts {TIME}, total"}
+{"i": "div-received", "q": "sum(dividends) {TIME}"}
+{"i": "div-received", "q": "total distributions received from holdings"}
+{"i": "div-received", "q": "dividends?", "f": true}
+{"i": "div-from-sym", "q": "{SYM} divs received"}
+{"i": "div-from-sym", "q": "Dividends received, {SYM}, {TIME}"}
+{"i": "div-from-sym", "q": "total {SYM} divvies so far"}
+{"i": "div-from-sym", "q": "{SYM} dividend income to date"}
+{"i": "div-from-sym", "q": "sum(div) where ticker = {SYM} {TIME}"}
+{"i": "div-from-sym", "q": "cash collected from {SYM} distributions {TIME}"}
+{"i": "div-from-sym", "q": "and in divs?", "f": true}
+{"i": "div-from-sym", "q": "how much has holding {SYM} paid out to me {TIME}"}
+{"i": "div-from-group", "q": "{GROUP} divs {TIME}"}
+{"i": "div-from-group", "q": "Dividends received, {GROUP}"}
+{"i": "div-from-group", "q": "{GROUP} distributions collected {TIME}"}
+{"i": "div-from-group", "q": "sum(div) where type = {GROUP}"}
+{"i": "div-from-group", "q": "payout income to date, {GROUP} sleeve"}
+{"i": "div-from-group", "q": "divvies off my {GROUP} {TIME}"}
+{"i": "div-from-group", "q": "and from the {GROUP}", "f": true}
+{"i": "div-from-group", "q": "dividend receipts subtotal {GROUP} {TIME}"}
+{"i": "div-two-syms", "q": "{SYM}+{SYM2} divs received"}
+{"i": "div-two-syms", "q": "Dividends received: {SYM}, {SYM2}, total"}
+{"i": "div-two-syms", "q": "{SYM} and {SYM2} distributions {TIME}, combined"}
+{"i": "div-two-syms", "q": "divvies from the {SYM}/{SYM2} pair so far"}
+{"i": "div-two-syms", "q": "sum(div) for {SYM}, {SYM2} {TIME}"}
+{"i": "div-two-syms", "q": "dividend receipts {TIME}, {SYM} and {SYM2}"}
+{"i": "div-two-syms", "q": "and {SYM2}, divs together", "f": true}
+{"i": "div-two-syms", "q": "combined payout collected off {SYM} and {SYM2}"}
+{"i": "div-share-sym", "q": "{SYM} % of div income"}
+{"i": "div-share-sym", "q": "{SYM} divs / total divs {TIME}"}
+{"i": "div-share-sym", "q": "Share of dividends received, {SYM}"}
+{"i": "div-share-sym", "q": "{SYM} contribution to dividend income {TIME}"}
+{"i": "div-share-sym", "q": "how dependent is my dividend income on {SYM}, pct"}
+{"i": "div-share-sym", "q": "of all divvies collected, {SYM} made up what percentage"}
+{"i": "div-share-sym", "q": "what % of my divs is that", "f": true}
+{"i": "div-share-sym", "q": "{SYM} weight in dividend receipts {TIME}"}
+{"i": "div-expected", "q": "divs due {TIME}"}
+{"i": "div-expected", "q": "Projected dividend income, {TIME}"}
+{"i": "div-expected", "q": "upcoming divvies {TIME}, total"}
+{"i": "div-expected", "q": "forecast payouts {TIME}"}
+{"i": "div-expected", "q": "expected distributions {TIME}, all holdings"}
+{"i": "div-expected", "q": "dividend receivable {TIME}, estimate"}
+{"i": "div-expected", "q": "and {TIME}, expected", "f": true}
+{"i": "div-expected", "q": "how much div cash lands {TIME}"}
+{"i": "div-expected-sym", "q": "{SYM} projected divs {TIME}"}
+{"i": "div-expected-sym", "q": "Expected dividends, {SYM}, {TIME}"}
+{"i": "div-expected-sym", "q": "{SYM} div forecast {TIME}"}
+{"i": "div-expected-sym", "q": "upcoming {SYM} distributions {TIME}, $"}
+{"i": "div-expected-sym", "q": "{SYM} estimated payout to me {TIME}"}
+{"i": "div-expected-sym", "q": "how much div cash will {SYM} throw off {TIME}"}
+{"i": "div-expected-sym", "q": "and {SYM} {TIME}, what's it going to pay", "f": true}
+{"i": "div-expected-sym", "q": "{SYM} dividend income still ahead {TIME}"}
+{"i": "div-next", "q": "next div date"}
+{"i": "div-next", "q": "Next dividend: payer, date, amount"}
+{"i": "div-next", "q": "next pay date in the port"}
+{"i": "div-next", "q": "upcoming payout, soonest"}
+{"i": "div-next", "q": "whos the next to pay a divvy"}
+{"i": "div-next", "q": "nearest dividend payment on the calendar"}
+{"i": "div-next", "q": "next distribution, any holding"}
+{"i": "div-next", "q": "when's the next one paid", "f": true}
+{"i": "div-next-sym", "q": "{SYM} pay date"}
+{"i": "div-next-sym", "q": "{SYM} next ex-div / pay date"}
+{"i": "div-next-sym", "q": "Next dividend, {SYM}, date and amount"}
+{"i": "div-next-sym", "q": "{SYM} upcoming div"}
+{"i": "div-next-sym", "q": "when does the next {SYM} distribution hit"}
+{"i": "div-next-sym", "q": "{SYM} divvy coming when"}
+{"i": "div-next-sym", "q": "next pay date?", "f": true}
+{"i": "div-next-sym", "q": "days until {SYM} pays"}
+{"i": "div-last", "q": "last div"}
+{"i": "div-last", "q": "Most recent dividend: payer, date, amount"}
+{"i": "div-last", "q": "latest distribution to hit the acct"}
+{"i": "div-last", "q": "last divvy who from"}
+{"i": "div-last", "q": "previous dividend payment, any holding"}
+{"i": "div-last", "q": "newest entry in the dividend log"}
+{"i": "div-last", "q": "last payout received, how much"}
+{"i": "div-last", "q": "max(pay date) in dividends received"}
+{"i": "div-last-sym", "q": "{SYM} last div"}
+{"i": "div-last-sym", "q": "Most recent dividend, {SYM}, date and amount"}
+{"i": "div-last-sym", "q": "latest {SYM} distribution received"}
+{"i": "div-last-sym", "q": "previous {SYM} pay date"}
+{"i": "div-last-sym", "q": "{SYM} last divvy, when and how much"}
+{"i": "div-last-sym", "q": "newest dividend entry for {SYM}"}
+{"i": "div-last-sym", "q": "last time it paid?", "f": true}
+{"i": "div-last-sym", "q": "prior {SYM} payout to my account"}
+{"i": "div-pending", "q": "Dividends declared, unpaid"}
+{"i": "div-pending", "q": "dividend receivable"}
+{"i": "div-pending", "q": "accrued dividends not yet credited"}
+{"i": "div-pending", "q": "announced payouts that havent hit the acct"}
+{"i": "div-pending", "q": "ex-date passed, still waiting on cash, which ones"}
+{"i": "div-pending", "q": "declared divvies in limbo"}
+{"i": "div-pending", "q": "unpaid announced distributions"}
+{"i": "div-yearly", "q": "fwd annual divs $"}
+{"i": "div-yearly", "q": "Estimated annual dividend income"}
+{"i": "div-yearly", "q": "forward 12mo dividend income at current yield"}
+{"i": "div-yearly", "q": "annual div run rate"}
+{"i": "div-yearly", "q": "yearly divvies this port throws off, dollars"}
+{"i": "div-yearly", "q": "projected dividends per annum, whole account"}
+{"i": "div-yearly", "q": "total holdings x yield, per year"}
+{"i": "div-yearly", "q": "per year, in dividends", "f": true}
+{"i": "div-monthly", "q": "avg divs / month"}
+{"i": "div-monthly", "q": "Average monthly dividend income, {TIME}"}
+{"i": "div-monthly", "q": "mean dividends received per month"}
+{"i": "div-monthly", "q": "divs per month, averaged {TIME}"}
+{"i": "div-monthly", "q": "monthly avg divvies"}
+{"i": "div-monthly", "q": "dividend income {TIME} divided by months"}
+{"i": "div-monthly", "q": "on avg per month", "f": true}
+{"i": "div-monthly", "q": "what do dividends average out to monthly"}
+{"i": "div-yearly-sym", "q": "{SYM} annual divs $"}
+{"i": "div-yearly-sym", "q": "Estimated annual dividend income, {SYM}"}
+{"i": "div-yearly-sym", "q": "{SYM} fwd div income on my shares"}
+{"i": "div-yearly-sym", "q": "{SYM} yearly payout, my position"}
+{"i": "div-yearly-sym", "q": "my {SYM} shares x annual dividend"}
+{"i": "div-yearly-sym", "q": "{SYM} income run rate per yr"}
+{"i": "div-yearly-sym", "q": "per year?", "f": true}
+{"i": "div-yearly-sym", "q": "annual distributions from the {SYM} holding"}
+{"i": "div-by-month", "q": "Month | dividends"}
+{"i": "div-by-month", "q": "Monthly dividend schedule, received {TIME}"}
+{"i": "div-by-month", "q": "divs grouped by month {TIME}"}
+{"i": "div-by-month", "q": "div income bar per month"}
+{"i": "div-by-month", "q": "sum(dividends) group by month"}
+{"i": "div-by-month", "q": "month-over-month divvies {TIME}"}
+{"i": "div-by-month", "q": "by month", "f": true}
+{"i": "div-by-month", "q": "dividend receipts, monthly columns {TIME}"}
+{"i": "div-by-holding", "q": "Ticker | dividends received"}
+{"i": "div-by-holding", "q": "Dividends received by payer, {TIME}"}
+{"i": "div-by-holding", "q": "divs grouped by ticker {TIME}"}
+{"i": "div-by-holding", "q": "sum(dividends) group by holding"}
+{"i": "div-by-holding", "q": "per-position dividend receipts"}
+{"i": "div-by-holding", "q": "divvies per name {TIME}"}
+{"i": "div-by-holding", "q": "split by stock", "f": true}
+{"i": "div-by-holding", "q": "dividend income table by source {TIME}"}
+{"i": "div-top-payer", "q": "#1 div payer $ {TIME}"}
+{"i": "div-top-payer", "q": "Largest source of dividends received"}
+{"i": "div-top-payer", "q": "top ticker by total divs paid {TIME}"}
+{"i": "div-top-payer", "q": "which holding has sent the most dividend cash"}
+{"i": "div-top-payer", "q": "max sum(dividends) by ticker {TIME}"}
+{"i": "div-top-payer", "q": "biggest divvy earner in dollars, not yield"}
+{"i": "div-top-payer", "q": "who paid the most", "f": true}
+{"i": "div-top-payer", "q": "largest contributor to dividend income {TIME}"}
+{"i": "div-least-payer", "q": "lowest div payer $ {TIME}"}
+{"i": "div-least-payer", "q": "Smallest source of dividends received"}
+{"i": "div-least-payer", "q": "min sum(dividends) by ticker, payers only"}
+{"i": "div-least-payer", "q": "payer with the puniest total divs {TIME}"}
+{"i": "div-least-payer", "q": "which name contributed the fewest dividend dollars {TIME}"}
+{"i": "div-least-payer", "q": "bottom of the dividend receipts table"}
+{"i": "div-least-payer", "q": "and who paid the least", "f": true}
+{"i": "div-least-payer", "q": "stingiest payer so far"}
+{"i": "div-count", "q": "no. of div payments {TIME}"}
+{"i": "div-count", "q": "Number of dividend receipts, {TIME}"}
+{"i": "div-count", "q": "count(dividends) {TIME}"}
+{"i": "div-count", "q": "how many divvies have hit the acct"}
+{"i": "div-count", "q": "dividend entries, count"}
+{"i": "div-count", "q": "how many separate payouts {TIME}"}
+{"i": "div-count", "q": "how many payments was that", "f": true}
+{"i": "div-count", "q": "payment count, dividends only"}
+{"i": "div-biggest", "q": "max single div {TIME}"}
+{"i": "div-biggest", "q": "Largest individual dividend receipt"}
+{"i": "div-biggest", "q": "fattest divvy ever, one payment"}
+{"i": "div-biggest", "q": "biggest one-off div deposit {TIME}"}
+{"i": "div-biggest", "q": "max(dividend amount), payer, date"}
+{"i": "div-biggest", "q": "top row of dividend payments sorted by amount"}
+{"i": "div-biggest", "q": "largest single one?", "f": true}
+{"i": "div-biggest", "q": "highest amount received in one distribution {TIME}"}
+{"i": "div-best-month", "q": "top month for divs"}
+{"i": "div-best-month", "q": "Month with highest dividend receipts"}
+{"i": "div-best-month", "q": "max month, dividend income"}
+{"i": "div-best-month", "q": "peak divvy month"}
+{"i": "div-best-month", "q": "which month had the most div cash hit"}
+{"i": "div-best-month", "q": "record dividend month"}
+{"i": "div-best-month", "q": "argmax(month) of dividends received"}
+{"i": "div-best-month", "q": "which month was best", "f": true}
+{"i": "div-best-quarter", "q": "top qtr for divs"}
+{"i": "div-best-quarter", "q": "Quarter with highest dividend receipts"}
+{"i": "div-best-quarter", "q": "Q1 Q2 Q3 or Q4, most dividends"}
+{"i": "div-best-quarter", "q": "peak divvy quarter"}
+{"i": "div-best-quarter", "q": "max quarter, dividend income"}
+{"i": "div-best-quarter", "q": "record quarter for distributions received"}
+{"i": "div-best-quarter", "q": "argmax(quarter) of dividends"}
+{"i": "div-best-quarter", "q": "and by quarter, the best", "f": true}
+{"i": "div-compare", "q": "divs {TIME} / {TIME2}"}
+{"i": "div-compare", "q": "Dividends received: {TIME} | {TIME2} | variance"}
+{"i": "div-compare", "q": "dividend receipts higher {TIME} or {TIME2}"}
+{"i": "div-compare", "q": "divvies {TIME} compared to {TIME2}"}
+{"i": "div-compare", "q": "sum(div) {TIME} minus sum(div) {TIME2}"}
+{"i": "div-compare", "q": "distribution income, {TIME} against {TIME2}"}
+{"i": "div-compare", "q": "how does that compare with {TIME2}", "f": true}
+{"i": "div-compare", "q": "bigger dividend haul: {TIME} or {TIME2}"}
+{"i": "div-payers", "q": "div tickers"}
+{"i": "div-payers", "q": "Dividend-paying holdings"}
+{"i": "div-payers", "q": "positions with a nonzero yield"}
+{"i": "div-payers", "q": "which names on my book pay a divvy"}
+{"i": "div-payers", "q": "income stocks i own, list"}
+{"i": "div-payers", "q": "holdings with distributions"}
+{"i": "div-payers", "q": "which of them pay", "f": true}
+{"i": "div-payers", "q": "filter holdings: pays dividend = yes"}
+{"i": "div-non-payers", "q": "no-div tickers"}
+{"i": "div-non-payers", "q": "Non-dividend-paying holdings"}
+{"i": "div-non-payers", "q": "positions with a 0% yield"}
+{"i": "div-non-payers", "q": "which names on my book pay zero"}
+{"i": "div-non-payers", "q": "pure growth stuff, no distributions, list"}
+{"i": "div-non-payers", "q": "filter holdings: pays dividend = no"}
+{"i": "div-non-payers", "q": "which don't", "f": true}
+{"i": "div-non-payers", "q": "zero-yield positions"}
+{"i": "div-how-often", "q": "{SYM} div frequency"}
+{"i": "div-how-often", "q": "{SYM} monthly or qtrly payer"}
+{"i": "div-how-often", "q": "Dividend frequency, {SYM}"}
+{"i": "div-how-often", "q": "{SYM} distributions per year, count"}
+{"i": "div-how-often", "q": "{SYM} semiannual?"}
+{"i": "div-how-often", "q": "payment interval for {SYM} dividends"}
+{"i": "div-how-often", "q": "how often does it pay", "f": true}
+{"i": "div-how-often", "q": "{SYM} divvy every month or every quarter"}
+{"i": "div-trend", "q": "div income yoy"}
+{"i": "div-trend", "q": "Year-over-year change in dividends"}
+{"i": "div-trend", "q": "divs trending up or flat"}
+{"i": "div-trend", "q": "dividend income growth rate, my account"}
+{"i": "div-trend", "q": "are my payouts bigger than the same time a year ago"}
+{"i": "div-trend", "q": "yoy delta in distributions received"}
+{"i": "div-trend", "q": "divvies growing?"}
+{"i": "div-trend", "q": "is that growing", "f": true}
+{"i": "div-per-share", "q": "{SYM} dps, dollars"}
+{"i": "div-per-share", "q": "Dividend per share, {SYM}"}
+{"i": "div-per-share", "q": "{SYM} div/sh"}
+{"i": "div-per-share", "q": "{SYM} distribution amount for each share"}
+{"i": "div-per-share", "q": "{SYM} per-unit payout"}
+{"i": "div-per-share", "q": "one share {SYM} = how much in divs"}
+{"i": "div-per-share", "q": "per share?", "f": true}
+{"i": "div-per-share", "q": "{SYM} declared dividend on a per share basis"}
+{"i": "yield-account", "q": "port yield"}
+{"i": "yield-account", "q": "Weighted average dividend yield, holdings"}
+{"i": "yield-account", "q": "portfolio sec-style yield, current"}
+{"i": "yield-account", "q": "blended yield on the book"}
+{"i": "yield-account", "q": "annual divs / market value"}
+{"i": "yield-account", "q": "total dividend yield at current prices"}
+{"i": "yield-account", "q": "income return of my portfolio, %"}
+{"i": "yield-account", "q": "what yield is that", "f": true}
+{"i": "yield-sym", "q": "{SYM} div yield"}
+{"i": "yield-sym", "q": "{SYM} yld"}
+{"i": "yield-sym", "q": "Dividend yield, {SYM}, at current price"}
+{"i": "yield-sym", "q": "{SYM} annual div / price"}
+{"i": "yield-sym", "q": "{SYM} yield %, today"}
+{"i": "yield-sym", "q": "how juicy is {SYM}'s yield"}
+{"i": "yield-sym", "q": "yield?", "f": true}
+{"i": "yield-sym", "q": "{SYM} income rate as a pct of its price"}
+{"i": "yield-rank", "q": "max yield ticker"}
+{"i": "yield-rank", "q": "Highest dividend yield among holdings"}
+{"i": "yield-rank", "q": "sort by yield desc, first row"}
+{"i": "yield-rank", "q": "juiciest yield i own"}
+{"i": "yield-rank", "q": "my highest yielding position"}
+{"i": "yield-rank", "q": "best income per dollar at current prices, which name"}
+{"i": "yield-rank", "q": "top div yield % in the port"}
+{"i": "yield-rank", "q": "who yields the most"}
+{"i": "yield-on-cost", "q": "port yoc"}
+{"i": "yield-on-cost", "q": "Annual dividends / total cost basis"}
+{"i": "yield-on-cost", "q": "yield measured against my basis, whole port"}
+{"i": "yield-on-cost", "q": "dividend return on original cost, all holdings"}
+{"i": "yield-on-cost", "q": "yoc overall"}
+{"i": "yield-on-cost", "q": "portfolio income as % of what i invested"}
+{"i": "yield-on-cost", "q": "and on cost", "f": true}
+{"i": "yield-on-cost", "q": "est annual divs over what i paid for everything, pct"}
+{"i": "yield-on-cost-sym", "q": "{SYM} yoc"}
+{"i": "yield-on-cost-sym", "q": "{SYM} annual dividend / my cost basis"}
+{"i": "yield-on-cost-sym", "q": "Yield on cost, {SYM}"}
+{"i": "yield-on-cost-sym", "q": "{SYM} yield against my avg, not the market price"}
+{"i": "yield-on-cost-sym", "q": "{SYM} dps over my cost per share"}
+{"i": "yield-on-cost-sym", "q": "effective yield at my {SYM} entry price"}
+{"i": "yield-on-cost-sym", "q": "yoc on it", "f": true}
+{"i": "yield-on-cost-sym", "q": "{SYM} dividends as % of purchase cost"}
+{"i": "div-over", "q": "divs {TIME} > {USD} ?"}
+{"i": "div-over", "q": "Dividends received exceed {USD}, {TIME}, y/n"}
+{"i": "div-over", "q": "clear {USD} in divvies {TIME}?"}
+{"i": "div-over", "q": "dividend receipts {TIME} past the {USD} reporting threshold"}
+{"i": "div-over", "q": "sum(div) {TIME} >= {USD}"}
+{"i": "div-over", "q": "did distributions top {USD} {TIME}"}
+{"i": "div-over", "q": "over {USD}?", "f": true}
+{"i": "div-over", "q": "crossed {USD} of dividend income {TIME} or not"}
+{"i": "div-goal", "q": "{SYM} shs for {USD}/mo divs"}
+{"i": "div-goal", "q": "Shares of {SYM} required, {USD} monthly dividend income"}
+{"i": "div-goal", "q": "position size in {SYM} to collect {USD} monthly"}
+{"i": "div-goal", "q": "{USD}/mo passive from {SYM}, capital needed"}
+{"i": "div-goal", "q": "target {USD} per month from {SYM} distributions, solve for shares"}
+{"i": "div-goal", "q": "how much {SYM} til it covers {USD} monthly in divvies"}
+{"i": "div-goal", "q": "and for {USD} a month", "f": true}
+{"i": "div-goal", "q": "{SYM} needed for a {USD} monthly payout"}
+{"i": "div-from-usd", "q": "{USD} in {SYM}, annual divs"}
+{"i": "div-from-usd", "q": "Annual dividend income on {USD} of {SYM}"}
+{"i": "div-from-usd", "q": "{USD} x {SYM} yield"}
+{"i": "div-from-usd", "q": "park {USD} in {SYM}, yearly divvy"}
+{"i": "div-from-usd", "q": "yearly distributions if {USD} sits in {SYM}"}
+{"i": "div-from-usd", "q": "{SYM} income per year from a {USD} stake"}
+{"i": "div-from-usd", "q": "what would {USD} in it pay a year", "f": true}
+{"i": "div-from-usd", "q": "div income from {USD} allocated to {SYM}"}
+{"i": "div-if-sold", "q": "drop {SYM}, div income hit"}
+{"i": "div-if-sold", "q": "Annual dividends forgone on disposal of {SYM}"}
+{"i": "div-if-sold", "q": "lost divs per yr if i exit {SYM}"}
+{"i": "div-if-sold", "q": "income reduction from closing {SYM}"}
+{"i": "div-if-sold", "q": "yearly divvies minus {SYM}'s, whats the loss"}
+{"i": "div-if-sold", "q": "effect on annual dividend income: sell {SYM}"}
+{"i": "div-if-sold", "q": "what divs would i lose selling it", "f": true}
+{"i": "div-if-sold", "q": "exiting {SYM} costs me how much yearly payout"}
+{"i": "div-swap", "q": "{SYM} -> {SYM2}, div delta"}
+{"i": "div-swap", "q": "Change in annual dividends, {SYM} exchanged for {SYM2}"}
+{"i": "div-swap", "q": "rotate {SYM} into {SYM2}, yearly income difference"}
+{"i": "div-swap", "q": "income pickup going from {SYM} to {SYM2}"}
+{"i": "div-swap", "q": "annual divs after rolling {SYM} money to {SYM2}"}
+{"i": "div-swap", "q": "{SYM2} instead of {SYM}: extra dividends per year"}
+{"i": "div-swap", "q": "and dividends if i moved it to {SYM2}", "f": true}
+{"i": "div-swap", "q": "incremental dividend income, {SYM} proceeds in {SYM2}"}
+{"i": "interest", "q": "int income {TIME}"}
+{"i": "interest", "q": "Interest income, {TIME}"}
+{"i": "interest", "q": "interest credited on cash balance"}
+{"i": "interest", "q": "cash sweep earnings {TIME}"}
+{"i": "interest", "q": "interest received, total"}
+{"i": "interest", "q": "what has my idle cash paid in interest"}
+{"i": "interest", "q": "and interest", "f": true}
+{"i": "interest", "q": "sum(interest) {TIME}"}
+{"i": "lending", "q": "slip income {TIME}"}
+{"i": "lending", "q": "Securities lending income, {TIME}"}
+{"i": "lending", "q": "stock loan revenue"}
+{"i": "lending", "q": "borrow fees paid to me {TIME}"}
+{"i": "lending", "q": "share lending payouts received"}
+{"i": "lending", "q": "sec lending total {TIME}"}
+{"i": "lending", "q": "what did i collect for loaned shares"}
+{"i": "income-all", "q": "total income {TIME}"}
+{"i": "income-all", "q": "Investment income: dividends, interest, lending"}
+{"i": "income-all", "q": "divs + int + stock loan {TIME}"}
+{"i": "income-all", "q": "all non-trading income {TIME}"}
+{"i": "income-all", "q": "sum of dividends, interest and lending {TIME}"}
+{"i": "income-all", "q": "yield-type income in total, every source"}
+{"i": "income-all", "q": "all income together", "f": true}
+{"i": "income-all", "q": "cash income generated by the account {TIME}"}
+{"i": "deposits", "q": "total funded {TIME}"}
+{"i": "deposits", "q": "Contributions, {TIME}"}
+{"i": "deposits", "q": "gross deposits"}
+{"i": "deposits", "q": "ach in {TIME}, sum"}
+{"i": "deposits", "q": "sum(deposits) {TIME}"}
+{"i": "deposits", "q": "how much cash did i wire in {TIME}"}
+{"i": "deposits", "q": "Gross contributions, before withdrawals"}
+{"i": "deposits", "q": "deposits?", "f": true}
+{"i": "withdrawals", "q": "total pulled out {TIME}"}
+{"i": "withdrawals", "q": "Distributions to bank, {TIME}"}
+{"i": "withdrawals", "q": "gross withdrawals"}
+{"i": "withdrawals", "q": "ach out {TIME}, sum"}
+{"i": "withdrawals", "q": "sum(withdrawals) {TIME}"}
+{"i": "withdrawals", "q": "how much have i wired out {TIME}"}
+{"i": "withdrawals", "q": "cash moved from the acct to my bank, total"}
+{"i": "withdrawals", "q": "and withdrawals", "f": true}
+{"i": "net-deposits", "q": "net funding {TIME}"}
+{"i": "net-deposits", "q": "Net contributions, {TIME}"}
+{"i": "net-deposits", "q": "deposits less withdrawals, total"}
+{"i": "net-deposits", "q": "net ach {TIME}"}
+{"i": "net-deposits", "q": "sum(deposits) - sum(withdrawals)"}
+{"i": "net-deposits", "q": "contributed capital net of distributions"}
+{"i": "net-deposits", "q": "net of withdrawals", "f": true}
+{"i": "net-deposits", "q": "net external flows {TIME}"}
+{"i": "money-in", "q": "gross inflows {TIME}"}
+{"i": "money-in", "q": "Total cash receipts, {TIME}"}
+{"i": "money-in", "q": "deposits + income {TIME}"}
+{"i": "money-in", "q": "all credits to the account {TIME}"}
+{"i": "money-in", "q": "funding plus divs plus interest {TIME}"}
+{"i": "money-in", "q": "incoming cash {TIME}, every source"}
+{"i": "money-in", "q": "everything received {TIME}", "f": true}
+{"i": "money-in", "q": "cash received {TIME}, contributions and income together"}
+{"i": "money-in-out", "q": "flows {TIME}"}
+{"i": "money-in-out", "q": "Cash receipts and disbursements, {TIME}"}
+{"i": "money-in-out", "q": "inflow | outflow | {TIME}"}
+{"i": "money-in-out", "q": "credits and debits {TIME}"}
+{"i": "money-in-out", "q": "money in vs money out {TIME}, both figures"}
+{"i": "money-in-out", "q": "gross in, gross out {TIME}"}
+{"i": "money-in-out", "q": "both directions {TIME}", "f": true}
+{"i": "money-in-out", "q": "statement of cash movements {TIME}, in and out totals"}
+{"i": "deposits-list", "q": "Date | deposit amount"}
+{"i": "deposits-list", "q": "Contribution log, {TIME}"}
+{"i": "deposits-list", "q": "ach in history"}
+{"i": "deposits-list", "q": "each wire i sent in {TIME}, line by line"}
+{"i": "deposits-list", "q": "deposit transactions {TIME}"}
+{"i": "deposits-list", "q": "filter activity: deposits"}
+{"i": "deposits-list", "q": "list them, the deposits", "f": true}
+{"i": "deposits-list", "q": "schedule of contributions with dates"}
+{"i": "withdrawals-list", "q": "Date | withdrawal amount"}
+{"i": "withdrawals-list", "q": "Withdrawal log, {TIME}"}
+{"i": "withdrawals-list", "q": "ach out history"}
+{"i": "withdrawals-list", "q": "each wire out {TIME}, line by line"}
+{"i": "withdrawals-list", "q": "withdrawal transactions {TIME}"}
+{"i": "withdrawals-list", "q": "filter activity: withdrawals"}
+{"i": "withdrawals-list", "q": "list the withdrawals", "f": true}
+{"i": "withdrawals-list", "q": "schedule of distributions to bank with dates"}
+{"i": "deposit-last", "q": "last ach in"}
+{"i": "deposit-last", "q": "Most recent contribution, date and amount"}
+{"i": "deposit-last", "q": "latest wire into the acct"}
+{"i": "deposit-last", "q": "last funding date"}
+{"i": "deposit-last", "q": "max(date) of deposits"}
+{"i": "deposit-last", "q": "when did i last top up the account"}
+{"i": "deposit-last", "q": "when was the last one, deposit", "f": true}
+{"i": "deposit-last", "q": "days since last contribution"}
+{"i": "withdrawal-last", "q": "last ach out"}
+{"i": "withdrawal-last", "q": "Most recent withdrawal, date and amount"}
+{"i": "withdrawal-last", "q": "latest wire from acct to bank"}
+{"i": "withdrawal-last", "q": "last time i cashed out to the bank"}
+{"i": "withdrawal-last", "q": "max(date) of withdrawals"}
+{"i": "withdrawal-last", "q": "prior distribution to my bank, when"}
+{"i": "withdrawal-last", "q": "and the last withdrawal", "f": true}
+{"i": "withdrawal-last", "q": "days since i last pulled money"}
+{"i": "deposit-first", "q": "first ach in"}
+{"i": "deposit-first", "q": "Date of initial contribution"}
+{"i": "deposit-first", "q": "acct first funded when"}
+{"i": "deposit-first", "q": "min(date) of deposits"}
+{"i": "deposit-first", "q": "earliest funding on record, amount"}
+{"i": "deposit-first", "q": "opening deposit, date"}
+{"i": "deposit-first", "q": "and the first deposit", "f": true}
+{"i": "deposit-first", "q": "date of the very first wire into the account"}
+{"i": "deposit-biggest", "q": "max deposit {TIME}"}
+{"i": "deposit-biggest", "q": "Largest single contribution, date"}
+{"i": "deposit-biggest", "q": "biggest wire in {TIME}"}
+{"i": "deposit-biggest", "q": "max(deposit amount) {TIME}"}
+{"i": "deposit-biggest", "q": "fattest ach i sent here"}
+{"i": "deposit-biggest", "q": "top contribution {TIME}, one transfer"}
+{"i": "deposit-biggest", "q": "the biggest deposit", "f": true}
+{"i": "deposit-biggest", "q": "deposits sorted by amount, first row {TIME}"}
+{"i": "deposit-count", "q": "no. of deposits {TIME}"}
+{"i": "deposit-count", "q": "Number of contributions, {TIME}"}
+{"i": "deposit-count", "q": "count(deposits)"}
+{"i": "deposit-count", "q": "how many ach transfers in {TIME}"}
+{"i": "deposit-count", "q": "times funded {TIME}"}
+{"i": "deposit-count", "q": "deposit entries, count {TIME}"}
+{"i": "deposit-count", "q": "how many deposits was that", "f": true}
+{"i": "deposit-count", "q": "how many separate wires did i send in"}
+{"i": "deposit-monthly", "q": "avg deposit/mo {TIME}"}
+{"i": "deposit-monthly", "q": "Average monthly contribution"}
+{"i": "deposit-monthly", "q": "mean contributions per month {TIME}"}
+{"i": "deposit-monthly", "q": "my dca funding rate per month"}
+{"i": "deposit-monthly", "q": "total deposits over number of months {TIME}"}
+{"i": "deposit-monthly", "q": "monthly savings rate into this account, avg"}
+{"i": "deposit-monthly", "q": "avg per month deposited", "f": true}
+{"i": "deposit-monthly", "q": "what am i funding monthly on average"}
+{"i": "deposit-by-month", "q": "Month | deposits"}
+{"i": "deposit-by-month", "q": "Monthly contributions schedule, {TIME}"}
+{"i": "deposit-by-month", "q": "sum(deposits) group by month"}
+{"i": "deposit-by-month", "q": "deposits grouped monthly {TIME}"}
+{"i": "deposit-by-month", "q": "contribution amounts for each month {TIME}"}
+{"i": "deposit-by-month", "q": "funding per month, table"}
+{"i": "deposit-by-month", "q": "deposits by month", "f": true}
+{"i": "deposit-by-month", "q": "monthly columns for money i put in {TIME}"}
+{"i": "deposit-missed", "q": "months w/ zero deposits"}
+{"i": "deposit-missed", "q": "Months without contributions"}
+{"i": "deposit-missed", "q": "gaps in funding"}
+{"i": "deposit-missed", "q": "skipped dca months"}
+{"i": "deposit-missed", "q": "which months show no ach in"}
+{"i": "deposit-missed", "q": "count(deposits) = 0, months"}
+{"i": "deposit-missed", "q": "missed contribution months, list"}
+{"i": "deposit-missed", "q": "any month i forgot to fund"}
+{"i": "deposit-of-usd", "q": "{USD} deposit date"}
+{"i": "deposit-of-usd", "q": "Contribution of {USD}, date received"}
+{"i": "deposit-of-usd", "q": "{USD} ach in, which day"}
+{"i": "deposit-of-usd", "q": "find deposit where amount = {USD}"}
+{"i": "deposit-of-usd", "q": "the {USD} wire, when did it credit"}
+{"i": "deposit-of-usd", "q": "did a {USD} contribution post, and on what date"}
+{"i": "deposit-of-usd", "q": "when was the {USD} one", "f": true}
+{"i": "deposit-of-usd", "q": "locate the {USD} deposit"}
+{"i": "activity-all", "q": "acct history {TIME}"}
+{"i": "activity-all", "q": "Transaction ledger, {TIME}"}
+{"i": "activity-all", "q": "activity log"}
+{"i": "activity-all", "q": "all entries {TIME}, trades divs transfers"}
+{"i": "activity-all", "q": "general ledger of the account"}
+{"i": "activity-all", "q": "full transaction export {TIME}"}
+{"i": "activity-all", "q": "statement of activity {TIME}"}
+{"i": "activity-all", "q": "every transaction type, newest first"}
+{"i": "last-n-activity", "q": "last {N} entries"}
+{"i": "last-n-activity", "q": "{N} latest ledger lines"}
+{"i": "last-n-activity", "q": "Most recent {N} transactions, all types"}
+{"i": "last-n-activity", "q": "activity log limit {N}"}
+{"i": "last-n-activity", "q": "tail -{N} of the transaction history"}
+{"i": "last-n-activity", "q": "latest {N} rows incl divs and transfers"}
+{"i": "last-n-activity", "q": "last {N} transactions", "f": true}
+{"i": "last-n-activity", "q": "newest {N} items in the activity feed"}
+{"i": "bought-list", "q": "buys {TIME}"}
+{"i": "bought-list", "q": "Purchases, {TIME}, itemized"}
+{"i": "bought-list", "q": "tickers bought {TIME}"}
+{"i": "bought-list", "q": "filter activity: buy {TIME}"}
+{"i": "bought-list", "q": "opened or added to what {TIME}"}
+{"i": "bought-list", "q": "buy side fills"}
+{"i": "bought-list", "q": "what did i buy", "f": true}
+{"i": "bought-list", "q": "Acquisitions, by date"}
+{"i": "sold-list", "q": "sells {TIME}"}
+{"i": "sold-list", "q": "Disposals, {TIME}, itemized"}
+{"i": "sold-list", "q": "tickers sold {TIME}"}
+{"i": "sold-list", "q": "filter activity: sell {TIME}"}
+{"i": "sold-list", "q": "closed or trimmed what {TIME}"}
+{"i": "sold-list", "q": "sell side fills"}
+{"i": "sold-list", "q": "and sold?", "f": true}
+{"i": "sold-list", "q": "Dispositions of securities, by date {TIME}"}
+{"i": "trades-list", "q": "trade log {TIME}"}
+{"i": "trades-list", "q": "blotter {TIME}"}
+{"i": "trades-list", "q": "Purchases and sales, {TIME}"}
+{"i": "trades-list", "q": "executions {TIME}"}
+{"i": "trades-list", "q": "order history, buys + sells only"}
+{"i": "trades-list", "q": "Date | side | ticker | qty | price"}
+{"i": "trades-list", "q": "what trades {TIME}", "f": true}
+{"i": "trades-list", "q": "trade confirmations {TIME}, list"}
+{"i": "last-trade", "q": "last execution"}
+{"i": "last-trade", "q": "Most recent transaction in securities, buy or sell"}
+{"i": "last-trade", "q": "latest fill, side and price"}
+{"i": "last-trade", "q": "prev trade"}
+{"i": "last-trade", "q": "newest line on the blotter"}
+{"i": "last-trade", "q": "last order filled, whatever it was"}
+{"i": "last-trade", "q": "max(trade date), details"}
+{"i": "last-trade", "q": "what was the last thing i traded, either side"}
+{"i": "last-buy", "q": "last buy fill"}
+{"i": "last-buy", "q": "Most recent purchase: ticker, shares, price, date"}
+{"i": "last-buy", "q": "newest long i opened or added"}
+{"i": "last-buy", "q": "latest acquisition"}
+{"i": "last-buy", "q": "last ticker bought"}
+{"i": "last-buy", "q": "blotter, most recent row where side = buy"}
+{"i": "last-buy", "q": "when was my last purchase and at what px"}
+{"i": "last-buy", "q": "and the last buy", "f": true}
+{"i": "last-sale", "q": "last sell fill"}
+{"i": "last-sale", "q": "Most recent sale: ticker, shares, price, date"}
+{"i": "last-sale", "q": "latest disposal"}
+{"i": "last-sale", "q": "last ticker sold"}
+{"i": "last-sale", "q": "newest exit"}
+{"i": "last-sale", "q": "blotter, most recent row where side = sell"}
+{"i": "last-sale", "q": "when did i last take something off, and at what price"}
+{"i": "last-sale", "q": "and the last sell", "f": true}
+{"i": "last-buy-sym", "q": "last {SYM} buy, date + px"}
+{"i": "last-buy-sym", "q": "Most recent acquisition of {SYM}"}
+{"i": "last-buy-sym", "q": "latest {SYM} add"}
+{"i": "last-buy-sym", "q": "{SYM} last fill, buy side"}
+{"i": "last-buy-sym", "q": "when did i last load up on {SYM}"}
+{"i": "last-buy-sym", "q": "max(date) where buy {SYM}"}
+{"i": "last-buy-sym", "q": "when did i last buy it", "f": true}
+{"i": "last-buy-sym", "q": "{SYM} newest lot, date and price"}
+{"i": "last-sale-sym", "q": "last {SYM} sell, date + px"}
+{"i": "last-sale-sym", "q": "Most recent disposal of {SYM}"}
+{"i": "last-sale-sym", "q": "latest {SYM} trim or exit"}
+{"i": "last-sale-sym", "q": "{SYM} last fill, sell side"}
+{"i": "last-sale-sym", "q": "when did i last unload any {SYM}"}
+{"i": "last-sale-sym", "q": "max(date) where sell {SYM}"}
+{"i": "last-sale-sym", "q": "when did i last sell it", "f": true}
+{"i": "last-sale-sym", "q": "{SYM} prior sale date and price"}
+{"i": "first-buy-sym", "q": "first {SYM} entry"}
+{"i": "first-buy-sym", "q": "Initial acquisition date, {SYM}"}
+{"i": "first-buy-sym", "q": "{SYM} holding period start"}
+{"i": "first-buy-sym", "q": "opening {SYM} position, when"}
+{"i": "first-buy-sym", "q": "oldest {SYM} lot"}
+{"i": "first-buy-sym", "q": "min(date) where buy {SYM}"}
+{"i": "first-buy-sym", "q": "when did i first get in", "f": true}
+{"i": "first-buy-sym", "q": "{SYM} original purchase date"}
+{"i": "first-trade", "q": "first fill ever"}
+{"i": "first-trade", "q": "Earliest security transaction on record"}
+{"i": "first-trade", "q": "trade #1, what was it"}
+{"i": "first-trade", "q": "oldest line on the blotter"}
+{"i": "first-trade", "q": "min(trade date), details"}
+{"i": "first-trade", "q": "very first order that went through"}
+{"i": "first-trade", "q": "inception trade"}
+{"i": "first-trade", "q": "what ticker did i start with"}
+{"i": "last-n-trades", "q": "last {N} executions"}
+{"i": "last-n-trades", "q": "{N} most recent buys/sells"}
+{"i": "last-n-trades", "q": "blotter limit {N}"}
+{"i": "last-n-trades", "q": "latest {N} security transactions, buy or sell"}
+{"i": "last-n-trades", "q": "show {N} newest trades"}
+{"i": "last-n-trades", "q": "tail {N} of the trade log"}
+{"i": "last-n-trades", "q": "last {N} trades", "f": true}
+{"i": "last-n-trades", "q": "prior {N} trades with prices"}
+{"i": "buys-sym", "q": "{SYM} buy side log {TIME}"}
+{"i": "buys-sym", "q": "{SYM} acquisitions: shares, price, cost"}
+{"i": "buys-sym", "q": "buy fills on {SYM} {TIME}"}
+{"i": "buys-sym", "q": "{SYM} lots purchased {TIME}"}
+{"i": "buys-sym", "q": "filter trades: buy, {SYM}"}
+{"i": "buys-sym", "q": "every {SYM} add {TIME}, qty and px"}
+{"i": "buys-sym", "q": "what did i buy of it", "f": true}
+{"i": "buys-sym", "q": "Date | shares | price for {SYM} purchases"}
+{"i": "sales-sym", "q": "{SYM} sell side log {TIME}"}
+{"i": "sales-sym", "q": "{SYM} disposals: shares, price, proceeds"}
+{"i": "sales-sym", "q": "sell fills on {SYM} {TIME}"}
+{"i": "sales-sym", "q": "filter trades: sell, {SYM}"}
+{"i": "sales-sym", "q": "{SYM} trims and exits {TIME}, qty and px"}
+{"i": "sales-sym", "q": "Date | shares | price for {SYM} sales"}
+{"i": "sales-sym", "q": "what did i sell of it", "f": true}
+{"i": "sales-sym", "q": "how much {SYM} did i unload {TIME}, shares and price"}
+{"i": "trades-sym", "q": "{SYM} blotter"}
+{"i": "trades-sym", "q": "{SYM} fills {TIME}, bot and sld"}
+{"i": "trades-sym", "q": "Purchases and sales of {SYM}, {TIME}"}
+{"i": "trades-sym", "q": "{SYM} executions, both sides"}
+{"i": "trades-sym", "q": "in and out of {SYM}, full log"}
+{"i": "trades-sym", "q": "{SYM} order history {TIME}"}
+{"i": "trades-sym", "q": "trades on it", "f": true}
+{"i": "trades-sym", "q": "{SYM} transactions, buy and sell rows"}
+{"i": "buys-total", "q": "gross buys $ {TIME}"}
+{"i": "buys-total", "q": "Total purchases of securities, {TIME}"}
+{"i": "buys-total", "q": "capital deployed {TIME}"}
+{"i": "buys-total", "q": "sum(buy amount) {TIME}"}
+{"i": "buys-total", "q": "buy side notional {TIME}"}
+{"i": "buys-total", "q": "cost of all acquisitions made, sold ones included"}
+{"i": "buys-total", "q": "how much did i spend buying", "f": true}
+{"i": "buys-total", "q": "dollars put to work in the market {TIME}"}
+{"i": "sales-total", "q": "gross sells $ {TIME}"}
+{"i": "sales-total", "q": "Total sale proceeds, all securities"}
+{"i": "sales-total", "q": "sum(sell amount) {TIME}"}
+{"i": "sales-total", "q": "sell side notional {TIME}"}
+{"i": "sales-total", "q": "cash raised from sells {TIME}"}
+{"i": "sales-total", "q": "Proceeds from disposals, {TIME}"}
+{"i": "sales-total", "q": "total proceeds", "f": true}
+{"i": "sales-total", "q": "how much came back from closing positions {TIME}"}
+{"i": "sales-total-sym", "q": "{SYM} total sale $ {TIME}"}
+{"i": "sales-total-sym", "q": "Gross proceeds, {SYM} disposals"}
+{"i": "sales-total-sym", "q": "sum(sell amount) for {SYM}"}
+{"i": "sales-total-sym", "q": "{SYM} sell notional {TIME}"}
+{"i": "sales-total-sym", "q": "cash raised off past {SYM} sells"}
+{"i": "sales-total-sym", "q": "total take from {SYM} sold, not the gain"}
+{"i": "sales-total-sym", "q": "proceeds from it", "f": true}
+{"i": "sales-total-sym", "q": "{SYM} sales, dollars received {TIME}"}
+{"i": "bought-vs-sold", "q": "net buys {TIME}"}
+{"i": "bought-vs-sold", "q": "Purchases less sales, {TIME}"}
+{"i": "bought-vs-sold", "q": "buy notional vs sell notional"}
+{"i": "bought-vs-sold", "q": "net deployed or net trimmed {TIME}"}
+{"i": "bought-vs-sold", "q": "accumulating or distributing {TIME}"}
+{"i": "bought-vs-sold", "q": "sum(buys) - sum(sells) {TIME}"}
+{"i": "bought-vs-sold", "q": "bought minus sold", "f": true}
+{"i": "bought-vs-sold", "q": "Gross purchases | gross sales | net {TIME}"}
+{"i": "trades-count", "q": "no. of trades {TIME}"}
+{"i": "trades-count", "q": "Number of security transactions, {TIME}"}
+{"i": "trades-count", "q": "count(fills), buys and sells"}
+{"i": "trades-count", "q": "trade frequency {TIME}"}
+{"i": "trades-count", "q": "am i overtrading, number of trades {TIME}"}
+{"i": "trades-count", "q": "total executions"}
+{"i": "trades-count", "q": "how many trades is that", "f": true}
+{"i": "trades-count", "q": "blotter row count {TIME}"}
+{"i": "buys-count", "q": "no. of buys {TIME}"}
+{"i": "buys-count", "q": "Number of purchases, {TIME}"}
+{"i": "buys-count", "q": "count(side = buy)"}
+{"i": "buys-count", "q": "how many buy orders filled {TIME}"}
+{"i": "buys-count", "q": "buy fills, count"}
+{"i": "buys-count", "q": "times i pulled the trigger on a buy {TIME}"}
+{"i": "buys-count", "q": "how many buys", "f": true}
+{"i": "buys-count", "q": "acquisitions, number of"}
+{"i": "sales-count", "q": "no. of sells {TIME}"}
+{"i": "sales-count", "q": "Number of disposals, {TIME}"}
+{"i": "sales-count", "q": "count(side = sell)"}
+{"i": "sales-count", "q": "how many sell orders filled {TIME}"}
+{"i": "sales-count", "q": "sell fills, count"}
+{"i": "sales-count", "q": "how many exits or trims {TIME}, number"}
+{"i": "sales-count", "q": "how many sells", "f": true}
+{"i": "sales-count", "q": "sale transactions, count {TIME}"}
+{"i": "buy-biggest", "q": "max buy $ {TIME}"}
+{"i": "buy-biggest", "q": "Largest individual purchase, amount and date"}
+{"i": "buy-biggest", "q": "fattest single order i bought {TIME}"}
+{"i": "buy-biggest", "q": "max(buy amount)"}
+{"i": "buy-biggest", "q": "biggest ticket on the buy side {TIME}"}
+{"i": "buy-biggest", "q": "one purchase, highest dollars, which"}
+{"i": "buy-biggest", "q": "biggest buy?", "f": true}
+{"i": "buy-biggest", "q": "largest acquisition in a single transaction {TIME}"}
+{"i": "buy-average", "q": "avg ticket, buys {TIME}"}
+{"i": "buy-average", "q": "Mean purchase amount"}
+{"i": "buy-average", "q": "avg(buy amount) {TIME}"}
+{"i": "buy-average", "q": "average dollars per buy order"}
+{"i": "buy-average", "q": "usual order size when i buy"}
+{"i": "buy-average", "q": "total bought / number of buys {TIME}"}
+{"i": "buy-average", "q": "avg per buy", "f": true}
+{"i": "buy-average", "q": "typical purchase, USD"}
+{"i": "sale-gain-sym", "q": "{SYM} realized p/l"}
+{"i": "sale-gain-sym", "q": "Realized gain/loss, {SYM}"}
+{"i": "sale-gain-sym", "q": "{SYM} closed trades, profit?"}
+{"i": "sale-gain-sym", "q": "gain on disposal of {SYM}"}
+{"i": "sale-gain-sym", "q": "{SYM} proceeds less cost of shares sold"}
+{"i": "sale-gain-sym", "q": "what did i book on {SYM}"}
+{"i": "sale-gain-sym", "q": "realized on it?", "f": true}
+{"i": "sale-gain-sym", "q": "locked in {SYM} profit from past sells"}
+{"i": "last-buy-gain", "q": "last buy p/l"}
+{"i": "last-buy-gain", "q": "Gain/loss on most recent purchase"}
+{"i": "last-buy-gain", "q": "newest lot green?"}
+{"i": "last-buy-gain", "q": "latest entry, in the money or not"}
+{"i": "last-buy-gain", "q": "how's my most recent add holding up"}
+{"i": "last-buy-gain", "q": "px now vs last buy fill, whatever ticker"}
+{"i": "last-buy-gain", "q": "is that buy green", "f": true}
+{"i": "last-buy-gain", "q": "unrealized on the latest purchase"}
+{"i": "last-buy-gain-sym", "q": "last {SYM} lot p/l"}
+{"i": "last-buy-gain-sym", "q": "Gain/loss on most recent {SYM} purchase"}
+{"i": "last-buy-gain-sym", "q": "newest {SYM} lot green?"}
+{"i": "last-buy-gain-sym", "q": "latest {SYM} add, up or down since the fill"}
+{"i": "last-buy-gain-sym", "q": "{SYM} price vs my last buy of it"}
+{"i": "last-buy-gain-sym", "q": "unrealized on just the last {SYM} buy"}
+{"i": "last-buy-gain-sym", "q": "and the last lot of it, up?", "f": true}
+{"i": "last-buy-gain-sym", "q": "my most recent {SYM} entry, how's it holding"}
+{"i": "buy-price-sym", "q": "{SYM} entry px {TIME}"}
+{"i": "buy-price-sym", "q": "{SYM} avg fill {TIME}"}
+{"i": "buy-price-sym", "q": "Purchase price per share, {SYM}, bought {TIME}"}
+{"i": "buy-price-sym", "q": "{SYM} buys {TIME}, weighted avg price"}
+{"i": "buy-price-sym", "q": "what px did i get filled on {SYM} {TIME}"}
+{"i": "buy-price-sym", "q": "cost per share of the {SYM} lots acquired {TIME}"}
+{"i": "buy-price-sym", "q": "at what price {TIME}", "f": true}
+{"i": "buy-price-sym", "q": "price paid for {SYM} shares picked up {TIME}"}
+{"i": "sell-price-sym", "q": "{SYM} exit px"}
+{"i": "sell-price-sym", "q": "{SYM} avg sell fill {TIME}"}
+{"i": "sell-price-sym", "q": "Sale price per share, {SYM}"}
+{"i": "sell-price-sym", "q": "where'd i get out of {SYM}"}
+{"i": "sell-price-sym", "q": "weighted avg price on {SYM} sells {TIME}"}
+{"i": "sell-price-sym", "q": "per-share proceeds, past {SYM} sales"}
+{"i": "sell-price-sym", "q": "sold at what price", "f": true}
+{"i": "sell-price-sym", "q": "filled at what on the {SYM} sell"}
+{"i": "wash-scan", "q": "wash sales?"}
+{"i": "wash-scan", "q": "Wash sale check, all disposals"}
+{"i": "wash-scan", "q": "any sells w/ rebuys inside 30d"}
+{"i": "wash-scan", "q": "disallowed losses, any?"}
+{"i": "wash-scan", "q": "61-day window violations on past sales"}
+{"i": "wash-scan", "q": "wash sale flags in my trade history"}
+{"i": "wash-scan", "q": "did i mess up with a wash sale somewhere"}
+{"i": "wash-scan", "q": "repurchases within 30 days of a sale, list"}
+{"i": "wash-sym", "q": "sell {SYM} now, wash?"}
+{"i": "wash-sym", "q": "{SYM} bought in last 30d? wash risk if sold"}
+{"i": "wash-sym", "q": "Wash sale exposure on disposal of {SYM} today"}
+{"i": "wash-sym", "q": "can i take the {SYM} loss clean"}
+{"i": "wash-sym", "q": "{SYM} loss sale, disallowed or allowed"}
+{"i": "wash-sym", "q": "clear of the 30 day window to dump {SYM}?"}
+{"i": "wash-sym", "q": "would that be a wash sale", "f": true}
+{"i": "wash-sym", "q": "{SYM} harvest today, wash sale status"}
+{"i": "wash-buy-back", "q": "{SYM} rebuy date, wash-safe"}
+{"i": "wash-buy-back", "q": "Earliest repurchase date, {SYM}, outside 30 days"}
+{"i": "wash-buy-back", "q": "{SYM} wash window ends when"}
+{"i": "wash-buy-back", "q": "clear to reenter {SYM} on what day"}
+{"i": "wash-buy-back", "q": "day 31 for {SYM}"}
+{"i": "wash-buy-back", "q": "how many days until i can get back into {SYM} clean"}
+{"i": "wash-buy-back", "q": "when can i buy it back", "f": true}
+{"i": "wash-buy-back", "q": "{SYM} wash sale period expiry"}
+{"i": "if-sym-pct", "q": "{SYM} tanks {PCT}, port impact"}
+{"i": "if-sym-pct", "q": "{SYM} down {PCT}: effect on total account value"}
+{"i": "if-sym-pct", "q": "Scenario: {SYM} decline of {PCT}"}
+{"i": "if-sym-pct", "q": "{PCT} gap down on {SYM}, net liq hit"}
+{"i": "if-sym-pct", "q": "stress test {SYM} at minus {PCT}"}
+{"i": "if-sym-pct", "q": "{SYM} pukes {PCT}, how much does the acct lose"}
+{"i": "if-sym-pct", "q": "sensitivity of the account to a {PCT} {SYM} selloff"}
+{"i": "if-sym-rises", "q": "{SYM} pops {PCT}, port impact"}
+{"i": "if-sym-rises", "q": "{SYM} up {PCT}: effect on total account value"}
+{"i": "if-sym-rises", "q": "Scenario: {SYM} increase of {PCT}"}
+{"i": "if-sym-rises", "q": "{PCT} gap up on {SYM}, net liq gain"}
+{"i": "if-sym-rises", "q": "{SYM} rips {PCT} after earnings, my acct?"}
+{"i": "if-sym-rises", "q": "what does a {PCT} {SYM} rally add to the port"}
+{"i": "if-sym-rises", "q": "and if it rises {PCT}", "f": true}
+{"i": "if-sym-rises", "q": "upside case {SYM} plus {PCT}, dollars"}
+{"i": "if-sym-price", "q": "{SYM} @ {PRICE}, my p/l"}
+{"i": "if-sym-price", "q": "{SYM} pt {PRICE}, position value and gain"}
+{"i": "if-sym-price", "q": "Scenario: {SYM} share price {PRICE}"}
+{"i": "if-sym-price", "q": "{SYM} trades to {PRICE}, whats that do for me"}
+{"i": "if-sym-price", "q": "value of my {SYM} at {PRICE} a share"}
+{"i": "if-sym-price", "q": "if {SYM} pins at {PRICE}, where's my position"}
+{"i": "if-sym-price", "q": "and at {PRICE}", "f": true}
+{"i": "if-sym-price", "q": "{SYM} to {PRICE}, effect on holding and account"}
+{"i": "if-sym-still-up", "q": "{SYM} cushion, survives a {PCT} drop?"}
+{"i": "if-sym-still-up", "q": "{SYM} less {PCT}, above cost basis y/n"}
+{"i": "if-sym-still-up", "q": "does a {PCT} pullback put my {SYM} underwater"}
+{"i": "if-sym-still-up", "q": "{SYM} minus {PCT} vs my avg, green or red"}
+{"i": "if-sym-still-up", "q": "Position in {SYM} still profitable after {PCT} decline?"}
+{"i": "if-sym-still-up", "q": "room for {SYM} to fall {PCT} before i lose money, is there"}
+{"i": "if-sym-still-up", "q": "still up if it drops {PCT}?", "f": true}
+{"i": "if-sym-still-up", "q": "{PCT} haircut on {SYM}, gain still intact"}
+{"i": "if-sym-zero", "q": "{SYM} = 0, net liq"}
+{"i": "if-sym-zero", "q": "{SYM} delisted worthless, account value"}
+{"i": "if-sym-zero", "q": "Total account assuming total loss on {SYM}"}
+{"i": "if-sym-zero", "q": "write off {SYM} entirely, what remains"}
+{"i": "if-sym-zero", "q": "worst case {SYM} wiped out, port at"}
+{"i": "if-sym-zero", "q": "{SYM} marked to nil, account total"}
+{"i": "if-sym-zero", "q": "and if it goes to zero", "f": true}
+{"i": "if-sym-zero", "q": "{SYM} rugs completely, whats the acct worth"}
+{"i": "if-sym-double", "q": "{SYM} doubles, net liq"}
+{"i": "if-sym-double", "q": "{SYM} at twice todays price, account total"}
+{"i": "if-sym-double", "q": "Pro forma: {SYM} x2"}
+{"i": "if-sym-double", "q": "{SYM} two-bagger from here, acct value"}
+{"i": "if-sym-double", "q": "account value if {SYM} gains one hundred percent"}
+{"i": "if-sym-double", "q": "port size once {SYM} is 2x current"}
+{"i": "if-sym-double", "q": "and if it doubles", "f": true}
+{"i": "if-sym-double", "q": "double on {SYM}, what's the total come to"}
+{"i": "if-sym-times", "q": "{SYM} {N}x from here, net liq"}
+{"i": "if-sym-times", "q": "{SYM} at {N} times current price, account total"}
+{"i": "if-sym-times", "q": "Pro forma: {SYM} x{N}"}
+{"i": "if-sym-times", "q": "moon case {SYM} {N}x, port value"}
+{"i": "if-sym-times", "q": "account value assuming {SYM} multiplies by {N}"}
+{"i": "if-sym-times", "q": "{N}-bagger {SYM}, whats my acct at"}
+{"i": "if-sym-times", "q": "and at {N}x", "f": true}
+{"i": "if-sym-times", "q": "{SYM} price * {N}, total account"}
+{"i": "if-sym-half", "q": "{SYM} halves, net liq"}
+{"i": "if-sym-half", "q": "{SYM} at 0.5x, account total"}
+{"i": "if-sym-half", "q": "Pro forma: {SYM} / 2"}
+{"i": "if-sym-half", "q": "{SYM} gets chopped in two, port value"}
+{"i": "if-sym-half", "q": "account value if {SYM} price falls to one half"}
+{"i": "if-sym-half", "q": "50% crash in {SYM}, where's the acct"}
+{"i": "if-sym-half", "q": "and if it halves", "f": true}
+{"i": "if-sym-half", "q": "{SYM} worth half per share, total account then"}
+{"i": "if-all-pct", "q": "all positions -{PCT}, $ loss"}
+{"i": "if-all-pct", "q": "Scenario: every holding declines {PCT}"}
+{"i": "if-all-pct", "q": "{PCT} across-the-board selloff incl crypto, damage"}
+{"i": "if-all-pct", "q": "whole book down {PCT}"}
+{"i": "if-all-pct", "q": "port drops {PCT} how many dollars gone"}
+{"i": "if-all-pct", "q": "stress: -{PCT} on all holdings"}
+{"i": "if-all-pct", "q": "and if it all fell {PCT}", "f": true}
+{"i": "if-all-pct", "q": "uniform {PCT} writedown on every position, loss amount"}
+{"i": "if-all-rises", "q": "all positions +{PCT}, $ gain"}
+{"i": "if-all-rises", "q": "Scenario: every holding appreciates {PCT}"}
+{"i": "if-all-rises", "q": "whole book up {PCT}"}
+{"i": "if-all-rises", "q": "{PCT} rip on everything i own, profit"}
+{"i": "if-all-rises", "q": "port gains {PCT}, how many dollars"}
+{"i": "if-all-rises", "q": "upside: +{PCT} on all holdings"}
+{"i": "if-all-rises", "q": "and if it all rose {PCT}", "f": true}
+{"i": "if-all-rises", "q": "uniform {PCT} increase across positions, gain amount"}
+{"i": "if-market", "q": "spx -{PCT}, my hit"}
+{"i": "if-market", "q": "Scenario: equity market declines {PCT}"}
+{"i": "if-market", "q": "{PCT} correction in the S&P, loss on my stocks and etfs"}
+{"i": "if-market", "q": "market tanks {PCT}, damage to me"}
+{"i": "if-market", "q": "index drops {PCT}, portfolio impact"}
+{"i": "if-market", "q": "black swan, stocks down {PCT}, what do i lose"}
+{"i": "if-market", "q": "if the market fell {PCT}", "f": true}
+{"i": "if-market", "q": "exposure to a {PCT} stock market drop, USD"}
+{"i": "if-group-pct", "q": "{GROUP} tank {PCT}, port hit"}
+{"i": "if-group-pct", "q": "Scenario: {GROUP} decline {PCT}"}
+{"i": "if-group-pct", "q": "{PCT} selloff in my {GROUP} sleeve, $ loss"}
+{"i": "if-group-pct", "q": "{GROUP} bleed {PCT}, what does it cost me"}
+{"i": "if-group-pct", "q": "writedown of {PCT} on {GROUP} only"}
+{"i": "if-group-pct", "q": "stress {GROUP} at minus {PCT}"}
+{"i": "if-group-pct", "q": "and if {GROUP} fell {PCT}", "f": true}
+{"i": "if-group-pct", "q": "loss from a {PCT} haircut to {GROUP}"}
+{"i": "if-group-rises", "q": "{GROUP} pop {PCT}, port gain"}
+{"i": "if-group-rises", "q": "Scenario: {GROUP} appreciate {PCT}"}
+{"i": "if-group-rises", "q": "{PCT} rip in my {GROUP} sleeve, $ gain"}
+{"i": "if-group-rises", "q": "{GROUP} run {PCT}, what do i pocket"}
+{"i": "if-group-rises", "q": "{GROUP} at plus {PCT}, dollars added"}
+{"i": "if-group-rises", "q": "upside case, {GROUP} only, {PCT}"}
+{"i": "if-group-rises", "q": "and if {GROUP} rose {PCT}", "f": true}
+{"i": "if-group-rises", "q": "gain from a {PCT} move up in {GROUP}"}
+{"i": "if-two-pct", "q": "{SYM} & {SYM2} tank {PCT}, port hit"}
+{"i": "if-two-pct", "q": "Scenario: {SYM} and {SYM2} decline {PCT}"}
+{"i": "if-two-pct", "q": "both {SYM} and {SYM2} gap down {PCT}, $ loss"}
+{"i": "if-two-pct", "q": "joint {PCT} selloff in {SYM}, {SYM2}"}
+{"i": "if-two-pct", "q": "damage if {SYM} and {SYM2} each shed {PCT}"}
+{"i": "if-two-pct", "q": "stress the {SYM}/{SYM2} pair at minus {PCT}"}
+{"i": "if-two-pct", "q": "and {SYM2} too, both down {PCT}", "f": true}
+{"i": "if-two-pct", "q": "{PCT} haircut on {SYM} plus {SYM2}, dollars lost"}
+{"i": "if-buy-shares", "q": "+{SHARES} {SYM}, new position"}
+{"i": "if-buy-shares", "q": "Pro forma: purchase of {SHARES} {SYM}"}
+{"i": "if-buy-shares", "q": "bto {SHARES} shs {SYM}, cash and weight after"}
+{"i": "if-buy-shares", "q": "{SHARES} {SYM} added: cost, cash left, weight, avg"}
+{"i": "if-buy-shares", "q": "load {SHARES} more {SYM}, impact on the port"}
+{"i": "if-buy-shares", "q": "simulate buy {SHARES} {SYM}"}
+{"i": "if-buy-shares", "q": "if i buy {SHARES} more", "f": true}
+{"i": "if-buy-shares", "q": "effect of acquiring {SHARES} shares {SYM} on the account"}
+{"i": "if-buy-usd", "q": "+{USD} {SYM}, new position"}
+{"i": "if-buy-usd", "q": "Pro forma: {USD} purchase of {SYM}"}
+{"i": "if-buy-usd", "q": "{USD} market order on {SYM}, shares cash weight after"}
+{"i": "if-buy-usd", "q": "allocate {USD} to {SYM}, resulting position"}
+{"i": "if-buy-usd", "q": "simulate buying {USD} worth of {SYM}"}
+{"i": "if-buy-usd", "q": "dca {USD} into {SYM}, where does that leave the position"}
+{"i": "if-buy-usd", "q": "and {USD} into it", "f": true}
+{"i": "if-buy-usd", "q": "deploy {USD} of cash to {SYM}, effect"}
+{"i": "if-buy-average", "q": "{SYM} avg after +{SHARES}"}
+{"i": "if-buy-average", "q": "New cost basis per share after buying {SHARES} {SYM}"}
+{"i": "if-buy-average", "q": "average down {SHARES} {SYM}, new avg"}
+{"i": "if-buy-average", "q": "{SHARES} more {SYM} at market moves my avg to"}
+{"i": "if-buy-average", "q": "recomputed average cost, {SYM}, plus {SHARES} shares"}
+{"i": "if-buy-average", "q": "blended {SYM} entry w/ {SHARES} extra"}
+{"i": "if-buy-average", "q": "new avg if i add {SHARES}", "f": true}
+{"i": "if-buy-average", "q": "{SYM} dca {SHARES} shs, resulting basis/share"}
+{"i": "can-afford-shares", "q": "bp for {SHARES} {SYM}?"}
+{"i": "can-afford-shares", "q": "Cash sufficient for {SHARES} {SYM}, y/n"}
+{"i": "can-afford-shares", "q": "cash >= {SHARES} x {SYM} price"}
+{"i": "can-afford-shares", "q": "enough cash to take assignment on {SHARES} {SYM}"}
+{"i": "can-afford-shares", "q": "{SHARES} {SYM} within my buying power or no"}
+{"i": "can-afford-shares", "q": "cash short for {SHARES} shs of {SYM}?"}
+{"i": "can-afford-shares", "q": "can i afford {SHARES}", "f": true}
+{"i": "can-afford-shares", "q": "{SHARES} {SYM} order, would it clear with current cash"}
+{"i": "cash-buys-shares", "q": "max {SYM} shs w/ cash"}
+{"i": "cash-buys-shares", "q": "Cash balance / {SYM} price"}
+{"i": "cash-buys-shares", "q": "all in on {SYM} with available cash, share count"}
+{"i": "cash-buys-shares", "q": "yolo the cash into {SYM}, how many shs"}
+{"i": "cash-buys-shares", "q": "{SYM} shares purchasable from uninvested cash"}
+{"i": "cash-buys-shares", "q": "full bp on {SYM}, qty"}
+{"i": "cash-buys-shares", "q": "how many could my cash buy", "f": true}
+{"i": "cash-buys-shares", "q": "largest {SYM} order my cash covers"}
+{"i": "if-split-cash", "q": "cash 1/2 {SYM} 1/2 {SYM2}, share counts"}
+{"i": "if-split-cash", "q": "Cash divided equally: {SYM}, {SYM2}, shares each"}
+{"i": "if-split-cash", "q": "allocate available cash evenly across {SYM} and {SYM2}"}
+{"i": "if-split-cash", "q": "equal weight my cash into {SYM} + {SYM2}, qty of both"}
+{"i": "if-split-cash", "q": "deploy cash 50% {SYM} 50% {SYM2}"}
+{"i": "if-split-cash", "q": "half the bp to {SYM}, the rest to {SYM2}"}
+{"i": "if-split-cash", "q": "split it with {SYM2}", "f": true}
+{"i": "if-split-cash", "q": "{SYM} and {SYM2}, equal dollar buys using all cash"}
+{"i": "shares-to-reach", "q": "{SHARES} {SYM} target, shs short"}
+{"i": "shares-to-reach", "q": "Shares of {SYM} outstanding to reach {SHARES}"}
+{"i": "shares-to-reach", "q": "round {SYM} up to {SHARES}, how many to buy"}
+{"i": "shares-to-reach", "q": "need {SHARES} {SYM} for a contract, how many more"}
+{"i": "shares-to-reach", "q": "{SHARES} minus my {SYM} qty"}
+{"i": "shares-to-reach", "q": "{SYM} count to {SHARES}, remaining"}
+{"i": "shares-to-reach", "q": "how many more to get to {SHARES}", "f": true}
+{"i": "shares-to-reach", "q": "top up {SYM} til i hold {SHARES}, buy qty"}
+{"i": "if-sell-shares", "q": "sell {SHARES} {SYM} @ mkt, proceeds"}
+{"i": "if-sell-shares", "q": "Estimated proceeds and gain, {SHARES} {SYM}"}
+{"i": "if-sell-shares", "q": "stc {SHARES} shs {SYM}, cash back and p/l"}
+{"i": "if-sell-shares", "q": "trim {SHARES} {SYM}, what comes in"}
+{"i": "if-sell-shares", "q": "simulate sell {SHARES} {SYM}"}
+{"i": "if-sell-shares", "q": "liquidating {SHARES} of my {SYM}: proceeds, gain"}
+{"i": "if-sell-shares", "q": "if i sold {SHARES} of them", "f": true}
+{"i": "if-sell-shares", "q": "{SHARES} {SYM} off the table now, how much cash"}
+{"i": "if-sell-all-sym", "q": "exit {SYM} @ mkt, proceeds + p/l"}
+{"i": "if-sell-all-sym", "q": "Estimated proceeds, full disposal of {SYM}"}
+{"i": "if-sell-all-sym", "q": "flatten {SYM}, what do i net"}
+{"i": "if-sell-all-sym", "q": "simulate closing entire {SYM} position"}
+{"i": "if-sell-all-sym", "q": "full liquidation of {SYM} today, gain realized"}
+{"i": "if-sell-all-sym", "q": "sell to close all {SYM} right now"}
+{"i": "if-sell-all-sym", "q": "if i sold it all", "f": true}
+{"i": "if-sell-all-sym", "q": "cash in the whole {SYM} stack, proceeds"}
+{"i": "if-sell-cash-after", "q": "bp after closing {SYM}"}
+{"i": "if-sell-cash-after", "q": "Pro forma cash balance following {SYM} disposal"}
+{"i": "if-sell-cash-after", "q": "cash + {SYM} proceeds"}
+{"i": "if-sell-cash-after", "q": "dump {SYM}, new cash total"}
+{"i": "if-sell-cash-after", "q": "resulting cash if {SYM} is liquidated"}
+{"i": "if-sell-cash-after", "q": "where does my cash end up once {SYM} is gone"}
+{"i": "if-sell-cash-after", "q": "and my cash then, if i sell it", "f": true}
+{"i": "if-sell-cash-after", "q": "available funds post {SYM} exit"}
+{"i": "if-sell-half", "q": "sell 1/2 {SYM}, proceeds"}
+{"i": "if-sell-half", "q": "Estimated proceeds, 50% of {SYM} position"}
+{"i": "if-sell-half", "q": "scale out half of {SYM}, cash and gain"}
+{"i": "if-sell-half", "q": "half off the table on {SYM}"}
+{"i": "if-sell-half", "q": "simulate selling one half my {SYM} shares"}
+{"i": "if-sell-half", "q": "lighten {SYM} 50%, what do i lock in"}
+{"i": "if-sell-half", "q": "and if i sell half", "f": true}
+{"i": "if-sell-half", "q": "{SYM} position halved by selling, amount received"}
+{"i": "if-sell-at", "q": "exit {SYM} @ {PRICE}, p/l"}
+{"i": "if-sell-at", "q": "Proceeds and gain, {SYM} disposed at {PRICE} per share"}
+{"i": "if-sell-at", "q": "gtc sell on {SYM}, {PRICE} fills, profit"}
+{"i": "if-sell-at", "q": "called away at {PRICE} on my {SYM}, what do i make"}
+{"i": "if-sell-at", "q": "simulate {SYM} sale, limit {PRICE}"}
+{"i": "if-sell-at", "q": "take profit {SYM} {PRICE}, realized gain"}
+{"i": "if-sell-at", "q": "if i sold at {PRICE}", "f": true}
+{"i": "if-sell-at", "q": "stopped out of all {SYM} at {PRICE}, realized p/l"}
+{"i": "if-sell-everything", "q": "flatten the book"}
+{"i": "if-sell-everything", "q": "Estimated proceeds, full portfolio liquidation"}
+{"i": "if-sell-everything", "q": "sell all positions @ mkt, proceeds + p/l"}
+{"i": "if-sell-everything", "q": "go to 100% cash today, what do i get"}
+{"i": "if-sell-everything", "q": "simulate liquidating every holding"}
+{"i": "if-sell-everything", "q": "Liquidation value of securities, gain realized"}
+{"i": "if-sell-everything", "q": "close all, net"}
+{"i": "if-sell-everything", "q": "dump the whole port rn, how much comes in"}
+{"i": "if-sell-group", "q": "flatten {GROUP}, proceeds"}
+{"i": "if-sell-group", "q": "Estimated proceeds, disposal of all {GROUP}"}
+{"i": "if-sell-group", "q": "exit the {GROUP} sleeve @ mkt, cash and p/l"}
+{"i": "if-sell-group", "q": "simulate selling every one of my {GROUP}"}
+{"i": "if-sell-group", "q": "full {GROUP} liquidation, gain realized"}
+{"i": "if-sell-group", "q": "close all {GROUP} positions, amount received"}
+{"i": "if-sell-group", "q": "if i sold the {GROUP}", "f": true}
+{"i": "if-sell-group", "q": "unwind {GROUP}, what comes back"}
+{"i": "if-sell-losers", "q": "cut all losers, proceeds + loss"}
+{"i": "if-sell-losers", "q": "Estimated proceeds, disposal of all holdings below cost"}
+{"i": "if-sell-losers", "q": "flush the bags, how much cash back"}
+{"i": "if-sell-losers", "q": "simulate selling every position under basis"}
+{"i": "if-sell-losers", "q": "close out all red names, cash raised and loss booked"}
+{"i": "if-sell-losers", "q": "liquidate gain < 0 positions, total received"}
+{"i": "if-sell-losers", "q": "if i dumped those losers", "f": true}
+{"i": "if-sell-losers", "q": "capitulate on everything underwater, what do i get back"}
+{"i": "if-sell-two", "q": "exit {SYM} + {SYM2}, proceeds"}
+{"i": "if-sell-two", "q": "Estimated proceeds, disposal of {SYM} and {SYM2}"}
+{"i": "if-sell-two", "q": "close both {SYM} and {SYM2} @ mkt, cash and p/l"}
+{"i": "if-sell-two", "q": "simulate selling {SYM}, {SYM2} in full"}
+{"i": "if-sell-two", "q": "flatten {SYM} & {SYM2}, net amount"}
+{"i": "if-sell-two", "q": "combined sale of {SYM} and {SYM2} today, what do i receive"}
+{"i": "if-sell-two", "q": "sell that and {SYM2} too", "f": true}
+{"i": "if-sell-two", "q": "liquidating the {SYM}/{SYM2} positions, total cash"}
+{"i": "sell-to-raise", "q": "{SYM} shs to sell for {USD}"}
+{"i": "sell-to-raise", "q": "{USD} / {SYM} px, sell side"}
+{"i": "sell-to-raise", "q": "Shares of {SYM} to dispose of, target proceeds {USD}"}
+{"i": "sell-to-raise", "q": "raise {USD} cash out of {SYM}, qty"}
+{"i": "sell-to-raise", "q": "need {USD} liquid, trim how many {SYM}"}
+{"i": "sell-to-raise", "q": "min {SYM} sell order to net {USD}"}
+{"i": "sell-to-raise", "q": "how many to sell for {USD}", "f": true}
+{"i": "sell-to-raise", "q": "free up {USD} from the {SYM} position, share count"}
+{"i": "sell-to-weight", "q": "trim {SYM} -> {PCT} wt, shs"}
+{"i": "sell-to-weight", "q": "{SYM} shares to sell, target weight {PCT}"}
+{"i": "sell-to-weight", "q": "bring {SYM} back down to a {PCT} cap"}
+{"i": "sell-to-weight", "q": "lighten {SYM} until it's only {PCT} of the port"}
+{"i": "sell-to-weight", "q": "{SYM} overweight, sell qty to land on {PCT}"}
+{"i": "sell-to-weight", "q": "Disposal required to reduce {SYM} to {PCT} of total"}
+{"i": "sell-to-weight", "q": "sell down to {PCT}", "f": true}
+{"i": "sell-to-weight", "q": "cap {SYM} at {PCT}, how much to offload"}
+{"i": "buy-to-weight", "q": "add {SYM} -> {PCT} wt, shs"}
+{"i": "buy-to-weight", "q": "{SYM} shares to buy, target weight {PCT}"}
+{"i": "buy-to-weight", "q": "scale {SYM} up to a {PCT} position"}
+{"i": "buy-to-weight", "q": "{SYM} underweight, buy qty to land on {PCT}"}
+{"i": "buy-to-weight", "q": "Purchase required to increase {SYM} to {PCT} of total"}
+{"i": "buy-to-weight", "q": "load {SYM} til its {PCT} of net liq"}
+{"i": "buy-to-weight", "q": "how many to buy for {PCT}", "f": true}
+{"i": "buy-to-weight", "q": "grow {SYM} position to {PCT} weight, buy how many"}
+{"i": "if-swap", "q": "{SYM} -> {SYM2}, share count"}
+{"i": "if-swap", "q": "rotate all {SYM} into {SYM2}"}
+{"i": "if-swap", "q": "Proceeds of {SYM} reinvested in {SYM2}, shares acquired"}
+{"i": "if-swap", "q": "roll {SYM} position to {SYM2}, qty i end up with"}
+{"i": "if-swap", "q": "exchange {SYM} for {SYM2}, pro forma"}
+{"i": "if-swap", "q": "sell {SYM} buy {SYM2} same dollars, how many shs"}
+{"i": "if-swap", "q": "and swap it into {SYM2}", "f": true}
+{"i": "if-swap", "q": "{SYM} value / {SYM2} price"}
+{"i": "gap-to-price", "q": "{SYM} % to {PRICE}"}
+{"i": "gap-to-price", "q": "{SYM} last -> {PRICE}, % move"}
+{"i": "gap-to-price", "q": "Required change in {SYM} to reach {PRICE}"}
+{"i": "gap-to-price", "q": "how otm is {PRICE} on {SYM}, percent"}
+{"i": "gap-to-price", "q": "{SYM} upside to my {PRICE} pt"}
+{"i": "gap-to-price", "q": "distance to a {PRICE} strike on {SYM}"}
+{"i": "gap-to-price", "q": "how far to {PRICE}", "f": true}
+{"i": "gap-to-price", "q": "move needed on {SYM} for a {PRICE} print"}
+{"i": "price-for-account", "q": "{SYM} px for a {USD} acct"}
+{"i": "price-for-account", "q": "{SYM} price at which net liq = {USD}"}
+{"i": "price-for-account", "q": "Required {SYM} share price, account target {USD}"}
+{"i": "price-for-account", "q": "all else flat, {SYM} has to trade where for {USD} total"}
+{"i": "price-for-account", "q": "solve {SYM} price: account value {USD}"}
+{"i": "price-for-account", "q": "what {SYM} pt makes this a {USD} portfolio"}
+{"i": "price-for-account", "q": "what price gets me to {USD} total", "f": true}
+{"i": "price-for-account", "q": "{SYM} quote implied by a {USD} balance"}
+{"i": "if-group-deposit", "q": "+{USD} {GROUP}, new wt"}
+{"i": "if-group-deposit", "q": "{GROUP} % of account, pro forma {USD} addition"}
+{"i": "if-group-deposit", "q": "{GROUP} sleeve weight after {USD} more"}
+{"i": "if-group-deposit", "q": "allocate {USD} to {GROUP}, resulting allocation %"}
+{"i": "if-group-deposit", "q": "{USD} fresh money all to {GROUP}, share becomes"}
+{"i": "if-group-deposit", "q": "{GROUP} allocation once i add {USD}"}
+{"i": "if-group-deposit", "q": "and with {USD} more in there, what percent", "f": true}
+{"i": "if-group-deposit", "q": "percent in {GROUP} following a {USD} contribution to it"}
+{"i": "recover-loss", "q": "-{PCT}, gain to breakeven"}
+{"i": "recover-loss", "q": "Required gain to offset a {PCT} loss"}
+{"i": "recover-loss", "q": "lose {PCT}, need +what% to be flat again"}
+{"i": "recover-loss", "q": "drawdown math: {PCT} down, recovery %"}
+{"i": "recover-loss", "q": "1/(1-{PCT}) - 1"}
+{"i": "recover-loss", "q": "{PCT} haircut, percent rise to undo it"}
+{"i": "recover-loss", "q": "what gain undoes {PCT}", "f": true}
+{"i": "recover-loss", "q": "recovery needed from a {PCT} loss"}
+{"i": "growth-rate", "q": "{PCT} cagr, {TIME}"}
+{"i": "growth-rate", "q": "Future value, {PCT} per annum, {TIME}"}
+{"i": "growth-rate", "q": "fv of my acct at {PCT} over {TIME}"}
+{"i": "growth-rate", "q": "no new money, {PCT} annual, balance after {TIME}"}
+{"i": "growth-rate", "q": "acct compounding {PCT}/yr for {TIME}"}
+{"i": "growth-rate", "q": "projected account value, {TIME} out, {PCT} annual return"}
+{"i": "growth-rate", "q": "and at {PCT} for {TIME}", "f": true}
+{"i": "growth-rate", "q": "just let it ride at {PCT} annualized, {TIME} later"}
+{"i": "growth-with-monthly", "q": "{USD}/mo + {PCT} cagr, {TIME}"}
+{"i": "growth-with-monthly", "q": "Future value, {USD} monthly contributions, {PCT} per annum, {TIME}"}
+{"i": "growth-with-monthly", "q": "dca {USD} a month at {PCT} annual, balance after {TIME}"}
+{"i": "growth-with-monthly", "q": "fv with pmt {USD}, rate {PCT}, {TIME}"}
+{"i": "growth-with-monthly", "q": "{TIME} projection: contributing {USD} monthly, {PCT} return"}
+{"i": "growth-with-monthly", "q": "where's the acct in {TIME} with {USD}/mo going in and {PCT}/yr"}
+{"i": "growth-with-monthly", "q": "same but {USD} a month at {PCT} for {TIME}", "f": true}
+{"i": "growth-with-monthly", "q": "{USD} per month, {PCT} yearly return, {TIME} horizon, end value"}
+{"i": "monthly-no-growth", "q": "{USD}/mo, 0%, {TIME}"}
+{"i": "monthly-no-growth", "q": "Balance after {TIME} of {USD} monthly contributions, zero return"}
+{"i": "monthly-no-growth", "q": "flat market, {USD} a month, {TIME}, total"}
+{"i": "monthly-no-growth", "q": "account + {USD} x months in {TIME}"}
+{"i": "monthly-no-growth", "q": "{TIME} of adding {USD} monthly without any gains"}
+{"i": "monthly-no-growth", "q": "contributions only projection: {USD}/mo for {TIME}"}
+{"i": "monthly-no-growth", "q": "and with {USD} a month for {TIME}, no returns", "f": true}
+{"i": "monthly-no-growth", "q": "if stocks go nowhere and i fund {USD} monthly for {TIME}"}
+{"i": "time-to-goal", "q": "{USD}/mo -> {USD2}, months"}
+{"i": "time-to-goal", "q": "Months to {USD2} at {USD} per month, no return"}
+{"i": "time-to-goal", "q": "({USD2} - balance) / {USD}"}
+{"i": "time-to-goal", "q": "{USD2} target funding {USD} monthly, flat market, eta"}
+{"i": "time-to-goal", "q": "contributions of {USD} a month alone, date i cross {USD2}"}
+{"i": "time-to-goal", "q": "eta on {USD2} with {USD} monthly deposits and zero growth"}
+{"i": "time-to-goal", "q": "and with {USD} a month till {USD2}", "f": true}
+{"i": "time-to-goal", "q": "how many {USD} monthly transfers before the acct is {USD2}"}
+{"i": "time-to-goal-growth", "q": "{USD}/mo + {PCT} -> {USD2}, eta"}
+{"i": "time-to-goal-growth", "q": "Time to {USD2}: {USD} monthly contributions, {PCT} per annum"}
+{"i": "time-to-goal-growth", "q": "nper: pmt {USD}, rate {PCT}, target {USD2}"}
+{"i": "time-to-goal-growth", "q": "{USD2} fire number, contributing {USD} monthly at {PCT}"}
+{"i": "time-to-goal-growth", "q": "dca {USD} monthly with a {PCT} return, year i hit {USD2}"}
+{"i": "time-to-goal-growth", "q": "years until {USD2} given {USD} per month and {PCT} annual"}
+{"i": "time-to-goal-growth", "q": "to {USD2} with {USD} a month at {PCT}", "f": true}
+{"i": "time-to-goal-growth", "q": "{PCT} cagr plus {USD} each month, when does it cross {USD2}"}
+{"i": "rate-to-goal", "q": "{PCT} cagr -> {USD}, yrs"}
+{"i": "rate-to-goal", "q": "Years to {USD} at {PCT} per annum, no contributions"}
+{"i": "rate-to-goal", "q": "{USD} at {PCT} annualized, eta"}
+{"i": "rate-to-goal", "q": "nper to {USD}, rate {PCT}, no pmt"}
+{"i": "rate-to-goal", "q": "no new money, {PCT} yearly, when do i cross {USD}"}
+{"i": "rate-to-goal", "q": "time for the balance to compound to {USD} at {PCT}"}
+{"i": "rate-to-goal", "q": "and at {PCT}, when is it {USD}", "f": true}
+{"i": "rate-to-goal", "q": "{PCT} return alone gets me to {USD} by what year"}
+{"i": "runway", "q": "{USD}/mo burn, runway"}
+{"i": "runway", "q": "Months of {USD} withdrawals covered, zero return"}
+{"i": "runway", "q": "net liq / {USD}"}
+{"i": "runway", "q": "draw {USD} monthly with no growth, depletion date"}
+{"i": "runway", "q": "account exhausted when at {USD} per month"}
+{"i": "runway", "q": "burn rate {USD} monthly, how long til im at zero"}
+{"i": "runway", "q": "how long at {USD} a month", "f": true}
+{"i": "runway", "q": "living off this at {USD}/mo, how many months"}
+{"i": "target-gap", "q": "actual vs target alloc"}
+{"i": "target-gap", "q": "Group | actual % | target % | variance"}
+{"i": "target-gap", "q": "allocation drift"}
+{"i": "target-gap", "q": "drift from targets, all groups"}
+{"i": "target-gap", "q": "current mix less target mix"}
+{"i": "target-gap", "q": "variance to policy allocation"}
+{"i": "target-gap", "q": "how far has the port drifted from plan"}
+{"i": "target-gap", "q": "deviation from my target weights by asset class"}
+{"i": "target-group", "q": "{GROUP} actual vs target"}
+{"i": "target-group", "q": "{GROUP} drift from target, pts"}
+{"i": "target-group", "q": "Variance to target, {GROUP}, pct points"}
+{"i": "target-group", "q": "{GROUP} over or underweight against plan"}
+{"i": "target-group", "q": "{GROUP} weight minus {GROUP} target"}
+{"i": "target-group", "q": "how many points off target is the {GROUP} sleeve"}
+{"i": "target-group", "q": "and {GROUP} vs its target", "f": true}
+{"i": "target-group", "q": "{GROUP} allocation, on plan or drifted"}
+{"i": "target-cash", "q": "cash actual vs target"}
+{"i": "target-cash", "q": "cash drift from target, pts"}
+{"i": "target-cash", "q": "Variance to target, cash, pct points"}
+{"i": "target-cash", "q": "cash over or underweight against plan"}
+{"i": "target-cash", "q": "holding too much cash vs the target i set?"}
+{"i": "target-cash", "q": "cash weight minus cash target"}
+{"i": "target-cash", "q": "and cash vs target", "f": true}
+{"i": "target-cash", "q": "cash allocation relative to policy"}
+{"i": "target-over", "q": "most overweight sleeve"}
+{"i": "target-over", "q": "Largest positive variance to target"}
+{"i": "target-over", "q": "max drift above target, which group"}
+{"i": "target-over", "q": "which asset class overshot plan the most"}
+{"i": "target-over", "q": "top of the overweight list"}
+{"i": "target-over", "q": "group furthest past its target weight"}
+{"i": "target-over", "q": "max(actual - target)"}
+{"i": "target-over", "q": "which is the most over", "f": true}
+{"i": "target-under", "q": "most underweight sleeve"}
+{"i": "target-under", "q": "Largest negative variance to target"}
+{"i": "target-under", "q": "max drift below target, which group"}
+{"i": "target-under", "q": "which asset class lags its plan the most"}
+{"i": "target-under", "q": "group with the biggest shortfall to target weight"}
+{"i": "target-under", "q": "min(actual - target)"}
+{"i": "target-under", "q": "which is the most under", "f": true}
+{"i": "target-under", "q": "where am i lightest relative to targets"}
+{"i": "rebalance", "q": "rebal trades"}
+{"i": "rebalance", "q": "Amounts to buy/sell per group to restore targets"}
+{"i": "rebalance", "q": "rebalance to target weights, $ per sleeve"}
+{"i": "rebalance", "q": "fix the drift, what do i move"}
+{"i": "rebalance", "q": "Required transfers between asset classes"}
+{"i": "rebalance", "q": "dollar trades to get back to policy allocation"}
+{"i": "rebalance", "q": "Group | buy / sell amount to target"}
+{"i": "rebalance", "q": "so what do i shift to fix it", "f": true}
+{"i": "rebalance-with", "q": "{USD} contribution, allocate by target"}
+{"i": "rebalance-with", "q": "Allocation of {USD} new money per target weights"}
+{"i": "rebalance-with", "q": "rebalance using inflows only, {USD}"}
+{"i": "rebalance-with", "q": "where to deploy {USD} so drift shrinks"}
+{"i": "rebalance-with", "q": "{USD} fresh cash, how to split across underweight sleeves"}
+{"i": "rebalance-with", "q": "direct {USD} to the lagging groups, amounts"}
+{"i": "rebalance-with", "q": "do it with {USD}", "f": true}
+{"i": "rebalance-with", "q": "new contribution {USD}, dollars per group to approach targets"}
+{"i": "group-to-weight", "q": "$ into {GROUP} for {PCT} wt"}
+{"i": "group-to-weight", "q": "Contribution needed, {GROUP} at {PCT} of total"}
+{"i": "group-to-weight", "q": "raise the {GROUP} sleeve to {PCT}, dollars"}
+{"i": "group-to-weight", "q": "{GROUP} allocation {PCT}, amount to add"}
+{"i": "group-to-weight", "q": "buy how much {GROUP} so its {PCT} of the acct"}
+{"i": "group-to-weight", "q": "scale up {GROUP} until {PCT} of net liq, USD required"}
+{"i": "group-to-weight", "q": "how much to get that to {PCT}", "f": true}
+{"i": "group-to-weight", "q": "funding required to lift {GROUP} to a {PCT} share"}
+{"i": "cash-to-weight", "q": "cash for {PCT} wt"}
+{"i": "cash-to-weight", "q": "Cash required at {PCT} of account"}
+{"i": "cash-to-weight", "q": "{PCT} cash position, dollars to raise"}
+{"i": "cash-to-weight", "q": "want {PCT} dry powder, how much more do i need"}
+{"i": "cash-to-weight", "q": "lift cash allocation to {PCT}, amount"}
+{"i": "cash-to-weight", "q": "{PCT} cash buffer, how much is missing"}
+{"i": "cash-to-weight", "q": "what would it take to be {PCT} cash", "f": true}
+{"i": "cash-to-weight", "q": "cash shortfall to a {PCT} cushion of the acct"}
+{"i": "tax-loss", "q": "tlh list"}
+{"i": "tax-loss", "q": "Harvestable losses by holding"}
+{"i": "tax-loss", "q": "Unrealized losses available for tax purposes"}
+{"i": "tax-loss", "q": "which bags can i sell for the write-off"}
+{"i": "tax-loss", "q": "loss harvesting opportunities + amounts"}
+{"i": "tax-loss", "q": "positions to sell to offset gains on my taxes"}
+{"i": "tax-loss", "q": "harvest candidates, loss amount each"}
+{"i": "tax-loss", "q": "deductible losses sitting in the port"}
+{"i": "through-funds", "q": "total {SYM} exposure, direct + etf"}
+{"i": "through-funds", "q": "{SYM} look-through total"}
+{"i": "through-funds", "q": "Direct {SYM} plus indirect {SYM} held in funds"}
+{"i": "through-funds", "q": "{SYM} shares i own + {SYM} inside my etfs, sum"}
+{"i": "through-funds", "q": "effective {SYM} position w/ fund holdings added"}
+{"i": "through-funds", "q": "true {SYM} exposure, index funds included"}
+{"i": "through-funds", "q": "including the funds", "f": true}
+{"i": "through-funds", "q": "{SYM}: direct | via funds | total"}
+{"i": "through-funds-only", "q": "{SYM} via etfs $"}
+{"i": "through-funds-only", "q": "Indirect {SYM} holding, funds only"}
+{"i": "through-funds-only", "q": "{SYM} exposure from index funds, excluding shares i hold directly"}
+{"i": "through-funds-only", "q": "hidden {SYM} inside my funds, amount"}
+{"i": "through-funds-only", "q": "sum of {SYM} across fund holdings, not direct"}
+{"i": "through-funds-only", "q": "fund-embedded {SYM}, dollars"}
+{"i": "through-funds-only", "q": "just the part in the funds", "f": true}
+{"i": "through-funds-only", "q": "how much {SYM} do my index funds alone give me"}
+{"i": "in-one-fund", "q": "{SYM} wt in {FUND}"}
+{"i": "in-one-fund", "q": "{FUND} allocation to {SYM}, %"}
+{"i": "in-one-fund", "q": "{SYM} as a constituent of {FUND}, percentage"}
+{"i": "in-one-fund", "q": "is {SYM} a {FUND} component and how big"}
+{"i": "in-one-fund", "q": "{FUND}: {SYM} line, % of fund"}
+{"i": "in-one-fund", "q": "how much of each {FUND} dollar goes to {SYM}"}
+{"i": "in-one-fund", "q": "and how much of {FUND} is it", "f": true}
+{"i": "in-one-fund", "q": "{SYM} share of {FUND} net assets"}
+{"i": "inside-fund", "q": "{FUND} top 10"}
+{"i": "inside-fund", "q": "{FUND} constituents by weight"}
+{"i": "inside-fund", "q": "Largest underlying holdings, {FUND}"}
+{"i": "inside-fund", "q": "{FUND} composition, heaviest names"}
+{"i": "inside-fund", "q": "look under the hood of {FUND}"}
+{"i": "inside-fund", "q": "{FUND} components list"}
+{"i": "inside-fund", "q": "what's inside it", "f": true}
+{"i": "inside-fund", "q": "which stocks dominate {FUND}"}
+{"i": "fund-overlap", "q": "etf overlap"}
+{"i": "fund-overlap", "q": "Overlap across funds held, companies and weight"}
+{"i": "fund-overlap", "q": "common constituents, all my funds"}
+{"i": "fund-overlap", "q": "redundant funds? shared holdings"}
+{"i": "fund-overlap", "q": "stocks appearing in more than one of my etfs"}
+{"i": "fund-overlap", "q": "fund holdings intersection"}
+{"i": "fund-overlap", "q": "how duplicated are my index funds"}
+{"i": "fund-overlap", "q": "overlap matrix for the funds i own"}
+{"i": "two-fund-overlap", "q": "{FUND} ∩ {FUND2}"}
+{"i": "two-fund-overlap", "q": "{FUND}/{FUND2} overlap %"}
+{"i": "two-fund-overlap", "q": "Common constituents, {FUND} and {FUND2}"}
+{"i": "two-fund-overlap", "q": "redundant to hold {FUND} along with {FUND2}?"}
+{"i": "two-fund-overlap", "q": "shared weight between {FUND} and {FUND2}"}
+{"i": "two-fund-overlap", "q": "which names sit in {FUND} and also in {FUND2}"}
+{"i": "two-fund-overlap", "q": "overlap with {FUND2}", "f": true}
+{"i": "two-fund-overlap", "q": "intersection of {FUND} and {FUND2} holdings, count and weight"}
+{"i": "biggest-inside", "q": "largest look-through position"}
+{"i": "biggest-inside", "q": "Largest underlying company, direct and indirect"}
+{"i": "biggest-inside", "q": "#1 company after unpacking the etfs"}
+{"i": "biggest-inside", "q": "true top single-stock exposure across everything"}
+{"i": "biggest-inside", "q": "max effective exposure, company level, funds unpacked"}
+{"i": "biggest-inside", "q": "heaviest company once index fund contents are included"}
+{"i": "biggest-inside", "q": "biggest name with etf guts counted"}
+{"i": "biggest-inside", "q": "and counting what's in the funds", "f": true}
+{"i": "earnings-sym", "q": "{SYM} earnings in how many days"}
+{"i": "earnings-sym", "q": "Next earnings release, {SYM}"}
+{"i": "earnings-sym", "q": "{SYM} print when"}
+{"i": "earnings-sym", "q": "when's the {SYM} iv crush, er date"}
+{"i": "earnings-sym", "q": "{SYM} quarterly report due"}
+{"i": "earnings-sym", "q": "when does it report", "f": true}
+{"i": "earnings-sym", "q": "{SYM} next earnings call date"}
+{"i": "earnings-next", "q": "next er on my book"}
+{"i": "earnings-next", "q": "Next earnings release among holdings"}
+{"i": "earnings-next", "q": "which of my names prints first"}
+{"i": "earnings-next", "q": "upcoming er, soonest, my positions"}
+{"i": "earnings-next", "q": "nearest report date in the port"}
+{"i": "earnings-next", "q": "who's up next for earnings"}
+{"i": "earnings-next", "q": "Ticker | next earnings date, soonest first"}
+{"i": "earnings-next", "q": "closest earnings event across my holdings"}
+{"i": "earnings-period", "q": "er {TIME}, my names"}
+{"i": "earnings-period", "q": "Holdings with earnings releases, {TIME}"}
+{"i": "earnings-period", "q": "which positions print {TIME}"}
+{"i": "earnings-period", "q": "reporting {TIME}: tickers and weight"}
+{"i": "earnings-period", "q": "earnings exposure {TIME}, how much of the port reports"}
+{"i": "earnings-period", "q": "my tickers with report dates {TIME}"}
+{"i": "earnings-period", "q": "and which report {TIME}", "f": true}
+{"i": "earnings-period", "q": "quarterly results due {TIME} among positions held"}
+{"i": "bill-dividends", "q": "Dividend coverage of a {USD}/mo expense, in months"}
+{"i": "bill-dividends", "q": "annual dividend income ÷ {USD} monthly obligation"}
+{"i": "bill-dividends", "q": "{USD}/mo fixed cost vs divs, months covered"}
+{"i": "bill-dividends", "q": "Distributions {TIME} as a multiple of a {USD} monthly outlay"}
+{"i": "bill-dividends", "q": "div coverage ratio, {USD} monthly nut"}
+{"i": "bill-dividends", "q": "Number of {USD} monthly payments funded by dividend receipts {TIME}"}
+{"i": "bill-dividends", "q": "same coverage calc on dividends, {USD} monthly", "f": true}
+{"i": "bill-dividends", "q": "Months of a {USD} recurring liability serviced from dividend income alone"}
+{"i": "bill-cash", "q": "Cash runway at {USD}/mo burn, no liquidations"}
+{"i": "bill-cash", "q": "cash ÷ {USD} monthly outflow = months"}
+{"i": "bill-cash", "q": "Months of {USD} expenses held in cash reserves"}
+{"i": "bill-cash", "q": "burn {USD}/mo, cash only, months left"}
+{"i": "bill-cash", "q": "Liquidity coverage: settled cash against a {USD} monthly obligation"}
+{"i": "bill-cash", "q": "emergency fund months, {USD} monthly spend, uninvested balance"}
+{"i": "bill-cash", "q": "dry powder lasts how many months @ {USD}"}
+{"i": "bill-cash", "q": "Rerun the cash runway with {USD} monthly", "f": true}
+{"i": "dividend-size", "q": "Principal required for {USD}/mo dividend income at current portfolio yield"}
+{"i": "dividend-size", "q": "({USD} × 12) / my yield"}
+{"i": "dividend-size", "q": "capital needed, {USD} monthly divs, present yield"}
+{"i": "dividend-size", "q": "Solve for portfolio value where monthly distributions equal {USD}"}
+{"i": "dividend-size", "q": "AUM to throw {USD}/mo in divs"}
+{"i": "dividend-size", "q": "Required asset base to generate {USD} of dividends monthly, yield held constant"}
+{"i": "dividend-size", "q": "target div income {USD} per month, implied account size"}
+{"i": "dividend-size", "q": "implied principal, {USD} dividends monthly"}
+{"i": "sales-gain", "q": "Total realized P&L"}
+{"i": "sales-gain", "q": "realized G/L {TIME}, all dispositions"}
+{"i": "sales-gain", "q": "Net gain or loss on closed positions {TIME}"}
+{"i": "sales-gain", "q": "Aggregate proceeds less average cost basis, all disposals {TIME}"}
+{"i": "sales-gain", "q": "booked pnl"}
+{"i": "sales-gain", "q": "sum(realized_gain) over all sell transactions"}
+{"i": "sales-gain", "q": "closed trade P/L {TIME}, net"}
+{"i": "sales-gain", "q": "Realized side only, every ticker, net"}
+{"i": "last-sale-gain", "q": "realized P/L, most recent exit"}
+{"i": "last-sale-gain", "q": "Gain/loss on latest disposition against average basis"}
+{"i": "last-sale-gain", "q": "last closed trade, green or red, how much"}
+{"i": "last-sale-gain", "q": "Realized gain where sell_date = max(sell_date)"}
+{"i": "last-sale-gain", "q": "pnl on my last exit"}
+{"i": "last-sale-gain", "q": "Proceeds minus basis for the final sell on the blotter"}
+{"i": "last-sale-gain", "q": "last sell ticket: realized"}
+{"i": "last-sale-gain", "q": "Most recent disposal, net result vs. carrying cost"}
+{"i": "cash-share-deposit", "q": "Pro forma cash weight after {USD} contribution"}
+{"i": "cash-share-deposit", "q": "(cash + {USD}) / (total + {USD})"}
+{"i": "cash-share-deposit", "q": "wire in {USD}, cash % of NAV"}
+{"i": "cash-share-deposit", "q": "Cash allocation post-funding, {USD} undeployed"}
+{"i": "cash-share-deposit", "q": "fund acct {USD} stay flat, cash %?"}
+{"i": "cash-share-deposit", "q": "Cash-to-total ratio assuming a {USD} inflow held uninvested"}
+{"i": "cash-share-deposit", "q": "cash % on a {USD} inflow instead", "f": true}
+{"i": "cash-share-deposit", "q": "Scenario: {USD} ACH in, zero trades. Cash percentage of account value"}
+{"i": "group-share-deposit", "q": "Pro forma {GROUP} weight, {USD} contribution held in cash"}
+{"i": "group-share-deposit", "q": "{GROUP} / (total + {USD}) as a percentage"}
+{"i": "group-share-deposit", "q": "wire {USD}, no trades, {GROUP} % of NAV"}
+{"i": "group-share-deposit", "q": "Dilution of {GROUP} allocation from a {USD} uninvested inflow"}
+{"i": "group-share-deposit", "q": "{GROUP} exposure % post {USD} funding, undeployed"}
+{"i": "group-share-deposit", "q": "Resulting allocation to {GROUP} when the denominator grows by {USD} cash"}
+{"i": "group-share-deposit", "q": "same deposit, {GROUP} weight", "f": true}
+{"i": "group-share-deposit", "q": "Scenario: {USD} ACH in and parked. {GROUP} percentage of account value"}
+{"i": "move-between-groups", "q": "Rotate {USD} {GROUP} -> {GROUP2}, resulting weights"}
+{"i": "move-between-groups", "q": "Pro forma allocation, {GROUP} and {GROUP2}, after a {USD} reallocation from the former to the latter"}
+{"i": "move-between-groups", "q": "{USD} rotation out of {GROUP} into {GROUP2}, % each"}
+{"i": "move-between-groups", "q": "{GROUP} -{USD}, {GROUP2} +{USD}, recompute both weights"}
+{"i": "move-between-groups", "q": "Weights of both sleeves following a {USD} transfer, {GROUP} to {GROUP2}"}
+{"i": "move-between-groups", "q": "dump {USD} {GROUP}, load {GROUP2}, new alloc on the two"}
+{"i": "move-between-groups", "q": "same rotation but {USD}, both weights", "f": true}
+{"i": "move-between-groups", "q": "Post-switch asset allocation: source {GROUP}, destination {GROUP2}, notional {USD}"}
+{"i": "move-cash-to-group", "q": "Deploy {USD} cash into {GROUP}, resulting weights for both"}
+{"i": "move-cash-to-group", "q": "cash -{USD}, {GROUP} +{USD}, recompute allocation"}
+{"i": "move-cash-to-group", "q": "Pro forma cash and {GROUP} percentages after investing {USD} from cash"}
+{"i": "move-cash-to-group", "q": "{USD} dry powder -> {GROUP}, cash % / {GROUP} %"}
+{"i": "move-cash-to-group", "q": "Reallocation of {USD} from cash equivalents to {GROUP}: ending weights of each"}
+{"i": "move-cash-to-group", "q": "sweep {USD} out of cash, long {GROUP}, both weights"}
+{"i": "move-cash-to-group", "q": "size that cash deployment at {USD}, both weights", "f": true}
+{"i": "move-cash-to-group", "q": "Scenario: funding source cash, destination {GROUP}, amount {USD}. Allocation of the pair"}
+{"i": "cash-share-buy", "q": "Residual cash weight after {USD} {SYM} purchase"}
+{"i": "cash-share-buy", "q": "(cash - {USD}) / total once {SYM} fills"}
+{"i": "cash-share-buy", "q": "long {USD} {SYM}, cash % remaining"}
+{"i": "cash-share-buy", "q": "Pro forma cash allocation, buy order {SYM}, notional {USD}"}
+{"i": "cash-share-buy", "q": "BTO {USD} {SYM}, cash % of NAV post fill"}
+{"i": "cash-share-buy", "q": "Cash-to-account ratio following acquisition of {SYM} for {USD}"}
+{"i": "cash-share-buy", "q": "cash % if that buy is {USD}", "f": true}
+{"i": "cash-share-buy", "q": "{SYM} add of {USD}: percent of book left in cash"}
+{"i": "cash-share-sell", "q": "Pro forma cash weight, {USD} {SYM} liquidated"}
+{"i": "cash-share-sell", "q": "(cash + {USD} proceeds from {SYM}) / total"}
+{"i": "cash-share-sell", "q": "scale out {USD} {SYM}, cash % of NAV"}
+{"i": "cash-share-sell", "q": "Cash allocation following partial disposition of {SYM}, proceeds {USD}"}
+{"i": "cash-share-sell", "q": "STC {USD} {SYM}, resulting cash %"}
+{"i": "cash-share-sell", "q": "Cash-to-account ratio after raising {USD} from {SYM}"}
+{"i": "cash-share-sell", "q": "trim {USD} of it, cash % after", "f": true}
+{"i": "cash-share-sell", "q": "raise {USD} out of {SYM}: percent of book in cash"}
+{"i": "sold-worth-sym", "q": "Opportunity cost of exiting {SYM}, mark to market"}
+{"i": "sold-worth-sym", "q": "{SYM} disposed shares × last price vs proceeds"}
+{"i": "sold-worth-sym", "q": "sold {SYM} too early? MTM on the exited shares"}
+{"i": "sold-worth-sym", "q": "Current market value of {SYM} shares previously disposed of"}
+{"i": "sold-worth-sym", "q": "{SYM} exits marked at last"}
+{"i": "sold-worth-sym", "q": "Hold-vs-sell differential on my closed {SYM} shares"}
+{"i": "sold-worth-sym", "q": "mark those exited shares at last", "f": true}
+{"i": "sold-worth-sym", "q": "paper value today, {SYM} already cashed out"}
+{"i": "sold-worth-all", "q": "Aggregate opportunity cost, all exits {TIME}, marked to market"}
+{"i": "sold-worth-all", "q": "sum(shares_sold × last_price) vs total proceeds"}
+{"i": "sold-worth-all", "q": "all exits {TIME} marked at last"}
+{"i": "sold-worth-all", "q": "Current market value of every share disposed of {TIME}"}
+{"i": "sold-worth-all", "q": "Hold-vs-sell differential, entire disposal history"}
+{"i": "sold-worth-all", "q": "mtm on closed book"}
+{"i": "sold-worth-all", "q": "Foregone value on dispositions {TIME}, all tickers"}
+{"i": "sold-worth-all", "q": "extend that hindsight mark to all my exits", "f": true}
+{"i": "company-name", "q": "{SYM} issuer name"}
+{"i": "company-name", "q": "ticker lookup {SYM}"}
+{"i": "company-name", "q": "Legal entity for symbol {SYM}"}
+{"i": "company-name", "q": "{SYM} = ?"}
+{"i": "company-name", "q": "security description, {SYM}"}
+{"i": "company-name", "q": "Resolve {SYM} to company name"}
+{"i": "company-name", "q": "issuer behind that ticker", "f": true}
+{"i": "company-name", "q": "Issuer column for {SYM}"}
+{"i": "gain-div-sym", "q": "{SYM} total return, unrealized + dividends received"}
+{"i": "gain-div-sym", "q": "Dividend-inclusive gain on {SYM}, in dollars"}
+{"i": "gain-div-sym", "q": "{SYM} TR since entry"}
+{"i": "gain-div-sym", "q": "{SYM}: market value minus basis plus distributions"}
+{"i": "gain-div-sym", "q": "{SYM} pnl w/ divs"}
+{"i": "gain-div-sym", "q": "Capital appreciation and dividend income combined, {SYM}"}
+{"i": "gain-div-sym", "q": "its gain on a total-return basis", "f": true}
+{"i": "gain-div-sym", "q": "{SYM} unrealized G/L adjusted for dividends collected"}
+{"i": "gain-div-all", "q": "Portfolio total return, unrealized plus dividends"}
+{"i": "gain-div-all", "q": "open pnl + divs, whole book"}
+{"i": "gain-div-all", "q": "Dividend-inclusive gain across all current positions"}
+{"i": "gain-div-all", "q": "sum(unrealized_gain + dividends_received), all holdings"}
+{"i": "gain-div-all", "q": "Aggregate capital appreciation and dividend income, positions currently held"}
+{"i": "gain-div-all", "q": "book TR in dollars"}
+{"i": "gain-div-all", "q": "gross that up for dividends, portfolio level", "f": true}
+{"i": "gain-div-all", "q": "Total unrealized G/L adjusted for distributions, entire portfolio"}
+{"i": "percent-of-dividends", "q": "{PCT} × dividend receipts {TIME}"}
+{"i": "percent-of-dividends", "q": "Withholding reserve at {PCT} of dividends {TIME}"}
+{"i": "percent-of-dividends", "q": "divs * {PCT}"}
+{"i": "percent-of-dividends", "q": "Tax provision, {PCT} rate applied to dividend income only"}
+{"i": "percent-of-dividends", "q": "{PCT} haircut on divs {TIME}, dollar amount"}
+{"i": "percent-of-dividends", "q": "Dollar value of {PCT} of gross distributions received"}
+{"i": "percent-of-dividends", "q": "apply {PCT} to that dividend total", "f": true}
+{"i": "percent-of-dividends", "q": "Accrue {PCT} against dividends {TIME}"}
+{"i": "percent-of-income", "q": "{PCT} × (dividends + interest + lending) {TIME}"}
+{"i": "percent-of-income", "q": "Tax reserve at {PCT} of total investment income {TIME}"}
+{"i": "percent-of-income", "q": "Provision of {PCT} on all income: dividends, interest, securities lending"}
+{"i": "percent-of-income", "q": "total_income * {PCT}"}
+{"i": "percent-of-income", "q": "{PCT} of aggregate account income {TIME}, dollar amount"}
+{"i": "percent-of-income", "q": "est. tax set-aside, {PCT}, all income streams"}
+{"i": "percent-of-income", "q": "apply {PCT} to total income, not just the divs", "f": true}
+{"i": "percent-of-income", "q": "Accrue {PCT} against combined income {TIME}"}
+{"i": "percent-of-dividends-less", "q": "({PCT} × dividends {TIME}) − {USD}"}
+{"i": "percent-of-dividends-less", "q": "Balance due: {PCT} of dividends {TIME}, net of {USD} prepaid"}
+{"i": "percent-of-dividends-less", "q": "Tax at {PCT} on dividends {TIME} less {USD} withheld"}
+{"i": "percent-of-dividends-less", "q": "divs {TIME} @ {PCT}, credit {USD}, remainder"}
+{"i": "percent-of-dividends-less", "q": "Outstanding accrual on dividends {TIME}, rate {PCT}, payments to date {USD}"}
+{"i": "percent-of-dividends-less", "q": "{PCT} reserve on divs {TIME}, {USD} funded, shortfall"}
+{"i": "percent-of-dividends-less", "q": "now net the {USD} already remitted", "f": true}
+{"i": "percent-of-dividends-less", "q": "Dividend liability {TIME} at {PCT} after applying a {USD} estimated payment"}
+{"i": "average-before-buy", "q": "{SYM} average basis prior to latest lot"}
+{"i": "average-before-buy", "q": "{SYM} cost/share, ex most recent acquisition"}
+{"i": "average-before-buy", "q": "pre-add avg {SYM}"}
+{"i": "average-before-buy", "q": "Weighted average cost of {SYM} immediately preceding the final purchase"}
+{"i": "average-before-buy", "q": "{SYM} avg_cost at n-1 buys"}
+{"i": "average-before-buy", "q": "{SYM} avg before last fill"}
+{"i": "average-before-buy", "q": "and the pre-add average", "f": true}
+{"i": "average-before-buy", "q": "Opening {SYM} average cost, i.e. as of just before the latest buy"}
+{"i": "buy-changed-average", "q": "{SYM} avg cost delta from latest lot"}
+{"i": "buy-changed-average", "q": "Impact of most recent {SYM} acquisition on weighted average basis"}
+{"i": "buy-changed-average", "q": "last {SYM} add, avg moved by"}
+{"i": "buy-changed-average", "q": "{SYM} avg_cost_after minus avg_cost_before, final buy"}
+{"i": "buy-changed-average", "q": "Change in {SYM} per-share basis attributable to the latest purchase"}
+{"i": "buy-changed-average", "q": "{SYM} DCA effect of last fill"}
+{"i": "buy-changed-average", "q": "delta on the average from that last add", "f": true}
+{"i": "buy-changed-average", "q": "last {SYM} fill: averaged up or down, cents per share"}
+{"i": "div-changes-sym", "q": "{SYM} dividend, payment-over-payment change"}
+{"i": "div-changes-sym", "q": "{SYM} div deltas by pay date"}
+{"i": "div-changes-sym", "q": "Sequential variance in {SYM} distributions received"}
+{"i": "div-changes-sym", "q": "{SYM} payouts with lag-1 difference"}
+{"i": "div-changes-sym", "q": "{SYM} div hikes and cuts, each payment vs prior"}
+{"i": "div-changes-sym", "q": "Period-on-period growth of each {SYM} dividend receipt"}
+{"i": "div-changes-sym", "q": "its dividend, sequential change per payment", "f": true}
+{"i": "div-changes-sym", "q": "{SYM}: pay date, amount, change vs previous"}
+{"i": "losers-value", "q": "Market value of positions with unrealized losses"}
+{"i": "losers-value", "q": "total market value filtered to unrealized losses"}
+{"i": "losers-value", "q": "MV of bags"}
+{"i": "losers-value", "q": "red positions, total market value"}
+{"i": "losers-value", "q": "Fair value of holdings carried below cost"}
+{"i": "losers-value", "q": "capital still tied up in underwater names, at market"}
+{"i": "losers-value", "q": "MV, losers bucket only"}
+{"i": "losers-value", "q": "Exposure to loss positions, current mark"}
+{"i": "losers-cost", "q": "Aggregate cost basis of positions with unrealized losses"}
+{"i": "losers-cost", "q": "total cost_basis filtered to negative unrealized"}
+{"i": "losers-cost", "q": "basis on the bags"}
+{"i": "losers-cost", "q": "red positions, total cost basis"}
+{"i": "losers-cost", "q": "Acquisition cost of holdings now valued below book"}
+{"i": "losers-cost", "q": "capital deployed in underwater names, at cost"}
+{"i": "losers-cost", "q": "basis for that losing bucket", "f": true}
+{"i": "losers-cost", "q": "Tax basis subtotal, loss positions only"}
+{"i": "winners-value", "q": "Market value of positions with unrealized gains"}
+{"i": "winners-value", "q": "total market value filtered to unrealized gains"}
+{"i": "winners-value", "q": "MV of green names"}
+{"i": "winners-value", "q": "Fair value of appreciated holdings"}
+{"i": "winners-value", "q": "in-the-money positions, total at market"}
+{"i": "winners-value", "q": "Exposure to gain positions, current mark"}
+{"i": "winners-value", "q": "MV, winners bucket only"}
+{"i": "winners-value", "q": "Subtotal of current value, holdings trading above basis"}
+{"i": "winners-cost", "q": "Aggregate cost basis of positions with unrealized gains"}
+{"i": "winners-cost", "q": "total cost_basis filtered to positive unrealized"}
+{"i": "winners-cost", "q": "basis on green names"}
+{"i": "winners-cost", "q": "Acquisition cost of appreciated holdings"}
+{"i": "winners-cost", "q": "capital deployed in winners, at cost"}
+{"i": "winners-cost", "q": "Tax basis subtotal, gain positions only"}
+{"i": "winners-cost", "q": "basis for that winning bucket", "f": true}
+{"i": "winners-cost", "q": "Book value of holdings trading above basis"}
+{"i": "split-groups", "q": "Equalization payment: party A retains {GROUP}, party B receives {GROUP2}"}
+{"i": "split-groups", "q": "abs({GROUP} - {GROUP2}) / 2, settlement between two parties"}
+{"i": "split-groups", "q": "Divorce settlement true-up, client keeps {GROUP}, spouse takes {GROUP2}"}
+{"i": "split-groups", "q": "In-kind division, {GROUP} to me, {GROUP2} to counterparty, cash equalizer"}
+{"i": "split-groups", "q": "partner buyout, i hold {GROUP} they hold {GROUP2}, true-up amount"}
+{"i": "split-groups", "q": "Balancing payment where I retain {GROUP} and the other beneficiary is assigned {GROUP2}"}
+{"i": "split-groups", "q": "asset division equalizer: {GROUP} mine, {GROUP2} theirs"}
+{"i": "split-groups", "q": "Estate split, {GROUP} to heir 1 (me), {GROUP2} to heir 2, equalizing transfer"}
+{"i": "split-half", "q": "Shortfall of {GROUP} against a 50% share of the account, awarded to spouse"}
+{"i": "split-half", "q": "0.5 × total − {GROUP}"}
+{"i": "split-half", "q": "Spouse awarded {GROUP} in kind, residual due to reach 50% of the account"}
+{"i": "split-half", "q": "{GROUP} to counterparty, top-up to half of NAV"}
+{"i": "split-half", "q": "True-up to a 50/50 account split when the other side receives {GROUP}"}
+{"i": "split-half", "q": "{GROUP} vs 50% of book, gap"}
+{"i": "split-half", "q": "50% true-up, {GROUP} going to the other side"}
+{"i": "split-half", "q": "Half-interest entitlement less {GROUP} transferred, balance owing"}
+{"i": "buys-best", "q": "top entry {TIME} by % since fill"}
+{"i": "buys-best", "q": "Best-performing purchase lot, all tickers"}
+{"i": "buys-best", "q": "argmax(return_since_purchase) over buy transactions {TIME}"}
+{"i": "buys-best", "q": "best fill of my career"}
+{"i": "buys-best", "q": "Acquisition with the highest subsequent appreciation {TIME}"}
+{"i": "buys-best", "q": "rank buy orders by return since execution, #1"}
+{"i": "buys-best", "q": "best entry among those buys", "f": true}
+{"i": "buys-best", "q": "Highest-returning tax lot acquired {TIME}"}
+{"i": "buys-worst", "q": "bottom entry {TIME} by % since fill"}
+{"i": "buys-worst", "q": "Worst-performing purchase lot, all tickers"}
+{"i": "buys-worst", "q": "argmin(return_since_purchase) over buy transactions {TIME}"}
+{"i": "buys-worst", "q": "worst fill of my career"}
+{"i": "buys-worst", "q": "Acquisition with the steepest subsequent decline {TIME}"}
+{"i": "buys-worst", "q": "rank buy orders by return since execution, last place"}
+{"i": "buys-worst", "q": "worst entry among those buys", "f": true}
+{"i": "buys-worst", "q": "Lowest-returning tax lot acquired {TIME}"}
+{"i": "buys-best-sym", "q": "{SYM} lots ranked by return, top one"}
+{"i": "buys-best-sym", "q": "best {SYM} fill by % since execution"}
+{"i": "buys-best-sym", "q": "Highest-returning {SYM} tax lot"}
+{"i": "buys-best-sym", "q": "{SYM}: buy with max(gain_pct)"}
+{"i": "buys-best-sym", "q": "strongest {SYM} entry, pct"}
+{"i": "buys-best-sym", "q": "{SYM} acquisition showing the greatest appreciation to date"}
+{"i": "buys-best-sym", "q": "best performer among its lots", "f": true}
+{"i": "buys-best-sym", "q": "Which {SYM} tranche leads on performance"}
+{"i": "account-divided", "q": "Account value / {N}"}
+{"i": "account-divided", "q": "NAV ÷ {N}"}
+{"i": "account-divided", "q": "Pro rata share, {N} equal beneficiaries, total account"}
+{"i": "account-divided", "q": "per-head value of the account, {N} heirs"}
+{"i": "account-divided", "q": "1/{N} of total equity"}
+{"i": "account-divided", "q": "Equal distribution of account assets among {N} parties, amount per party"}
+{"i": "account-divided", "q": "total_value / {N} instead", "f": true}
+{"i": "account-divided", "q": "net liq over {N}"}
+{"i": "usd-divided", "q": "quotient, {USD} by {N}"}
+{"i": "usd-divided", "q": "{USD} pro rata, {N} parties"}
+{"i": "usd-divided", "q": "{USD} spread evenly across {N} tranches, size each"}
+{"i": "usd-divided", "q": "{USD} apportioned equally, {N} cost centers, amount each"}
+{"i": "usd-divided", "q": "1/{N} of {USD}"}
+{"i": "usd-divided", "q": "Straight-line {USD} over {N} periods, per period"}
+{"i": "usd-divided", "q": "divide that by {N}", "f": true}
+{"i": "usd-divided", "q": "per-unit allocation: {USD}, {N} equal units"}
+{"i": "last-buy-vs-average", "q": "last {SYM} fill vs avg cost, above or below"}
+{"i": "last-buy-vs-average", "q": "{SYM} latest lot price minus average basis"}
+{"i": "last-buy-vs-average", "q": "Most recent {SYM} acquisition price relative to weighted average cost"}
+{"i": "last-buy-vs-average", "q": "{SYM} last_buy_price < avg_cost ?"}
+{"i": "last-buy-vs-average", "q": "{SYM} last add under basis?"}
+{"i": "last-buy-vs-average", "q": "Discount or premium to average cost on final {SYM} purchase"}
+{"i": "last-buy-vs-average", "q": "was that last fill under my avg", "f": true}
+{"i": "last-buy-vs-average", "q": "spread, latest {SYM} execution to current average"}
+{"i": "if-bought-then", "q": "Backtest: long {SHARES} {SYM} {TIME}, value at last"}
+{"i": "if-bought-then", "q": "{SHARES} sh {SYM}, hypothetical entry {TIME}, MTM"}
+{"i": "if-bought-then", "q": "Hypothetical acquisition of {SHARES} {SYM} shares {TIME}, current market value"}
+{"i": "if-bought-then", "q": "{SHARES} × ({SYM} last − {SYM} close {TIME})"}
+{"i": "if-bought-then", "q": "missed trade: {SHARES} {SYM} {TIME}, pnl today"}
+{"i": "if-bought-then", "q": "Paper position, {SYM}, qty {SHARES}, entry date {TIME}, present value"}
+{"i": "if-bought-then", "q": "same name, {SHARES} sh entered {TIME}, value now", "f": true}
+{"i": "if-bought-then", "q": "counterfactual {SYM} lot, {SHARES} units {TIME}, marked now"}
+{"i": "if-put-then", "q": "Backtest: {USD} lump sum in {SYM} {TIME}, ending value"}
+{"i": "if-put-then", "q": "{USD} notional {SYM}, hypothetical entry {TIME}, MTM"}
+{"i": "if-put-then", "q": "{USD} × ({SYM} last / {SYM} close {TIME})"}
+{"i": "if-put-then", "q": "growth of {USD}, {SYM}, start {TIME}"}
+{"i": "if-put-then", "q": "Hypothetical {USD} allocation to {SYM} {TIME}, current market value"}
+{"i": "if-put-then", "q": "missed trade: {USD} of {SYM} {TIME}, worth at last"}
+{"i": "if-put-then", "q": "same backtest, {USD} notional, start {TIME}", "f": true}
+{"i": "if-put-then", "q": "counterfactual {SYM} investment, principal {USD}, inception {TIME}, terminal value"}
+{"i": "if-bought-at-average", "q": "{SHARES} × ({SYM} last − my avg cost)"}
+{"i": "if-bought-at-average", "q": "Hypothetical {SHARES} additional {SYM} shares at average basis, unrealized gain on the increment"}
+{"i": "if-bought-at-average", "q": "size up {SYM} by {SHARES} at avg, incremental pnl"}
+{"i": "if-bought-at-average", "q": "Incremental unrealized G/L: {SYM}, qty +{SHARES}, entry = average cost"}
+{"i": "if-bought-at-average", "q": "{SHARES} extra sh {SYM} filled at basis, open profit"}
+{"i": "if-bought-at-average", "q": "undersized {SYM}: pnl left behind on {SHARES} more at avg"}
+{"i": "if-bought-at-average", "q": "do {SHARES} additional at basis, incremental gain only", "f": true}
+{"i": "if-bought-at-average", "q": "Marginal gain from a {SHARES}-share larger {SYM} position, cost basis per share unchanged"}
+{"i": "div-split-cash", "q": "Incremental annual dividends, cash deployed 50/50 {SYM}/{SYM2}"}
+{"i": "div-split-cash", "q": "0.5·cash·yield({SYM}) + 0.5·cash·yield({SYM2})"}
+{"i": "div-split-cash", "q": "cash equal-weight {SYM} + {SYM2}, added div income p.a."}
+{"i": "div-split-cash", "q": "Forward annual dividend uplift from investing all cash equally in {SYM} and {SYM2}"}
+{"i": "div-split-cash", "q": "deploy cash half {SYM} half {SYM2}, annual div pickup"}
+{"i": "div-split-cash", "q": "yield pickup in dollars: cash into {SYM}, {SYM2}, equal legs"}
+{"i": "div-split-cash", "q": "{SYM} and {SYM2} as equal legs funded by all cash, annual div uplift"}
+{"i": "div-split-cash", "q": "Projected yearly dividend increase, uninvested balance allocated evenly: {SYM}, {SYM2}"}
+{"i": "streak-loss", "q": "cumulative loss, current down streak"}
+{"i": "streak-loss", "q": "pnl since streak of red closes began"}
+{"i": "streak-loss", "q": "sum(daily_change) over the ongoing run of negative days"}
+{"i": "streak-loss", "q": "Aggregate decline across consecutive losing sessions to date"}
+{"i": "streak-loss", "q": "$ bled this red streak"}
+{"i": "streak-loss", "q": "Dollar drawdown over present consecutive down sessions"}
+{"i": "streak-loss", "q": "dollar cost of that streak so far", "f": true}
+{"i": "streak-loss", "q": "Active losing run: total P&L impact"}
+{"i": "today-down-without", "q": "decliners today ex-{SYM}"}
+{"i": "today-down-without", "q": "negative day_change, symbol not {SYM}"}
+{"i": "today-down-without", "q": "red on the day, strip {SYM}"}
+{"i": "today-down-without", "q": "Positions with negative daily change, {SYM} excluded"}
+{"i": "today-down-without", "q": "today's laggards ex {SYM}"}
+{"i": "today-down-without", "q": "Intraday decliners in the book, filter out {SYM}"}
+{"i": "today-down-without", "q": "same decliners list ex-{SYM}", "f": true}
+{"i": "today-down-without", "q": "names trading lower this session, {SYM} omitted"}
+{"i": "today-up-without", "q": "advancers today ex-{SYM}"}
+{"i": "today-up-without", "q": "positive day_change, symbol not {SYM}"}
+{"i": "today-up-without", "q": "green on the day, strip {SYM}"}
+{"i": "today-up-without", "q": "Positions with positive daily change, {SYM} excluded"}
+{"i": "today-up-without", "q": "today's leaders ex {SYM}"}
+{"i": "today-up-without", "q": "Intraday advancers in the book, filter out {SYM}"}
+{"i": "today-up-without", "q": "same advancers list ex-{SYM}", "f": true}
+{"i": "today-up-without", "q": "names trading higher this session, {SYM} omitted"}
+{"i": "median-holding", "q": "median(market_value) across positions"}
+{"i": "median-holding", "q": "50th percentile position size"}
+{"i": "median-holding", "q": "P50 holding by market value"}
+{"i": "median-holding", "q": "Median position, name and value"}
+{"i": "median-holding", "q": "median line item on the book"}
+{"i": "median-holding", "q": "middle-ranked position by MV"}
+{"i": "median-holding", "q": "median rather than mean", "f": true}
+{"i": "median-holding", "q": "Second-quartile cutoff of holding sizes"}
+{"i": "gain-by-group", "q": "Unrealized G/L by asset class"}
+{"i": "gain-by-group", "q": "select asset_type, sum(gain) group by asset_type"}
+{"i": "gain-by-group", "q": "open pnl per sleeve"}
+{"i": "gain-by-group", "q": "Unrealized gain subtotals: equities, ETFs, crypto"}
+{"i": "gain-by-group", "q": "pnl breakdown equities / etf / crypto"}
+{"i": "gain-by-group", "q": "P&L attribution by security type"}
+{"i": "gain-by-group", "q": "pivot that gain by asset class", "f": true}
+{"i": "gain-by-group", "q": "Asset class | unrealized gain"}
+{"i": "groups-then", "q": "Asset class balances, {TIME} vs current"}
+{"i": "groups-then", "q": "market value by asset type, two columns: {TIME}, today"}
+{"i": "groups-then", "q": "Comparative balances per sleeve {TIME} and at present"}
+{"i": "groups-then", "q": "equities / etf / crypto / cash MV {TIME} vs live"}
+{"i": "groups-then", "q": "Snapshot comparison by asset class, base date {TIME}"}
+{"i": "groups-then", "q": "sleeve values {TIME} -> now"}
+{"i": "groups-then", "q": "all sleeves, {TIME} column beside a current column"}
+{"i": "groups-then", "q": "Opening ({TIME}) and closing (today) value, every asset category"}
+{"i": "group-value-then", "q": "{GROUP} market value as of {TIME}"}
+{"i": "group-value-then", "q": "{GROUP} MV {TIME}"}
+{"i": "group-value-then", "q": "Historical balance, {GROUP} sleeve, {TIME}"}
+{"i": "group-value-then", "q": "sum(value) where type = {GROUP}, snapshot {TIME}"}
+{"i": "group-value-then", "q": "{GROUP} exposure in dollars {TIME}"}
+{"i": "group-value-then", "q": "Closing value of {GROUP} positions {TIME}"}
+{"i": "group-value-then", "q": "that sleeve's MV {TIME}", "f": true}
+{"i": "group-value-then", "q": "{GROUP} mark {TIME}"}
+{"i": "invested-value-then", "q": "Invested assets ex-cash {TIME}"}
+{"i": "invested-value-then", "q": "total market value less cash, snapshot {TIME}"}
+{"i": "invested-value-then", "q": "Securities at market {TIME}, cash excluded"}
+{"i": "invested-value-then", "q": "gross long MV {TIME}"}
+{"i": "invested-value-then", "q": "ex-cash NAV {TIME}"}
+{"i": "invested-value-then", "q": "Aggregate position value {TIME}, net of cash balance"}
+{"i": "invested-value-then", "q": "strip cash out of that {TIME} figure", "f": true}
+{"i": "invested-value-then", "q": "deployed capital at market {TIME}, no cash line"}
+{"i": "price-for-weight", "q": "Implied {SYM} price at a {PCT} portfolio weight"}
+{"i": "price-for-weight", "q": "{SYM} px where weight = {PCT}, share count fixed"}
+{"i": "price-for-weight", "q": "solve P: shares × P / total = {PCT}, {SYM}"}
+{"i": "price-for-weight", "q": "{SYM} breaches {PCT} concentration at what px"}
+{"i": "price-for-weight", "q": "Concentration limit {PCT}: trigger price for {SYM}, no trades"}
+{"i": "price-for-weight", "q": "{SYM} level for {PCT} of NAV, price drift only"}
+{"i": "price-for-weight", "q": "trigger px for {PCT} instead", "f": true}
+{"i": "price-for-weight", "q": "Per-share value at which {SYM} constitutes {PCT} of account assets"}
+{"i": "direct-and-funds", "q": "Direct equity ∩ ETF constituents"}
+{"i": "direct-and-funds", "q": "look-through overlap, single names vs ETFs"}
+{"i": "direct-and-funds", "q": "Issuers held both directly and via pooled vehicles"}
+{"i": "direct-and-funds", "q": "inner join my stocks on fund holdings"}
+{"i": "direct-and-funds", "q": "single names double-counted through ETFs"}
+{"i": "direct-and-funds", "q": "Duplicate issuer exposure: direct positions and fund look-through"}
+{"i": "direct-and-funds", "q": "limit look-through to names I also hold outright", "f": true}
+{"i": "direct-and-funds", "q": "stock picks already in ETF baskets, list"}
+{"i": "today-moved-under", "q": "abs(day_change_pct) < {PCT}"}
+{"i": "today-moved-under", "q": "names inside ±{PCT} on the session"}
+{"i": "today-moved-under", "q": "flat tape names, sub-{PCT} move today"}
+{"i": "today-moved-under", "q": "Positions with absolute daily change below {PCT}"}
+{"i": "today-moved-under", "q": "rangebound today, |chg| under {PCT}"}
+{"i": "today-moved-under", "q": "Holdings with immaterial daily variance, threshold {PCT}"}
+{"i": "today-moved-under", "q": "tighten the daily band to ±{PCT}", "f": true}
+{"i": "today-moved-under", "q": "low movers screen, daily, max {PCT} in either direction"}
+{"i": "div-of-amount", "q": "Dividend receipt of {USD}, identify payer"}
+{"i": "div-of-amount", "q": "dividends where amount = {USD}"}
+{"i": "div-of-amount", "q": "{USD} div, ticker and pay date"}
+{"i": "div-of-amount", "q": "Reconcile a {USD} dividend credit to its issuer"}
+{"i": "div-of-amount", "q": "{USD} div hit the acct, source?"}
+{"i": "div-of-amount", "q": "Unidentified distribution {USD}, match to security"}
+{"i": "div-of-amount", "q": "trace the {USD} dividend line too", "f": true}
+{"i": "div-of-amount", "q": "payer lookup by exact dividend amount {USD}"}
+{"i": "div-with-expected", "q": "Dividends {TIME}, actual + forecast, vs {TIME2} actual"}
+{"i": "div-with-expected", "q": "received_plus_pending {TIME} − received {TIME2}, dividends"}
+{"i": "div-with-expected", "q": "run-rate divs {TIME} incl scheduled vs {TIME2}"}
+{"i": "div-with-expected", "q": "Dividend income {TIME} including accrued and announced payments, comparative {TIME2}"}
+{"i": "div-with-expected", "q": "full-period div estimate {TIME}, variance to {TIME2}"}
+{"i": "div-with-expected", "q": "divs {TIME} booked + upcoming, % vs {TIME2}"}
+{"i": "div-with-expected", "q": "include the remaining scheduled divs, then comp to {TIME2}", "f": true}
+{"i": "div-with-expected", "q": "Dividend outlook {TIME} with outstanding payments, benchmarked to {TIME2}"}
+{"i": "monthly-needed", "q": "Required monthly contribution, target {USD}, horizon {TIME}, zero return"}
+{"i": "monthly-needed", "q": "({USD} − balance) / months in {TIME}"}
+{"i": "monthly-needed", "q": "{USD} target, {TIME} horizon, monthly funding, no growth assumed"}
+{"i": "monthly-needed", "q": "Straight-line monthly deposits to {USD} over {TIME}"}
+{"i": "monthly-needed", "q": "monthly add, goal {USD}, {TIME} out, flat market"}
+{"i": "monthly-needed", "q": "Level monthly funding to close the gap to {USD} within {TIME}"}
+{"i": "monthly-needed", "q": "level monthly deposit, no return assumption, {USD} by end of {TIME}"}
+{"i": "monthly-needed", "q": "contribution schedule: {USD}, {TIME}, per-month figure"}
+{"i": "monthly-needed-growth", "q": "PMT(rate {PCT}, term {TIME}, FV {USD})"}
+{"i": "monthly-needed-growth", "q": "Required monthly contribution, target {USD}, horizon {TIME}, {PCT} annual return"}
+{"i": "monthly-needed-growth", "q": "monthly add to {USD}, {TIME} out, {PCT} CAGR"}
+{"i": "monthly-needed-growth", "q": "Solve for level monthly payment: FV {USD}, {TIME}, compounding at {PCT} p.a."}
+{"i": "monthly-needed-growth", "q": "sinking fund payment, {USD} due in {TIME}, earning {PCT}"}
+{"i": "monthly-needed-growth", "q": "DCA size per month for {USD} in {TIME} @ {PCT} annualized"}
+{"i": "monthly-needed-growth", "q": "redo that monthly deposit at {PCT} annual growth", "f": true}
+{"i": "monthly-needed-growth", "q": "Monthly funding requirement with {PCT} assumed yearly growth, goal {USD}, term {TIME}"}
+{"i": "interest-list", "q": "Interest income ledger {TIME}"}
+{"i": "interest-list", "q": "date, amount where type = interest"}
+{"i": "interest-list", "q": "Schedule of interest received {TIME}"}
+{"i": "interest-list", "q": "interest credits, line by line"}
+{"i": "interest-list", "q": "Transaction detail, interest only {TIME}"}
+{"i": "interest-list", "q": "cash sweep interest postings w/ dates"}
+{"i": "interest-list", "q": "break that interest out by posting", "f": true}
+{"i": "interest-list", "q": "INT entries {TIME}"}
+{"i": "up-over-pct", "q": "unrealized_pct > {PCT}"}
+{"i": "up-over-pct", "q": "Positions with unrealized gain exceeding {PCT}"}
+{"i": "up-over-pct", "q": "runners above +{PCT} from entry"}
+{"i": "up-over-pct", "q": "open winners > {PCT}"}
+{"i": "up-over-pct", "q": "Holdings appreciated by more than {PCT} over cost"}
+{"i": "up-over-pct", "q": "profit-taking screen, +{PCT} vs basis"}
+{"i": "up-over-pct", "q": "raise the gain filter to {PCT}", "f": true}
+{"i": "up-over-pct", "q": "names through my {PCT} profit target"}
+{"i": "down-over-pct", "q": "unrealized loss pct beyond {PCT}, list names"}
+{"i": "down-over-pct", "q": "Positions with unrealized loss exceeding {PCT}"}
+{"i": "down-over-pct", "q": "bags deeper than {PCT} from entry"}
+{"i": "down-over-pct", "q": "through a {PCT} stop vs cost, which names"}
+{"i": "down-over-pct", "q": "Holdings impaired by more than {PCT} relative to cost"}
+{"i": "down-over-pct", "q": "tax-loss harvest screen, loss over {PCT} of basis"}
+{"i": "down-over-pct", "q": "set the loss filter at {PCT}", "f": true}
+{"i": "down-over-pct", "q": "open losers beyond {PCT}"}
+{"i": "is-up-over", "q": "{SYM} unrealized > {PCT}?"}
+{"i": "is-up-over", "q": "{SYM} hit my {PCT} target from entry?"}
+{"i": "is-up-over", "q": "Does the unrealized gain on {SYM} exceed {PCT} of cost"}
+{"i": "is-up-over", "q": "{SYM} open gain over {PCT} y/n"}
+{"i": "is-up-over", "q": "{SYM} gain_pct >= {PCT}, true or false"}
+{"i": "is-up-over", "q": "{SYM} north of {PCT} vs basis?"}
+{"i": "is-up-over", "q": "does it clear {PCT} vs basis", "f": true}
+{"i": "is-up-over", "q": "Confirm {SYM} appreciation since acquisition is above {PCT}"}
+{"i": "buy-highest-price", "q": "max(buy_price) {SYM}"}
+{"i": "buy-highest-price", "q": "{SYM} highest fill, buy side"}
+{"i": "buy-highest-price", "q": "Highest per-share acquisition cost, {SYM}"}
+{"i": "buy-highest-price", "q": "{SYM} top tick I bought"}
+{"i": "buy-highest-price", "q": "{SYM} highest-basis lot, price per share"}
+{"i": "buy-highest-price", "q": "Peak purchase price among {SYM} lots"}
+{"i": "buy-highest-price", "q": "my highest fill on it", "f": true}
+{"i": "buy-highest-price", "q": "HIFO lead lot for {SYM}, unit cost"}
+{"i": "buy-lowest-price", "q": "min(buy_price) {SYM}"}
+{"i": "buy-lowest-price", "q": "{SYM} lowest fill, buy side"}
+{"i": "buy-lowest-price", "q": "Lowest per-share acquisition cost, {SYM}"}
+{"i": "buy-lowest-price", "q": "{SYM} bottom tick I bought"}
+{"i": "buy-lowest-price", "q": "{SYM} lowest-basis lot, price per share"}
+{"i": "buy-lowest-price", "q": "Floor purchase price among {SYM} lots"}
+{"i": "buy-lowest-price", "q": "my lowest fill on it", "f": true}
+{"i": "buy-lowest-price", "q": "{SYM} buys sorted by unit cost ascending, first row"}
+{"i": "best-week", "q": "max weekly pnl"}
+{"i": "best-week", "q": "Peak weekly gain, week ending and amount"}
+{"i": "best-week", "q": "resample('W').sum().max()"}
+{"i": "best-week", "q": "top week, $"}
+{"i": "best-week", "q": "Week with the highest net gain in account value"}
+{"i": "best-week", "q": "best 1W performance"}
+{"i": "best-week", "q": "weekly instead of daily, best one", "f": true}
+{"i": "best-week", "q": "Weekly P&L ranked descending, row 1"}
+{"i": "worst-week", "q": "min weekly pnl"}
+{"i": "worst-week", "q": "Largest weekly decline, week ending and amount"}
+{"i": "worst-week", "q": "resample('W').sum().min()"}
+{"i": "worst-week", "q": "bottom week, $"}
+{"i": "worst-week", "q": "Week with the greatest net loss in account value"}
+{"i": "worst-week", "q": "worst 1W performance"}
+{"i": "worst-week", "q": "weekly instead of daily, worst one", "f": true}
+{"i": "worst-week", "q": "Weekly P&L ranked ascending, row 1"}
+{"i": "streak-up", "q": "current win streak, sessions"}
+{"i": "streak-up", "q": "consecutive green closes, live count"}
+{"i": "streak-up", "q": "Count of successive positive sessions through today"}
+{"i": "streak-up", "q": "up-day streak length, trailing"}
+{"i": "streak-up", "q": "Uninterrupted daily gains to date, number of days"}
+{"i": "streak-up", "q": "green streak?"}
+{"i": "streak-up", "q": "live win streak, day count"}
+{"i": "streak-up", "q": "consecutive_up_days as of latest close"}
+{"i": "streak-longest", "q": "max consecutive red closes, all time"}
+{"i": "streak-longest", "q": "Longest run of successive negative sessions on record"}
+{"i": "streak-longest", "q": "max(losing_streak_length)"}
+{"i": "streak-longest", "q": "longest red streak, sessions"}
+{"i": "streak-longest", "q": "Historical maximum of consecutive daily declines"}
+{"i": "streak-longest", "q": "worst L streak in days, since inception"}
+{"i": "streak-longest", "q": "longest losing streak on file"}
+{"i": "streak-longest", "q": "peak count, back-to-back down sessions, full history"}
+{"i": "needed-rate", "q": "Required CAGR to {USD}, horizon {TIME}"}
+{"i": "needed-rate", "q": "RATE: PV current balance, FV {USD}, term {TIME}"}
+{"i": "needed-rate", "q": "implied annualized return, {USD} target, {TIME}"}
+{"i": "needed-rate", "q": "({USD} / balance)^(1/{TIME}) − 1"}
+{"i": "needed-rate", "q": "Annual growth rate necessary to attain {USD} within {TIME}"}
+{"i": "needed-rate", "q": "hurdle rate for {USD} in {TIME}"}
+{"i": "needed-rate", "q": "required CAGR if the horizon is {TIME} instead", "f": true}
+{"i": "needed-rate", "q": "Solve for i: account compounds to {USD} over {TIME}"}
+{"i": "sym-average-price", "q": "avg(close) {SYM} {TIME}"}
+{"i": "sym-average-price", "q": "{SYM} mean closing price {TIME}"}
+{"i": "sym-average-price", "q": "{SYM} avg px {TIME}, market not basis"}
+{"i": "sym-average-price", "q": "Arithmetic mean of {SYM} daily quotes {TIME}"}
+{"i": "sym-average-price", "q": "{SYM} SMA {TIME}"}
+{"i": "sym-average-price", "q": "Average fair market value per {SYM} share {TIME}"}
+{"i": "sym-average-price", "q": "its mean close {TIME}", "f": true}
+{"i": "sym-average-price", "q": "{SYM} period-average quote {TIME}"}
