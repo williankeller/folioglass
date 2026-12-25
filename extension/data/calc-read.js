@@ -462,7 +462,7 @@ function inContext(list, s, book) {
   const real = tokens.filter((t) => t.tag !== 'FILL' && t.tag !== 'POINTER');
   const mine = ME.test(s);
   if (!mine && !has('SYM', 'NUM') && (/^(what|whats)( is| are)? an? /.test(s) || (/^(what|whats)( is| are)? /.test(s) && real.length === 1 && has('GROUP', 'DIVIDEND', 'WASH', 'HARVEST', 'LENDING', 'YIELD', 'AVGCOST', 'UNREALIZED', 'REBALANCE', 'COST', 'BENCH', 'THROUGH', 'ONCOST')))) unclear('I can work out your numbers, but I don’t explain terms.');
-  if (/\b(does|do|did)\b.*\bmean\b/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');
+  if (/\b(does|do|did)\b.*\bmean\b/.test(s) && !/\bi mean\b/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');
   if (!mine && /^how (do|does) |^how (are|is) .*\bpaid\b/.test(s) && has('DIVIDEND', 'INTEREST', 'WASH', 'LENDING', 'YIELD', 'TAX', 'LOTS', 'HARVEST')) unclear('I can work out your numbers, but I don’t explain how things work.');
   if (/\b(a|the|us|one) dollar(?! (amount|value|figure))\b/.test(s) && !has('NUM')) unclear('I don’t follow currencies, only your account.');
   if (/\bdifference between an? [a-z]+ and an? [a-z]+$/.test(s)) unclear('I can work out your numbers, but I don’t explain terms.');

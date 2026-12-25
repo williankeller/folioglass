@@ -53,6 +53,7 @@ ul.plain{margin:10px 0 0;padding-left:20px}ul.plain li{padding:4px 0}
   <p class="soft">This runs the calculator that goes into the extension. The portfolio is made up; no real account is involved.</p>
   <form class="ask" id="form"><input id="q" autocomplete="off" aria-label="Your question" placeholder="How much have I made on NVDA?"><button class="main" id="go">Work it out</button></form>
   <div class="chips" id="chips"></div>
+  <p class="soft small">You can go on from an answer: “and Tesla?”, “in percent”, “since January?”. <button type="button" id="clear">Clear conversation</button></p>
 </div><div id="log" aria-live="polite"></div></section>
 
 <section class="band"><div>
@@ -93,7 +94,7 @@ $('chips').append(...EXAMPLES.map((x) => { const b = el('button', x); b.type = '
 let dbp = Promise.resolve(null);
 function ask(text) {
   const r = calculate(text, book, memory);
-  if (r.memory) memory = r.memory;
+  memory = r.memory; // what it was about, also when it was declined
   const card = el('article', null, `qa${r.status === 'declined' ? ' no' : ''}`);
   card.append(el('p', text, 'q'));
   for (const p of r.parts) {
@@ -129,6 +130,7 @@ function ask(text) {
   row.append(msg); card.append(row);
   $('log').prepend(card);
 }
+$('clear').onclick = () => { memory = null; $('log').replaceChildren(); $('q').focus(); };
 $('form').onsubmit = (e) => { e.preventDefault(); const t = $('q').value.trim(); if (!t) return $('q').focus(); ask(t); $('q').value = ''; };
 ask('How much am I up on Tesla, and what did I pay on average?');
 

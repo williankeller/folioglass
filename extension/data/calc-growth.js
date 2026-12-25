@@ -43,7 +43,7 @@ export function readGrowth(tokens, it = null) {
     if (t.tag === 'SYM') { syms.push(t); return '@s'; }
     if (t.tag === 'GROUP') { if (/^(stocks?|equities|equity)$/.test(t.low)) return 'stocks'; groups.push(t.group); return '@g'; }
     if (t.tag === 'TIME') { if (t.time.future && t.time.label === 'next year') { ahead = { n: 1, unit: 'year' }; return ''; } if (t.time.future && t.time.n) { ahead = { n: t.time.n, unit: t.time.unit }; return ''; } if (!t.time.today) bad = true; return 'today'; }
-    return t.low;
+    return t.low.replace(/#/g, 'number '); // "#1 position": a "#" stands for a number here
   }).join(' ').replace(/\s+/g, ' ').trim();
   if (/#\d+ of (my|the) (portfolio|account)/.test(s) ) return null;
   if (bad || PAST.test(s) || /^(am|is|are|have|has|do|does) /.test(s) || (/\bshould\b/.test(s) && !/\bhow (much|long) should i\b/.test(s))) return null;

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { calculate, makeBook } from '../../extension/data/calculator.js';
-import { openWeights, scoresFor, wordPieces } from '../../extension/data/reader-net.js';
+import { gramsOf, openWeights, scoresFor, secondOpinion, wordPieces } from '../../extension/data/reader-net.js';
 import { dated, slotsOf } from '../../extension/data/reader-slots.js';
 import { fitSlots, loadReader, makeMatcher, matchQuestion, timeFits, turnsIn, useMatcher, written } from '../../extension/data/reader.js';
 import { makeAccount } from '../fixtures/ask-account.mjs';
@@ -64,9 +64,11 @@ test('the weights compute here what they did in training', () => {
   const rows = JSON.parse(readFileSync(new URL('../fixtures/reader-check.json', import.meta.url)));
   assert.ok(rows.length >= 20);
   for (const r of rows) {
-    assert.deepEqual(wordPieces(r.text, weights.vocab).ids, r.ids.slice(0, r.second), r.text);
-    const got = scoresFor(r.ids, r.second, weights);
+    assert.deepEqual(wordPieces(r.text, weights.vocab).ids, r.ids, r.text);
+    const got = scoresFor(r.ids, weights);
     r.scores.forEach((v, i) => assert.ok(Math.abs(v - got[i]) < 0.01, `${r.text}: ${v} and ${got[i]}`));
+    const other = secondOpinion(gramsOf(r.text, weights.meta.bag.size), weights);
+    r.other.forEach((v, i) => assert.ok(Math.abs(v - other[i]) < 0.01, `second opinion, ${r.text}`));
   }
 });
 

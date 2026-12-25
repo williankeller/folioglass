@@ -3,12 +3,13 @@
 // extension's own reading (reader-slots.js, reader-net.js), so that training sees
 // exactly what the panel will see. Usage, from the repo's root:
 //   node scripts/ask-reader/prepare.mjs --data <folder of .jsonl> --base <bge-micro-v2 folder> --out <folder>
-//        [--hold writer1,writer2] [--copies 5] [--intents file] [--none file] [--seed 7]
+//        [--hold writer1,writer2] [--fold 2/6] [--copies 3] [--intents file] [--none file] [--seed 7]
+// --fold 2/6 also holds out every sixth line without an answer, from the second on.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { makeBook, calculate } from '../../extension/data/calculator.js';
 import { slotsOf } from '../../extension/data/reader-slots.js';
-import { wordPieces, normal } from '../../extension/data/reader-net.js';
+import { gramsOf, wordPieces, normal } from '../../extension/data/reader-net.js';
 import { fitSlots, placesOf, saidAs, turnsIn, written } from '../../extension/data/reader.js';
 import { makeAccount } from '../../test/fixtures/ask-account.mjs';
 import { dice, blur } from './noise.mjs';
@@ -18,8 +19,10 @@ const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); 
 const here = new URL('.', import.meta.url).pathname;
 const [data, base, out] = ['data', 'base', 'out'].map((n) => arg(n) ?? (() => { throw new Error(`--${n} is needed`); })());
 const hold = new Set((arg('hold', '') || '').split(',').filter(Boolean));
-const copies = Number(arg('copies', 5));
+const copies = Number(arg('copies', 3));
 const COMMON = Number(arg('words', 5000));
+const [fold, folds] = (arg('fold', '0/1')).split('/').map(Number);
+const GRAMS = 32768;
 const d = dice(Number(arg('seed', 7)));
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const listOf = (x) => (Array.isArray(x) ? x : x.intents ?? x.examples ?? x.none ?? Object.values(x));
@@ -77,22 +80,23 @@ const lines = [];
 const wrong = {};
 for (const f of existsSync(data) ? readdirSync(data).filter((x) => x.endsWith('.jsonl')).sort() : []) {
   const who = basename(f, '.jsonl');
+  let n = 0;
   for (const l of readFileSync(join(data, f), 'utf8').split('\n')) {
     if (!l.trim()) continue;
     let x;
     try { x = JSON.parse(l); } catch { wrong.unreadable = (wrong.unreadable ?? 0) + 1; continue; }
     if (x.i !== 'none' && !number.has(x.i)) { wrong[`unknown intent ${x.i}`] = (wrong[`unknown intent ${x.i}`] ?? 0) + 1; continue; }
-    if (typeof x.q === 'string' && x.q.trim()) lines.push({ who, i: x.i === 'none' ? -1 : number.get(x.i), q: x.q, f: !!x.f, c: x.c ?? null });
+    if (typeof x.q === 'string' && x.q.trim()) lines.push({ who, i: x.i === 'none' ? -1 : number.get(x.i), q: x.q, f: !!x.f, held: hold.has(who) || (x.i === 'none' && folds > 1 && n++ % folds === fold % folds), kind: x.kind ?? null });
   }
 }
-for (const [i, x] of intents.entries()) for (const q of [x.canonical, ...(x.examples ?? [])]) lines.push({ who: 'intents', i, q: typeof q === 'string' ? q : q.q, f: false, c: null });
+for (const [i, x] of intents.entries()) for (const q of [x.canonical, ...(x.examples ?? [])]) lines.push({ who: 'intents', i, q: typeof q === 'string' ? q : q.q, f: false, held: false });
 const noneFile = arg('none', join(here, 'none.json'));
-if (existsSync(noneFile)) for (const q of listOf(read(noneFile)).flatMap((x) => (typeof x === 'string' ? [x] : x.examples ?? [x.q ?? x.canonical])).filter(Boolean)) lines.push({ who: 'intents', i: -1, q, f: false, c: null });
+if (existsSync(noneFile)) for (const q of listOf(read(noneFile)).flatMap((x) => (typeof x === 'string' ? [x] : x.examples ?? [x.q ?? x.canonical])).filter(Boolean)) lines.push({ who: 'intents', i: -1, q, f: false, held: false });
 
 // Figures that writers use for a question without a place for them, twice or more: "the 30 day rule".
 const loose = {};
 for (const l of lines) {
-  if (l.i < 0 || hold.has(l.who)) continue;
+  if (l.i < 0 || l.held) continue;
   const values = valuesFor(l.q, d, intents[l.i]);
   const left = Object.keys(values).length ? new Set(Object.entries(values).map(([, v]) => slotsOf(v.say, book, isWord).slots[0]?.value)) : new Set();
   for (const s of slotsOf(filled(l.q, values), book, isWord).slots) if (['NUM', 'TIME', 'GROUP'].includes(s.kind) && !left.has(s.value)) ((loose[l.i] ??= {})[saidAs(s)] ??= new Set()).add(l.who + l.q);
@@ -100,8 +104,8 @@ for (const l of lines) {
 for (const [i, by] of Object.entries(loose)) intents[i].said = [...new Set([...intents[i].said, ...Object.entries(by).filter(([, who]) => who.size >= 2).map(([w]) => w)])];
 
 const byKind = {}; // wordings that name each kind of place, to stand for the question before
-for (const l of lines) if (l.i >= 0 && !l.f && !hold.has(l.who)) for (const p of placesOf(l.q)) (byKind[p.type] ??= []).push(l);
-const any = lines.filter((l) => l.i >= 0 && !l.f && !hold.has(l.who));
+for (const l of lines) if (l.i >= 0 && !l.f && !l.held) for (const p of placesOf(l.q)) (byKind[p.type] ??= []).push(l);
+const any = lines.filter((l) => l.i >= 0 && !l.f && !l.held);
 
 /** One row: the text as the panel would read it, with the question before when it leans on one. */
 function row(l, noisy, before = null) {
@@ -122,12 +126,11 @@ function row(l, noisy, before = null) {
     fits = right(false);
     if (!fits && right(true)) { fits = true; swapped = true; }
   }
-  return { text, read: got.text, about: past?.text ?? '', slots: got.slots, i: l.i, swapped, fits, who: l.who, f: l.f, blocked: got.blocked, place: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.say])) };
+  return { text, read: got.text, about: past?.text ?? '', slots: got.slots, i: l.i, swapped, fits, who: l.who, kind: l.kind, f: l.f, blocked: got.blocked, place: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.say])) };
 }
 
 /** A question before this one that names what it leaves out. */
 function beforeFor(l) {
-  if (l.c) return { q: l.c };
   const missing = l.i < 0 ? [] : intents[l.i].places.map((p) => p.type).filter((t) => !l.q.includes(`{${t}`) && (t !== 'TIME' || !intents[l.i].timed || d.chance(0.5)));
   for (const t of missing) if (byKind[t]?.length) return d.pick(byKind[t]);
   return any.length ? d.pick(any) : null;
@@ -136,31 +139,18 @@ function beforeFor(l) {
 const rows = { train: [], held: [] };
 const slotsRight = { n: 0, right: 0, missed: [] };
 for (const l of lines) {
-  const held = hold.has(l.who);
+  const { held } = l;
   const before = l.f ? beforeFor(l) : null;
   const clean = row(l, false, before);
   if (clean.fits != null) { slotsRight.n++; if (clean.fits) slotsRight.right++; else if (slotsRight.missed.length < 4000) slotsRight.missed.push(`${intents[l.i].id} | ${l.q} | ${clean.text} | ${clean.read}${clean.blocked ? ` | ${clean.blocked}` : ''}${l.f ? ' | f' : ''}`); }
   if (held) { rows.held.push(clean); continue; }
   rows.train.push(clean);
   for (let k = 1; k < copies; k++) {
-    // Most questions don't lean on the one before, even when there is one.
-    const other = l.f ? beforeFor(l) : d.chance(0.25) && any.length ? d.pick(any) : null;
-    const r = row(l, true, other);
+    const r = row(l, true, before);
     // A garbled name or number would teach the wrong thing.
     if (l.i >= 0 && clean.fits && !r.fits && !l.f) continue;
     rows.train.push(r);
   }
-}
-
-// "And Tesla?", "what about last month": the question before, about something else.
-const LEAD = ['and', 'what about', 'how about', 'same for', 'and for', 'now', 'ok and', 'and what about', 'do', 'then', 'the same for', 'what abt', 'also', 'and how about', ''];
-const own = any.filter((l) => intents[l.i].places.length);
-for (let n = 0; n < Math.min(own.length, 12 * intents.length); n++) {
-  const l = d.pick(own);
-  const p = d.pick(intents[l.i].places.filter((x) => l.q.includes(`{${x.key}}`)));
-  if (!p || !['SYM', 'TIME', 'GROUP', 'USD', 'PCT', 'SHARES'].includes(p.type) || intents[l.i].places.some((x) => x.key === `${p.type}2`)) continue;
-  const lead = d.pick(LEAD);
-  rows.train.push(row({ who: 'follow', i: l.i, q: `${lead} {${p.type}}${d.chance(0.6) ? '?' : ''}`.trim(), f: true }, false, l));
 }
 
 // ---- Classes, words and token numbers ----------------------------------------------------
@@ -173,7 +163,7 @@ const classOf = new Map(classes.map(([i, s], k) => [`${i}:${s}`, k]));
 
 // The words that can turn a question around, and were used for each plain one.
 intents.forEach((x) => { x.turns = {}; });
-for (const l of lines) if (l.i >= 0 && !hold.has(l.who)) for (const w of turnsIn(slotsOf(filled(l.q, valuesFor(l.q, d, intents[l.i])), book, isWord).text)) (intents[l.i].turns[w] ??= new Set()).add(l.who === 'intents' ? `intents:${l.q}` : l.who + l.q);
+for (const l of lines) if (l.i >= 0 && !l.held) for (const w of turnsIn(slotsOf(filled(l.q, valuesFor(l.q, d, intents[l.i])), book, isWord).text)) (intents[l.i].turns[w] ??= new Set()).add(l.who === 'intents' ? `intents:${l.q}` : l.who + l.q);
 for (const x of intents) {
   const always = new Set([...turnsIn(normal(x.canonical)), ...turnsIn(normal(x.timed ?? ''))]);
   const seen = Object.entries(x.turns).filter(([w, by]) => by.size >= 2 || always.has(w)).map(([w]) => w);
@@ -184,7 +174,7 @@ const special = ['[PAD]', '[UNK]', '[CLS]', '[SEP]'];
 const places = ['SYM', 'SYM2', 'SYM3', 'TIME', 'TIME2', 'DAY', 'DAY2', 'USD', 'USD2', 'PCT', 'PCT2', 'N', 'N2', 'SHARES', 'SHARES2'].map((p) => `{${p}}`);
 const all = new Map(bert.map((w, i) => [w, i]));
 const uses = new Map();
-for (const r of rows.train) for (const m of `${r.read} ${r.about}`.matchAll(/[a-z0-9]+|[^\sa-z0-9]/g)) {
+for (const r of rows.train) for (const m of r.read.matchAll(/[a-z0-9]+|[^\sa-z0-9]/g)) {
   // The pieces BERT itself would use for this word.
   const w = m[0];
   if (all.has(w)) { uses.set(w, (uses.get(w) ?? 0) + 1); continue; }
@@ -195,16 +185,16 @@ const letters = [...'abcdefghijklmnopqrstuvwxyz0123456789'].flatMap((c) => [c, `
 const vocab = [...new Set([...special, ...places, ...[..."?.,!'\"$%&+-/=@()#*"], ...letters, ...whole, ...pieces, ...[...uses].filter(([, n]) => n >= 3).map(([w]) => w)])].filter((w) => places.includes(w) || all.has(w));
 const ids = new Map(vocab.map((w, i) => [w, i]));
 
-const code = (r) => { const { ids: x, second } = wordPieces(r.read, ids, r.about); return { x, s: second, y: classOf.get(`${r.i}:${r.swapped ? 1 : 0}`) ?? classOf.get(`${r.i}:0`) }; };
+const code = (r) => { return { x: wordPieces(r.read, ids).ids, g: gramsOf(r.read, GRAMS), y: classOf.get(`${r.i}:${r.swapped ? 1 : 0}`) ?? classOf.get(`${r.i}:0`) }; };
 mkdirSync(out, { recursive: true });
 const writers = [...new Set(rows.train.map((r) => r.who))];
 writeFileSync(join(out, 'data.json'), JSON.stringify({
-  vocab, from: vocab.map((w) => all.get(w) ?? -1), classes,
+  grams: GRAMS, vocab, from: vocab.map((w) => all.get(w) ?? -1), classes,
   intents: intents.map(({ id, canonical, timed, time, turns, today, said, even }) => ({ id, canonical, turns, ...(timed ? { timed } : {}), ...(time ? { time } : {}), ...(even ? { even } : {}), ...(today ? { today } : {}), ...(said.length ? { said } : {}) })),
   train: rows.train.map((r) => ({ ...code(r), t: r.read, w: writers.indexOf(r.who) })),
   held: rows.held.map((r) => ({ ...code(r), t: r.read })),
 }));
-writeFileSync(join(out, 'held.json'), JSON.stringify(rows.held.map(({ text, about, i, who, f, fits, place }) => ({ text, about, id: i < 0 ? null : intents[i].id, who, f, fits, place }))));
+writeFileSync(join(out, 'held.json'), JSON.stringify(rows.held.map(({ text, about, i, who, kind, f, fits, place }) => ({ text, about, id: i < 0 ? null : intents[i].id, who, kind, f, fits, place }))));
 writeFileSync(join(out, 'missed.txt'), slotsRight.missed.join('\n'));
 
 console.log(`${intents.length} plain questions, ${classes.length} classes, ${vocab.length} word pieces`);

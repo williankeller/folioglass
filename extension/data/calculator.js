@@ -33,6 +33,10 @@ import { withoutAsides } from './calc-aside.js';
 import { suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { matchQuestion } from './reader.js';
+import { asOwner } from './calc-owner.js';
+import { follow, frameOf, sceneOf } from './calc-frame.js';
+
+export { frameOf, applyFrame } from './calc-frame.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -44,7 +48,9 @@ export { makeBook } from './calc-book.js';
 export const SENSITIVE = new Set('NOT OTHER HALF CASH BIGGEST SMALLEST MORE LESS OVER UNDER FIRST LAST AVG PERMONTH PERYEAR DIRECT REALIZED THAN DIFF LIST HOWMANY WHEN PCT MOVERS NTH BANK CLOSE DOUBLE TRIPLE HALVE TOZERO BUY SELL IF EXPECTED TAX DAY'.split(' '));
 
 /** The question in plain words, whatever it asks about. */
-const plain = (text) => plainPast(plainWords(text));
+const plain = (text) => plainPast(plainWords(text))
+  // "Since Sep 1, 2026": the comma belongs to the date, and doesn't start another question.
+  .replace(/\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?), ?(20\d\d)\b/gi, '$1 $2');
 
 const prepare = (c) => {
   const need = c.need.split(' ').map((g) => g.split('|'));
@@ -130,6 +136,8 @@ function answerOne(text, book, memory) {
     const r = answerOne(text.replace(ITS, `${memory.sym} `), book, null);
     return r.status === 'answered' ? { ...r, question: text } : r;
   }
+  // "How much did I pay for that", with nothing it could be.
+  if (q.has('COST') && !memory?.sym && !q.syms.length && !q.groups.length && /\bfor (?:that|it|this|them|those)(?: one)?\W*$/i.test(text) && q.tokens.every((t) => ['COST', 'HOWMUCH', 'IT', 'POINTER', 'TOTAL'].includes(t.tag))) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
   if (q.has('HOWTO')) return declined(q, 'advice', 'I can only read and calculate. For how to do something in Robinhood, use its help pages.');
   // "Since my last buy": the date comes from the History page.
   if (q.times.some((t) => t.event)) {
@@ -327,7 +335,7 @@ function moreOf(text, memory, book) {
     if (sold && sold !== MANY_BUYS && sold !== MANY_SALES) return sold;
   }
   // "At what price", "how much did I pay", after a trade: the answer to that has them all.
-  if (OF_TRADE.test(text) && !q.syms.length && !q.groups.length && !q.time) {
+  if (OF_TRADE.test(text) && !(q.has('SELL') && !old.has('SELL', 'TRADE')) && !(q.has('BUY') && !old.has('BUY', 'TRADE')) && !q.syms.length && !q.groups.length && !q.time) {
     const r = answerOne(memory.text, book, memory);
     if (/^(?:trades-in|trade-list|last-trade|trade-dates|first-trade|last-paid|activity)$/.test(r.id)) {
       // Several trades: each with its price.
@@ -449,7 +457,9 @@ function split(text, whole, book, memory) {
     });
     if (!left || !answered.length) return [whole];
   } else if (!answered.length && !(!whole.need && parts.some((p) => p.r.need))) return [whole];
-  const shown = parts.filter((p) => p.r.status === 'answered' || p.r.need || !scene(p));
+  const shown = parts.filter((p) => p.r.status === 'answered' || p.r.need || !scene(p))
+    // "What does he own, then. Just the names.": the same answer once.
+    .filter((p, i, all) => p.r.status !== 'answered' || all.findIndex((x) => x.r.headline === p.r.headline) === i);
   return shown.map((p) => p.r);
 }
 
@@ -549,8 +559,10 @@ function listed(text, book, memory) {
 /**
  * Answers a question: { status: 'answered' | 'partial' | 'declined', parts: [...] }.
  * Each part has headline, values, steps, notes, reading, or a decline reason.
- * memory: the previous answer's `memory`, so "it" can refer to its holding, and
- * "what about Apple" to its question.
+ * memory: the `memory` of the question before, answered or not: what it was about
+ * (see calc-frame.js), so "it" can refer to its holding, and "what about Apple"
+ * to its question. What an answer took from it is in its part's `carried`, and
+ * in its reading. The result's own `memory` is for the next question.
  * When it can't be answered as it stands, side remarks ("for college") are left
  * out and said so. A part that is still declined has `suggestions`: at most
  * three questions that do have an answer, for the person to choose from.
@@ -559,6 +571,19 @@ function listed(text, book, memory) {
  * answer's `readAs` says which it was.
  */
 export function calculate(question, book, memory = null) {
+  const asked = String(question ?? '').trim();
+  const owner = asOwner(asked);
+  if (owner?.other) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'not-in-data', 'I can only see the account that’s open here, not someone else’s.')], question: asked, need: null, memory };
+  const r = answer(owner?.text ?? asked, book, memory);
+  const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
+  const { leans: _, ...out } = r;
+  return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: frameOf(r, owner?.text ?? asked, quietly(book), memory) };
+}
+
+/** The book without counting what is looked at: remembering a question isn't answering it. */
+const quietly = (book) => book.quiet ?? book.uncounted ?? book;
+
+function answer(question, book, memory) {
   const r = work(question, book, memory);
   if (r.status === 'answered') return r;
   const aside = withoutAsides(plain(question));
@@ -581,7 +606,7 @@ export function calculate(question, book, memory = null) {
       return { ...known, question: r.question, readAs, parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
     }
   }
-  const quiet = book.uncounted ?? book;
+  const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
   const parts = r.parts.map(({ open, ...p }) => {
@@ -593,12 +618,45 @@ export function calculate(question, book, memory = null) {
   return { ...r, parts, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
 }
 
+/** An answer to a follow-up put in one whole question: says what came from the question before. */
+function carriedOn(r, asked, text, used) {
+  const said = used.join(', ');
+  const parts = r.parts.map((p) => ({ ...p, question: r.parts.length > 1 ? p.question : asked, restated: r.parts.length > 1 ? p.question : text, ...(said ? { carried: said, ...(p.reading ? { reading: `${p.reading} (from your last question: ${said})` } : {}) } : {}) }));
+  return { ...r, question: asked, parts, restated: text, leans: true, memory: r.memory };
+}
+
+/** Whether a rewritten follow-up still has the period and the what-if of the question before, or says otherwise itself. */
+function keepsAll(again, text, memory, book) {
+  const [q, own] = [readQuestion(again, book), readQuestion(text, book)];
+  if (memory?.whatIf && !/\bif\b/i.test(again) && !(q.nums.length && q.nums.length === memory.amounts?.length)) return false;
+  if (!memory?.period) return true;
+  return !!q.time || own.has('SINCEBUY', 'TOTAL', 'LAST', 'FIRST') || !q.has('GAIN', 'LOSS', 'CHANGE', 'BIGGEST', 'SMALLEST', 'WINNERS', 'WORSTS', ...FLOWS);
+}
+
+/** A follow-up, or a question after a sentence that sets the scene, asked in full. Null when it stands by itself. */
+function leaning(text, asked, book, memory) {
+  const works = (t) => work(t, quietly(book), null).status === 'answered';
+  const scene = sceneOf(text, quietly(book));
+  const found = scene ? follow(scene.question, scene.frame, quietly(book), works) : memory ? follow(text, memory, quietly(book), works) : null;
+  if (!found || (scene && !scene.leans && (found.why || answerOne(text, quietly(book), memory).status === 'answered'))) return null;
+  if (found.text) {
+    const r = work(found.text, book, null);
+    if (r.status !== 'declined' || r.need || r.parts.some((p) => p.id)) return carriedOn(r, asked, found.text, found.used);
+  }
+  return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', found.why ?? 'This leans on the question before it, and I can’t put the two together. Ask it in full.', { open: true })], question: asked, need: null, memory: null, leans: true, ...(found.text ? { restated: found.text } : {}) };
+}
+
 function work(question, book, memory) {
   const asked = String(question ?? '').trim();
   // "What did I last pay", about the holding in the last answer. In plain() it becomes any last purchase.
   const said = plain(memory?.sym && /^\W*(?:and )?(?:what|how much) did i last pay\W*$/i.test(asked) ? `${bareText(asked)} for ${memory.sym}` : asked);
   const text = shorthand(said, book) ?? supposed(said, book);
-  const again = sinceThat(text, memory, book) ?? sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
+  const older = memory?.answered === false ? null : sinceThat(text, memory, book) ?? sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
+  // The older ways of following on put the follow-up into the text of the question
+  // before. They come first where they keep its period and its what-if.
+  const again = older && keepsAll(older, text, memory, book) && !follow(text, memory, quietly(book))?.sure ? older : null;
+  const lean = again && answerOne(again, quietly(book), memory).status === 'answered' ? null : leaning(text, asked, book, memory);
+  if (lean) return lean;
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
   const one = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
   const all = one.length === 1 && one[0].status === 'answered' && !whole && !again ? listed(text, book, memory) : null;
@@ -616,6 +674,7 @@ function work(question, book, memory) {
     status: ok.length === parts.length ? 'answered' : ok.length ? 'partial' : 'declined',
     parts, question: asked,
     need: parts.find((p) => p.need)?.need ?? null,
+    ...(again ? { leans: true } : {}),
     memory: ok.length ? { sym: about?.sym ?? null, syms: about?.sym || about?.group ? null : last.find((p) => p.memory?.syms)?.memory.syms ?? null, group: about?.group ?? null, text: ok.at(-1).memory?.text ?? null } : null,
   };
 }

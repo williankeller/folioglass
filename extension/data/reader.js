@@ -7,31 +7,28 @@
 //   - every holding, group, number and period in the question has a place in the
 //     plain one, and every place is filled from the question (or from the one
 //     before it, in a follow-up);
-//   - every word that can turn a question around ("not", "without", "before",
-//     "worst") is one that people used for that very question in the training data;
-//   - its confidence is above a level set on wordings the network never saw.
+//   - a word that turns a question around ("not", "without", "half") is one that
+//     people used for that very question in the training data;
+//   - matches like it were right often enough on wordings the network never saw.
 //
 // The weights (reader.bin, made by scripts/ask-reader) come with the extension
 // and are read once. Until then, and if that fails, matchQuestion() returns null.
 
-import { openWeights, scoresFor, wordPieces } from './reader-net.js';
+import { gramsOf, openWeights, scoresFor, secondOpinion, wordPieces } from './reader-net.js';
 import { slotsOf } from './reader-slots.js';
 
-/**
- * Words that change what is asked. A question with one of these is only answered
- * as a plain question that was asked with it before.
- */
-export const TURNS = new Set((
-  "not no never none nothing without except excluding exclude excludes minus less more least most fewer only just if would could unless until before after since instead other others another rest else " +
-  'half double twice triple both each every per average avg first last next previous oldest newest latest best worst biggest smallest largest lowest highest top bottom higher lower ' +
-  'up down gain gains gained loss losses lost lose losing winner winners loser losers green red rise fall drop dropped ' +
-  'buy bought buying sell sold selling sale purchase purchases deposit deposited deposits withdraw withdrew withdrawal withdrawals transfer transferred put ' +
-  'dividend dividends interest earnings lending cash fees fee tax taxes target targets goal ' +
-  'percent percentage % shares count many when which why who where should average total overall ' +
-  'early mid late weekend evening night ' +
-  'day days week weeks weekly month months monthly year years yearly annual annually quarter daily yesterday tomorrow today ago ' +
-  'above under over below than vs versus against compared difference between combined together ' +
-  'old expected yield price paid cost value worth high low peak list all').split(' '));
+const set = (s) => new Set(s.split(/\s+/));
+/** Words that ask for the opposite, or for part of it: only answered as a plain question that people used them for. */
+const HARD = set(`not no never none nothing nobody without except excluding exclude excludes excl unless instead rather besides apart minus
+  other others another rest else half double twice triple quarter third either neither nor early mid late weekend night evening`);
+/** Words that often turn a question into another one. The more of them a plain question was never asked with, the less sure a match is. */
+const SOFT = set(`less more least most fewer only just if would could until before after since first last next previous oldest newest latest best worst
+  biggest smallest largest lowest highest top bottom higher lower high low peak up down gain gains gained profit loss losses lost lose losing
+  winner winners loser losers green red rise rose fall fell drop dropped buy bought buying sell sold selling sale sales purchase deposit deposited deposits
+  withdraw withdrew withdrawal withdrawals transfer dividend dividends interest earnings lending cash fees fee tax taxes target targets goal
+  percent percentage % shares count when why average per each every day days week weeks month months monthly year years yearly quarter
+  today yesterday tomorrow above under over below than vs versus against difference together combined expected yield price paid cost`);
+export const TURNS = new Set([...HARD, ...SOFT]);
 
 /** The words of a wording that can turn it around. */
 export const turnsIn = (text) => [...new Set((text.match(/[a-z]+(?:n't)?|%/g) ?? []).flatMap((w) => (/n't$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
@@ -129,6 +126,10 @@ export function written(intent, { fill }) {
   return s[0].toUpperCase() + s.slice(1);
 }
 
+const odds = (p) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4));
+/** What a match's sureness is made of, for the weights in the file's `judge` (calibrate.mjs sets them). */
+export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1)];
+
 /** Makes a matcher from an opened weights file. */
 export function makeMatcher(weights) {
   const { meta, vocab } = weights;
@@ -136,54 +137,65 @@ export function makeMatcher(weights) {
   const isWord = (w) => vocab.has(w);
   const intents = meta.intents.map((x) => ({ ...x, turns: new Set(x.turns ?? []) }));
 
+  const share = (raw) => { const top = Math.max(...raw); const p = Array.from(raw, (x) => Math.exp(x - top)); const total = p.reduce((a, b) => a + b, 0); return p.map((x) => x / total); };
   // One question is worked out again after each page that is read for it.
   const ranks = new Map();
-  /** Every plain question with its probability, best first. */
-  function rank(text, about = '') {
-    const known = `${text}\n${about}`;
-    if (ranks.has(known)) return ranks.get(known);
+  /** Every plain question with its probability, best first; `other` is the second opinion's. */
+  function rank(text) {
+    if (ranks.has(text)) return ranks.get(text);
     if (ranks.size > 50) ranks.clear();
-    const { ids, second } = wordPieces(text, vocab, about);
-    const raw = scoresFor(ids, second, weights);
-    const top = Math.max(...raw);
-    const p = Array.from(raw, (x) => Math.exp((x - top) / (meta.heat ?? 1)));
-    const total = p.reduce((a, b) => a + b, 0);
-    const out = new Map(); // intent number -> { p, swapped }
+    const { ids, cut } = wordPieces(text, vocab);
+    const p = share(scoresFor(ids, weights));
+    const other = share(secondOpinion(gramsOf(text, meta.bag.size), weights));
+    const by = new Map(); // intent number -> { p, other, swap }
     meta.classes.forEach(([i, swapped], k) => {
-      const x = out.get(i) ?? { i, p: 0, swap: 0 };
-      x.p += p[k] / total;
-      if (swapped) x.swap += p[k] / total;
-      out.set(i, x);
+      const x = by.get(i) ?? { i, p: 0, other: 0, swap: 0 };
+      x.p += p[k]; x.other += other[k];
+      if (swapped) x.swap += p[k];
+      by.set(i, x);
     });
-    const list = [...out.values()].sort((a, b) => b.p - a.p);
-    ranks.set(known, list);
+    const list = [...by.values()].sort((a, b) => b.p - a.p);
+    list.cut = cut;
+    ranks.set(text, list);
     return list;
   }
 
+  /** How sure a match is: how often one like it was right, on wordings the network never saw. */
+  const sureness = (x) => { const z = meta.judge ? meta.judge.reduce((sum, w, i) => sum + w * x[i], 0) : x[1]; return 1 / (1 + Math.exp(-z)); };
+
   function match(question, book, frame = null) {
     const read = slotsOf(question, book, isWord);
-    if (read.blocked || !read.text || read.text.split(' ').length > 40) return null;
-    const past = frame?.text ? slotsOf(frame.text, book, isWord) : null;
-    const before = past ? [...past.slots] : [];
-    if (frame?.sym && !before.some((s) => s.kind === 'SYM')) before.push({ kind: 'SYM', name: 'SYM', value: frame.sym, fill: frame.sym });
+    if (read.blocked || !read.text) return null;
+    const before = frame?.text ? [...slotsOf(frame.text, book, isWord).slots] : [];
+    if (frame?.sym && !before.some((s) => s.kind === 'SYM')) before.push({ kind: 'SYM', name: 'SYM', value: frame.sym, fill: frame.sym, fund: book.held(frame.sym)?.kind === 'etf' });
     const turns = turnsIn(read.text);
     // "And the Disney?", "how much was it": says less than a question of its own.
-    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length <= 3;
-    const ranked = rank(read.text, past?.text ?? '');
+    const said = read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length;
+    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || said <= 3;
+    const ranked = rank(read.text);
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
+    const favourite = [...ranked].sort((a, b) => b.other - a.other)[0].i;
     const list = [];
-    for (const { i, p, swap } of ranked) {
-      if (i < 0 || p < 0.01 || list.length >= 6) continue;
+    for (const { i, p, other, swap } of ranked.slice(0, 12)) {
+      if (i < 0 || p < 0.004 || list.length >= 6) continue;
       const intent = intents[i];
       const fit = fitSlots(intent, read.slots, { before, swapped: swap > p / 2, leans, now: book.now });
       if (!fit) continue;
-      const unknown = turns.filter((w) => !intent.turns.has(w));
-      list.push({ id: intent.id, p, question: written(intent, fit), unknown, carried: fit.carried, unsure: !intent.even && swap > p * 0.15 && swap < p * 0.85, first: ranked[0].i === i });
+      const strange = turns.filter((w) => !intent.turns.has(w));
+      const next = Math.max(...ranked.filter((x) => x.i !== i).map((x) => x.p));
+      const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length });
+      list.push({
+        id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried,
+        // Reasons not to answer, however sure.
+        no: ranked[0].i !== i ? 'not its first choice' : strange.some((w) => HARD.has(w)) ? 'a word that turns it around' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+          : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : leans && frame?.whatIf && !/^if\b/i.test(intent.canonical) ? 'a what-if left out' : null,
+      });
     }
-    if (!list.length) return { status: 'none', none, list, read };
-    const [best] = list;
-    const sure = best.first && best.p >= meta.sure && !best.unknown.length && !best.unsure && !read.odd.length;
-    return { status: sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none', none, list, read };
+    // Two plain questions can come to the same words.
+    const seen = list.filter((x, k) => list.findIndex((y) => y.question === x.question) === k);
+    const [best] = seen;
+    const status = !best ? 'none' : !best.no && best.sure >= meta.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
+    return { status, none, list: seen, read };
   }
   return { match, rank, isWord, intents, meta };
 }

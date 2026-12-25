@@ -1,6 +1,6 @@
 // The small neural network behind reader.js, in plain JavaScript: a WordPiece
 // tokenizer and the forward pass of a three-layer BERT encoder with one linear
-// layer on top. It turns a wording into a score for each question it knows, and
+// layer on top, and a second, much simpler model to compare with. It turns a wording into a score for each question it knows, and
 // nothing else. scripts/ask-reader/train.py makes the weights; test/unit/
 // reader.test.mjs checks that both sides compute the same scores.
 //
@@ -24,7 +24,7 @@ export function openWeights(buffer) {
     const q = new Int8Array(buffer, base + at, count);
     const scale = new Float32Array(buffer.slice(base + scales, base + scales + 4 * shape[0]));
     // Word vectors stay small: only a few rows are needed for a question.
-    if (name === 'words') { net.words = { q, scale }; continue; }
+    if (name === 'words' || name === 'grams') { net[name] = { q, scale }; continue; }
     const w = new Float32Array(count);
     const cols = count / shape[0];
     for (let r = 0, i = 0; r < shape[0]; r++) for (const s = scale[r], end = i + cols; i < end; i++) w[i] = q[i] * s;
@@ -38,8 +38,12 @@ const PIECE = /\{[A-Z]+2?\}|[a-z0-9]+|[^\sa-z0-9]/g;
 /** A wording as it is shown to the network: small letters, plain quotes, no accents. Placeholders stay as they are. */
 export const normal = (text) => String(text).split(/(\{[A-Z]+2?\})/).map((s, i) => (i % 2 ? s : s.replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u201c\u201d]/g, '"').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).join('');
 
-function pieces(text, vocab, max) {
-  const ids = [];
+/** Longest wording the network reads, in tokens. A longer one is cut, and then never taken as sure. */
+export const MOST = 34;
+
+/** Token numbers for a wording, longest known piece first, as BERT does it: { ids, cut }. */
+export function wordPieces(text, vocab) {
+  const ids = [vocab.get('[CLS]')];
   for (const [word] of normal(text).matchAll(PIECE)) {
     if (vocab.has(word)) { ids.push(vocab.get(word)); continue; }
     const at = ids.length;
@@ -52,20 +56,33 @@ function pieces(text, vocab, max) {
       from = to;
     }
   }
-  return ids.slice(0, max);
+  const cut = ids.length > MOST - 1;
+  if (cut) ids.length = MOST - 1;
+  ids.push(vocab.get('[SEP]'));
+  return { ids, cut };
 }
 
-/**
- * Token numbers for a wording, longest known piece first, as BERT does it, and
- * after it the question before, when there is one: { ids, second }, where second
- * is the place that one starts.
- */
-export function wordPieces(text, vocab, before = '') {
-  const end = vocab.get('[SEP]');
-  const ids = [vocab.get('[CLS]'), ...pieces(text, vocab, 46), end];
-  const second = ids.length;
-  if (before) ids.push(...pieces(before, vocab, 24), end);
-  return { ids, second };
+/** A number for a string, the same everywhere (FNV-1a). */
+const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h ^ (h >>> 15)) >>> 0; };
+
+/** The letter groups, words and pairs of words in a wording, as rows of the second opinion's table. */
+export function gramsOf(text, size) {
+  const words = [...normal(text).matchAll(PIECE)].map((m) => m[0]).filter((w) => !/^[?.,!]$/.test(w));
+  const out = [];
+  words.forEach((w, i) => {
+    out.push(`w ${w}`, `p ${words[i - 1] ?? '^'} ${w}`);
+    if (i === words.length - 1) out.push(`p ${w} $`);
+    if (/^[a-z0-9]{3,}$/.test(w)) for (const n of [3, 4]) { const x = `<${w}>`; for (let k = 0; k + n <= x.length; k++) out.push(x.slice(k, k + n)); }
+  });
+  return out.map((g) => hash(g) % size);
+}
+
+/** What a much simpler model makes of it: scores from letter groups and words alone. Two that agree are seldom both wrong. */
+export function secondOpinion(grams, { net, meta }) {
+  const n = meta.bag.width;
+  const mean = new Float32Array(n);
+  for (const g of grams) { const s = net.grams.scale[g] / grams.length; for (let i = 0; i < n; i++) mean[i] += net.grams.q[g * n + i] * s; }
+  return linear(mean, 1, net['bag.w'], net['bag.b'], n, meta.outputs);
 }
 
 /**
@@ -143,14 +160,14 @@ function attention(q, k, v, rows, n, heads) {
   return out;
 }
 
-/** The raw score of every class the network knows, in the order of the header's list. ids and second: from wordPieces. */
-export function scoresFor(ids, second, { net, meta }) {
+/** The raw score of every class the network knows, in the order of the header's list. ids: from wordPieces. */
+export function scoresFor(ids, { net, meta }) {
   const { width: n, heads, layers, inner, outputs } = meta;
   const rows = ids.length;
   let x = new Float32Array(rows * n);
   ids.forEach((id, t) => {
     const s = net.words.scale[id];
-    for (let i = 0; i < n; i++) x[t * n + i] = net.words.q[id * n + i] * s + net.places[t * n + i] + net.parts[(t < second ? 0 : n) + i];
+    for (let i = 0; i < n; i++) x[t * n + i] = net.words.q[id * n + i] * s + net.places[t * n + i] ;
   });
   norm(x, rows, n, net['norm.w'], net['norm.b']);
   for (let l = 0; l < layers; l++) {

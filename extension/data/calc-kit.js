@@ -157,17 +157,19 @@ export function bracket(book, time) {
   // "Last 7 days" means exactly 7 x 24 hours, as on Snapshot; calendar periods start at midnight.
   const unitDays = { day: 1, week: 7 }[time.unit];
   const exact = time.rolling && unitDays;
-  const target = exact ? cur.readAt - time.n * unitDays * DAY_MS : time.from;
+  // "Since Nov 30" starts from the value saved on Nov 30, the same as "Nov 30 vs now".
+  const from = sinceADay(time) ? midnight(time.from) + DAY_MS + 3 * 3600e3 : null;
+  const target = exact ? cur.readAt - time.n * unitDays * DAY_MS : from != null ? new Date(midnight(from)).getTime() - 1 : time.from;
   const at = (t) => { let best = null; for (const r of all) if (r.readAt <= t) best = r; return best; };
   const base = at(target);
   const end = time.to >= cur.readAt ? cur : at(time.to);
   if (!base || !end) {
     const first = all[0];
-    throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(target)}. I can answer for any time from then on, and I save one each time you open Folioglass.`, { historyStart: first.readAt });
+    throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare with ${day(from != null ? time.from : target)}. I can answer for any time from then on, and I save one each time you open Folioglass.`, { historyStart: first.readAt });
   }
   const until = Math.min(time.to, cur.readAt);
   // A calendar period starts from the evening before, so that day is the one wanted.
-  const off = exact ? Math.floor((target - base.readAt) / DAY_MS) : daysApart(base.readAt, target) - 1;
+  const off = exact ? Math.floor((target - base.readAt) / DAY_MS) : daysApart(base.readAt, target) - (from != null ? 0 : 1);
   const offEnd = daysApart(end.readAt, until);
   const length = (until - target) / DAY_MS;
   const slack = length < 3 ? 0 : Math.min(5, Math.max(1, Math.floor(length * 0.1))); // said in a note when it's used
@@ -177,6 +179,11 @@ export function bracket(book, time) {
   if (base === end) throw new Decline('not-in-data', `I only have one snapshot for ${time.label}, so there’s nothing to compare it with.`);
   return { base, end, now: end === cur, off, offEnd };
 }
+
+/** Whether a period is "since <a day>", and not since the start of a month, some days ago or something on record. */
+export const sinceADay = (time) => !!time.since && !time.rolling && !time.unit && !time.whole && !time.event && !time.close && /^since [A-Z]/.test(time.label);
+/** Which day's saved value a "since <day>" starts from. */
+export const startsFrom = (base, time) => (daysApart(base.readAt, time.from) > 0 ? `I saved nothing on ${day(time.from)}, so this starts from the last value before it, saved on ${day(base.readAt)}.` : `This starts from the last value I saved on ${day(base.readAt)}.`);
 
 /** Whether a snapshot's holdings and cash add up to the account value Robinhood showed (they don't with margin or unread rows). */
 export function addsUp(record) {
@@ -191,7 +198,8 @@ export function changeOver(book, time) {
   const { base, end, now, off, offEnd } = bracket(book, time);
   const c = compare(base, end, book.records);
   const notes = [];
-  if (off > 0) notes.push(`The closest snapshot I saved is from ${day(base.readAt)}, so this counts from then.`);
+  if (sinceADay(time)) notes.push(startsFrom(base, time));
+  else if (off > 0) notes.push(`The closest snapshot I saved is from ${day(base.readAt)}, so this counts from then.`);
   if (offEnd > 0) notes.push(`The last snapshot I saved in that time is from ${day(end.readAt)}, so this counts to then.`);
   if (now && daysApart(end.readAt, book.now) > 0) notes.push(`Your account was last read on ${day(end.readAt)}, so this is up to then.`);
   const splits = c.holdings.filter((h) => h.split);

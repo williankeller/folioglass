@@ -3,7 +3,7 @@
   python -I scripts/ask-reader/train.py --data <prepare.mjs's folder> --base <bge-micro-v2 folder> --out reader.bin
          [--epochs 8] [--threads 3] [--check test/fixtures/reader-check.json] [--baseline]
 
---baseline trains only hashed letter groups with one linear layer, to compare with.
+--baseline trains only the second opinion, to see what the encoder adds.
 """
 import argparse, json, math, os, random, struct, time
 import numpy as np
@@ -24,7 +24,8 @@ random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
 
 data = json.load(open(os.path.join(a.data, 'data.json')))
 vocab, classes, train, held = data['vocab'], data['classes'], data['train'], data['held']
-WIDTH, HEADS, LAYERS, INNER = 384, 12, 3, 1536
+WIDTH, HEADS, LAYERS, INNER, BAG = 384, 12, 3, 1536, 40
+FAST = 'amx_bf16' in (open('/proc/cpuinfo').read() if os.path.exists('/proc/cpuinfo') else '')
 
 
 class Layer(nn.Module):
@@ -45,14 +46,13 @@ class Layer(nn.Module):
 class Net(nn.Module):
     def __init__(self, outputs):
         super().__init__()
-        self.words, self.places, self.parts = nn.Embedding(len(vocab), WIDTH), nn.Embedding(80, WIDTH), nn.Embedding(2, WIDTH)
+        self.words, self.places = nn.Embedding(len(vocab), WIDTH), nn.Embedding(40, WIDTH)
         self.norm = nn.LayerNorm(WIDTH, eps=1e-12)
         self.layers = nn.ModuleList(Layer() for _ in range(LAYERS))
         self.head = nn.Linear(WIDTH, outputs)
 
-    def forward(self, ids, seconds, mask):
-        at = torch.arange(ids.shape[1])
-        x = self.words(ids) + self.places(at) + self.parts((at[None] >= seconds[:, None]).long())
+    def forward(self, ids, mask):
+        x = self.words(ids) + self.places(torch.arange(ids.shape[1]))
         x = F.dropout(self.norm(x), 0.1, self.training)
         for layer in self.layers:
             x = layer(x, mask, 0.1)
@@ -73,7 +73,7 @@ def pretrained(net):
         row = torch.stack([words[bert[x]] for x in like[name.rstrip('23')].split()]).mean(0)
         rows.append(row + (0.5 * words[bert['second' if name[-1] == '2' else 'third']] if second else 0))
     with torch.no_grad():
-        net.words.weight.copy_(torch.stack(rows)); net.places.weight.copy_(w['embeddings.position_embeddings.weight'][:80]); net.parts.weight.copy_(w['embeddings.token_type_embeddings.weight'])
+        net.words.weight.copy_(torch.stack(rows)); net.places.weight.copy_(w['embeddings.position_embeddings.weight'][:40] + w['embeddings.token_type_embeddings.weight'][0])
         net.norm.weight.copy_(w['embeddings.LayerNorm.weight']); net.norm.bias.copy_(w['embeddings.LayerNorm.bias'])
         for i, l in enumerate(net.layers):
             p = f'encoder.layer.{i}.'
@@ -85,7 +85,7 @@ def batch(rows):
     n = max(len(r['x']) for r in rows)
     ids = torch.zeros(len(rows), n, dtype=torch.long); mask = torch.zeros(len(rows), n, dtype=torch.bool)
     for i, r in enumerate(rows): ids[i, :len(r['x'])] = torch.tensor(r['x']); mask[i, :len(r['x'])] = True
-    return ids, torch.tensor([r['s'] for r in rows]), mask, torch.tensor([r['y'] for r in rows])
+    return ids, mask, torch.tensor([r['y'] for r in rows])
 
 
 intent_of = np.array([c[0] for c in classes])
@@ -100,7 +100,7 @@ def report(name, logits, rows):
 def predict(net, rows):
     net.eval(); out = []
     with torch.no_grad():
-        for i in range(0, len(rows), 128): ids, s, m, _ = batch(rows[i:i + 128]); out.append(net(ids, s, m))
+        for i in range(0, len(rows), 128): ids, m, _ = batch(rows[i:i + 128]); out.append(net(ids, m))
     return torch.cat(out)
 
 
@@ -110,47 +110,50 @@ def weights_for(rows):
     return torch.tensor(w / np.average(w, weights=np.maximum(n, 1)), dtype=torch.float32)
 
 
-def baseline():
-    size = 1 << 17
-    def grams(t):
-        import zlib
-        t = f' {t} '; ws = t.split()
-        g = [t[i:i + n] for n in (3, 4, 5) for i in range(len(t) - n + 1)] + ['w ' + w for w in ws] + [f'b {x} {y}' for x, y in zip(ws, ws[1:])]
-        return torch.tensor([zlib.crc32(x.encode()) % size for x in g] or [0])
-    bag = nn.EmbeddingBag(size, len(classes), mode='mean'); nn.init.zeros_(bag.weight)
-    opt = torch.optim.Adam(bag.parameters(), lr=0.02 * 10); w = weights_for(train)
-    X, H = [grams(r['t']) for r in train], [grams(r['t']) for r in held]
-    def run(rows): return bag(torch.cat(rows), torch.tensor([0] + [len(r) for r in rows[:-1]]).cumsum(0))
-    for e in range(6):
-        order = np.random.permutation(len(X))
-        for i in range(0, len(order), 512):
-            at = order[i:i + 512]; loss = F.cross_entropy(run([X[k] for k in at]), torch.tensor([train[k]['y'] for k in at]), weight=w)
-            opt.zero_grad(); loss.backward(); opt.step()
-        with torch.no_grad(): report(f'baseline, round {e + 1}, held out', run(H), held)
+class Bag(nn.Module):
+    """Letter groups, words and pairs of words, averaged: the second opinion, and the baseline to beat."""
+    def __init__(self):
+        super().__init__(); self.grams = nn.EmbeddingBag(data['grams'], BAG, mode='mean'); self.out = nn.Linear(BAG, len(classes))
+        nn.init.normal_(self.grams.weight, std=0.1)
+
+    def forward(self, rows): g = [r['g'] or [0] for r in rows]; return self.out(self.grams(torch.tensor([x for r in g for x in r]), torch.tensor([0] + [len(r) for r in g[:-1]]).cumsum(0)))
 
 
-def save(net, path):
+def second_opinion(rounds=10):
+    bag = Bag(); opt = torch.optim.Adam(bag.parameters(), lr=0.01); w = weights_for(train); n = rounds * math.ceil(len(train) / 256); k = 0
+    for e in range(rounds):
+        order = np.random.permutation(len(train))
+        for i in range(0, len(order), 256):
+            for g in opt.param_groups: g['lr'] = 0.01 * (1 - k / n)
+            rows = [train[j] for j in order[i:i + 256]]; loss = F.cross_entropy(bag(rows), torch.tensor([r['y'] for r in rows]), weight=w, label_smoothing=0.02)
+            opt.zero_grad(); loss.backward(); opt.step(); k += 1
+    with torch.no_grad(): report('second opinion, held out' if held else 'second opinion, train', bag(held or train[:4000]), held or train[:4000])
+    return bag
+
+
+def save(net, bag, path):
     """int8 with one scale per row for the matrices, float32 for the rest. Puts the rounded weights back in the network."""
     tensors, blob = [], bytearray()
     def put(x):
         at = len(blob); blob.extend(x.tobytes()); return at
-    named = [('words', net.words.weight), ('places', net.places.weight), ('parts', net.parts.weight), ('norm.w', net.norm.weight), ('norm.b', net.norm.bias), ('head.w', net.head.weight), ('head.b', net.head.bias)]
+    named = [('words', net.words.weight), ('places', net.places.weight), ('norm.w', net.norm.weight), ('norm.b', net.norm.bias), ('head.w', net.head.weight), ('head.b', net.head.bias), ('grams', bag.grams.weight), ('bag.w', bag.out.weight), ('bag.b', bag.out.bias)]
     for i, l in enumerate(net.layers):
         for m in ('q', 'k', 'v', 'o', 'up', 'down', 'n1', 'n2'): named += [(f'{i}.{m}.w', getattr(l, m).weight), (f'{i}.{m}.b', getattr(l, m).bias)]
     with torch.no_grad():
         for name, p in named:
             x = p.detach().numpy()
-            if x.ndim == 1 or name == 'parts': tensors.append({'name': name, 'shape': list(x.shape), 'at': put(x.astype('<f4')), 'scales': None}); continue
+            if x.ndim == 1: tensors.append({'name': name, 'shape': list(x.shape), 'at': put(x.astype('<f4')), 'scales': None}); continue
             scale = np.maximum(np.abs(x).max(1), 1e-8).astype('<f4') / np.float32(127)
             q = np.clip(np.rint(x / scale[:, None]), -127, 127).astype(np.int8)
             tensors.append({'name': name, 'shape': list(x.shape), 'at': put(q), 'scales': put(scale)})
             p.copy_(torch.from_numpy(q.astype(np.float32) * scale[:, None]))
-    head = json.dumps({'width': WIDTH, 'heads': HEADS, 'layers': LAYERS, 'inner': INNER, 'outputs': len(classes), 'classes': classes, 'intents': data['intents'], 'heat': 1, 'sure': 0.9, 'maybe': 0.2, 'vocab': vocab, 'tensors': tensors}, ensure_ascii=False, separators=(',', ':')).encode()
+    head = json.dumps({'width': WIDTH, 'heads': HEADS, 'layers': LAYERS, 'inner': INNER, 'outputs': len(classes), 'classes': classes, 'intents': data['intents'], 'bag': {'size': data['grams'], 'width': BAG}, 'sure': 0.99, 'maybe': 0.2, 'vocab': vocab, 'tensors': tensors}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(path, 'wb') as f: f.write(b'FGR1' + struct.pack('<I', len(head)) + head + blob)
     print(f'{path}: {os.path.getsize(path) / 1e6:.2f} MB')
 
 
-if a.baseline: baseline(); raise SystemExit
+bag = second_opinion()
+if a.baseline: raise SystemExit
 
 net = Net(len(classes)); pretrained(net)
 # Word vectors barely move, so words that aren't in the training data keep their place among those that are.
@@ -166,15 +169,17 @@ for e in range(a.epochs):
     for at in batches:
         rate = min(1, (step + 1) / (0.06 * steps)) * max(0.02, 1 - step / steps)
         for g, lr in zip(opt.param_groups, base): g['lr'] = lr * rate
-        ids, s, m, y = batch([train[k] for k in at])
-        loss = F.cross_entropy(net(ids, s, m), y, weight=w, label_smoothing=a.smooth)
+        ids, m, y = batch([train[k] for k in at])
+        with torch.autocast('cpu', dtype=torch.bfloat16, enabled=FAST): scores = net(ids, m)
+        loss = F.cross_entropy(scores.float(), y, weight=w, label_smoothing=a.smooth)
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step(); total += loss.item(); step += 1
     print(f'round {e + 1}: loss {total / len(batches):.3f}, {time.time() - start:.0f}s', flush=True)
     if held: report('  held out', predict(net, held), held)
     if (time.time() - start) / 60 * (e + 2) / (e + 1) > a.minutes: print('Out of time'); break
 report('train', predict(net, train[:4000]), train[:4000])
-save(net, a.out)
+save(net, bag, a.out)
 if held: report('held out, rounded to int8', predict(net, held), held)
 if a.check:
     rows = (held or train)[:: max(1, len(held or train) // 24)][:24]
-    json.dump([{'ids': r['x'], 'second': r['s'], 'text': r['t'], 'scores': [round(v, 4) for v in s.tolist()]} for r, s in zip(rows, predict(net, rows))], open(a.check, 'w'))
+    with torch.no_grad(): other = bag(rows)
+    json.dump([{'text': r['t'], 'ids': r['x'], 'scores': [round(v, 3) for v in s.tolist()], 'other': [round(v, 3) for v in o.tolist()]} for r, s, o in zip(rows, predict(net, rows), other)], open(a.check, 'w'))

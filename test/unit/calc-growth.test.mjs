@@ -71,3 +71,5 @@ test('sentences that only look like growth', () => {
   assert.match(shown(ask('if i withdraw 4% a year how much is that', { sym: 'SCHD' })), /your account/);
   assert.match(shown(ask('if it grows 10% a year for 5 years', { sym: 'NVDA' })), /your NVDA/);
 });
+
+test('a "#1" in a question is no number from the question', () => { assert.ok(ask('#1 position by size').status); });
