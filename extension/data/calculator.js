@@ -582,8 +582,9 @@ export function calculate(question, book, memory = null) {
   const tapped = !!memory?.offered?.includes(asked);
   const r = settled(tapped ? { ...answer(text, book, null), leans: true } : answer(text, book, memory), text, tapped ? null : memory, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
-  const { leans: _, how: __, meant: ___, match: ____, ...out } = r;
+  const { leans: _, how: __, meant: ___, match, ...out } = r;
   const kept = frameOf(r, text, quietly(book), memory);
+  if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
   return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
 }
 
@@ -596,6 +597,8 @@ function settled(r, text, memory, book) {
   const quiet = quietly(book);
   const offer = (questions, kind) => { const part = { ...declined({ text, corrections: [] }, 'unclear', questions.length ? WHY_OFFERED : LEANS), ...(questions.length ? { suggestions: questions, offered: true } : {}) }; return { status: 'declined', kind, parts: [part], suggestions: questions, offered: questions.length > 0, question: r.question, need: null, memory: null, leans: true }; };
   // Matched to a plain question (reader.js), which may have taken something from the one before.
+  // "How much moola do I have in KO" is a question of its own: declined like any other, with what it may mean.
+  if (memory && !r.readAs && r.meant?.length && !r.leans && !r.match.leans && !r.match.carried.length) return r;
   if (memory && (r.readAs || r.meant?.length)) return r.readAs && matchStands(text, r.readAs, r.match, memory, quiet) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
   if (r.status === 'declined') {
     // What can be made of the follow-up alone isn't what was asked.
@@ -643,7 +646,7 @@ function answer(question, book, memory) {
     const list = suggestionsFor(p, plain(p.question), quiet, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
     return list.length ? { ...p, suggestions: list } : p;
   });
-  return { ...r, parts, meant, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
+  return { ...r, parts, meant, match: match?.list[0], suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
 }
 
 /** An answer to a follow-up put in one whole question: says what came from the question before. */

@@ -406,11 +406,17 @@ await step('Ask works money questions out with AI off, reading what it needs', a
   text = await ask('how much moola do I have in KO');
   assert.match(text, /I don’t know what to do with “moola”/);
   assert.equal(await last.locator('.calc-head').count(), 0, 'nothing is answered before a tap');
-  await last.getByRole('group', { name: 'Did you mean' }).getByRole('button', { name: 'How much KO do I have?' }).click();
+  await last.getByRole('group', { name: 'Did you mean' }).getByRole('button', { name: 'How much is my KO worth?' }).click();
   await settled();
-  assert.equal(await p.locator('#chat .msg.user').last().innerText(), 'How much KO do I have?');
+  assert.equal(await p.locator('#chat .msg.user').last().innerText(), 'How much is my KO worth?');
   assert.match(await last.innerText(), /You have 4 shares of KO, worth \$280\.00\./);
   assert.equal(await p.inputValue('#question'), '');
+
+  // A wording the rules don't know, matched to a plain question by the weights that come with the extension.
+  text = await ask('what slice of my money sits in KO');
+  assert.match(text, /I read this as: “What percent of my account is KO\?”/);
+  assert.match(text, /KO is 14\.2% of your portfolio/); // 280 of 1,970.36
+  await ask('How much is my KO worth?');
 
   // "it" is the holding just asked about; clearing the conversation forgets it.
   text = await ask('how much is it up today');
