@@ -90,7 +90,7 @@ test('place and size, with little said', () => {
     ['cheapest stock i own', /SCHD is the cheapest, at \$27\.45/],
     ['how many holdings are under 1000', /1 holding \(PLTR/],
   ]);
-  declines(['second biggest loser', 'rank my holdings by gain', 'third biggest dividend payer', 'which stock is up more']);
+  declines(['second biggest loser', 'third biggest dividend payer', 'which stock is up more']);
 });
 
 test('how much is too much is never decided, only measured', () => {

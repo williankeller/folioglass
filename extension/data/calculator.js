@@ -26,16 +26,19 @@ import { PLAN } from './calc-plan.js';
 import { MORE } from './calc-more.js';
 import { FACTS } from './calc-facts.js';
 import { ASKED } from './calc-answers.js';
+import { EACH } from './calc-each.js';
 import { plain as plainWords } from './calc-phrase.js';
 import { plainPast } from './calc-past.js';
 import { resolveEvent } from './calc-time.js';
 import { compareTwo, day } from './calc-kit.js';
 import { withoutAsides } from './calc-aside.js';
-import { suggestionsFor } from './calc-suggest.js';
+import { joined, withoutChat } from './calc-said.js';
+import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { matchQuestion } from './reader.js';
 import { asOwner } from './calc-owner.js';
-import { follow, frameOf, LEANS, sceneOf } from './calc-frame.js';
+import { follow, frameOf, LEAD, LEANS, sceneOf } from './calc-frame.js';
+import { onLast } from './calc-last.js';
 import { decide, matchStands, standsAlone, WHY_OFFERED } from './calc-sure.js';
 
 export { frameOf, applyFrame } from './calc-frame.js';
@@ -61,7 +64,7 @@ const prepare = (c) => {
   const range = (v, tag) => (v == null ? [count(tag), count(tag)] : Array.isArray(v) ? v : [v, v]);
   return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ').filter((t) => !SENSITIVE.has(t)), ...(c.uses ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
 };
-export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE, ...FACTS, ...ASKED].map(prepare);
+export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE, ...FACTS, ...ASKED, ...EACH].map(prepare);
 
 const within = (n, [lo, hi]) => n >= lo && n <= hi;
 
@@ -133,6 +136,12 @@ function covered(c, q, book, start) {
 function answerOne(text, book, memory) {
   const q = readQuestion(text, book, memory);
   q.previous = memory?.sym ?? null;
+  // "Tech as in Nvidia and Apple": the companies are named, so no sector is needed.
+  if (q.has('SECTOR') && q.syms.length > 1) {
+    const named = text.replace(/\b(?:big )?tech(?:nology)?(?: (?:names|stocks?|companies|ones))?(?:,? (?:as in|like|meaning|i mean|namely|such as))?[\s,:]+/i, '');
+    const r = named === text ? null : answerOne(named, book, memory);
+    if (r?.status === 'answered') return { ...r, question: text };
+  }
   // "What's its dividend" is about the holding in the last answer, not the whole account.
   if (ITS.test(text) && !q.syms.length && !q.groups.length && !q.has('PORTFOLIO', 'HOLDINGS', 'BIGGEST', 'SMALLEST', 'CASH', 'WHICH')) {
     if (!memory?.sym) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
@@ -577,13 +586,13 @@ export function calculate(question, book, memory = null) {
   const asked = String(question ?? '').trim();
   const owner = asOwner(asked);
   if (owner?.other) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'not-in-data', 'I can only see the account that’s open here, not someone else’s.')], question: asked, need: null, memory };
-  const text = owner?.text ?? asked;
+  const text = memory ? monthOnly(owner?.text ?? asked, book.now) : owner?.text ?? asked;
   // A "Did you mean" that was tapped is a whole question, whatever was asked before it.
   const tapped = !!memory?.offered?.includes(asked);
   const r = settled(tapped ? { ...answer(text, book, null), leans: true } : answer(text, book, memory), text, tapped ? null : memory, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, ...out } = r;
-  const kept = frameOf(r, text, quietly(book), memory);
+  const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
   return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
 }
@@ -610,12 +619,49 @@ function settled(r, text, memory, book) {
   return offer(questions, kind);
 }
 
+/**
+ * After a follow-up that was only offered as one whole question, what comes
+ * next most likely goes on from that one, so it is what is remembered. The
+ * `missed` in it keeps the next follow-up from being answered on a guess: it is
+ * offered in full. Null when nothing or several things were offered.
+ */
+function supposedly(r, memory, quiet) {
+  if (!memory || !r.offered || r.suggestions.length !== 1 || r.kind === 'matched') return null;
+  const x = work(r.suggestions[0], quiet, null);
+  return x.status === 'answered' ? frameOf(x, r.suggestions[0], quiet, memory) : null;
+}
+
+/** "March?", "and in May?", in a conversation: the month, and not the verb. */
+function monthOnly(text, now) {
+  const m = String(text).match(/^(\W*(?:(?:what|how) about |and |so |just |for |in |during )*)(march|may)\W*$/i);
+  if (!m) return text;
+  const at = new Date(now);
+  return `${m[1]}${m[2]} ${at.getFullYear() - (at.getMonth() < (/march/i.test(m[2]) ? 2 : 4) ? 1 : 0)}`;
+}
+
 /** The book without counting what is looked at: remembering a question isn't answering it. */
 const quietly = (book) => book.quiet ?? book.uncounted ?? book;
 
-function answer(question, book, memory) {
-  const r = work(question, book, memory);
+const SUBJECT = new Set(['SYM', 'GROUP', 'TIME', 'THAN', 'SHARES', 'HOLDINGS', 'PORTFOLIO', 'ALL', 'FILL', 'CASH']);
+/** "Coke stock, what did I pay for it?" cut in two, with only the "Coke stock" answered: that is no answer. */
+const subjectOnly = (r, book) => r.status === 'partial' && r.parts.every((p) => p.status !== 'answered' || (!ASKS.test(p.question ?? '') && readQuestion(p.question ?? '', book).tokens.every((t) => SUBJECT.has(t.tag))));
+
+function answer(asked, book, memory) {
+  const question = withoutChat(asked) ?? asked;
+  const back = (x) => (question === asked ? x : { ...x, question: asked, parts: x.parts.length === 1 ? [{ ...x.parts[0], question: asked }] : x.parts });
+  // One subject set off by a comma, and one question about it.
+  const quiet = quietly(book);
+  for (const t of joined(plain(question), (x) => readQuestion(x, quiet)) ?? []) {
+    const x = work(t, quiet, null);
+    if (x.status === 'answered' && x.parts.length === 1) { const real = work(t, book, null); return { ...real, question: asked, parts: real.parts.map((p) => ({ ...p, question: asked })) }; }
+  }
+  return back(answerAs(question, book, memory));
+}
+
+function answerAs(question, book, memory) {
+  let r = work(question, book, memory);
   if (r.status === 'answered') return r;
+  if (subjectOnly(r, quietly(book))) r = { ...r, status: 'declined', memory: null, parts: r.parts.filter((p) => p.status !== 'answered') };
   const aside = withoutAsides(plain(question));
   const again = aside && work(aside.text, book, memory);
   if (again?.status === 'answered' && !aside.maybe) {
@@ -631,6 +677,8 @@ function answer(question, book, memory) {
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
+  const cut = match?.status !== 'sure' ? withoutUnknown(question, r, book, memory, ask) : null;
+  if (cut) return cut;
   if (match?.status === 'sure') {
     const readAs = match.list[0].question;
     const known = work(readAs, book, null);
@@ -647,6 +695,30 @@ function answer(question, book, memory) {
     return list.length ? { ...p, suggestions: list } : p;
   });
   return { ...r, parts, meant, match: match?.list[0], suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
+}
+
+/**
+ * Words nobody knows, in a question that is clear without them: "my money in
+ * that bitcoin nonsense". Only when the words are ones that never mean anything
+ * (calc-suggest.js): any other could be the very thing that is asked. In a try on
+ * 3,000 wordings, leaving out whatever wasn't known was wrong as often as right,
+ * also where the matcher agreed.
+ */
+function withoutUnknown(question, r, book, memory, ask) {
+  if (memory || r.status !== 'declined' || r.parts.length !== 1 || r.parts[0].code !== 'unknown-words') return null;
+  const text = plain(question);
+  const q = readQuestion(text, book);
+  const words = [...new Set(q.unknown)];
+  if (!idle(words) || q.has('NOT', 'EXCEPT', 'SHOULD', 'HOWTO', 'TAX', 'NEWS', 'WHY')) return null;
+  const known = q.tokens.filter((t) => t.tag !== 'UNKNOWN' && t.tag !== 'FILL');
+  const short = known.length ? cutOut(text, words) : null;
+  if (!short) return null;
+  const x = ask(short);
+  if (x.status !== 'answered' || x.parts.length > 1) return null;
+  const real = work(short, book, null);
+  if (real.status !== 'answered') return null;
+  const note = leftOut(words);
+  return { ...real, question: r.question, leftWords: words, parts: real.parts.map((p, i) => (i ? p : { ...p, question: r.question, leftOut: words, notes: [note, ...p.notes] })) };
 }
 
 /** An answer to a follow-up put in one whole question: says what came from the question before. */
@@ -667,6 +739,8 @@ function keepsAll(again, text, memory, book) {
 /** A follow-up, or a question after a sentence that sets the scene, asked in full. Null when it stands by itself. */
 function leaning(text, asked, book, memory) {
   const works = (t) => work(t, quietly(book), null).status === 'answered';
+  const sum = memory && onLast(bareText(text).toLowerCase().replace(LEAD, '').replace(/,? (?:then|please|now|though)$/, ''), memory);
+  if (sum) return { status: 'answered', parts: [{ status: 'answered', id: 'on-last', notes: [], source: null, ...sum, question: asked, corrections: [] }], question: asked, need: null, leans: true, how: { via: 'last' }, memory: { sym: memory.sym ?? null, syms: null, group: memory.group ?? null, text: memory.text } };
   // "How much cash is left" is "how much cash do I have" in plain words, but not after a what-if.
   const kept = memory?.whatIf && /\bleft\b/i.test(asked) && !/\bleft\b/i.test(text) ? `${text} left` : text;
   const scene = sceneOf(text, quietly(book));

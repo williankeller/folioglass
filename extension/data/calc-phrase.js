@@ -7,6 +7,8 @@
 // is never dropped here: what isn't matched stays, and a word the reader doesn't
 // know still means a decline. Pure functions, no browser APIs.
 
+import { said } from './calc-said.js';
+
 /** What asking to see something sounds like, after "can you", "I want to" or on its own. */
 const SEE = '(?:see|seem|view|check(?: on| out)?|look (?:at|up|over|into)|take a (?:quick )?look at|have a (?:quick )?look at|know|find out|hear|review|read|pull up|bring up|go over|learn|be told|be shown|figure out|look)';
 const SHOW = '(?:tell(?: me| us)?|show(?: me| us)?|give(?: me| us)?|let (?:me|us) (?:know|see|look at|have|check)|read (?:off|out|back)?(?: ?(?:to|for) (?:me|us))?|read (?:me|us)|display|pull up|bring up|pull(?= (?:my|the)\\b)|(?:get|send|bring|fetch)(?: me| us)(?! (?:\\$?\\d|an? (?:share|coin|stock)|one|two|three|four|five|ten|some|more)\\b)|find(?: me| out)?|provide(?: me| us)?(?: with)?|look up|look at|go over|run through|walk me through|go through|check(?: on| out)?|review|remind me(?: of)?(?! to\\b))';
@@ -412,6 +414,7 @@ export function plain(text) {
   let s = String(text ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
   for (let before; before !== s;) { before = s; s = s.replace(TAILS, ''); }
   for (const [re, to] of MISREAD) s = s.replace(re, to);
+  s = said(s);
   s = noise(s);
   for (const [re, to] of [...QUICK, ...HOUSEHOLD]) s = s.replace(re, to);
   s = spans(s);

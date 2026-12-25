@@ -82,7 +82,6 @@ test('small enough to ship, and every plain question is known as itself', () => 
 const NEW = [
   // [wording the rules decline, a number its answer must have, the question it is read as]
   ['what would the Disney fetch if I let it all go', 1006.2, /sell all my DIS/],
-  ['how much has the Coke handed me in dividends since october', 22.95, /KO pay me in dividends since october/],
   ['how far short of 65,000 are we', 6048.1, /\$65,000/],
   ['what slice of my money sits in microsoft', 5326.2, /percent of my account is MSFT/],
 ];
