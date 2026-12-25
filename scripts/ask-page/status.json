@@ -1,12 +1,20 @@
 {
   "tests": [
     {
+      "name": "Blind test: 489 new answerable questions",
+      "right": 68,
+      "wrong": 8,
+      "declined": 413,
+      "of": 489,
+      "note": "Written by a helper as twelve new people, without seeing the calculator, almost half of them follow-ups. This is the most honest number here. It mostly declines, because one unfamiliar word is enough to stop it."
+    },
+    {
       "name": "Practice questions, mostly from real people",
-      "right": 299,
+      "right": 304,
       "wrong": 7,
-      "declined": 22,
+      "declined": 17,
       "of": 328,
-      "note": "Collected from Stack Exchange and open question sets, many of them written for bank assistants. The calculator has been adjusted to these. On the part its builders hadn’t seen it got 81%."
+      "note": "Collected from Stack Exchange and open question sets, many of them written for bank assistants. The calculator has been adjusted to these, so it does better here than on anything new."
     },
     {
       "name": "Today’s Ask with its small AI model, on our 60 questions",
@@ -18,9 +26,9 @@
     }
   ],
   "known": [
-    "Slang, shorthand and side remarks it doesn’t know yet, such as “qty” or “lol”. It declines.",
-    "Trader terms such as drawdown and stop loss.",
-    "Several things in one list, such as “balance, cash and dividends”.",
+    "Chatty or unusual wording from people it hasn’t met. It declines about 8 in 10 of those.",
+    "Follow-up questions. After one decline it forgets what you were talking about.",
+    "Someone asking for another person, such as “how much does he have”.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -39,6 +47,7 @@
     }
   ],
   "log": [
+    "Fourth version. Understands slang and shorthand, drawdowns, holidays, money in and out and longer what-ifs, and offers “Did you mean” when it declines. A blind test then showed it still copes badly with wording it hasn’t seen, so the way it reads questions is being rebuilt.",
     "Third version. A second attack with 1,200 questions, written as twelve kinds of investor, found 1.7% wrong and 31% declined although the data had the answer. This version fixes those mistakes and answers many more: growth at a rate you give, bare periods like “this month”, comparing two periods, selling one holding for another, and overlap between funds.",
     "Second version. A deliberate attack on the first one found 198 misread questions; the ones kept as checks now all pass. It handles “everything except”, amounts in dollars, stock splits, margin accounts, old readings and questions with several parts, and knows what 65 funds charge.",
     "The calculator now answers in the extension’s Ask tab with AI off, tested on made-up Robinhood pages.",

@@ -51,7 +51,7 @@ export function sides(q) {
 export function versus(q, book) {
   needHome(book);
   const two = sides(q);
-  if (!two) throw new Decline('unclear', 'I can only compare two things at a time.');
+  if (!two || two.includes(undefined)) throw new Decline('unclear', two ? 'I’m not sure what to compare. Name a holding or the market.' : 'I can only compare two things at a time.');
   const fund = benchOf(q, book);
   if (two.includes('market') && !fund) throw new Decline('not-in-data', NO_FUND);
   const [a, b] = two.map((k) => (k === 'market' ? fund : k));
