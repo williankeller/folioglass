@@ -53,7 +53,8 @@ if (!isMainThread) {
   for (const f of folds) f.worker = new Worker(fileURLToPath(import.meta.url), { workerData: { dir: f.dir, sets: f.sets } });
   const ask = (f, message) => new Promise((ok, no) => { f.worker.once('message', ok); f.worker.once('error', no); f.worker.postMessage(message); });
   const shipped = openWeights(bytesOf(join(here, '../../extension/data/reader.bin'))).meta;
-  const start = { judge: shipped.judge, sure: 0.95, doubt: shipped.doubt, talk: { ...shipped.talk, tell: true } };
+  // Something to start from: what the shipped file learned before, or next to nothing for a new one.
+  const start = { judge: shipped.judge ?? null, sure: 0.95, doubt: shipped.doubt ?? { other: 0.95 }, talk: { ...(shipped.talk ?? { judge: null, own: [0, 2, 1], sure: 0.9, stands: 0.8, other: 0.6 }), tell: true } };
   let set; let learned;
   if (arg('learned') && existsSync(arg('learned'))) ({ set, learned } = JSON.parse(readFileSync(arg('learned'), 'utf8')));
   else {

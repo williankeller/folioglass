@@ -11,12 +11,17 @@
 | `opposites.mjs` | Pairs like best week and worst week, and the words that tell them apart |
 | `runs.mjs` | Puts held-out wordings through the whole calculator, for the next two |
 | `calibrate.mjs` | Learns how sure a match must be, from writers each left out in turn |
-| `talk.mjs` | Replays whole conversations: learns when a question stands by itself, and how sure a match must be in one |
+| `sessions.mjs`, `natural.mjs` | Real sessions: replay them, learn how sure a match must be in each situation, choose the levels, score |
+| `talk.mjs` | The same for the older conversations, written from the list; kept to score `data/talk` |
 | `evaluate.mjs` | Scores the shipped file on a writer that had no part in it |
 
 ## The data
 
 One `.jsonl` file per writer in `data/`, one wording a line: `{"i": "<intent id or none>", "q": "wording with {places}", "f": true}`. `f` marks a follow-up that leans on the question before; `kind` in `none.jsonl` says why there is no answer. writer1 is never trained on.
+
+`data/natural/` has the questions that count most: people asked first, without having seen the list, and were labelled afterwards. attack3 to attack6 are four former blind tests, writer2 to writer5 were written for this. One session a line: `{"turns": [{"q", "kind": "new|follow|none", "means", "i", "or", "key"}]}`. `or` names other fair readings, `key` the figures of the answer where they are known, and `i` is `missing` for a fair question that no plain question stands for. Those teach nothing. `data/relabel.json` gives turns the questions added since. natural/writer1 is not in the repo: it is for scoring only.
+
+Each natural turn is trained on ten times with different typos, every older wording once. Without the older ones follow-ups did worse (the right question first in 73.0% instead of 76.2%, on sets held out).
 
 `data/talk/` has whole conversations by writers 2 to 4, one a line: `{"turns": [{"q": "as typed", "means": "the plain question it stands for", "i": "<intent id or none>"}]}`. writer1's conversations are kept out of the repo's training data, for scoring only. `data/new.jsonl` has wordings of the 56 questions added last.
 
@@ -29,17 +34,18 @@ Needs Node 18, Python 3 with `torch`, `numpy` and `safetensors`, and [TaylorAI/b
 ```sh
 S=scripts/ask-reader
 fold() { # name, writers held out, sixth of the lines without an answer held out
-  node $S/prepare.mjs --data $S/data --base <bge> --out <work>/$1 --hold $2 --fold $3
+  node $S/prepare.mjs --data $S/data --base <bge> --out <work>/$1 --hold $2 --fold $3 --copies 1 --real 10
   python -I $S/train.py --data <work>/$1 --base <bge> --out <work>/$1/reader.bin --epochs 5 --minutes 30
 }
-# Six writers left out once, two at a time, with each writer of conversations in one of them (about 18 minutes each on 3 threads)
-fold a writer1,writer2,writer7,talk-writer2 0/6; fold b writer1,writer3,writer8,talk-writer3 1/6; fold c writer1,writer4,writer9,talk-writer4 2/6
+# Two natural sets left out in turn, four times (about 15 minutes each on 3 free threads)
+fold a writer1,natural-attack6,natural-writer5 0/6; fold b writer1,natural-attack4,natural-writer2 1/6
+fold c writer1,natural-attack5,natural-writer3 2/6; fold d writer1,natural-attack3,natural-writer4 3/6
 # The one that ships
-node $S/prepare.mjs --data $S/data --base <bge> --out <work>/final --hold writer1 --fold 5/6
-python -I $S/train.py --data <work>/final --base <bge> --out extension/data/reader.bin --epochs 5 --minutes 40 --check test/fixtures/reader-check.json
-# The levels for first questions, in each fold's file too, then those for conversations
-for f in <work>/a <work>/b <work>/c extension/data; do node $S/calibrate.mjs --folds <work>/a,<work>/b,<work>/c --goal 0.004 --into $f/reader.bin; done
-node $S/talk.mjs --folds <work>/a,<work>/b,<work>/c --stands 0.8,0.9 --sure 0.95,0.96 --goal 0.01 --same 0.95 --into extension/data/reader.bin
+node $S/prepare.mjs --data $S/data --base <bge> --out <work>/final --hold writer1 --fold 5/6 --copies 1 --real 10
+python -I $S/train.py --data <work>/final --base <bge> --out extension/data/reader.bin --epochs 5 --minutes 45 --check test/fixtures/reader-check.json
+# How sure is sure enough: for a question asked alone, for one that stands by itself in a session, for a follow-up
+node $S/natural.mjs --folds "<work>/a=attack6+writer5,<work>/b=attack4+writer2,<work>/c=attack5+writer3,<work>/d=attack3+writer4" \
+  --first 0.7,0.8 --stands 0.6,0.7 --sure 0.7,0.8 --into extension/data/reader.bin
 node $S/evaluate.mjs --held <work>/final/held.json --show
 node $S/evaluate.mjs --judged test/fixtures/ask-60.mjs,test/fixtures/ask-cases.json
 node --test test/unit/reader.test.mjs
