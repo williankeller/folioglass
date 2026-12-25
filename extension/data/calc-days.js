@@ -501,6 +501,7 @@ export function track(q, book) {
   const byDay = new Map((sym ? priceRows(q, book, sym) : valuesIn(q, book)).map((r) => [new Date(r.at).toDateString(), r]));
   const rows = [...byDay.values()];
   if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved snapshots for that.${book.records.length ? ` They start ${day(book.records[0].readAt)}.` : ''}`);
+  if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved snapshots only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
   const [a, b] = [rows[0], rows.at(-1)];
   const [hi, lo] = [rows.reduce((x, r) => (r.v > x.v ? r : x)), rows.reduce((x, r) => (r.v < x.v ? r : x))];
   return { headline: `${sym ? `${sym}’s price` : 'Your account'} went from ${money(a.v)} on ${day(a.at)} to ${money(b.v)} on ${day(b.at)} (${spct((b.v / a.v - 1) * 100)}). High ${money(hi.v)} on ${day(hi.at)}, low ${money(lo.v)} on ${day(lo.at)}. The latest days: ${rows.slice(-7).map((r) => `${day(r.at)} ${money(r.v)}`).join('; ')}.`, values: [usd('Start', a.v), usd('End', b.v), usd('High', hi.v), usd('Low', lo.v), ...rows.slice(-7).map((r) => usd(day(r.at), r.v))], steps: rows.map((r) => `${day(r.at)}: ${money(r.v)}`), notes: [sym ? 'The last price I saved each day.' : savedDays(rows)], source: saved };

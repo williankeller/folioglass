@@ -119,6 +119,14 @@ test('periods measured from something on record', () => {
   declines(['AAA since earnings', 'since the pandemic', 'should i buy more AAA since my last buy']);
 });
 
+test('the last buy is only the last one when the History page was read today', () => {
+  const old = makeBook({ now: NOW, records, targets: null, snap: book.snap, details: { ...book.details, readAt: on(12, 14, 12) } });
+  const r = calculate('AAA up since my last buy?', old);
+  assert.equal(r.status, 'declined');
+  assert.match(r.parts[0].reason, /last read your History page on Dec 14/);
+  assert.deepEqual(r.need, { details: true });
+});
+
 test('money in and out, and the months without a deposit', () => {
   answers([
     ['money in and out this year', [306, 40, 266]],

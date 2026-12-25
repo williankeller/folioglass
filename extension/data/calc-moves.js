@@ -7,7 +7,8 @@ import {
   money, signed, spct, joinAnd, usd, per, day, needHome, heldOrSay, Decline, changeOver, changeText, spanText, daysApart, addsUp, r2,
 } from './calc-kit.js';
 
-export const past = (t) => !t.future && !t.today;
+/** Over already. "Before my last buy" is a moment, not a time something happened in. */
+export const past = (t) => !t.future && !t.today && !t.event?.before;
 export const KIND = { ETFs: 'etf', Stocks: 'stock', Crypto: 'crypto' };
 export const NAMED = { ETFs: 'ETFs', Stocks: 'individual stocks', Crypto: 'crypto' };
 export const saved = 'Snapshots Folioglass saved each time it read your home page';

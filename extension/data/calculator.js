@@ -17,7 +17,7 @@
 // Pure functions, no browser APIs.
 
 import { readQuestion } from './calc-read.js';
-import { Decline, joinAnd } from './calc-kit.js';
+import { Decline, joinAnd, needActivity } from './calc-kit.js';
 import { HOLDINGS } from './calc-holdings.js';
 import { RETURNS } from './calc-returns.js';
 import { INCOME } from './calc-income.js';
@@ -127,7 +127,8 @@ function answerOne(text, book, memory) {
   if (q.has('HOWTO')) return declined(q, 'advice', 'I can only read and calculate. For how to do something in Robinhood, use its help pages.');
   // "Since my last buy": the date comes from the History page.
   if (q.times.some((t) => t.event)) {
-    if (q.times.some((t) => t.event?.kinds) && !book.activity) return declined(q, 'missing', 'This needs your History page, which I haven’t read in full yet.', { need: { details: true } });
+    // Only when it was read today: a newer buy would be the last one.
+    if (q.times.some((t) => t.event?.kinds)) try { needActivity(book, null, 'your trades'); } catch (e) { if (e instanceof Decline) return declined(q, e.code, e.message, { need: e.need ?? null }); throw e; }
     q.times = q.times.map((t) => resolveEvent(t, q.syms.length === 1 ? q.syms[0].symbol : null, book));
     const no = q.times.find((t) => t.unclear);
     if (no) return declined(q, 'not-in-data', no.unclear);

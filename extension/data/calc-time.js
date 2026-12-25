@@ -87,7 +87,8 @@ const EVENT = '(?:last|latest|most recent|previous|first) (?:buy|purchase|trade|
 /** Folioglass's own first snapshot: "since you started tracking". */
 const KEEPING = '(?:tracking|saving|recording|watching|keeping (?:track|records|history)|using|collecting)';
 const FIRST_SAVED = `since (?:(?:the |your |my )?(?:very )?first (?:saved )?(?:snapshot|save|(?:saved )?day|record)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked))?|(?:you|i|we|folioglass|this|the app|this app|the extension|this extension) (?:have |has )?(?:first |last )?(?:(?:started|began|begun|start) ${KEEPING}|saved|installed|(?:been )?${KEEPING})(?: (?:it|this|me|my account|my portfolio|folioglass|the app|the extension|this app|this extension|track))*|(?:folioglass|the app|this app|the extension) (?:started|began)|(?:the |your )?(?:tracking|saving|records?|snapshots?|data) (?:started|began|starts|begins|start|begin))`;
-const ALL_SAVED = '(?:over |in |across |from )?(?:all|the whole|your whole|the entire|the full|all the|all your|all of the) (?:saved |recorded )?(?:history|snapshots?|records?|data)(?: (?:that )?(?:you|we) (?:have|saved|keep))?';
+const ALL_OF = '(?:all|the whole|your whole|the entire|the full|all the|all your|all of the)';
+const ALL_SAVED = `(?:(?:over|in|across|from) ${ALL_OF} (?:saved |recorded )?|${ALL_OF} (?:saved|recorded) )(?:history|snapshots?|records?|data)(?: (?:that )?(?:you|we) (?:have|saved|keep))?`;
 
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [

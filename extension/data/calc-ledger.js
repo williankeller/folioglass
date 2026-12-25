@@ -9,7 +9,7 @@ import { money, qty, joinAnd, day, needDetails, needActivity, Decline, periodTex
 export const KIND = { ETFs: 'etf', Stocks: 'stock', Crypto: 'crypto' };
 export const sum = (xs) => r2(xs.reduce((n, x) => n + x.amount, 0));
 /** "The start of November" is a moment: nothing comes in at one. */
-export const past = (t) => !t.future && !t.edge;
+export const past = (t) => !t.future && !t.edge && !t.event?.before;
 export const list = (xs, f, n = 14) => (xs.length > n ? [...xs.slice(0, n).map(f), `…and ${xs.length - n} more`] : xs.map(f));
 export const newest = (a, b) => b.date - a.date;
 export const nameOf = (i) => i.symbol ?? i.name ?? 'an unnamed company';
