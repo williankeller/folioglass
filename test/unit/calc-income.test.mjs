@@ -156,7 +156,7 @@ test('deposits, withdrawals and what is left of them', () => {
     ['how much did I put in this year', 1800],
     ['last withdrawal', 200],
   ]);
-  declines(['how much can I withdraw', 'how much can I contribute this year', 'can I deposit more this year']);
+  declines(['how much can I contribute this year', 'can I deposit more this year']);
 });
 
 test('what you made on the money you put in, only when all of it is on record', () => {

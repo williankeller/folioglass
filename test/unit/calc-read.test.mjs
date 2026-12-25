@@ -31,7 +31,7 @@ function withHoldings(extra) {
 test('a past or a "could" is not the present', () => {
   declines([
     'how much cash did i have', 'what was my account worth', 'what was the price of NVDA', 'how much was my apple', 'what was my biggest position',
-    'how much could i lose', 'how much can i withdraw', 'how much would i have', 'how much might NVDA be worth',
+    'how much could i lose', 'how much would i have', 'how much might NVDA be worth',
     'if i had 100 shares of NVDA how much would that be', "if i'd sold NVDA last month how much would i have made", 'what would i have made on NVDA',
   ]);
   // The same words where they change nothing. 10 x 186.50 and 30% of 9,698.

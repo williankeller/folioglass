@@ -399,7 +399,7 @@ await step('Ask works money questions out with AI off, reading what it needs', a
 
   // Something it can't answer: says so, keeps the question, and never calls a model.
   text = await ask('Should I sell KO?');
-  assert.match(text, /That’s a decision, not a calculation/);
+  assert.match(text, /I leave to you/);
   assert.equal(await p.inputValue('#question'), 'Should I sell KO?');
 
   // A word it doesn't know: still no answer, but a question that has one, asked by tapping it.
