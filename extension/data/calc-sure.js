@@ -149,7 +149,7 @@ const sameFigure = (r, before, book) => {
 };
 
 /** Another name for the same answer in plainer words, for a question to tap. */
-function plainer(text, r, book, ask) {
+export function plainer(text, r, book, ask) {
   const id = r.parts.length === 1 ? r.parts[0].id : null;
   const t = id ? say(slots(text, book, id)) : null;
   if (!t || t.toLowerCase() === text.toLowerCase()) return text;

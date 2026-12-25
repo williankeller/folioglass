@@ -1,7 +1,7 @@
 // What the matcher makes of held-out wordings, one row each, for calibrate.mjs
 // and evaluate.mjs: through the whole calculator, as a question in Ask goes.
 import { readFileSync } from 'node:fs';
-import { makeBook, calculate } from '../../extension/data/calculator.js';
+import { makeBook, calculate, sameAnswer } from '../../extension/data/calculator.js';
 import { openWeights } from '../../extension/data/reader-net.js';
 import { makeMatcher, matchQuestion, useMatcher } from '../../extension/data/reader.js';
 import { makeAccount } from '../../test/fixtures/ask-account.mjs';
@@ -29,16 +29,25 @@ export function runAll(weightsFile, held) {
     const places = plain ? [...plain.matchAll(/\{([A-Z]+\d?)\}/g)].map((m) => m[1]) : [];
     // A follow-up leaves a place open, so there's no plain question to compare its answer with.
     const truth = plain && places.every((k) => x.place[k] != null) ? plain.replace(/\{([A-Z]+\d?)\}/g, (_, k) => x.place[k]) : null;
-    const want = truth ? saysOf(plainAnswer(truth)) : null;
+    const wanted = truth ? plainAnswer(truth) : null;
+    const want = wanted ? saysOf(wanted) : null;
     const frame = x.about ? calculate(x.about, book).memory ?? { text: x.about } : null;
     const alone = calculate(x.text, book, frame);
-    if (alone.status !== 'declined') return { x, stage: 'rules', right: !!x.id && want !== null && saysOf(alone) === want, unknown: !!x.id && want === null, says: alone.parts.find((p) => p.status === 'answered').headline };
     useMatcher(open);
     const m = matchQuestion(x.text, book, frame);
+    if (alone.status !== 'declined') {
+      useMatcher(null);
+      const [best] = m?.list ?? [];
+      // What a second look would have to go on: what the matcher takes it for, and whether that comes to the same.
+      const look = m && !x.about && alone.status === 'answered' ? { plain: open.isPlain(x.text, book), none: m.none, ...(best ? { id: best.id, no: best.no, question: best.question, features: best.features, same: sameAnswer(alone, plainAnswer(best.question)) } : {}) } : null;
+      return { x, stage: 'rules', look, exact: want !== null && saysOf(alone) === want, right: !!x.id && want !== null && (saysOf(alone) === want || sameAnswer(alone, wanted)), unknown: !!x.id && want === null, says: alone.parts.find((p) => p.status === 'answered').headline };
+    }
     const all = calculate(x.text, book, frame);
     useMatcher(null);
     const list = m?.list ?? [];
     const row = { x, offeredOnly: !!all.offered, list: list.map((c) => ({ id: c.id, question: c.question })), top: list[0]?.id === x.id, top3: list.slice(0, 3).some((c) => c.id === x.id), offered: all.status === 'declined' && list.slice(0, 3).some((c) => c.id === x.id && plainAnswer(c.question).status !== 'declined'), suggests: (all.suggestions ?? []).length > 0 };
+    // Refused for the same reason as the plain question: read right, and nothing to give.
+    if (!all.readAs && wanted && wanted.status === 'declined' && wanted.parts[0].id && wanted.parts[0].reason === alone.parts[0].reason) return { ...row, stage: 'no', told: true, why: 'read by the rules, and there is no number' };
     if (!all.readAs) return { ...row, stage: 'no', why: !m ? 'blocked' : !list.length ? 'no slots fit' : list[0].no ?? (all.offered ? 'a follow-up, only offered' : 'the rules refuse it, or its plain question') };
     const best = all.match;
     return { ...row, stage: 'matcher', id: best.id, question: all.readAs, features: best.features, p: best.p, right: !!x.id && (best.id === x.id || (want !== null && saysOf(all) === want)),
@@ -66,6 +75,26 @@ export function summary(rows) {
 Rules: ${rules.filter((r) => r.right).length} answered as the plain question is, ${rules.filter((r) => !r.right && !r.unknown && r.x.id).length} differently, ${rules.filter((r) => r.unknown).length} can't be compared, ${rules.filter((r) => !r.x.id).length} that should have none.
 Left for the matcher: ${left.length} answerable. Right question first ${pct(left.filter((r) => r.top).length, left.length)}, in the first three ${pct(left.filter((r) => r.top3).length, left.length)}.
 Not answered, however sure: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([w, k]) => `${k} ${w}`).join(', ')}.`;
+}
+/**
+ * A second look at what the rules answered (lookedAtTwice in calculator.js).
+ * levels: { other, none }. Returns how many right answers it takes away, and
+ * how many of the others: { right, lost, wrong, caught, none, stopped }.
+ */
+export function secondLook(rows, sure, levels) {
+  const on = rows.filter((r) => r.stage === 'rules' && r.look && !r.unknown);
+  const doubted = (r) => !r.look.plain && (r.look.none >= levels.none || (r.look.features && !r.look.no && sure(r.look) >= levels.other)) && !(r.look.same && r.look.none < levels.none);
+  const count = (list) => [list.length, list.filter(doubted).length];
+  const [[right, lost], [wrong, caught], [none, stopped]] = [on.filter((r) => r.right), on.filter((r) => !r.right && r.x.id), on.filter((r) => !r.x.id)].map(count);
+  return { right, lost, wrong, caught, none, stopped };
+}
+/** The lowest levels for a second look that cost at most `most` of the right answers. */
+export function doubtLevels(rows, sure, most) {
+  const steps = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98, 1.01];
+  const ok = (l) => { const { right, lost } = secondLook(rows, sure, l); return lost <= most * right; };
+  const other = steps.find((x) => ok({ other: x, none: 1.01 })) ?? 1.01;
+  const none = steps.find((x) => { const { lost } = secondLook(rows, sure, { other: 1.01, none: x }); return lost <= (most / 2) * secondLook(rows, sure, { other: 1.01, none: x }).right; }) ?? 1.01;
+  return { other, none };
 }
 /** The lowest level at which wrong answers are at most `goal` of all wordings. */
 export function levelFor(rows, sure, goal) {

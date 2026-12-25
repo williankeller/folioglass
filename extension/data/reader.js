@@ -74,7 +74,10 @@ export function fitSlots(intent, slots, { before = [], swapped = false, leans = 
   const fill = {};
   const carried = [];
   // "At 0% a year" is in the plain question where none was given.
-  let mine = slots.filter((s) => !(intent.today && s.time?.today) && !(s.name === 'PCT' && s.value === 0 && /\b0%/.test(intent.canonical)));
+  // "What would I get for all of it today", "then and today": now, which the plain question is about anyway. Not for what
+  // has been ("how much have I made"), where "today" is a period.
+  const now0 = /\bnow\b|\bcompared to\b/.test(intent.canonical) || (!intent.timed && !/\{TIME/.test(intent.canonical) && !/\b(?:have|has|had|did|was|were|happened|last|today)\b/i.test(intent.canonical));
+  let mine = slots.filter((s) => !((intent.today || now0) && s.time?.today) && !(now0 && /^if\b/i.test(intent.canonical) && s.fill?.toLowerCase?.() === 'tomorrow') && !(s.name === 'PCT' && s.value === 0 && /\b0%/.test(intent.canonical)));
   // Figures people say for this very question, with no place of their own: "the 30 day rule", "since yesterday".
   const extra = (s) => (intent.said ?? []).includes(saidAs(s));
   if (!intent.timed && !/\{TIME/.test(intent.canonical)) mine = mine.filter((s) => s.kind !== 'TIME' || !extra(s));
@@ -102,7 +105,9 @@ export function fitSlots(intent, slots, { before = [], swapped = false, leans = 
     mine = mine.filter((s) => s.kind !== kind);
   }
   const numbers = places.filter((p) => ACCEPTS[p.type]);
-  if (mine.length > numbers.length) mine = mine.filter((s) => !extra(s));
+  // "The two, Coke and Disney".
+  const pair = places.some((p) => /^(?:SYM|GROUP|FUND|TIME)2$/.test(p.key) || (p.type === 'FUND' && places.some((q) => q.type === 'SYM')));
+  if (mine.length > numbers.length) mine = mine.filter((s) => !extra(s) && !(pair && s.name === 'N' && s.value === 2));
   if (mine.length !== numbers.length) return null;
   const ways = pairings(numbers, mine);
   if (!ways.length) return null;
@@ -128,10 +133,13 @@ export function written(intent, { fill }) {
 
 const odds = (p) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4));
 /** What a match's sureness is made of, for the weights in the file's `judge` (calibrate.mjs sets them). */
-export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1)];
+export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed, hard, noCue, theirs, first, among }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1),
+  hard ? 1 : 0, noCue ? 1 : 0, theirs ? 1 : 0, first ? 0 : 1, odds(among), Math.min(odds(p), odds(other))];
 
-/** "Worst week" and "best week": only answered with a word that people use for the one and hardly ever for the other. */
-const couldBeOpposite = ({ cues }, text) => { if (!cues) return false; const words = new Set(text.match(/[a-z]+/g) ?? []); return !cues.mine.some((w) => words.has(w)) || cues.theirs.some((w) => words.has(w)); };
+/** "Worst week" and "best week": whether a word is missing that people use for this one, and whether there is one they use for its opposite. */
+const pointsOf = ({ cues }, text) => { if (!cues) return {}; const words = new Set(text.match(/[a-z]+/g) ?? []); return { noCue: !cues.mine.some((w) => words.has(w)), theirs: cues.theirs.some((w) => words.has(w)) }; };
+/** A question's form, whatever its holdings, numbers and periods are. */
+const shapeOf = (text) => text.toLowerCase().replace(/\{[A-Z]+\d?\}|\btoday\b/gi, '#').replace(/\b(?:since|before|after|until|by|between|next|every|in|on|over|for) #/g, '#').replace(/[^a-z#% ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Makes a matcher from an opened weights file. */
 export function makeMatcher(weights) {
@@ -139,6 +147,8 @@ export function makeMatcher(weights) {
   // Common words the network has whole: what a misspelled name can't be.
   const isWord = (w) => vocab.has(w);
   const intents = meta.intents.map((x) => ({ ...x, turns: new Set(x.turns ?? []) }));
+
+  const plain = new Set(intents.flatMap((x) => [x.canonical, x.timed]).filter(Boolean).map(shapeOf));
 
   const share = (raw) => { const top = Math.max(...raw); const p = Array.from(raw, (x) => Math.exp(x - top)); const total = p.reduce((a, b) => a + b, 0); return p.map((x) => x / total); };
   // One question is worked out again after each page that is read for it.
@@ -179,18 +189,19 @@ export function makeMatcher(weights) {
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
     const favourite = [...ranked].sort((a, b) => b.other - a.other)[0].i;
     const list = [];
-    for (const { i, p, other, swap } of ranked.slice(0, 12)) {
-      if (i < 0 || p < 0.004 || list.length >= 6) continue;
+    // Those its holdings, numbers and periods have a place in; the rest can't be what was asked.
+    const able = ranked.slice(0, 12).filter((x) => x.i >= 0 && x.p >= 0.004).map((x) => ({ ...x, fit: fitSlots(intents[x.i], read.slots, { before, swapped: x.swap > x.p / 2, leans, now: book.now }) })).filter((x) => x.fit).slice(0, 6);
+    const ableShare = able.reduce((sum, x) => sum + x.p, none);
+    for (const { i, p, other, swap, fit } of able) {
       const intent = intents[i];
-      const fit = fitSlots(intent, read.slots, { before, swapped: swap > p / 2, leans, now: book.now });
-      if (!fit) continue;
       const strange = turns.filter((w) => !intent.turns.has(w));
+      const points = pointsOf(intent, read.text);
       const next = Math.max(...ranked.filter((x) => x.i !== i).map((x) => x.p));
-      const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length });
+      const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length, hard: strange.some((w) => HARD.has(w)), ...points, first: ranked[0].i === i, among: Math.min(p / ableShare, 1) });
       list.push({
         id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
-        no: ranked[0].i !== i ? 'not its first choice' : couldBeOpposite(intent, read.text) ? 'could mean the opposite' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : strange.some((w) => HARD.has(w)) ? 'a word that turns it around' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+        no: points.noCue && points.theirs ? 'means the opposite' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }
@@ -200,7 +211,9 @@ export function makeMatcher(weights) {
     const status = !best ? 'none' : !best.no && best.sure >= meta.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
     return { status, none, list: seen, read };
   }
-  return { match, rank, isWord, intents, meta };
+  /** Whether a question already is one of the plain ones, word for word. */
+  const isPlain = (question, book) => plain.has(shapeOf(slotsOf(question, book, isWord).text));
+  return { match, isPlain, rank, isWord, intents, meta };
 }
 
 let matcher = null;
@@ -217,6 +230,11 @@ export function loadReader(read) {
 }
 /** Puts one matcher in place, or none: for tests and evaluate.mjs. */
 export const useMatcher = (m = null) => { matcher = m; loading = null; };
+
+/** Whether a question is one of the plain ones as it stands: the rules' answer needs no second look. */
+export const isPlain = (text, book) => !!matcher?.isPlain?.(text, book);
+/** The levels for doubting an answer the rules gave: { other, none }, or null without the weights. */
+export const doubtsOf = () => matcher?.meta?.doubt ?? null;
 
 /**
  * The plain question a wording stands for: { status: 'sure' | 'maybe' | 'none',

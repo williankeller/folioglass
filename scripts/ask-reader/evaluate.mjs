@@ -8,13 +8,13 @@ import { readFileSync } from 'node:fs';
 import { calculate } from '../../extension/data/calculator.js';
 import { openWeights } from '../../extension/data/reader-net.js';
 import { makeMatcher, useMatcher } from '../../extension/data/reader.js';
-import { book, bytesOf, runAll, summary, table } from './runs.mjs';
+import { book, bytesOf, runAll, secondLook, summary, table } from './runs.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const show = process.argv.includes('--show');
 const file = arg('weights', 'extension/data/reader.bin');
 const weights = openWeights(bytesOf(file));
-const { judge, sure: level } = weights.meta;
+const { judge, sure: level, doubt = { other: 1.01, none: 1.01 } } = weights.meta;
 const pct = (a, b) => `${a} (${((a / Math.max(b, 1)) * 100).toFixed(1)}%)`;
 
 if (arg('held')) {
@@ -28,6 +28,10 @@ if (arg('held')) {
     const rules = list.filter((r) => r.stage === 'rules' && r.right).length; const more = list.filter((r) => on.includes(r) && r.right).length;
     console.log(`  ${list.length} ${name} with an answer: rules right on ${pct(rules, list.length)}, matcher on ${more} more, together ${pct(rules + more, list.length)}; matcher wrong on ${list.filter((r) => on.includes(r) && !r.right).length}`);
   }
+  const look = secondLook(rows, sure, doubt); const n = rows.length;
+  console.log(`  A second look at the rules' answers: ${pct(look.lost, look.right)} of the right ones offered instead, ${pct(look.caught, look.wrong)} of the different ones, ${pct(look.stopped, look.none)} of those that should have none`);
+  console.log(`  Not right, rules and matcher together: before ${pct(look.wrong + look.none + on.filter((r) => !r.right).length, n)}, after ${pct(look.wrong - look.caught + look.none - look.stopped + on.filter((r) => !r.right).length, n)} of all`);
+  console.log(`  Counted as before round 2 (the rules' whole answer the same as the plain question's): first questions right ${pct(ask.filter((r) => !r.x.f && (r.stage === 'rules' ? r.exact : on.includes(r) && r.right)).length, ask.filter((r) => !r.x.f).length)}`);
   const quiet = ask.filter((r) => r.stage !== 'rules' && !on.includes(r));
   console.log(`  ${none.length} without an answer: matcher answers ${pct(none.filter((r) => on.includes(r)).length, none.length)}`);
   console.log(`  Wrong answers from the matcher: ${pct(on.filter((r) => !r.right).length, rows.length)} of all, ${pct(on.filter((r) => !r.right).length, on.length)} of its answers`);
@@ -40,8 +44,9 @@ if (arg('held')) {
 }
 
 const nums = (v) => (typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(nums) : []);
+const load = async (f) => { const x = /\.mjs$/.test(f) ? (await import(new URL(f, `file://${process.cwd()}/`))).QUESTIONS : JSON.parse(readFileSync(f, 'utf8')); return Array.isArray(x) ? x : x.questions; };
 for (const f of arg('judged')?.split(',') ?? []) {
-  const qs = JSON.parse(readFileSync(f, 'utf8'));
+  const qs = await load(f);
   const run = (matcher) => {
     useMatcher(matcher);
     const memory = {}; const tally = { right: 0, wrong: 0, 'not checked': 0, declined: 0 }; const seen = [];
@@ -55,5 +60,7 @@ for (const f of arg('judged')?.split(',') ?? []) {
   };
   const [before, after] = [run(null), run(makeMatcher(weights))]; useMatcher(null);
   console.log(`${f}: ${qs.length} questions, ${qs.filter((x) => x.want === 'answer').length} with an answer (right: one of the expected values is in the answer)\n  rules alone   ${JSON.stringify(before.tally)}\n  with matcher  ${JSON.stringify(after.tally)}`);
+  const taken = after.seen.filter((s, i) => s.r.status === 'declined' && before.seen[i].r.status !== 'declined');
+  console.log(`  Answered by the rules, offered after a second look: ${taken.length}`); for (const s of taken) console.log(`    "${s.x.q}" -> ${s.r.suggestions?.join(' / ')}`);
   if (show) after.seen.forEach((s, i) => { if (s.r.readAs) console.log(`  ${s.mark.toUpperCase()} (was ${before.seen[i].mark})${s.x.follows ? ' follow-up' : ''} "${s.x.q}" -> ${s.r.readAs} | ${(s.r.parts[0].headline ?? s.r.parts[0].reason).slice(0, 140)} | wanted: ${s.x.reading} ${JSON.stringify(s.x.values)}`); });
 }

@@ -33,10 +33,10 @@ import { compareTwo, day } from './calc-kit.js';
 import { withoutAsides } from './calc-aside.js';
 import { suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
-import { matchQuestion } from './reader.js';
+import { doubtsOf, isPlain, matchQuestion } from './reader.js';
 import { asOwner } from './calc-owner.js';
 import { follow, frameOf, LEANS, sceneOf } from './calc-frame.js';
-import { decide, matchStands, standsAlone, WHY_OFFERED } from './calc-sure.js';
+import { decide, matchStands, plainer, spelled, standsAlone, WHY_OFFERED } from './calc-sure.js';
 
 export { frameOf, applyFrame } from './calc-frame.js';
 export { decide, kindOf, RELIABLE } from './calc-sure.js';
@@ -580,9 +580,9 @@ export function calculate(question, book, memory = null) {
   const text = owner?.text ?? asked;
   // A "Did you mean" that was tapped is a whole question, whatever was asked before it.
   const tapped = !!memory?.offered?.includes(asked);
-  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : answer(text, book, memory), text, tapped ? null : memory, book);
+  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
-  const { leans: _, how: __, meant: ___, match, ...out } = r;
+  const { leans: _, how: __, meant: ___, match, twice, ...out } = r;
   const kept = frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
   return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
@@ -600,6 +600,7 @@ function settled(r, text, memory, book) {
   // "How much moola do I have in KO" is a question of its own: declined like any other, with what it may mean.
   if (memory && !r.readAs && r.meant?.length && !r.leans && !r.match.leans && !r.match.carried.length) return r;
   if (memory && (r.readAs || r.meant?.length)) return r.readAs && matchStands(text, r.readAs, r.match, memory, quiet) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
+  if (r.twice) return r;
   if (r.status === 'declined') {
     // What can be made of the follow-up alone isn't what was asked.
     if (!r.leans && (r.need || standsAlone(text, memory, quiet))) return r;
@@ -610,8 +611,43 @@ function settled(r, text, memory, book) {
   return offer(questions, kind);
 }
 
+const figures = (r) => r.parts.flatMap((p) => p.values ?? []);
+/** Whether two answers say the same: the main figure of one is in the other. */
+export function sameAnswer(a, b) {
+  const [x, y] = [figures(a), figures(b)];
+  if (!x.length || !y.length) return a.parts[0]?.headline === b.parts[0]?.headline;
+  const has = (list, v) => list.some((w) => w.unit === v.unit && (typeof v.v === 'number' && typeof w.v === 'number' ? Math.abs(Math.abs(w.v) - Math.abs(v.v)) < 0.006 : w.v === v.v));
+  return has(y, x[0]) || has(x, y[0]);
+}
+
+const TWO_WAYS = 'I can read that in more than one way, so I’d rather check first.';
+/**
+ * What the rules answered, unless the matcher (reader.js) is sure that something
+ * else was asked, or nothing I can work out: then both readings are offered.
+ * Not for a question in plain words, a follow-up, or before the matcher is there.
+ */
+function lookedAtTwice(r, text, book) {
+  const limits = doubtsOf();
+  if (!limits || r.status !== 'answered' || r.readAs || r.leans || r.how) return r;
+  const quiet = quietly(book);
+  const m = isPlain(text, quiet) ? null : matchQuestion(text, quiet);
+  if (!m) return r;
+  const ask = (q) => work(q, quiet, null);
+  const [best] = m.list;
+  const sure = best && !best.no && best.sure >= limits.other;
+  if (!(m.none >= limits.none) && !sure) return r;
+  const other = sure ? ask(best.question) : null;
+  if (other && sameAnswer(r, other)) return r;
+  const mine = plainer(text, r, quiet, ask);
+  const questions = [...new Set([...(other && (other.status !== 'declined' || other.need) ? [best.question] : []), spelled(mine)])];
+  return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', TWO_WAYS), suggestions: questions, offered: true }], suggestions: questions, offered: true, twice: true, question: r.question, need: null, memory: null, leans: true };
+}
+
 /** The book without counting what is looked at: remembering a question isn't answering it. */
 const quietly = (book) => book.quiet ?? book.uncounted ?? book;
+
+/** Asks what to do, or how. "What Microsoft should pay me" and "where do I break even" don't. */
+const ADVICE = /^\W*(?:so |and |but |ok )*should\b|\bshould (?:i|we|he|she|my|you)\b|\bhow (?:do|does|can|could|to|would)\b|\b(?:recommend|advise|advice|suggest)\b|\bworth (?:it|buying|selling|holding|keeping|adding)\b|\bwhere (?:do|can) i (?:find|see|go|click|change|set|turn|get|buy|sell)\b/i;
 
 function answer(question, book, memory) {
   const r = work(question, book, memory);
@@ -627,7 +663,7 @@ function answer(question, book, memory) {
     return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
   }
   // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
-  const match = r.parts.every((p) => p.open || (p.code === 'unclear' && !p.id && !p.need)) ? matchQuestion(question, book, memory) : null;
+  const match = r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) ? matchQuestion(question, book, memory) : null;
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
@@ -635,7 +671,7 @@ function answer(question, book, memory) {
     const readAs = match.list[0].question;
     const known = work(readAs, book, null);
     // Answered, or declined for a reason of its own: a page to read first, a day before the first one saved.
-    if (known.status !== 'declined' || !known.parts.some((p) => p.code === 'unclear' || p.code === 'unknown-words')) {
+    if (known.status !== 'declined' || !known.parts.some((p) => p.code === 'unknown-words' || (p.code === 'unclear' && !p.id))) {
       const flat = /\bat 0% a year\b/.test(readAs) ? ['You gave no yearly rate, so this counts on no growth at all.'] : [];
       return { ...known, question: r.question, readAs, meant, match: match.list[0], parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
     }

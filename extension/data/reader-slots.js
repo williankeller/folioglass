@@ -74,7 +74,7 @@ export function dated(text, now) {
       const at = new Date(year, m, d).getTime();
       return at >= now && at - now < 100 * 86400e3 ? `by ${write(at)}` : whole;
     })
-    .replace(/\b(?:this morning|this afternoon|this evening|tonight|(?:in|on) this day|since yesterday(?:['’]?s)? clos(?:e|ing)|(?:in |over )?(?:the )?(?:last |past )?24 ?(?:h|hrs?|hours))\b/gi, 'today').replace(/\blast night\b/gi, 'yesterday')
+    .replace(/\b(?:this morning|this afternoon|this evening|tonight|(?:in|on) this day|since yesterday(?:['’]?s)? clos(?:e|ing)|(?:in |over )?(?:the )?(?:last |past )?24 ?(?:h|hrs?|hours))\b/gi, 'today').replace(/\blast night\b/gi, 'yesterday').replace(/\bb4\b/gi, 'before')
     .replace(/\b(\d+|two|three|five|ten|fifteen|twenty|thirty) yrs?\b/gi, '$1 years').replace(/\b(in|after) a year\b(?! ago)/gi, (w, p) => (grows ? `${p} 1 year` : w)).replace(/\ba year from now\b/gi, 'in 1 year');
 }
 
@@ -105,8 +105,9 @@ export function slotsOf(text, book, isWord = () => false) {
   const slot = (kind, name, value, fill, t, more = {}) => {
     const before = kind === 'NUM' ? null : out.slots.find((s) => s.kind === kind && s.value === value);
     if (before) { say(before.shown, t); return; }
-    count[name] = (count[name] ?? 0) + 1;
     const { shown = (x) => x, ...rest } = more;
+    // "Today" is said in full, so it takes no number: "on Monday and today" has one {DAY}.
+    if (!rest.time?.today) count[name] = (count[name] ?? 0) + 1;
     const s = { kind, name, value, fill, ...rest, shown: shown(`{${name}${count[name] > 1 ? count[name] : ''}}`) };
     out.slots.push(s);
     say(s.shown, t);

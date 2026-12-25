@@ -9,6 +9,7 @@
 // float32. Pure functions, no browser APIs.
 
 const MAGIC = 'FGR1';
+const APART = 2 ** 27;
 
 /** Reads a weights file (an ArrayBuffer): { meta, vocab, net }. Throws when it isn't one. */
 export function openWeights(buffer) {
@@ -25,8 +26,18 @@ export function openWeights(buffer) {
     const scale = new Float32Array(buffer.slice(base + scales, base + scales + 4 * shape[0]));
     // Word vectors stay small: only a few rows are needed for a question.
     if (name === 'words' || name === 'grams') { net[name] = { q, scale }; continue; }
-    const w = new Float32Array(count);
     const cols = count / shape[0];
+    // Two rows of weights in one row of numbers, for linear().
+    if (/^\d+\./.test(name)) {
+      const pairs = new Float64Array(count / 2);
+      for (let r = 0; r < shape[0]; r += 2) for (let i = 0; i < cols; i++) pairs[(r / 2) * cols + i] = q[r * cols + i] + q[(r + 1) * cols + i] * APART;
+      // The finest whole numbers x can be rounded to with every sum still under 2^26.
+      let heaviest = 1;
+      for (let r = 0; r < shape[0]; r++) { let sum = 0; for (let i = 0; i < cols; i++) sum += Math.abs(q[r * cols + i]); if (sum > heaviest) heaviest = sum; }
+      net[name] = { pairs, scale, most: Math.floor((APART / 2 - 1) / heaviest) };
+      continue;
+    }
+    const w = new Float32Array(count);
     for (let r = 0, i = 0; r < shape[0]; r++) for (const s = scale[r], end = i + cols; i < end; i++) w[i] = q[i] * s;
     net[name] = w;
   }
@@ -39,7 +50,7 @@ const PIECE = /\{[A-Z]+2?\}|[a-z0-9]+|[^\sa-z0-9]/g;
 export const normal = (text) => String(text).split(/(\{[A-Z]+2?\})/).map((s, i) => (i % 2 ? s : s.replace(/[\u2018\u2019\u0060]/g, "'").replace(/[\u201c\u201d]/g, '"').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).join('');
 
 /** Longest wording the network reads, in tokens. A longer one is cut, and then never taken as sure. */
-export const MOST = 26;
+export const MOST = 36;
 
 /** Token numbers for a wording, longest known piece first, as BERT does it: { ids, cut }. */
 export function wordPieces(text, vocab) {
@@ -86,33 +97,50 @@ export function secondOpinion(grams, { net, meta }) {
 }
 
 /**
- * out[t] = x[t] · W + b for every row t. W has one row for each output, and nOut
- * is a multiple of 4 except in the last layer. Two rows and four outputs at a
- * time: that keeps the weights in the cache and the sums in registers.
+ * out[t] = x[t] · W + b for every row t. W has one row for each output.
+ *
+ * Most of the time goes here, so it does two sums with one multiplication: the
+ * whole-number weights a and b of two outputs are kept as a + b · 2^27, and with
+ * x rounded to whole numbers too, x · (a + b · 2^27) adds up both at once. x goes
+ * up to `most`, so that each sum stays under 2^26 and the total under 2^53, where
+ * a number is still exact.
  */
 function linear(x, rows, w, b, nIn, nOut) {
   const out = new Float32Array(rows * nOut);
-  const blocks = nOut - (nOut % 4);
-  for (let o = 0; o < blocks; o += 4) {
-    const w0 = o * nIn; const w1 = w0 + nIn; const w2 = w1 + nIn; const w3 = w2 + nIn;
+  if (!w.pairs) {
+    for (let o = 0; o < nOut; o++) for (let t = 0; t < rows; t++) { let sum = b[o]; for (let i = 0; i < nIn; i++) sum += x[t * nIn + i] * w[o * nIn + i]; out[t * nOut + o] = sum; }
+    return out;
+  }
+  const { pairs, scale, most } = w;
+  const whole = new Float64Array(rows * nIn);
+  const size = new Float64Array(rows);
+  for (let t = 0; t < rows; t++) {
+    let top = 1e-9;
+    for (let i = 0; i < nIn; i++) { const v = Math.abs(x[t * nIn + i]); if (v > top) top = v; }
+    size[t] = top / most;
+    for (let i = 0; i < nIn; i++) whole[t * nIn + i] = Math.round(x[t * nIn + i] / size[t]);
+  }
+  const put = (sum, t, o) => {
+    const high = Math.round(sum / APART);
+    out[t * nOut + o] = (sum - high * APART) * scale[o] * size[t] + b[o];
+    out[t * nOut + o + 1] = high * scale[o + 1] * size[t] + b[o + 1];
+  };
+  // Two rows and eight outputs at a time: the weights stay in the cache, the sums in registers.
+  for (let o = 0; o < nOut; o += 8) {
+    const w0 = (o / 2) * nIn; const w1 = w0 + nIn; const w2 = w1 + nIn; const w3 = w2 + nIn;
     for (let t = 0; t < rows; t += 2) {
-      const pair = t + 1 < rows;
-      const x0 = t * nIn; const x1 = pair ? x0 + nIn : x0;
+      const x0 = t * nIn; const x1 = t + 1 < rows ? x0 + nIn : x0;
       let a0 = 0; let a1 = 0; let a2 = 0; let a3 = 0; let c0 = 0; let c1 = 0; let c2 = 0; let c3 = 0;
       for (let i = 0; i < nIn; i++) {
-        const u = x[x0 + i]; const v = x[x1 + i];
-        let k = w[w0 + i]; a0 += u * k; c0 += v * k;
-        k = w[w1 + i]; a1 += u * k; c1 += v * k;
-        k = w[w2 + i]; a2 += u * k; c2 += v * k;
-        k = w[w3 + i]; a3 += u * k; c3 += v * k;
+        const u = whole[x0 + i]; const v = whole[x1 + i];
+        let k = pairs[w0 + i]; a0 += u * k; c0 += v * k;
+        k = pairs[w1 + i]; a1 += u * k; c1 += v * k;
+        k = pairs[w2 + i]; a2 += u * k; c2 += v * k;
+        k = pairs[w3 + i]; a3 += u * k; c3 += v * k;
       }
-      let y = t * nOut + o;
-      out[y] = a0 + b[o]; out[y + 1] = a1 + b[o + 1]; out[y + 2] = a2 + b[o + 2]; out[y + 3] = a3 + b[o + 3];
-      if (pair) { y += nOut; out[y] = c0 + b[o]; out[y + 1] = c1 + b[o + 1]; out[y + 2] = c2 + b[o + 2]; out[y + 3] = c3 + b[o + 3]; }
+      put(a0, t, o); put(a1, t, o + 2); put(a2, t, o + 4); put(a3, t, o + 6);
+      if (t + 1 < rows) { put(c0, t + 1, o); put(c1, t + 1, o + 2); put(c2, t + 1, o + 4); put(c3, t + 1, o + 6); }
     }
-  }
-  for (let o = blocks; o < nOut; o++) {
-    for (let t = 0; t < rows; t++) { let sum = b[o]; for (let i = 0; i < nIn; i++) sum += x[t * nIn + i] * w[o * nIn + i]; out[t * nOut + o] = sum; }
   }
   return out;
 }

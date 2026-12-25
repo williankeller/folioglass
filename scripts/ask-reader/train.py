@@ -1,7 +1,7 @@
 """Fine-tunes the small encoder behind extension/data/reader.js and writes its weights.
 
   python -I scripts/ask-reader/train.py --data <prepare.mjs's folder> --base <bge-micro-v2 folder> --out reader.bin
-         [--epochs 8] [--threads 3] [--check test/fixtures/reader-check.json] [--baseline]
+         [--epochs 5] [--threads 3] [--check test/fixtures/reader-check.json] [--baseline]
 
 --baseline trains only the second opinion, to see what the encoder adds.
 """
@@ -56,7 +56,7 @@ class Net(nn.Module):
         x = F.dropout(self.norm(x), 0.1, self.training)
         for layer in self.layers:
             x = layer(x, mask, 0.1)
-        m = mask[..., None].float()
+        m = mask[..., None].to(x.dtype)
         return self.head(F.dropout((x * m).sum(1) / m.sum(1), 0.1, self.training))
 
 
@@ -162,6 +162,7 @@ groups = [{'params': [net.words.weight, net.places.weight], 'lr': a.lr * 0.15}, 
 nn.init.normal_(net.head.weight, std=0.02); nn.init.zeros_(net.head.bias)
 opt = torch.optim.AdamW(groups, weight_decay=0.01, fused=True); base = [g['lr'] for g in groups]
 w = weights_for(train); steps = a.epochs * math.ceil(len(train) / a.batch); step = 0; start = time.time()
+mean = {n: p.detach().clone() for n, p in net.named_parameters()}  # a running average of the weights: steadier than the last ones
 for e in range(a.epochs):
     # Alike lengths together, in a random order.
     order = sorted(np.random.permutation(len(train)), key=lambda k: len(train[k]['x']) // 4)
@@ -174,9 +175,15 @@ for e in range(a.epochs):
         with torch.autocast('cpu', dtype=torch.bfloat16, enabled=FAST): scores = net(ids, m)
         loss = F.cross_entropy(scores.float(), y, weight=w, label_smoothing=a.smooth)
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step(); total += loss.item(); step += 1
+        with torch.no_grad():
+            k = min(0.997, step / (step + 20))
+            for n, p in net.named_parameters(): mean[n].lerp_(p, 1 - k)
     print(f'round {e + 1}: loss {total / len(batches):.3f}, {time.time() - start:.0f}s', flush=True)
     if held: report('  held out', predict(net, held), held)
     if (time.time() - start) / 60 * (e + 2) / (e + 1) > a.minutes: print('Out of time'); break
+with torch.no_grad():
+    for n, p in net.named_parameters(): p.copy_(mean[n])
+if held: report('averaged weights, held out', predict(net, held), held)
 report('train', predict(net, train[:4000]), train[:4000])
 save(net, bag, a.out)
 if held: report('held out, rounded to int8', predict(net, held), held)
