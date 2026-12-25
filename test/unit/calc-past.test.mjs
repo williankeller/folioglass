@@ -159,6 +159,27 @@ test('several things in one question, each on its own', () => {
   declines(['balance, trust and dividends', 'cash and carry']);
 });
 
+test('the same things in fewer or stranger words', () => {
+  answers([
+    ['was last week a good week for me', 50], // Dec 7 to 13: +20 -20 +20 +30 +10 +0 -10
+    ['where was i at on december 10', 1650],
+    ['when was the last time i was at 1,850', 1852], // today
+    ['AAA high and low this month', [51, 46]],
+    ["what's the most AAA has been worth", 51],
+    ['my daily average', 5.2],
+    ['did i own AAA in october', [13, 10], /^Yes: /], // 13 until 3 were sold on Oct 20
+    ['which month did i deposit the most', 200, /^Dec 2026/],
+    ['have i put in more than i took out', 260, /^Yes\. /], // 300 - 40
+    ['three biggest buys this year', [260, 100]],
+    ['trades by month', [3, 450]], // 260 in August, 90 in October, 100 in December
+    ['what paid me this month', 6],
+    ['balance now and a week ago', [1852, 1620]],
+    ['my last buy >> and before that', [100, 260]],
+    ['when did i last buy AAA >> how is it doing since', 8],
+  ]);
+  declines(["what haven't i bought this year", 'was AAA a good buy']);
+});
+
 test('shorthand becomes a period only when it can be nothing else', () => {
   answers([
     ['1w AAA', 6.12], // $49 on Dec 9 to $46

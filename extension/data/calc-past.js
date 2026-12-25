@@ -49,7 +49,19 @@ const RULES = [
   [/\b(opening|starting|beginning|closing|ending) (balance|value|account value|account balance)(?: (?:of|for|in|on))? (?:the )?((?:this |last )?(?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?: 20\d\d)?)(?=\s*[?.!]*$)/gi, (_, v, what, p) => `${what} at the ${/^(?:clos|end)/i.test(v) ? 'end' : 'start'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
   [/\bwhen (?:the )?((?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*) (started|began|ended|finished)\b/gi, (_, p, v) => `at the ${/^(?:start|beg)/i.test(v) ? 'start' : 'end'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
 
+  // "Was last week a good week": how it went; whether that is good isn't said.
+  [/^(\W*)(?:was|is|has) (yesterday|today|(?:this|last) (?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(?: been)? (?:an? )?(?:good|bad|great|rough|decent|ok|okay|terrible|positive|negative)(?: (?:day|week|month|quarter|year|one))?(?: for (?:me|us|my (?:account|portfolio)))?(?=\W*$)/i, '$1how did i do $2'],
+  [/\b(?:ahead of|above|better than|over|past) where (?:i|we|my account) (?:was|were|am|started|began)(?: at)?(?= )/gi, 'up compared to'],
+  [/\b(?:behind|below|under|worse than) where (?:i|we|my account) (?:was|were|started|began)(?: at)?(?= )/gi, 'down compared to'],
+  [/\bwhere (?:was|were) (?:i|we|my (?:account|balance|portfolio))(?: at)?(?= (?!in\b(?! (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))))/gi, 'how much was my account worth'],
+  [/\bwhat (?:did|does) my (account|portfolio|balance) look like(?= )/gi, 'how much was my $1 worth'],
+  [/\bsince ((?:the |this )?(?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*) (?:started|began)\b/gi, (_, p) => `since ${/^(?:the |this )?(?:week|month|quarter|year)$/i.test(p) ? `the start of ${p.replace(/^(?!the|this)/i, 'the ')}` : p}`],
+  [/\b(first|last|biggest|largest|smallest|best|worst) ((?:\w+ )?(?:trade|buy|purchase|sale|deposit|dividend|withdrawal|day|week|month)) of the (week|month|quarter|year)\b/gi, '$1 $2 this $3'],
+
   // ---- Highs, days ----
+  [/\bthe (most|least) (?:that )?(?!i\b|we\b)((?:my )?[a-z.]+(?: (?:account|portfolio))?) (?:has|have|was|is|had)(?: ever)?(?: been)? worth\b/gi, (_, x, who) => (/\b(?:account|portfolio)$/i.test(who) ? `the ${/most/i.test(x) ? 'highest' : 'lowest'} value ${who} has been` : `the ${/most/i.test(x) ? 'highest' : 'lowest'} price of ${who.replace(/^my /i, '')}`)],
+  [/\b(?:how volatile|how bumpy|how choppy) (?:is|has|was|are|have) (my (?:account|portfolio)|[a-z.]+)(?: been)?\b/gi, 'average daily change of $1'],
+  [/\bmy (daily|weekly|monthly) average\b(?! (?:deposit|dividend|income|buy|spend))/gi, 'my average $1 change'],
   [/\b(?:from|below|under|off|at|near|to) (?:my|its|the|our) (?:very )?top(?=\s*[?.!]*$)/gi, (w) => w.replace(/top$/i, 'peak')],
   [/\bhow close (am i|are we|is my (?:account|portfolio|balance)|is it|to)(?: to)? (?=(?:being )?(?:back )?(?:at |to )?(?:my|its|our|the|an?) (?:[a-z-]+ )*(?:highs?|peak|record|ath|high point)\b|ath\b)/gi, (_, who) => (/^to$/i.test(who) ? 'how far from ' : `how far ${who} from `)],
   [/\b((?:\d+|two|three|four|five|six|seven) days) (?:running|on end|consecutively|back to back)\b/gi, '$1 in a row'],
@@ -59,7 +71,26 @@ const RULES = [
   // ---- Which one did better, with nothing to compare it with: the best ----
   [/^(\W*(?:so |and )?(?:which|what|who)\b(?!.*(?:\b(?:than|or|vs\.?|versus|will|would|should|could|to (?:buy|own|have|hold)|if|or worse|or better|month|week|day|quarter|year) (?:did|was|is|were)\b|\b(?:than|or|vs\.?|versus|will|would|should|could|fees?|if)\b|\bbetter (?:for|to|buy|choice|off)\b)).*?)\b(better|worse|more|less)\b(?=.*\b(?:today|yesterday|this|last|past|since|in|week|month|year|quarter)\b)/i, (w, s, x) => (/\b(?:did|do|doing|done|perform\w*|went|gone|is|are|was|were|has|up|down|gained|lost|made|rose|fell|moved)\s*(?:the )?$/i.test(s) && (/^(?:better|worse)$/i.test(x) || /\b(?:up|down|gained|lost|made|rose|fell|moved|dropped)\s*$/i.test(s)) && !/\bhow (?:much|many)\b/i.test(s) ? `${s}${{ better: 'best', worse: 'worst', more: 'the most', less: 'the least' }[x.toLowerCase()]}` : w)],
 
+  [/^(\W*(?:so |and )?(?:which|what|who)(?: of my)? ?(?:stocks?|holdings?|etfs?|funds?|one|positions?|crypto|coins?)?) (?:lagged|trailed|underperformed|struggled|did (?:poorly|badly)|suffered(?: the most)?)(?= (?:today|yesterday|this|last|in|over|since|the)\b)/i, '$1 did worst'],
+  [/^(\W*(?:so |and )?(?:which|what|who)(?: of my)? ?(?:stocks?|holdings?|etfs?|funds?|one|positions?|crypto|coins?)?) (?:led|won|outperformed|shined|shone|did well|carried me)(?= (?:today|yesterday|this|last|in|over|since|the)\b)/i, '$1 did best'],
+  [/\b(top|best|worst|bottom)( (?:\d{1,2}|two|three|four|five|ten))? perform(?:ers|ing (?:stocks|holdings|positions))\b/gi, (_, w, n) => `${/top|best/i.test(w) ? 'best' : 'worst'}${n ?? ''}${n ? ' stocks' : ' stock'}`],
+  [/\bhow much (did|has) ((?!i\b|we\b)(?:my )?[a-z.]+) (?:add|added|contribute|contributed|bring|brought) (?:to|in to|into) (?:my |the )?(?:account|portfolio|gains?|total|balance)\b/gi, 'how much $1 $2 make me'],
+
   // ---- Money in and out ----
+  [/\b(?:new|fresh|extra|outside) (money|cash)\b/gi, '$1'],
+  [/\bwhere (?:did|has) (?:all )?(?:of )?my cash (?:go|gone)\b/gi, 'how much did i spend'],
+  [/\b(?:size|amount|value) of (?:my |the )?(last|latest|biggest|largest|smallest|first|next) (?=(?:deposit|dividend|withdrawal|trade|buy|purchase|sale|payment)\b)/gi, 'my $1 '],
+  [/\b(deposits|withdrawals|trades|buys|purchases|sales|transactions) (?:have|did) (?:i|we) (?:ever )?(?:made|make|done|do|placed?)\b/gi, '$1'],
+  [/\b(?:have|did) (i|we) (?:put in|put|add|added|deposit|deposited)(?: in)?(?: any)? (more|less)(?: money)? than (?:i|we)(?:'ve| have)? (?:took|taken|take|pulled?|withdrew|withdrawn)(?: out)?\b/gi, 'did $1 deposit $2 than withdraw'],
+  // "Deposits vs gains this month": how much of the growth is each.
+  [/\b(?:deposits|contributions|new money) (?:vs\.?|versus|or|compared to) (?:my )?(?:gains?|growth|returns?|market gains?|price gains?|earnings from the market)\b(.*)$/gi, 'how much of my growth$1 is deposits'],
+  [/\b(?:gains?|growth|returns?) (?:vs\.?|versus|or|compared to) (?:my )?(?:deposits|contributions)\b(.*)$/gi, 'how much of my growth$1 is deposits'],
+
+  // ---- Dividends ----
+  [/\b(dividends?|income) (?:left|remaining|still left)\b/gi, '$1 still to come'],
+  [/\bhow much more (?:in |of )?(dividends?|income)(?: (?:will|should|can|do) (?:i|we) (?:get|receive|expect|collect))?(?= (?:this|by|before|until|in) )(?!.*\b(?:than|if|from last)\b)/gi, 'how much $1 still to come'],
+  [/\b(don't|do not|dont|doesn't|doesnt|never) pay(?: me| us)? (?:anything|any|nothing|a dime)\b/gi, "don't pay dividends"],
+  [/^(\W*)what paid me\b/i, '$1who paid me'],
   [/\b(?:come|came|coming|gone|went|go) in ?to (?:my|the|our|this) (?:robinhood )?(?:account|portfolio|robinhood)\b/gi, 'came in'],
   [/^(\W*)(?:(?:did|has|have) )?(?:any|anything|any money|some money|any cash) (?:come|came) in\b/i, '$1how much money came in'],
   [/\b(?:all (?:of )?|how much )?(?:the )?(?:money|cash)(?: that| which)? (?:has |have )?(?:came|come) in\b/gi, 'how much money came in'],
@@ -99,6 +130,8 @@ const RULES = [
   [new RegExp(`\\b${LAST} (?:${NAME} )?lots?\\b(?! of (?:land|money))`, 'gi'), (w, l, name) => (/\btax\b/i.test(w) ? w : `${l} ${name ? `${name} ` : ''}buy`)],
   // "Since my last NVDA buy", "before the last AAPL sale".
   [new RegExp(`\\b(since|before|after) (?:my |the )?${LAST} ${NAME} ${TRADE}\\b`, 'gi'), (w, s, l, name, t) => (/\b(?:last|latest|recent)$/i.test(name) ? w : `${s} my ${l} ${t} of ${name}`)],
+  [/\bsince (i|we) (?:sold|(bought)(?= (?:more|some|again)\b))(?: more| some| any| a few| again)?\b(?! (?:it all|everything))/gi, (_, who, b) => `since ${who} last ${b ? 'bought' : 'sold'}`],
+  [/\bfirst (?:own|have|hold|get|got|owned|held)\b/gi, 'first buy'],
   [/\b(since|before) (?:i|we) (?:last|most recently) (bought|sold|traded|purchased|added|deposited|withdrew)(?: more| some| to)?( it| them| that| money)?\b(?= (?!(?:how|what|is|did|has|have|am|was|this|and|up|down|in|on)\b)[a-z.]+)?/gi, (w, s, v, it, at, all) => `${s} my last ${NOUN_OF[v.toLowerCase()]}${/^ (?!(?:how|what|is|did|has|have|am|was|this|and|up|down|in|on)\b)[a-z]/i.test(all.slice(at + w.length)) ? ' of' : ''}`],
   // "How many did I have before I sold", "before buying more".
   [/\bbefore (?:(?:i|we) )?(bought|sold|traded|purchased|added|buying|selling|adding|trading)(?: more| some| to| any)?( it| them| that)?\b/gi, (w, v, it, at, all) => (/\b(?:did|had|was|were)\b/i.test(all) && !/\b(?:if|should|would|will)\b/i.test(all) ? `before my last ${NOUN_OF[v.toLowerCase()]}${/^ (?!(?:how|what|is|did|has|have|am|was|this|and)\b)[a-z]/i.test(all.slice(at + w.length)) ? ' of' : ''}` : w)],

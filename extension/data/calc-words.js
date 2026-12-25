@@ -229,7 +229,7 @@ export const MORE_CONCEPTS = [
   ['PEAK', 'new high|a new high|new highs|at all time high|at all time highs|at all-time high|a record|record highs|new record|a new record'],
   ['STREAK', 'current streak|consecutively'],
   ['WITHDRAW', 'take anything out|took anything out|taken anything out|take something out|pull anything out|pulled anything out|take out anything|taken out anything|anything out'],
-  ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
+  ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|in vs out|in versus out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
   ['MISS', 'miss|missed|skip|skipped'],
   ['REACHES', 'how far back'],
   ['OFTEN', 'most often|most times|the most times|most frequently|most traded|most bought|most sold'],

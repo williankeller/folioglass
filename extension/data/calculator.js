@@ -251,7 +251,14 @@ function sameAbout(text, before, book) {
   return out;
 }
 
-/** "How much of that is from KO", after "dividends this year": the same question about KO alone. Null when it isn't that. */
+/** "How is it doing since", after a trade: since that trade. */
+function sinceThat(text, memory, book) {
+  if (!memory?.text || !/\bsince(?: then| that)?\W*$/i.test(text)) return null;
+  const old = readQuestion(memory.text, book);
+  return old.has('BUY', 'SELL') && old.has('BUY') !== old.has('SELL') ? text.replace(/\bsince(?: then| that)?\W*$/i, `since my last ${old.has('BUY') ? 'buy' : 'sale'}`) : null;
+}
+
+/** "How much of that is from KO\", after "dividends this year": the same question about KO alone. Null when it isn't that. */
 function partOf(text, before, book) {
   const x = text.match(/^\W*(?:and )?how much (?:of (?:that|it|those|them)\b.*?\b(?:from|is|was|are|were|by|in)|(?:is |was |came |comes )?from)\s+(?:from |my |in )*(.+?)[?.!\s]*$/i)?.[1];
   if (!x || !before) return null;
@@ -289,6 +296,8 @@ const OF_TRADE = /^\W*(?:and |so |ok )?(?:(?:at|for) )?(?:what|which|how much|ho
 function moreOf(text, memory, book) {
   if (!memory?.text) return null;
   const q = readQuestion(text, book, memory);
+  // "And before that", after the last buy: the last two.
+  if (/^\W*(?:and |what about |how about )?(?:the )?(?:one |ones )?before (?:that|it)?(?: one)?\W*$/i.test(text) && /\b(?:last|latest) (?!\d)/i.test(memory.text)) return memory.text.replace(/\b(?:last|latest) (?!\d)/i, 'last 2 ');
   if (q.unknown.length || !q.tokens.length) return null;
   // "Did I make money on it", after a sale: on what was sold.
   if (q.has('GAIN', 'LOSS') && !readQuestion(text, book).syms.length && !q.time && /\b(?:it|that|them|those)\b/i.test(text) && readQuestion(memory.text, book).has('SELL')) {
@@ -299,9 +308,15 @@ function moreOf(text, memory, book) {
   // "At what price", "how much did I pay", after a trade: the answer to that has them all.
   if (OF_TRADE.test(text) && !q.syms.length && !q.groups.length && !q.time) {
     const r = answerOne(memory.text, book, memory);
-    if (/^(?:trades-in|trade-list|last-trade|trade-dates|first-trade|last-paid|activity)$/.test(r.id)) return memory.text;
+    if (/^(?:trades-in|trade-list|last-trade|trade-dates|first-trade|last-paid|activity)$/.test(r.id)) {
+      // Several trades: each with its price.
+      const each = / at \$| at an average/.test(r.headline) ? null : answerOne(`${bareText(memory.text)} each`, book, memory);
+      return each?.status === 'answered' && / at \$/.test(each.headline) ? `${bareText(memory.text)} each` : memory.text;
+    }
   }
   if (POINTS.test(text)) return null;
+  // "From who", "which one": the answer before names it.
+  if (/^\W*(?:and )?(?:from |by )?(?:who|whom|which(?: one| stock| company| fund)?|what(?: stock| company| one))\W*$/i.test(text) && readQuestion(memory.text, book).has(...FLOWS)) return memory.text;
   const about = memory.sym ?? memory.syms?.join(' and ') ?? (memory.group ? `my ${memory.group}` : null);
   if (/^\W*and\b/i.test(text) && about && noSubject(q)) return `${bareText(text).replace(/^\W*and\s+/i, '')} on ${about}`;
   if (!bare(q) || q.tokens.length > 2 || !/^\W*(?:and )?(?:by )?(?:how (?:much|many)|when)\W*$/i.test(text)) return null;
@@ -465,6 +480,13 @@ function listed(text, book, memory) {
   const pieces = text.split(/\s*,\s*(?:and\s+)?|\s+(?:\+|&|and)\s+/i).map((s) => bareText(s.trim())).filter(Boolean);
   if (pieces.length < 2 || pieces.length > 5 || pieces.slice(1).some((p) => ASKS.test(p) || /^(?:at|for|of|in|on|from|to|by)\b/i.test(p))) return null;
   const qs = pieces.map((p) => readQuestion(p, book, memory));
+  // "Gains today, this week and this month", "balance now and a week ago": one thing at several times.
+  if (qs.slice(1).every((q) => q.tokens.length === 1 && q.time) && !qs[0].unknown.length && !qs[0].note && (qs[0].time || /\bnow$/i.test(pieces[0]))) {
+    const was = qs[0].tokens.find((t) => t.tag === 'TIME')?.text;
+    const lead = was ? (qs[0].tokens.length === 1 ? '' : pieces[0].replace(was, ' ')) : pieces[0].replace(/ now$/i, '');
+    const rows = pieces.map((p, i) => ({ ...answerOne(i ? `${lead} ${p}`.replace(/\s+/g, ' ').trim() : p, book, memory), question: p }));
+    return rows.some((r) => r.status === 'answered') && rows.every((r) => r.status === 'answered' || r.covered) ? rows : null;
+  }
   if (qs.some((q) => q.unknown.length || q.note || !q.tokens.length || q.tokens.length > 6 || !q.has(...LISTED) || q.nums.length || q.has('IF', 'NOT', 'EXPECTED', 'PCT', 'BIGGEST', 'SMALLEST', 'WHY'))) return null;
   if (qs.some((q) => q.groups.length) && qs.some((q) => !q.groups.length && !q.has('PORTFOLIO', 'CASH', ...FLOWS))) return null;
   if (qs.every((q) => q.has('GAIN', 'LOSS') && !q.has(...FLOWS) && !q.syms.length)) return null; // "my gains and losses"
@@ -494,7 +516,7 @@ export function calculate(question, book, memory = null) {
   const asked = String(question ?? '').trim();
   const said = plain(asked);
   const text = shorthand(said, book) ?? supposed(said, book);
-  const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
+  const again = sinceThat(text, memory, book) ?? sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
   const one = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
   const all = one.length === 1 && one[0].status === 'answered' && !whole && !again ? listed(text, book, memory) : null;

@@ -199,6 +199,10 @@ export function depositMonths(q, book) {
     const now = runs.at(-1) ?? [];
     return { ...base, headline: `${now.length ? `You’ve made a ${FLOWS[kind].one} ${plural(now.length, 'month')} in a row, since ${now[0].month}` : `There’s no ${FLOWS[kind].one} this month yet`}.${best.length > now.length ? ` The longest run ${time.when} was ${plural(best.length, 'month')}: ${best[0].month} to ${best.at(-1).month}.` : ''}`, values: [num('Months in a row', now.length), num('Longest run', best.length)] };
   }
+  if (q.has('BIGGEST')) {
+    const top = [...some].sort((a, b) => b.total - a.total).slice(0, 3);
+    return { ...base, headline: top.length ? `${top[0].month} had the most in ${FLOWS[kind].what} ${time.when}: ${money(top[0].total)}.${top.length > 1 ? ` Then ${joinAnd(top.slice(1).map((r) => `${r.month} (${money(r.total)})`))}.` : ''}` : `${FLOWS[kind].none()} ${time.when}.`, values: top.map((r) => usd(r.month, r.total)) };
+  }
   if (q.has('HOWOFTEN')) {
     const n = items.length;
     const days = daysApart(time.from, Math.min(time.to, book.now)) + 1;

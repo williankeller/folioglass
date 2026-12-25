@@ -4,7 +4,7 @@
 import { calendar, shift } from './calc-time.js';
 import { money, signed, qty, joinAnd, plural, usd, num, date, day, needActivity, needAllReturns, heldOrSay, Decline, daysApart } from './calc-kit.js';
 import {
-  KIND, sum, list, newest, nameOf, lows, cap, historySource, YES_NO, onRecord, readNote, sinceText, onAll, readBack, periodOf, periodNotes, wholeMonths, kindOf,
+  KIND, sum, list, newest, nameOf, lows, cap, historySource, YES_NO, onRecord, readNote, sinceText, onAll, readBack, periodOf, periodNotes, wholeMonths, byMonth, monthName, kindOf,
   ofGroup, groupName, tradeText, saysOf,
 } from './calc-ledger.js';
 import { reachesStart } from './calc-flows.js';
@@ -148,6 +148,41 @@ export function tradesOver(q, book) {
   const all = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort(newest);
   const hits = all.filter((a) => (q.has('OVER') ? a.amount > n : a.amount < n));
   return { headline: `${hits.length} of your ${plural(all.length, wordFor(side))}${sym ? ` of ${sym}` : ''} ${time.when} ${hits.length === 1 ? 'was' : 'were'} ${q.has('OVER') ? 'over' : 'under'} ${money(n)}${hits.length ? `: ${list(hits, tradeLine, 10).join('; ')}` : ''}.`, values: [num('Trades', hits.length), usd('Added up', sum(hits)), ...hits.slice(0, 10).map((a) => usd(nameOf(a), a.amount))], steps: hits.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "My three biggest buys this year". */
+export function topTrades(q, book) {
+  const side = sideOf(q);
+  const sym = q.syms[0]?.symbol;
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const small = q.has('SMALLEST');
+  const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort((a, b) => (small ? a.amount - b.amount : b.amount - a.amount));
+  if (!items.length) return { headline: `You made no ${wordFor(side)}${sym ? ` of ${sym}` : ''} ${time.when}.`, values: [num('Trades', 0)], steps: [] };
+  const top = items.slice(0, q.nums[0].v);
+  return { headline: `Your ${top.length} ${small ? 'smallest' : 'biggest'} ${wordFor(side)}${top.length > 1 ? 's' : ''}${sym ? ` of ${sym}` : ''} ${time.when}: ${top.map(tradeLine).join('; ')}.`, values: top.map((a) => usd(nameOf(a), a.amount)), steps: items.slice(0, 20).map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "Trades by month", "how many trades do I make a month". */
+export function tradesByMonth(q, book) {
+  const side = sideOf(q);
+  const sym = q.syms[0]?.symbol;
+  const time = periodOf(q, book);
+  const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym));
+  const rows = byMonth(items, time, book.now).map((r) => ({ ...r, n: 0 }));
+  for (const a of items) { const r = rows.find((x) => x.month === monthName(a.date)); if (r) r.n += 1; }
+  const what = `${wordFor(side)}s`;
+  const avg = [items.length / rows.length, sum(items) / rows.length];
+  const line = (r) => `${r.month}${r.cut ? ` (${r.cut})` : ''} ${r.n ? `${r.n} for ${money(r.total)}` : 'none'}`;
+  return { headline: `${cap(what)}${sym ? ` of ${sym}` : ''} by month ${time.when}: ${rows.map(line).join(', ')}. That’s ${plural(items.length, wordFor(side))} for ${money(sum(items))} in all: ${qty(Math.round(avg[0] * 10) / 10)} a month on average, for ${money(avg[1])}.`, values: [usd('In all', sum(items)), num('Trades', items.length), num('A month', avg[0]), usd('A month', avg[1]), ...rows.map((r) => usd(r.month, r.total))], steps: rows.map(line), notes: periodNotes(book, time), source: historySource(book), assumed: !!time.assumed };
+}
+
+/** "How much have I spent on VOO and NVDA this year": each, and together. */
+export function tradesOfSeveral(q, book) {
+  const each = q.syms.map((s) => tradesIn({ ...q, syms: [s] }, book));
+  const side = sideOf(q);
+  const total = (label) => each.reduce((n, r) => n + (r.values.find((v) => v.label === label)?.v ?? 0), 0);
+  const labels = [...(side !== 'sell' ? ['Bought'] : []), ...(side !== 'buy' ? ['Sold'] : [])];
+  return { ...each[0], headline: `${each.map((r) => r.headline).join(' ')} Together ${joinAnd(labels.map((l) => `${money(total(l))} ${l.toLowerCase()}`))}.`, values: [...labels.map((l) => usd(`${l} together`, total(l))), ...each.flatMap((r) => r.values)], steps: each.flatMap((r) => r.steps) };
 }
 
 /** "Did I buy more than I sold this year". */

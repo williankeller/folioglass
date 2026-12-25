@@ -83,8 +83,9 @@ export function valueOn(q, book) {
   const inside = book.records.filter((r) => r.readAt >= t.from && r.readAt <= t.to);
   const missing = 'I couldn’t read that in the snapshot from then.';
   if (!inside.length || (t.kind === 'span' && daysApart(t.from, inside[0].readAt) > Math.max(3, daysApart(t.from, t.to) * 0.1))) {
-    const then = sym && q.has('HOWMANY', 'SHARES') && !q.has('PRICE', 'WORTH') ? sharesThen(book, sym, t) : null;
-    if (then) return then;
+    const own = YES_NO.test(q.text) && q.has('HAVE');
+    const then = sym && (own || q.has('HOWMANY', 'SHARES') || (t.edge && q.has('HAVE'))) && !q.has('PRICE', 'WORTH') ? sharesThen(book, sym, t) : null;
+    if (then) return own ? { ...then, headline: `${then.values.some((v) => v.v > 0) ? 'Yes' : 'No'}: ${then.headline[0].toLowerCase()}${then.headline.slice(1)}` } : then;
   }
   if (!inside.length) {
     const [first] = book.records;
@@ -167,6 +168,10 @@ export function priceHighLow(q, book) {
   const rows = priceRows(q, book, symbol);
   if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved prices of ${symbol} for that yet.`);
   if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved prices of ${symbol} only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
+  if (q.has('RANGED') || (q.has('PEAK', 'BIGGEST') && q.has('TROUGH', 'SMALLEST'))) {
+    const [hi, lo] = [rows.reduce((x, r) => (r.v > x.v ? r : x)), rows.reduce((x, r) => (r.v < x.v ? r : x))];
+    return { headline: `${symbol} ${q.time ? periodText(q.time) : `since ${day(rows[0].at)}`}: high ${money(hi.v)} on ${day(hi.at)}, low ${money(lo.v)} on ${day(lo.at)}. It’s at ${money(p.price)} now.`, values: [usd('High', hi.v), date('Date', hi.at), usd('Low', lo.v), date('Date of low', lo.at), usd('Price now', p.price)], steps: [`${money(hi.v)} − ${money(lo.v)} = ${money(hi.v - lo.v)}`], notes: ['Only prices from when I read your account, about once a day: the real high and low can be further out.'], source: saved };
+  }
   const low = q.has('TROUGH', 'SMALLEST');
   const best = rows.reduce((x, r) => ((low ? r.v < x.v : r.v > x.v) ? r : x));
   // An all-time high is the market's, and the saved prices don't reach it.

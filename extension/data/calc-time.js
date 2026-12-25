@@ -177,6 +177,10 @@ const RULES = [
   // "The start of November", "the end of October".
   [`${PRE}(?:the )?(?:start|beginning|open|opening|first day|1st day|first|1st) of (${DATE})`, (m, now) => edgeOf(m[1], now, true)],
   [`${PRE}(?:the )?(?:end|close|closing|last day) of (${DATE})`, (m, now) => edgeOf(m[1], now, false)],
+  // "What was I worth this time last month".
+  [`(?:at |around |about |from )*(?:this|the same|same) (?:time|day) (?:last|a|the previous) (week|month|year)(?: ago)?`, (m, now) => point(shift(now, -1, m[1]), `a ${m[1]} ago`, { ago: true })],
+  // "What did I have before December": the evening before it.
+  [`before (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || d.future ? null : point(d.from - 1, dateLabel(d.from - 1), { edge: true }); }],
   // Measured from something on record: resolveEvents() puts the date in.
   [`since (?:my |the )?(${EVENT})(?: (?:it|that|them))?`, (m, now) => eventOf(m[1], now, 'since')],
   [`before (?:my |the )?(${EVENT})`, (m, now) => eventOf(m[1], now, 'before')],
