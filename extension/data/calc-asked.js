@@ -63,6 +63,7 @@ const SENTENCES = [
   ['price-for-weight', 'what price does @s need to be @p of my account'],
   ['direct-and-funds', 'which companies do i hold directly and in my @g'],
   ['company-name', `what company is @s${NOW}`],
+  ['cash-out', 'how much cash can i take out'],
 
   // Days
   ['streak-loss', 'how much did i lose in my current losing streak'],

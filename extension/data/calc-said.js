@@ -19,6 +19,7 @@ const RULES = [
   [/^\W*(?:i(?:'d| would) like to know|i need to know|i want to know|i(?:'m| am) (?:trying to (?:find out|figure out|work out|see|understand)|wondering)|lemme (?:see|know)|let me (?:see|know)|tell me|any idea)[\s,]+(?:if|whether) (?=[a-z.' -]+ (?:has|is|did|was|are|have)\b)/i, 'tell me if '],
   [/^\W*(?:lemme|let me|let's) (?:see|know|check|find out)[\s,]+(?=(?:what|how|which|when|who)\b)/i, ''],
   [/^.{0,40}?\b(?:just )?(?:want|need|give me|after|checking) the usual[\s,:.!-]+(?=\S+ \S)/i, ''],
+  [/ (?:on|in) (?:the )?stock market(?=(?: (?:right )?now| today)?\W*$)/i, ''],
   // ---- One thing said another way ----
   [/,? (?:in|by) (?:date|chronological|time) order(?=\W*$)/i, ''], [/\b(?:single|individual) asset\b/gi, 'holding'], [/\bmy assets?\b/gi, 'my account'],
   [/^\W*(?:what (?:was|is|were) )?(?:the |my )?realized (?:gain|loss|p\/?l|profit)(?:s)?(?: (?:or|and) (?:loss|gain))?(?:es)? (?:on|from|for) (?:the |my )?([a-z.&']+(?: [a-z.&']+)?) (?:sale|sell|sales)(?: (?:in|on|last|this) [a-z0-9 ]+)?(?=\W*$)/i, 'how much did i make on the $1 i sold'],
@@ -32,7 +33,9 @@ const RULES = [
   [/\bwhat was i paid (?:the )?last time (?:the |my )?([a-z.&' ]+?) (?:check|dividend|payment|money) (?:came|arrived|hit|landed)(?: in)?(?=\W*$)/i, 'what was my last $1 dividend'],
   [/^(\W*)(?:the )?(?:top|biggest) gainer today,? and how much (?:i|we) made (?:off|on|from) (?:it|that)(?=\W*$)/i, '$1which holding is up the most today'],
   [/\bmonthly pay out\b/i, 'monthly payout'],
-  [/\bhow much (?:could|can|would) i (?:take out|pull out|withdraw|spend|get out|use) (?:right now |today )?without (?:selling|touching|having to sell)(?: (?:any|my|a|any of my))*(?: (?:shares?|stocks?|thing|anything|holdings?|investments?))?(?=\W*$)/i, 'how much cash do i have'],
+  [/^\W*how much(?: (?:cash|money|of it|of my cash|of my money|of that))? (?:can|could|may|would|will|am|are) (?:i|we)(?: be)?(?: (?:able|allowed) to)? (?:take out|pull out|withdraw|cash out|get out|move out|transfer out)(?: of (?:here|it|this|my account|robinhood))?(?: (?:right now|now|today|at once|immediately|straight away|this week))?(?: without (?:selling|touching|having to sell)(?: [a-z ]+)?)?\W*$/i, 'how much cash can i take out'],
+  [/^\W*how much(?: (?:cash|money))? (?:can|could|may) (?:i|we) (?:spend|use|have)(?: (?:right now|now|today))? without (?:selling|touching|having to sell)(?: [a-z ]+)?\W*$/i, 'how much cash can i take out'],
+  [/^\W*(?:what(?:'?s| is) (?:the )?|how much is (?:the |my )?|show me )?(?:my )?(?:(?:the )?(?:most|max(?:imum)?)(?: (?:cash|money|amount))?(?: that)? (?:i|we) can (?:withdraw|take out|pull out)|withdrawable (?:cash|money|balance|amount)|(?:cash |money |balance |amount )?available (?:to withdraw|for withdrawal))(?: (?:right now|now|today))?\W*$/i, 'how much cash can i take out'],
   [/\b(?:is |was )?(?:my |the )?(?:dividend|payment|check) from ([a-z.&']+(?: [a-z.&']+)?) (?:more|less|bigger|smaller|higher|lower) this time than (?:the )?last(?: time| one)?\b/i, 'how did the $1 dividend change from payment to payment'],
   [/^(\W*)worst day (?:lately|recently)(?=\W*$)/i, '$1what was my worst day'], [/^(\W*)best day (?:lately|recently)(?=\W*$)/i, '$1what was my best day'],
   [/\bwhich (holding|stock|one|fund|position)s? (?:contributed|added|helped|brought in|gave)(?: me)?(?: the)? most to ((?:this|last) (?:week|month|quarter|year))'s (?:gains?|growth|profit)\b/i, 'what was my best $1 $2'],

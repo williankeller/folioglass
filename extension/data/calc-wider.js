@@ -132,6 +132,13 @@ function groupToGroup(q, book) {
   return { headline: `You’d have ${money(all)} in ${NAMED[to]}, ${pct((all / a.total) * 100)} of your account: the ${money(y)} there now and the ${money(x)} from your ${NAMED[from]}.`, values: [usd(cap(NAMED[to]), all), per('Share', (all / a.total) * 100), usd('Moved', x)], steps: [`${money(y)} + ${money(x)} = ${money(all)}`], notes: ['At today’s prices, before any tax on the sales.', ...unreadNote(a)] };
 }
 
+/** The cash, and nothing on how much of it can leave today: calculator.js adds that part. */
+function cashOut(q, book) {
+  const cash = needCash(book);
+  if (cash < 0) return { headline: `You have no cash to take out: your balance is ${money(cash)}.`, values: [usd('Cash', cash)], steps: [] };
+  return { headline: `You have ${money(cash)} in cash.`, values: [usd('Cash', cash)], steps: [`Buying power on your Robinhood home page: ${money(cash)}`], notes: ['This is the buying power Robinhood shows. It can include money you can already trade with but not yet withdraw.'] };
+}
+
 // ---- Dividends ----------------------------------------------------------------------------------------
 
 const yearly = (book) => r2(allYields(book).reduce((n, p) => n + p.v, 0));
@@ -268,6 +275,7 @@ function sharesOnDays(q, book) {
 const said = (q) => (q.time ? periodText(q.time) : 'since January 1');
 /** id -> [how it read the question, the calculation]. */
 export const WIDER = {
+  'cash-out': [() => 'your cash, before what Robinhood lets you withdraw', cashOut],
   'least-moved': [(q) => `the holding that moved least ${said(q)}`, leastMoved],
   'moved-under': [(q) => `holdings that moved less than ${asSaid(q.nums[0].v)} ${said(q)}`, movedUnder],
   'side-counts': [(q) => `how many holdings are up and down ${said(q)}`, sideCounts],

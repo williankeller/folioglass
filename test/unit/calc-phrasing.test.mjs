@@ -121,7 +121,7 @@ test('days of the month', () => {
 test('"a few" is answered only when it doesn’t matter how many', () => {
   answers([['what have i bought in the last few days', 0]]);
   declines(['transactions over the past few weeks', 'how much did i make in the last few days', 'dividends in the past few months'], /Say how many/);
-  declines(['how much did i spend on food in the last few days'], /food/);
+  declines(['how much did i spend on food in the last few days'], /isn’t in this account.*spending elsewhere/);
 });
 
 test('two periods: both, and the difference', () => {

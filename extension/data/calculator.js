@@ -17,7 +17,7 @@
 // Pure functions, no browser APIs.
 
 import { readQuestion } from './calc-read.js';
-import { Decline, joinAnd, needActivity } from './calc-kit.js';
+import { Decline, joinAnd, money, needActivity, qty } from './calc-kit.js';
 import { HOLDINGS } from './calc-holdings.js';
 import { RETURNS } from './calc-returns.js';
 import { INCOME } from './calc-income.js';
@@ -30,11 +30,13 @@ import { EACH } from './calc-each.js';
 import { plain as plainWords } from './calc-phrase.js';
 import { plainPast } from './calc-past.js';
 import { resolveEvent } from './calc-time.js';
+import { groupName } from './calc-ledger.js';
 import { compareTwo, day } from './calc-kit.js';
 import { withoutAsides } from './calc-aside.js';
 import { joined, withoutChat } from './calc-said.js';
 import { asksFor, misses, repaired } from './calc-guard.js';
 import { isMeant, notOurs, SAYS, wants } from './calc-refuse.js';
+import { because } from './calc-reason.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { doubtsOf, isPlain, matchQuestion } from './reader.js';
@@ -587,7 +589,31 @@ function listed(text, book, memory) {
 export function calculate(question, book, memory = null) {
   // Nothing remembered but the buttons that were shown.
   const only = memory?.only ? memory.offered : null;
-  return offering(looked(question, book, only ? null : memory, only ?? memory?.offered ?? []), book);
+  return offering(withReason(looked(question, book, only ? null : memory, only ?? memory?.offered ?? []), String(question ?? '').trim(), book, !only && !!memory?.text), book);
+}
+
+/** What was understood of a question, to say back. */
+const TOPICS = { DIVIDEND: 'dividends', INTEREST: 'interest', DEPOSIT: 'deposits', WITHDRAW: 'withdrawals', CASH: 'cash', EARNINGS: 'earnings', SELL: 'a sale', BUY: 'a buy' };
+/** A declined question with the reason that fits its subject (calc-reason.js), instead of the word that stopped the reading. */
+function withReason(r, text, book, follows) {
+  if (r.status !== 'declined') return r;
+  const first = book.records?.[0]?.readAt;
+  const likely = !!(r.suggestions?.length) && (matchQuestion(text, quietly(book))?.list?.[0]?.p ?? 0) >= 0.5;
+  const q = readQuestion(text, quietly(book));
+  const nums = q.nums.map((n) => (n.unit === 'usd' ? money(n.v) : n.unit === 'pct' ? `${n.v}%` : qty(n.v)));
+  const understood = [...new Set([...q.syms.map((s) => s.symbol), ...q.groups.map((g) => `your ${groupName(g)}`), ...nums, ...(q.time ? [`“${q.time.label}”`] : []), ...Object.entries(TOPICS).filter(([t]) => q.has(t)).map(([, w]) => w)])];
+  const why = because(text, r, { since: first ? day(first) : null, likely, named: q.syms.length, understood, follows });
+  if (!why) return r;
+  const { suggestions, offered, ...part } = r.parts[0];
+  const suggest = why.suggest ?? r.suggestions ?? [];
+  return { ...r, parts: [{ ...part, code: why.code, reason: why.reason, ...(suggest.length ? { suggestions: suggest } : {}) }], suggestions: suggest, ...('offered' in r ? { offered: !!r.offered && suggest.length > 0 } : {}) };
+}
+
+const LIMIT = 'I can’t see how much of it Robinhood lets you withdraw today: money from recent deposits and sales can take a few days. Look under Transfers in Robinhood.';
+/** "How much cash can I take out": the cash is known, what may leave today isn't, so it is only half an answer. */
+function withLimit(r, asked) {
+  if (r.parts.length !== 1 || r.parts[0].id !== 'cash-out' || r.status !== 'answered') return r;
+  return { ...r, status: 'partial', parts: [r.parts[0], { ...declined({ text: asked, corrections: [] }, 'not-in-data', LIMIT), about: 'withdrawable' }] };
 }
 
 /** Every button leads to an answer, and a tap on one is known for what it is: a whole question. */
@@ -613,7 +639,7 @@ function looked(question, book, memory, buttons) {
   const barred = tapped ? null : notOurs(text, (t) => readQuestion(t, quietly(book)), (sym) => book.held(sym)?.kind ?? null);
   if (barred) return { status: 'declined', parts: [{ ...declined({ text: asked, corrections: [] }, barred.code, barred.reason), ...(barred.suggest.length ? { suggestions: barred.suggest.map(spelled) } : {}) }], suggestions: barred.suggest.map(spelled), question: asked, need: null, memory };
   const first = settled(tapped ? { ...answer(text, book, null), leans: true } : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
-  const r = tapped ? first : saysSo(guarded(bothParts(first, text, memory, book), text, memory, book), text, book);
+  const r = tapped ? withLimit(first, asked) : saysSo(withLimit(guarded(bothParts(first, text, memory, book), text, memory, book), asked), text, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (guard) out.guard = guard; // for the tests and to count what it costs
