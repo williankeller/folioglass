@@ -642,13 +642,16 @@ function looked(question, book, memory, buttons) {
   const last = (x, before) => saysSo(withLimit(guarded(bothParts(x, text, before, book), text, before, book), asked), text, book);
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
-  const r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : memory.text && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
+  const r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
-  return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
+  // The last question got no answer: what the next one leans on is anyone's guess. Not so after "thanks".
+  const lost = r.status === 'declined' && !!talkDoubtsOf() && !/^There’s no question/.test(r.parts[0].reason ?? '');
+  const keep = (m) => (lost ? { ...(m ?? { v: 1, text: '', answered: false }), lost: true } : m?.lost && r.status !== 'declined' ? { ...m, lost: false } : m);
+  return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: keep(r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept) };
 }
 
 /**
@@ -837,15 +840,16 @@ function inTalk(own, after, last, text, memory, book) {
   const edits = !!from && /^\W*(?:now |ok |and )*(?:swap|switch|change|replace)\b/i.test(text) && readQuestion(memory.text, quiet).syms.some((s) => s.symbol === from.symbol);
   // "From Tesla only" after money from sales.
   const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
-  const sure = !edits && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
-  const whole = own.status === 'answered' && !edits;
+  const unsure = !!(memory.lost || memory.missed || memory.gap);
+  const sure = !edits && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
+  const whole = own.status === 'answered' && !edits && !(m?.leans && (unsure || !best || best.sure < (limits.leans ?? limits.sure)));
   // "And this month" after "how much did I make last month": the same figures, said as they were asked for.
-  if (m?.leans && sure && after.status === 'answered' && agrees(after) && !drops) return after;
+  if (m?.leans && sure && !unsure && after.status === 'answered' && agrees(after) && !drops) return after;
   // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
-  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= (m.goesBack ? limits.sure : limits.short ?? 0.8) : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
+  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= limits.sure : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
   if (sure) {
     if (whole && agrees(own)) return { ...own, kind: 'own' };
-    if (after.status === 'answered' && agrees(after)) return after;
+    if (after.status === 'answered' && agrees(after) && !unsure) return after;
     const known = matched(m, own, book, [best.question]);
     if (known) { const r = last(known, memory); return r.guard ? r : { ...r, kind: 'matched' }; }
   }
@@ -868,7 +872,7 @@ function inTalk(own, after, last, text, memory, book) {
     return x && x.status !== 'declined' && !sameAnswer(own, x) ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' };
   }
   // The rules' own way of following on, if the matcher sees the same in it.
-  if (after.status === 'answered' && agrees(after) && !edits && !drops) return after;
+  if (after.status === 'answered' && agrees(after) && !edits && !drops && !unsure) return after;
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
   if (own.status === 'declined' && own.suggestions?.length && !m?.leans && !best?.carried.length) return own;
   const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));

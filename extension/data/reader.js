@@ -254,7 +254,7 @@ export function makeMatcher(weights) {
     const seen = list.filter((x, k) => list.findIndex((y) => y.question === x.question) === k);
     const [best] = seen;
     const status = !best ? 'none' : !best.no && best.sure >= limits.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
-    return { status, none, list: seen, read, leans, goesBack, talk: !!about };
+    return { status, none, list: seen, read, said, leans, goesBack, talk: !!about };
   }
   /** Whether a question already is one of the plain ones, word for word. */
   const isPlain = (question, book) => plain.has(shapeOf(slotsOf(question, book, isWord).text));
