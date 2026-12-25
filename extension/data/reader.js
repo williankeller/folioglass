@@ -19,10 +19,10 @@ import { slotsOf } from './reader-slots.js';
 
 const set = (s) => new Set(s.split(/\s+/));
 /** Words that ask for the opposite, or for part of it: only answered as a plain question that people used them for. */
-const HARD = set(`not no never none nothing nobody without except excluding exclude excludes excl unless instead rather besides apart minus
+const HARD = set(`not no never none nothing nobody without except excluding exclude excludes excl unless instead rather besides apart
   other others another rest else half double twice triple quarter third either neither nor early mid late weekend night evening`);
 /** Words that often turn a question into another one. The more of them a plain question was never asked with, the less sure a match is. */
-const SOFT = set(`less more least most fewer only just if would could until before after since first last next previous oldest newest latest best worst
+const SOFT = set(`minus less more least most fewer only just if would could until before after since first last next previous oldest newest latest best worst
   biggest smallest largest lowest highest top bottom higher lower high low peak up down gain gains gained profit loss losses lost lose losing
   winner winners loser losers green red rise rose fall fell drop dropped buy bought buying sell sold selling sale sales purchase deposit deposited deposits
   withdraw withdrew withdrawal withdrawals transfer dividend dividends interest earnings lending cash fees fee tax taxes target targets goal
@@ -31,7 +31,7 @@ const SOFT = set(`less more least most fewer only just if would could until befo
 export const TURNS = new Set([...HARD, ...SOFT]);
 
 /** The words of a wording that can turn it around. */
-export const turnsIn = (text) => [...new Set((text.match(/[a-z]+(?:n't)?|%/g) ?? []).flatMap((w) => (/n't$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
+export const turnsIn = (text) => [...new Set((text.replace(/\bor (?:not|no)\b/g, ' ').match(/[a-z]+(?:n't)?|%/g) ?? []).flatMap((w) => (/n't$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
 
 const ACCEPTS = { USD: ['USD', 'N'], PRICE: ['USD', 'N'], PCT: ['PCT'], N: ['N'], SHARES: ['SHARES', 'N'] };
 const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;

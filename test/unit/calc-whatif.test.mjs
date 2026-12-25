@@ -254,3 +254,5 @@ test('a dividend raised or cut, and an amount a share', () => {
   ]);
   declines(['did schd cut its dividend', "if nvda's dividend goes to 10 cents a share"]);
 });
+
+test('a price and an amount with nothing named is no crash', () => { assert.ok(ask('what price gets me to $20k total').status); });

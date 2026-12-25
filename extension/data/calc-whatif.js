@@ -199,7 +199,7 @@ function shorthand(q) {
   if (named && what.length === 1 && what[0].tag === 'SYM' && usd1 && (/^(at|to|is at|goes to|gets to|hits)$/.test(n.gap) || (n.gap === '' && opened))) { q.short = n.num.unit === 'plain'; return [...open, ...what, { tag: 'REACH', low: 'goes to', gap: '' }, { ...n, gap: '' }, ...tail]; }
   // "Nvda down 10%", "market down 10".
   const move = what.at(-1);
-  if (['GAIN', 'LOSS'].includes(move.tag) && /^(up|down)$/.test(move.low) && n.gap === '' && what.length > 1 && what.slice(0, -1).every((t) => ['SYM', 'GROUP', 'BENCH', 'PORTFOLIO', 'ALL'].includes(t.tag))) return [...open, ...what, n, ...tail];
+  if (move && ['GAIN', 'LOSS'].includes(move.tag) && /^(up|down)$/.test(move.low) && n.gap === '' && what.length > 1 && what.slice(0, -1).every((t) => ['SYM', 'GROUP', 'BENCH', 'PORTFOLIO', 'ALL'].includes(t.tag))) return [...open, ...what, n, ...tail];
   return list;
 }
 /** "Drops 10" without a unit: percent for the market or a group, dollars when it's too big for a percent, otherwise it could be either. */

@@ -95,8 +95,8 @@ function explain(q) {
   if (q.has('SECTOR')) return declined(q, 'not-in-data', 'Robinhood’s pages don’t say which sector a holding is in, so I can’t add up sectors. I can compare your ETFs, stocks and crypto.');
   if (q.has('YEARLYRATE')) return declined(q, 'not-in-data', 'I don’t work out a yearly rate of return like IRR or CAGR: that needs every deposit and the value on each date. I can say how much you’re up since you bought, or over a period like “this month”.');
   if (q.has('STATS')) return declined(q, 'not-in-data', 'I don’t have market statistics like beta or P/E for a whole portfolio.');
-  if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”');
-  if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, ...(/\ba lot\b/i.test(q.text) ? ['advice', 'Whether something is a lot is for you to judge. I can give the amount, or its share of your account.'] : ['not-in-data', 'I can’t see your tax lots, only the average cost of each holding.']));
+  if (q.has('FEES')) return declined(q, 'not-in-data', 'I only know what funds charge a year. Try “how much do my funds cost me a year?”', { open: true });
+  if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, ...(/\ba lot\b/i.test(q.text) ? ['advice', 'Whether something is a lot is for you to judge. I can give the amount, or its share of your account.'] : ['not-in-data', 'I can’t see your tax lots, only the average cost of each holding.', { open: true }]));
   if (q.has('TAX')) return declined(q, 'not-in-data', 'I can’t work out your taxes: they depend on your tax lots and the rest of your income.');
   if (q.has('CLOSE')) return declined(q, 'not-in-data', 'I don’t have official closing prices. Robinhood shows me the price now, and I can give the one I saved on a past day: try “Apple’s price yesterday”.');
   if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.', { open: true });
