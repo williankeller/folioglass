@@ -5,12 +5,18 @@
 
 import { money, pct, spct, signed, qty, joinAnd, usd, per, num, day, needHome, needAllReturns, costOf, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
 import { KIND, asRead, groupWord, account } from './calc-whatif.js';
-import { up } from './calc-returns.js';
+import { up, todayMove } from './calc-returns.js';
 import { priceOf } from './calc-holdings.js';
 
 const lows = (q, ...tags) => q.tokens.filter((t) => tags.includes(t.tag)).map((t) => t.low);
 const every = (q, tag, re) => lows(q, tag).every((w) => re.test(w));
 const lower1 = (s) => s[0].toLowerCase() + s.slice(1);
+
+/** What was paid for a holding. A coin and a fund can share a ticker: then it isn't known whose cost was read. */
+const paidFor = (book, symbol) => {
+  if (book.heldAll(symbol).length > 1) throw new Decline('unclear', `You hold two things called ${symbol}, and I can’t tell whose cost I read.`);
+  return costOf(book, symbol);
+};
 
 // ---- Several figures of one holding -----------------------------------------------------------
 
@@ -48,7 +54,7 @@ function factsOf(q, s, book) {
   const p = heldOrSay(book, s);
   if (!p) return notHeld(symbol);
   const want = figures(q);
-  const paid = want.has('avg') || want.has('cost') || want.has('gain') ? costOf(book, symbol) : null;
+  const paid = want.has('avg') || want.has('cost') || want.has('gain') ? paidFor(book, symbol) : null;
   const unit = p.kind === 'crypto' ? '' : ' a share';
   const out = []; const values = []; const steps = [];
   const totals = (want.has('worth') || !want.has('price')) && want.has('cost') && !want.has('avg');
@@ -98,11 +104,11 @@ function multiple(q, book) {
   }
   const { symbol } = q.syms[0];
   if (!heldOrSay(book, q.syms[0])) return notHeld(symbol);
-  const r = costOf(book, symbol);
+  const r = paidFor(book, symbol);
   if (!(r.cost > 0)) throw new Decline('not-in-data', `Robinhood shows no cost for ${symbol}, so there’s nothing to compare its value with.`);
   const x = r.value / r.cost;
   // "Up 2x" can mean worth twice as much, or a gain of twice what went in: a yes or no only when both agree.
-  const loose = q.nums.length && /\bup\b/.test(q.lower);
+  const loose = /\bup (?:by )?\d/.test(q.lower);
   const yes = goal && (!loose || (x >= goal) === (x - 1 >= goal)) ? (x >= goal ? 'Yes: ' : 'No: ') : '';
   return { headline: `${yes}${yes ? 'your' : 'Your'} ${symbol} is worth ${x.toFixed(2)} times what you paid: ${money(r.value)} against ${money(r.cost)}, ${up(r.totalReturn)} (${spct(r.totalReturnPct)}).`, values: [num('Times', x), usd('Gain', r.totalReturn), per('Gain', r.totalReturnPct)], steps: [`${money(r.value)} ÷ ${money(r.cost)} = ${x.toFixed(3)}`], source: asRead(book) };
 }
@@ -146,6 +152,8 @@ const amount = (n) => ['usd', 'plain'].includes(n.unit) && n.v >= 100;
 export const FACTS = [
   { id: 'facts', need: 'SYM AVGCOST|AVG|COST|SHARES|HOWMANY|WORTH|PRICE|PCT|SINCEBUY', may: 'HOWMUCH HAVE COST AVGCOST SINCEBUY SHARES WORTH GAIN LOSS PRICE PORTFOLIO TOTAL HOLDINGS', uses: 'AVG HOWMANY PCT THAN DIFF', syms: [1, 4], rank: 8, read: (q) => `those figures for ${joinAnd(q.syms.map((s) => s.symbol))}`, run: facts,
     if: (q) => !!figures(q) && every(q, 'AVG', /^(average|avg)$/) && !/\b(?:lots?|dividends?|today|per year|if|or)\b/.test(q.lower) && !(q.has('PORTFOLIO') && !q.has('PCT')) },
+  // "NVDA MSFT AAPL today": how each moved.
+  { id: 'today', need: 'SYM TIME', syms: [2, 12], rank: 1, time: (t) => !!t.today, read: (q) => `today’s move in ${joinAnd(q.syms.map((s) => s.symbol))}`, run: todayMove, if: (q) => q.tokens.every((t) => ['SYM', 'TIME'].includes(t.tag)) },
   { id: 'shares-each', need: 'LIST SHARES', may: 'HAVE HOLDINGS GROUP ALL PORTFOLIO', uses: 'HOWMANY LIST', groups: [0, 1], rank: 2, read: () => 'how many shares of each you have', run: sharesEach, if: (q) => q.has('HAVE') || q.tokens.length <= 3 },
   { id: 'multiple', need: 'MULT|DOUBLE|TRIPLE|NUM SYM|GROUP|HOLDINGS', may: 'WHICH HAVE GAIN COST SINCEBUY WORTH INVESTED GROUP HOLDINGS HOWMUCH ALL MULT', uses: 'DOUBLE TRIPLE HOWMANY', syms: [0, 1], groups: [0, 1], nums: [0, 1], rank: 6, read: () => 'value now against what you paid', run: multiple,
     if: (q) => { const s = q.lower; const asks = q.has('MULT') || (/^(?:have|has|did|am|is|are|which|what)\b/.test(s) && !/\bif\b/.test(s) && (q.has('DOUBLE', 'TRIPLE') ? /\b(?:doubled|tripled)\b/.test(s) || /\bup (?:2x|3x)\b/.test(s) || /\b(?:a|did \S+) [23]x\b/.test(s) : q.nums[0].unit === 'x'));

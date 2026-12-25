@@ -40,7 +40,7 @@ const WHATIFS = ['IF', 'BUY', 'SELL', 'HARVEST', 'WASH', 'REACH', 'FALL', 'RISE'
 const NOT_YET = 'That asks about something that hasn’t happened. Give me the what-if in numbers, like “if NVDA falls 10%”.';
 const WHEN = 'I’m not sure which day you mean. Name a date or a period.';
 /** "The highest value my account has ever had": a high or low is about the past anyway. */
-const isHigh = (c) => c.has('PEAK', 'TROUGH') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && c.has('PORTFOLIO') && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS'));
+const isHigh = (c) => c.has('PEAK', 'TROUGH') || (c.has('BIGGEST', 'SMALLEST') && c.has('WORTH') && (c.has('PORTFOLIO') || /\b(?:lowest|highest|biggest|smallest) (?:account )?(?:balance|value)\b/.test(c.s)) && !c.has('GAIN', 'LOSS', 'SYM', 'HOLDINGS', 'GROUP'));
 /** Asking how things stood ("how much cash did I have") needs a day; asking what happened doesn't. */
 const pastOk = (c) => isHigh(c) || (c.has('WHEN') && c.has('BIGGEST', 'SMALLEST')) || c.has('TIME') || c.has(...EVENTS) || !c.has(...STATES) || WHEN;
 const maybeOk = (c) => c.has('TARGETMIX') || /\bwould (?:my|all my) (?:[a-z.]+ ){1,3}be (?:worth )?in (?:shares of )?[a-z.]+(?: shares)?$|\b(?:can|could) i (?:buy|get) with (?:all )?my (?:whole |entire )?(?:account|portfolio)$/.test(c.s) || /\bhow much (?:\w+ )?(can|could) (i|we) (spend|invest|buy|put in|afford)\b/.test(c.s) || c.next === 'you' || c.next === 'like' || /\b(can|could) i (please )?(see|know|check|look)\b/.test(c.s) || c.has(...WHATIFS) || NOT_YET;

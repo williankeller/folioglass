@@ -101,6 +101,12 @@ function ask(text) {
     if (p.reading) card.append(el('p', `Read as: ${p.reading}`, 'tag'));
     for (const [a, b] of p.corrections ?? []) card.append(el('p', `Read “${a}” as “${b}”`, 'tag'));
     if (p.steps?.length) { const o = el('ol'); o.append(...p.steps.map((s) => el('li', s))); card.append(o); }
+    if (p.suggestions?.length) {
+      const mean = el('div', null, 'chips');
+      mean.setAttribute('role', 'group'); mean.setAttribute('aria-label', 'Did you mean');
+      mean.append(...p.suggestions.map((x) => { const b = el('button', x); b.type = 'button'; b.onclick = () => ask(x); return b; }));
+      card.append(el('p', 'Did you mean:', 'tag'), mean);
+    }
     for (const n of [...(p.notes ?? []), ...(p.source ? [`Source: ${p.source}`] : [])]) card.append(el('p', n, 'tag'));
   }
   const row = el('div', null, 'row');

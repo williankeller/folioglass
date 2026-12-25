@@ -7,7 +7,7 @@
 import { readQuestion } from './calc-read.js';
 
 /** Words that aren't known, but turn a question around: taking one out would ask the opposite. */
-const TURNS = /^(?:unless|without|hardly|barely|neither|nor|nobody|nothing|lack|instead|before|after|until|otherwise|excluding|avoid|stop|prevent|opposite|versus|only|just)$/i;
+const TURNS = /^(?:since|unless|without|hardly|barely|neither|nor|nobody|nothing|lack|instead|before|after|until|otherwise|excluding|avoid|stop|prevent|opposite|versus|only|just)$/i;
 const NOTHING = new Set(['TIME', 'IT', 'POINTER', 'HOWMUCH', 'HOWMANY', 'WHICH', 'WHEN', 'HOWTO', 'UNKNOWN', 'UNCLEAR', 'ALL', 'IF', 'NUM', 'WHERE', 'TOTAL']);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -20,11 +20,15 @@ function written(s, q) {
 /** Small words left hanging once a word is gone: "my balance on the", "a in NVDA". */
 const tidy = (s) => {
   let t = s.replace(/\s+/g, ' ').trim();
-  for (let was; was !== t;) { was = t; t = t.replace(/[\s,]+(?:of|in|on|at|to|for|from|by|with|the|a|an|my|and|or|is|are|than|vs|like|as|about|so|but|very)(?=\s*[?.!,]*$)/i, '').replace(/\b(?:a|an|the) (?=(?:in|on|of|for|from|to|at|is|are|do|did|and)\b)/gi, '').replace(/^(?:and|or|so|but|of|for|on|in|with|to|the) (?=(?:how|what|which|when|am|is|are|do|did|my)\b)/i, '').trim(); }
+  for (let was; was !== t;) { was = t; t = t.replace(/\b(?:the|a|an) (?=my\b)/gi, '').replace(/[\s,]+(?:of|in|on|at|to|for|from|by|with|the|a|an|my|and|or|is|are|than|vs|like|as|about|so|but|very)(?=\s*[?.!,]*$)/i, '').replace(/\b(?:a|an|the) (?=(?:in|on|of|for|from|to|at|is|are|do|did|and)\b)/gi, '').replace(/^(?:and|or|so|but|of|for|from|by|into|on|in|at|with|to|that|the|a|has|it) (?!(?:it|that)\b)/i, '').trim(); }
   return t;
 };
 
-const without = (text, words) => { let s = text; for (const w of words) s = s.replace(new RegExp(`(?<![\\w$])${esc(w)}(?:'s)?(?![\\w])`, 'i'), ' '); return tidy(s); };
+/** "My accountant asked for my dividends": the "my" goes with the words it belongs to. */
+const without = (text, words) => { let s = text; const any = words.map((w) => `${esc(w)}(?:'s)?`).join('|'); s = s.replace(new RegExp(`\\b(?:my|the|a|an|his|her|their) (?:${any})(?: (?:${any}))+(?![\\w])`, 'gi'), ' '); for (const w of words) s = s.replace(new RegExp(`(?<![\\w$])${esc(w)}(?:'s)?(?![\\w])`, 'i'), ' '); return tidy(s); };
+
+/** Whether a question still reads as one after a word was taken out of its middle. */
+const reads = (s) => !/\b(?:my|the|a|an) (?:for|of|in|on|at|to|is|are|do|did|and|or|will|would)\b|\b(?:to|for|of|with|from|by) (?:at|of|to|is|are|do|did|and|or)\b|^(?:i|will|would|been|be)\b|,\s*,|\bat all \w/i.test(s) && s.split(' ').length >= 2;
 
 /** Questions the declined one may have meant, best first; each still has to be tried. */
 function tries(part, text, q) {
@@ -37,7 +41,7 @@ function tries(part, text, q) {
   if (part.code === 'unknown-words' || q.unknown.length) {
     const words = [...new Set(q.unknown)];
     const known = q.tokens.filter((t) => !NOTHING.has(t.tag) && t.tag !== 'NOT');
-    if (words.length <= 2 && known.length >= 1 && known.length + 1 >= words.length && !words.some((w) => TURNS.test(w)) && !q.has('NOT', 'EXCEPT', 'SHOULD', 'HOWTO')) out.push(without(text, words));
+    if (words.length <= 2 && known.length >= 1 && known.length + 1 >= words.length && !words.some((w) => TURNS.test(w)) && !q.has('NOT', 'EXCEPT', 'SHOULD', 'HOWTO')) { const t = without(text, words); if (reads(t) || known.every((x) => x.tag === 'SYM')) out.push(t); }
     return out;
   }
   // "Buy TSLA with 200": dollars or shares.

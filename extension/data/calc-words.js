@@ -232,6 +232,7 @@ export const MORE_CONCEPTS = [
   ['THROUGH', 'including through|including what is in|including the ones in|including inside|even through|including in'],
   ['FALL', 'tanking|crashing|bleeding|cratering|getting crushed|getting killed|getting hammered|getting destroyed|getting smoked|nosediving'],
   ['RISE', 'mooning|ripping|pumping|flying|soaring|popping off|taking off'],
+  ['SINCEBUY', 'since i purchased|since i purchased it|since i purchased them|since i picked it up|since i picked them up|since i got it|since i got them|since i got in|since getting it|since getting in|since buying it|since purchasing|since purchasing it|since i\'ve owned it|since i\'ve had it|since i own it|since owning it'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 

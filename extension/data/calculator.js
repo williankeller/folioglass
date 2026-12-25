@@ -70,6 +70,7 @@ const declined = (q, code, reason, extra = {}) => ({ status: 'declined', code, r
 
 /** Why nothing fit, as specifically as the words allow. */
 function explain(q) {
+  if (/^\W*should (?:i|my)\b/i.test(q.text)) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
   if (q.unknown.length) return declined(q, 'unknown-words', `I don’t know what to do with ${joinAnd([...new Set(q.unknown)].map((w) => `“${w}”`))}, so I’d rather not guess.`);
   if (q.note) return declined(q, 'unclear', q.note);
   if (q.has('SHOULD')) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
@@ -427,10 +428,15 @@ export function calculate(question, book, memory = null) {
     const [first, ...rest] = again.parts;
     return { ...again, question: r.question, parts: [{ ...first, question: again.parts.length > 1 ? first.question : r.question, leftOut: aside.left, notes: [leftOut(aside.left), ...first.notes] }, ...rest] };
   }
-  const ask = (q) => work(q, book, null);
+  // Still no answer, but now for the question's own reason.
+  if (aside && !aside.maybe && !again.parts.some((p) => p.code === 'unknown-words') && r.parts.some((p) => p.code === 'unknown-words') && again.parts.some((p) => p.id || p.need || p.status === 'answered')) {
+    return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
+  }
+  const quiet = book.uncounted ?? book;
+  const ask = (q) => work(q, quiet, null);
   const parts = r.parts.map((p) => {
     if (p.status !== 'declined') return p;
-    const list = suggestionsFor(p, plain(p.question), book, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
+    const list = suggestionsFor(p, plain(p.question), quiet, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
     return list.length ? { ...p, suggestions: list } : p;
   });
   return { ...r, parts, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
