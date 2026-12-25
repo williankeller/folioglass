@@ -68,7 +68,7 @@ export function sharesBefore(q, book) {
   if (!x) throw new Decline('not-in-data', `I can’t work out how many ${symbol} you had then: not every trade since is in the History I read.`);
   const now = book.held(symbol)?.quantity ?? 0;
   return {
-    headline: `You had ${qty(x.n)} ${symbol} before you ${item.kind === 'buy' ? 'bought' : 'sold'} ${qty(item.shares)} on ${day(item.date)}. You have ${qty(now)} now.`,
+    headline: `You had ${qty(x.n)} ${symbol} before you ${item.kind === 'buy' ? 'bought' : 'sold'} ${qty(item.shares)} on ${day(item.date)}${q.has('WORTH') && item.price > 0 ? `, worth ${money(x.n * item.price)} at the ${money(item.price)} of that trade` : ''}. You have ${qty(now)} now.`,
     values: [num('Shares before', x.n), num('Shares now', now), num('Traded', item.shares), ...(item.price > 0 ? [usd('Worth at that price', x.n * item.price)] : [])], steps: [`Now: ${qty(now)}`, ...undone(x.since)], notes: [NO_SPLIT], source: 'Your History page',
   };
 }

@@ -27,10 +27,13 @@ const EXTRA = /\b(?:please|pls|plz|thanks|thank you|the|my|of|for|on|in|to|a|an|
 const clean = (s) => String(s ?? '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const PCT = /%|\bpercent(?:age)?(?: terms)?\b|\bpct\b/;
 
+const NAMED_ONE = (read, s) => { const q = read(s); return q.syms.length + q.groups.length === 1; };
 /** The plain question a verbless one stands for, or null. read: readQuestion for a text. */
 export function terse(text, read) {
   const s = clean(text).replace(/[?.!\s]+$/, '');
-  if (s.length > 90 || MIDWAY.test(s) || /\b(?:asset|types?|class(?:es)?|groups?|kinds?|categor(?:y|ies)|sectors?|months?ly|month by|per month|quarter(?:ly)?)\b/.test(s) || /\b(?:earnings|what|how|which|who|when|where|why|if|did|do|does|should|would|will|can|could|than|vs|versus|against|compared?|without|except|excluding|not|and what|before|after|than|most|least|best|worst|top|biggest|largest|smallest|highest|lowest|first|last (?!week|month|quarter|year|\d)|next|average holding|median)\b/.test(s)) return null;
+  const own = s.replace(/\b(week|month)ly (?=(?:change|gain|loss|move|p ?& ?l|pnl|performance|return))/, (_, u) => (NAMED_ONE(read, s) ? `this ${u} ` : _));
+  if (own !== s) return terse(own, read);
+  if (s.length > 90 || MIDWAY.test(s) || /\b(?:asset|types?|class(?:es)?|groups?|kinds?|categor(?:y|ies)|sectors?|months?ly|month by|per month|quarter(?:ly)?)\b/.test(s) || /\b(?:earnings|what|how|which|who|when|where|why|if|did|do|does|should|would|will|can|could|than|vs|versus|against|compared?|without|except|excluding|not|and what|before|after|than|most|least|best|worst|top|biggest|largest|smallest|highest|lowest|first|last (?!price|quote|week|month|quarter|year|\d)|next|average holding|median)\b/.test(s)) return null;
   const q = read(s.replace(/\b(?:intraday|day'?s?|daily) (?=(?:p ?& ?l|pnl|p ?\/ ?l|gain|loss|change|move|return|performance|result))/g, 'today '));
   if (q.syms.length > 1 || q.groups.length > 1 || q.nums.length || (q.syms.length && q.groups.length) || (q.times?.length ?? 0) > 1 || q.time?.future) return null;
   let rest = ` ${s.replace(/[,;:()"]/g, ' ')} `;
@@ -78,7 +81,9 @@ export function terse(text, read) {
   }
 }
 
-const BACK = /\b(?:it|its|it's|that|this(?! (?:day|week|month|quarter|year|morning|december|november|october))|those|them|they|their|these|there|then|same|ones?|both|each|either|other|others|rest|instead|too|also|as well|again|he|she|him|his|her|hers|else|still|more|less|the (?:two|three|four|first|second|third|last|lot|latter|former))\b/;
+const BACK = /\b(?:it|its|it's|that|this(?! (?:day|week|month|quarter|year|morning|december|november|october))|those|them|they|their|these|there|then|same|ones?|both|each|either|other|others|rest|instead|too|also|as well|again|he|she|him|his|her|hers|else|still|more|less|left|the (?:two|three|four|first|second|third|last|lot|latter|former))\b/;
+/** "The purchases", after a list of them. */
+const THOSE = /\bthe (?:purchases|buys|sales|trades|deposits|payments|withdrawals)\b/;
 const MIDWAY = /^(?:and|or|but|so|then|now|just|only|in|on|over|by|for|from|with|without|minus|plus|of|since|what about|how about|same|not|ok|okay|no|yes|also|except|excluding|including|including|instead)\b/;
 /** The words as they were typed, before they are put plainly: "get rid of the lot". */
 const goesBack = (raw) => { const s = clean(raw).replace(/^(?:hi|hello|hey|please|ok|okay|thanks|thank you)\b[\s,.!]*/, ''); return MIDWAY.test(s) || BACK.test(s) || /\bthe lot\b/.test(s); };
@@ -87,7 +92,7 @@ export function asks(text, read, raw = text) {
   const s = clean(text).replace(/[?.!\s]+$/, '');
   const topics = topicsOf(read(s));
   const whose = topics.some((t) => ['DIVIDEND', 'DEPOSIT', 'WITHDRAW', 'INTEREST', 'CASH', 'EARNINGS', 'PENDING', 'LENDING'].includes(t)) || /\b(?:my|account|portfolio|total|overall|altogether|everything)\b/.test(s);
-  return whose && !MIDWAY.test(s) && !BACK.test(s) && !goesBack(raw) && topics.length > 0 && s.split(' ').length >= 3;
+  return whose && !THOSE.test(s) && !MIDWAY.test(s) && !BACK.test(s) && !goesBack(raw) && topics.length > 0 && s.split(' ').length >= 3;
 }
 const topicsOf = (q) => [...new Set((q.raw ?? q.tokens).map((t) => t.tag))].filter((t) => !['SYM', 'GROUP', 'TIME', 'NUM', 'FILL', 'MAYBE', 'HOWMUCH', 'WHICH', 'HAVE', 'PCT', 'UNKNOWN', 'POINTER', 'LIST', 'ALL', 'TOTAL', 'HOLDINGS', 'PORTFOLIO', 'IT', 'THAN'].includes(t));
 
@@ -101,7 +106,8 @@ export function complete(text, read, after = false, raw = text) {
   const s = clean(text).replace(/^(?:hi|hello|hey|please|ok|okay|thanks|thank you|great|good (?:morning|evening|afternoon))\b[\s,.!]*/, '').replace(/[?.!\s]+$/, '');
   // "How much has Coke grown since I bought it": the one that was named.
   const q = read(s);
-  const free = q.syms.length === 1 ? s.replace(/\b(bought|got|sold|owned|had|purchased|own|have|hold|for|in|on) (?:it|them)\b/g, '$1') : s;
+  const free = q.syms.length === 1 ? s.replace(/\b(bought|got|sold|owned|had|purchased|own|have|hold) (?:it|them)\b/g, '$1') : s;
+  if (after && (THOSE.test(s) || /^how (?:many|much)(?: of)? \S+$/.test(s))) return false;
   if (!s || MIDWAY.test(s) || BACK.test(free) || (free === s && goesBack(raw))) return false;
   if (q.unknown.length) return false;
   const tags = new Set((q.raw ?? q.tokens).map((t) => t.tag));

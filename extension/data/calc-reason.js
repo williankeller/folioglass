@@ -94,6 +94,7 @@ const SUBJECTS = [
   [/\b(?:are you (?:a )?(?:person|human|real|robot|ai)|who can see what i (?:type|ask)|tell my (?:mom|mum|wife|husband|dad|boss)|source code|app (?:so )?slow|is the app|kept anywhere|press read|what do (?:other )?users ask|other users)\b/, 'me'],
   [/^\W*(?:(?:ok(?:ay)?|aight|perfect|well|that will do|that'll do|good ?night|goodbye|bye|thanks?(?: you)?|ty|bet|kisses|god bless|much obliged|i'll be|asdf|he fell asleep|cheers|the usual|please|what i normally ask|you know|turn off)[\s,.!']*)+$/, 'chat'],
   // ---- Other people ----
+  [/\b(?:has|have|had|does|did|is|how)\b.*\bmy (?:grandson|granddaughter|brother|sister|nephew|niece|cousin|buddy|roommate)\b(?!.*\b(?:gave|told|says|said|set|bought me)\b)/, 'people'],
   [/\b(?:roommate|coworker|friends|neighbou?r'?s|other people|people my age|average robinhood user|others'|crush|he has in his|warren buffett?|rich people|institutions|who else is|everyone else|user percentile|percentile)\b/, 'people'],
   // ---- Choices ----
   [/\b(?:retire(?:ment)?(?! doing)|benefits|afford (?:a|to go)|house next year|financial status|invest or save|better to invest|conservative investor|adjust my portfolio|tax efficient|for someone (?:in|who)|at my age|people my age|my bonus|rental|buy house|buy a house|beginn?ers?)\b/, 'life', ['What is 4% of my account a month?']],
@@ -121,6 +122,15 @@ const SUBJECTS = [
   // ---- A figure on the screen ----
   [/\b(?:i see|next to|the figure|the pie chart|the figure of|it says|minus what|divided by the cost)\b.*\b(?:is it|it is|minus|dollars|which|rounded|cost)\b/, 'screen'],
 ];
+/** What Robinhood keeps but the pages Folioglass opens don't show. [the words, why, what to ask instead] */
+const NOT_READ = [
+  [/\b(?:un)?settled\b|\bsettlement\b|\bhave settled\b/, 'I can’t see which part of your cash has settled, only your cash as a whole. Robinhood shows it under Transfer, before you withdraw.', ['How much cash do I have?']],
+  [/\bday[- ]?trad(?:es?|ed|ing)\b/, 'I don’t count day trades: History gives the day of a trade, not the time or how Robinhood counts it. The app shows the count in the account’s settings.', ['What were my last 5 trades?']],
+  [/\b(?:do i have|have i|is there|did i|is my|are my|what are|what is|any)\b.*\bstop[- ]?(?:loss(?:es)?|limits?|orders?)\b|^\W*(?:my )?stop[- ]?loss(?:es)? (?:on|for|set)\b/, 'I don’t see stop orders, or any order that hasn’t gone through. Robinhood lists open ones under your account’s History.'],
+  [/^(?!.*\b(?:funds?|etfs?|expense)\b).*(?:\b(?:fees?|commissions?)\b.*\b(?:charged?|paid|pay|account|robinhood|trades?|gold)\b|\bcharged?\b.*\bfees?\b)/, 'I don’t see fees Robinhood charged, only trades, transfers and income. I do know what your funds charge a year.', ['How much do my funds cost me a year?']],
+  [/\bfree (?:stocks?|shares?)\b|\breferral\b/, 'I can’t tell a free share from one you bought: your History only shows trades, transfers and income.'],
+  [/\b(?:semiconductors?|semis|chip (?:stocks|makers|companies)|healthcare|pharma|energy stocks|bank stocks|banks do i)\b/, 'Robinhood’s pages don’t say which sector a holding is in, so I can’t pick those out. I can compare your ETFs, stocks and crypto.', ['Which individual stocks do I have?']],
+];
 /** Words that could be about the account, whatever else is in the sentence. */
 const MONEY = /\b(?:my|mine|i|we|our|account|portfolio|balance|money|cash|stocks?|shares?|funds?|etfs?|crypto|coins?|gains?|loss(?:es)?|profit|return|dividends?|worth|value|price|cost|paid|pay|buy|bought|sell|sold|trades?|deposits?|earn(?:ed|ings)?|up|down|holdings?|positions?|invest\w*|average|total|percent|it|that|those|them|one|ones|more|less|best|worst|today|yesterday|week|month|year)\b/;
 const OTHER_ACCOUNT = 'I can only see your Robinhood account that’s open here, not another one.';
@@ -145,6 +155,7 @@ export function because(text, r, { since = null, likely = false, named = 0, unde
   const said = tidy(clean(text));
   if (/\b(?:life|car|health|home) insurance\b/.test(said)) return { reason: SAY.offer, code: 'not-in-data', suggest: [] };
   if (!named && /\b(?:social security|medicare|medicaid|va benefits)\b/.test(said)) return { reason: SAY.elsewhere, code: 'not-in-data', suggest: [] };
+  for (const [re, reason, suggest = []] of NOT_READ) if (re.test(said)) return { reason, code: 'not-in-data', suggest };
   if (!GENERIC.test(p.reason ?? '')) return null;
   const s = tidy(clean(text));
   // "I can't add up sectors", of holdings that were named; a closing price only when it's an index.

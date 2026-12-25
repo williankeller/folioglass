@@ -16,9 +16,20 @@ const when = (t, or = 'today') => (t?.trim() || or);
 
 const PLAINLY = [
   // ---- One thing, said many ways ----
+  [re(`(?:is there|do i have|have i got|are there|got)(?: a| any)? pending (deposits?|withdrawals?|transfers?)`), (m) => `do i have a pending ${m[1].replace(/s$/, '')}`],
+  [re(`is (?:my|the|a) (deposit|withdrawal|transfer) (?:still )?pending`), (m) => `do i have a pending ${m[1]}`],
+  [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:twrr?|time[- ]weighted(?: rate of)?(?: returns?)?)(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?${WHEN}`), (m) => `what is my time-weighted return ${m[1].trim()}`.trim()],
+  [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:mwrr?|x?irr|internal rate of return|(?:money|dollar)[- ]weighted(?: rate of)?(?: returns?)?)(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?${WHEN}`), (m) => `what is my money-weighted return ${m[1].trim()}`.trim()],
+  [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:cagr|compound annual growth rate|(?:annuali[sz]ed|average annual|average yearly|yearly|annual) (?:rate of )?returns?|(?:total )?returns? (?:annuali[sz]ed|per year|a year|p\\.a\\.))(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?`), () => 'what is my yearly return'],
+  [re(`(?:do i (?:have|own|hold)|have i got|am i (?:holding|in)|is there|are there|got|how much (?:do i have |is |have i got )?in|any)(?: any| some)?(?: money in)? ?(bonds?|bond funds?|bond etfs?|fixed income|treasuries|gold)(?: (?:in|at all|here|in here|in my account|in my portfolio))?`), (m) => `do i own any ${/gold/i.test(m[1]) ? 'gold' : 'bonds'}`],
+  [re(`what (?:was|is) (?:the|my) (smallest|lowest) (?:single )?(?:dividend payment|dividend|payout)(?: i (?:ever )?(?:got|received))?${WHEN}`), (m) => `what was the smallest dividend payment ${m[2].trim()}`.trim()],
+  [re(`what (?:were|are) my (\\d+|two|three|four|five|ten) (?:oldest|earliest|first) (?:purchases|buys)`), (m) => `what were my first ${m[1]} buys`],
+  [re(`how much did (?:my |the )?(holdings|stocks|etfs|ones) that (?:went|are|were|fell) (down|up)${WHEN} (?:lose|make|gain|cost me)(?: altogether| together| in total| in all)?`), (m) => (m[3].trim() ? `how much have my holdings that are ${m[2]} ${m[3].trim()} made together` : null)],
+  [re(`if i sell (.+?),? (?:will|would) my cash (?:reach|get to|be over|be) \\$[\\d,.]+k?`), (m) => `if i sell ${m[1]} how much cash will i have`],
+  [re(`what percent of my (?:total )?gains? (?:comes?|came|is) from my top (\\d+|two|three|four|five|ten) holdings`), (m) => `what percent of my gains is from my top ${m[1]} holdings`],
   [re(`(?:which|what)(?: of my)? ${THING}${BACK} (?:has|had|have) (?:the )?(?:best|highest|biggest) (?:return|gain|performance)(?: (?:in|by) (?:percent|percentage|%))`), () => 'what is my best return in percent'],
   [re(`total (?:of |for )?(?:all )?(?:the |my )?dividends? (?:paid |received |earned |collected )?(?:to me )?(?:by|from) (?:my )?${X}(?: (?:on record|so far|to date|ever|in total|all time))?`), (m) => `how much has ${m[1]} paid me in dividends`],
-  [re(`what(?:'?s| has| did| had)? happen(?:ed)? (?:to|with|in) (?:my |the )?(?:account|portfolio|money)${WHEN}`), (m) => (m[1].trim() ? `how did my account do ${m[1].trim()}` : null)],
+  [re(`what(?:'?s| has| did| had)? happen(?:ed)? (?:to|with) (?:my |the )?(?:account|portfolio|money)${WHEN}`), (m) => (m[1].trim() ? `how did my account do ${m[1].trim()}` : null)],
   [re(`(?:what|how) did my money do${WHEN}`), (m) => (m[1].trim() ? `how did my account do ${m[1].trim()}` : null)],
   [re(`(?:what(?:'?s| is) )?(?:my |the )?(?:total |current )?exposure (?:to|in) (?:my |the )?(etfs|funds|stocks|individual stocks|crypto)`), (m) => `what percent of my account is ${m[1]}`],
   [re(`(?:what(?:'?s| is) )?(?:my |the )?(?:total |current )?exposure (?:to|in) (?:my |the )?${X}`), (m) => `what percent of my account is ${m[1].replace(/^the /i, '')}`],

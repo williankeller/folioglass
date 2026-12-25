@@ -7,6 +7,9 @@
 // A sentence is written with its values taken out: @s a holding, @g a group,
 // @t a period, @u an amount of money, @p a percent, @h a number of shares, @n a number.
 
+import { THAT } from './calc-that.js';
+import { WHOLE } from './calc-whole.js';
+
 const U = '(?:@u|@n)';
 const H = '(?:@h|@n shares?)';
 const NOW = '(?: now)?';
@@ -99,6 +102,9 @@ const SENTENCES = [
   ['split-usd', `if i split ${U} between @s and @s how many shares of each`],
   ['not-bought', 'which holdings have i not bought(?: @t)?'],
   ['sold-and-now', 'what is the price of @s now compared to my last sale'],
+
+  ...THAT,
+  ...WHOLE,
 ].map(([id, re, names = [], more = {}]) => ({ id, re: new RegExp(`^${re}$`), names, ...more }));
 
 const MARK = { usd: '@u', pct: '@p', shares: '@h' };

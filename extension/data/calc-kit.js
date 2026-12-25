@@ -198,6 +198,24 @@ export function addsUp(record) {
   return record.cash >= 0 && Math.abs(sum - record.accountValue) <= Math.max(1, record.accountValue * 0.01);
 }
 
+/** The snapshot saved on one day, the last of it, or a decline that names the closest days. */
+export function recordOn(book, t) {
+  needHome(book);
+  if (t.kind !== 'point') throw new Decline('unclear', 'Name one day, like “on Dec 1” or “a month ago”, and I’ll look at the snapshot from then.');
+  if (t.future) throw new Decline('unclear', 'That day hasn’t come yet.');
+  if (!book.records.length) throw new Decline('not-in-data', 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.');
+  const r = book.records.filter((x) => x.readAt >= t.from && x.readAt <= t.to).at(-1);
+  if (r) return r;
+  const before = book.records.filter((x) => x.readAt < t.from).at(-1);
+  const after = book.records.find((x) => x.readAt > t.to);
+  throw new Decline('not-in-data', before ? `I didn’t save a snapshot on ${day(t.from)}. The closest are from ${joinAnd([before, after].filter(Boolean).map((x) => day(x.readAt)))}.` : `My saved snapshots only start ${day(book.records[0].readAt)}.`);
+}
+/** A saved day whose rows are all of it, or a decline: a missing row would look like a fall. */
+export function wholeRecord(r) {
+  if (!addsUp(r)) throw new Decline('not-in-data', `In the snapshot from ${day(r.readAt)}, the holdings and cash I read don’t add up to the account value, so parts of it would be wrong.`);
+  return r;
+}
+
 /** compare() over a period, plus the return from prices alone (deposits and trades taken out). */
 export function changeOver(book, time) {
   const { base, end, now, off, offEnd } = bracket(book, time);

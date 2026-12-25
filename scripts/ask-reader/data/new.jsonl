@@ -1398,3 +1398,1318 @@
 {"i":"if-sell-winners","q":"take the win on everything that's up, how much"}
 {"i":"if-sell-winners","q":"realize all my gains, what comes in"}
 {"i":"if-sell-winners","q":"how much would it bring to sell all that have gained"}
+{"i":"ex-date-sym","q":"has {SYM} gone ex-dividend yet"}
+{"i":"ex-date-sym","q":"when's {SYM}'s ex-div"}
+{"i":"ex-date-sym","q":"{SYM} ex dividend"}
+{"i":"ex-date-sym","q":"by when do I have to hold {SYM} to get the next dividend"}
+{"i":"ex-date-sym","q":"date {SYM} goes ex"}
+{"i":"ex-date-sym","q":"did {SYM} already go ex"}
+{"i":"ex-date-sym","q":"what day is the {SYM} ex-date"}
+{"i":"ex-date-sym","q":"when is {SYM} trading without its dividend"}
+{"i":"ex-date-sym","q":"cutoff date for the {SYM} dividend"}
+{"i":"ex-date-sym","q":"{SYM} exdiv date please"}
+{"i":"ex-date-sym","q":"what's the ex-date on {SYM}"}
+{"i":"ex-date-sym","q":"is {SYM} ex-div already"}
+{"i":"ex-date-sym","q":"next ex-dividend day for {SYM}"}
+{"i":"ex-date-sym","q":"when must I own {SYM} to be paid"}
+{"i":"ex-date-sym","q":"record of the {SYM} ex-dividend day"}
+{"i":"ex-date-sym","q":"do you know when {SYM} goes ex dividend"}
+{"i":"ex-date-sym","q":"{SYM}: ex-dividend when"}
+{"i":"ex-date-sym","q":"if I buy {SYM} now am I in time for the dividend, what's the ex-date"}
+{"i":"ex-date-sym","q":"deadline to get the {SYM} payout"}
+{"i":"ex-date-sym","q":"exdate {SYM}"}
+{"i":"ex-date-sym","q":"which day do I need to be holding {SYM} for its dividend"}
+{"i":"ex-date-sym","q":"when does the {SYM} dividend cut off"}
+{"i":"ex-date-sym","q":"on what date will {SYM} be ex-dividend"}
+{"i":"ex-date-sym","q":"tell me the ex dividend date for {SYM}"}
+{"i":"ex-date-sym","q":"the {SYM} ex day"}
+{"i":"ex-dates","q":"which of my stocks go ex-dividend {TIME}"}
+{"i":"ex-dates","q":"ex dates {TIME}"}
+{"i":"ex-dates","q":"list the ex-dividend dates"}
+{"i":"ex-dates","q":"who's going ex next"}
+{"i":"ex-dates","q":"do any of my holdings have an ex-dividend date coming"}
+{"i":"ex-dates","q":"all ex-divs ahead"}
+{"i":"ex-dates","q":"ex-dividend dates for everything I own"}
+{"i":"ex-dates","q":"show me the ex dates"}
+{"i":"ex-dates","q":"which holdings are about to go ex-dividend"}
+{"i":"ex-dates","q":"next ex-dates in my portfolio"}
+{"i":"ex-dates","q":"is anything going ex {TIME}"}
+{"i":"ex-dates","q":"ex-div schedule"}
+{"i":"ex-dates","q":"my ex-dividend dates {TIME}"}
+{"i":"ex-dates","q":"when do my holdings go ex-dividend"}
+{"i":"ex-dates","q":"anything ex-dividend {TIME}"}
+{"i":"ex-dates","q":"what are the coming ex-days"}
+{"i":"ex-dates","q":"ex-dividend days for my stocks"}
+{"i":"ex-dates","q":"which ones trade ex-dividend {TIME}"}
+{"i":"ex-dates","q":"exdiv list"}
+{"i":"ex-dates","q":"cutoff dates for my coming dividends"}
+{"i":"ex-dates","q":"give me every ex-date you have"}
+{"i":"ex-dates","q":"upcoming ex-dividend, all of them"}
+{"i":"ex-dates","q":"who goes ex-div first"}
+{"i":"ex-dates","q":"ex dividend dates across my account"}
+{"i":"ex-dates","q":"what ex-dividend dates fall {TIME}"}
+{"i":"gain-sold-sym","q":"how have I done on {SYM} altogether, sold and still held"}
+{"i":"gain-sold-sym","q":"{SYM} gains, both sold and kept"}
+{"i":"gain-sold-sym","q":"my {SYM} result with the sales in it"}
+{"i":"gain-sold-sym","q":"realized and unrealized on {SYM}"}
+{"i":"gain-sold-sym","q":"what did I make on {SYM} in total, past sales too"}
+{"i":"gain-sold-sym","q":"counting what I sold, am I up on {SYM}"}
+{"i":"gain-sold-sym","q":"{SYM} profit including the sold shares"}
+{"i":"gain-sold-sym","q":"add what I sold to my {SYM} gain"}
+{"i":"gain-sold-sym","q":"everything I made on {SYM}, also from selling"}
+{"i":"gain-sold-sym","q":"am I still down on {SYM} once you count the sold shares"}
+{"i":"gain-sold-sym","q":"lifetime profit on {SYM}"}
+{"i":"gain-sold-sym","q":"{SYM} p&l, closed and open"}
+{"i":"gain-sold-sym","q":"how much did {SYM} bring me since the start, sales included"}
+{"i":"gain-sold-sym","q":"whole {SYM} story, what did it earn or lose me"}
+{"i":"gain-sold-sym","q":"{SYM} net result with the shares I got rid of"}
+{"i":"gain-sold-sym","q":"did I win or lose on {SYM} overall, sold ones too"}
+{"i":"gain-sold-sym","q":"what's my combined gain from {SYM}, sold + held"}
+{"i":"gain-sold-sym","q":"{SYM} open and closed profit together"}
+{"i":"gain-sold-sym","q":"with the sale included how much is {SYM} up"}
+{"i":"gain-sold-sym","q":"total made off {SYM} ever"}
+{"i":"gain-sold-sym","q":"{SYM} loss including what I sold at a loss"}
+{"i":"gain-sold-sym","q":"put the sold {SYM} in as well, how much gain"}
+{"i":"gain-sold-sym","q":"{SYM} all together, what I sold and what I have left"}
+{"i":"gain-sold-div-sym","q":"what has {SYM} made me with sales and dividends"}
+{"i":"gain-sold-div-sym","q":"{SYM} gain plus sold shares plus dividends"}
+{"i":"gain-sold-div-sym","q":"add up everything {SYM} gave me"}
+{"i":"gain-sold-div-sym","q":"with sold shares and payouts, how did {SYM} do"}
+{"i":"gain-sold-div-sym","q":"the complete result on {SYM}, dividends included"}
+{"i":"gain-sold-div-sym","q":"{SYM}, realized, unrealized and dividends"}
+{"i":"gain-sold-div-sym","q":"did {SYM} pay off in the end, everything counted"}
+{"i":"gain-sold-div-sym","q":"every dollar {SYM} made me, any way"}
+{"i":"gain-sold-div-sym","q":"{SYM} overall including divs and what I sold"}
+{"i":"gain-sold-div-sym","q":"true total on {SYM}: price, sales, dividends"}
+{"i":"gain-sold-div-sym","q":"how much is {SYM} up if you count dividends and the sold part"}
+{"i":"gain-sold-div-sym","q":"{SYM} grand total"}
+{"i":"gain-sold-div-sym","q":"total {SYM} profit from all sources"}
+{"i":"gain-sold-div-sym","q":"all money made on {SYM} including payouts and sales"}
+{"i":"gain-sold-div-sym","q":"{SYM} loss after dividends and the shares I sold"}
+{"i":"gain-sold-div-sym","q":"full accounting of {SYM} gains"}
+{"i":"gain-sold-div-sym","q":"what did I really make on {SYM}, all of it"}
+{"i":"gain-sold-div-sym","q":"the sum of {SYM} gains, sales and dividends"}
+{"i":"gain-sold-div-sym","q":"sales, dividends and growth of {SYM} together"}
+{"i":"gain-sold-div-sym","q":"with everything in, is {SYM} a win"}
+{"i":"gain-sold-div-sym","q":"{SYM}: held + sold + divs"}
+{"i":"gain-sold-div-sym","q":"how much money has {SYM} made me when you count it all"}
+{"i":"gain-sold-div-sym","q":"after dividends and sold shares where am I on {SYM}"}
+{"i":"gain-everything","q":"what have I earned here all in all"}
+{"i":"gain-everything","q":"total profit with everything counted"}
+{"i":"gain-everything","q":"add up gains, dividends and interest"}
+{"i":"gain-everything","q":"every cent this account made me"}
+{"i":"gain-everything","q":"overall profit including what I sold and dividends"}
+{"i":"gain-everything","q":"my complete gain, all sources"}
+{"i":"gain-everything","q":"realized and unrealized together"}
+{"i":"gain-everything","q":"sum of all gains and income"}
+{"i":"gain-everything","q":"if you count it all, how much have I made"}
+{"i":"gain-everything","q":"total of growth, dividends, interest and sales"}
+{"i":"gain-everything","q":"how much did I make when you put everything together"}
+{"i":"gain-everything","q":"all in, what's my profit"}
+{"i":"gain-everything","q":"open and closed gains plus income"}
+{"i":"gain-everything","q":"total return in dollars with sales and payouts"}
+{"i":"gain-everything","q":"whole profit so far, nothing left out"}
+{"i":"gain-everything","q":"what's everything I ever made in here"}
+{"i":"gain-everything","q":"combine my gains, dividends and interest"}
+{"i":"gain-everything","q":"profit from sold stuff, held stuff and dividends"}
+{"i":"gain-everything","q":"the full amount I've gained, income included"}
+{"i":"gain-everything","q":"grand total please, gains dividends interest"}
+{"i":"gain-everything","q":"all the money I made, from any source"}
+{"i":"gain-everything","q":"total earnings of the account with sales"}
+{"i":"gain-everything","q":"what does it all add up to, gains, sales and dividends"}
+{"i":"div-of-gain","q":"is my gain mostly dividends or price"}
+{"i":"div-of-gain","q":"price growth versus dividends, how much each"}
+{"i":"div-of-gain","q":"what part of my profit came from payouts"}
+{"i":"div-of-gain","q":"dividends as a percent of what I made"}
+{"i":"div-of-gain","q":"how much of what I've made is just dividends"}
+{"i":"div-of-gain","q":"gain from price and gain from dividends"}
+{"i":"div-of-gain","q":"which part of my return is income"}
+{"i":"div-of-gain","q":"do dividends make up much of my profit"}
+{"i":"div-of-gain","q":"percent of my gains that were dividends"}
+{"i":"div-of-gain","q":"break my return into growth and dividends"}
+{"i":"div-of-gain","q":"dividends' share of my total return"}
+{"i":"div-of-gain","q":"how big a piece of my gain are the dividends"}
+{"i":"div-of-gain","q":"of all I've earned, how much was dividends"}
+{"i":"div-of-gain","q":"proportion of return from dividends"}
+{"i":"div-of-gain","q":"what fraction of my profit is dividends"}
+{"i":"div-of-gain","q":"growth or dividends, what made me more"}
+{"i":"div-of-gain","q":"how much came from price going up and how much from dividends"}
+{"i":"div-of-gain","q":"my total return, dividends part vs price part"}
+{"i":"div-of-gain","q":"are dividends a big part of my gains"}
+{"i":"div-of-gain","q":"dividend contribution to my gains"}
+{"i":"div-of-gain","q":"what did dividends add to my gain in percent"}
+{"i":"div-of-gain","q":"return split: capital gain and dividends"}
+{"i":"div-of-gain","q":"how much of the gain is payouts"}
+{"i":"better-with-div","q":"with dividends in, did {SYM} beat {SYM2}"}
+{"i":"better-with-div","q":"which earned me more all together, {SYM} or {SYM2}, divs too"}
+{"i":"better-with-div","q":"{SYM} vs {SYM2} total return for me"}
+{"i":"better-with-div","q":"better for me with dividends: {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"add dividends, is {SYM} or {SYM2} the winner"}
+{"i":"better-with-div","q":"did I make more on {SYM} than {SYM2} with dividends"}
+{"i":"better-with-div","q":"{SYM} and {SYM2}, gains plus dividends, which is higher"}
+{"i":"better-with-div","q":"between {SYM} and {SYM2} which gave me more, dividends included"}
+{"i":"better-with-div","q":"compare {SYM} and {SYM2} with the dividends added"}
+{"i":"better-with-div","q":"if you add the dividends does {SYM} come out over {SYM2}"}
+{"i":"better-with-div","q":"{SYM} plus divs or {SYM2} plus divs"}
+{"i":"better-with-div","q":"which has the higher total return, {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"did {SYM} or {SYM2} make me more money, count dividends"}
+{"i":"better-with-div","q":"{SYM} or {SYM2} once dividends are counted"}
+{"i":"better-with-div","q":"{SYM} vs {SYM2} with payouts"}
+{"i":"better-with-div","q":"who made more incl. dividends, {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"is {SYM} still ahead of {SYM2} after dividends"}
+{"i":"better-with-div","q":"including divs {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"{SYM} versus {SYM2}, price and dividends together"}
+{"i":"better-with-div","q":"which paid off more in total, {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"counting everything they paid, {SYM} or {SYM2}"}
+{"i":"better-with-div","q":"return with dividends, {SYM} against {SYM2}"}
+{"i":"better-with-div","q":"{SYM} or {SYM2}: more profit with dividends in"}
+{"i":"sale-best","q":"what sale earned me the most money"}
+{"i":"sale-best","q":"best thing I ever sold"}
+{"i":"sale-best","q":"top sale by profit"}
+{"i":"sale-best","q":"on which sale did I make the most"}
+{"i":"sale-best","q":"which sell was my best"}
+{"i":"sale-best","q":"the sale I made most on"}
+{"i":"sale-best","q":"my most successful sale"}
+{"i":"sale-best","q":"biggest profit from a sale"}
+{"i":"sale-best","q":"highest gain on something I sold"}
+{"i":"sale-best","q":"what did I sell at the best profit"}
+{"i":"sale-best","q":"which one that I sold brought the most gain"}
+{"i":"sale-best","q":"best sell of mine {TIME}"}
+{"i":"sale-best","q":"which sale paid off the most"}
+{"i":"sale-best","q":"the sell with the largest profit"}
+{"i":"sale-best","q":"my winningest sale"}
+{"i":"sale-best","q":"what was my best selling move"}
+{"i":"sale-best","q":"which sold position made the most"}
+{"i":"sale-best","q":"most money made on one sale"}
+{"i":"sale-best","q":"best exit I had"}
+{"i":"sale-best","q":"which of the things I sold did I gain most on"}
+{"i":"sale-best","q":"greatest realized gain, which sale"}
+{"i":"sale-best","q":"rank my sales, best first"}
+{"i":"sale-best","q":"the best of my sales {TIME}"}
+{"i":"sale-worst","q":"what did I sell at the biggest loss"}
+{"i":"sale-worst","q":"least profitable sale"}
+{"i":"sale-worst","q":"the sell I should regret most in dollars"}
+{"i":"sale-worst","q":"which sell was my worst"}
+{"i":"sale-worst","q":"biggest realized loss, which sale"}
+{"i":"sale-worst","q":"on which sale did I lose the most"}
+{"i":"sale-worst","q":"worst thing I sold"}
+{"i":"sale-worst","q":"the poorest of my sales"}
+{"i":"sale-worst","q":"which of the ones I sold lost the most"}
+{"i":"sale-worst","q":"my least successful sale"}
+{"i":"sale-worst","q":"lowest gain on a sale"}
+{"i":"sale-worst","q":"which sale hurt the most"}
+{"i":"sale-worst","q":"sale with the smallest profit"}
+{"i":"sale-worst","q":"worst exit I had"}
+{"i":"sale-worst","q":"did I sell something at a loss, which was worst"}
+{"i":"sale-worst","q":"bottom sale by profit"}
+{"i":"sale-worst","q":"what sale went worst {TIME}"}
+{"i":"sale-worst","q":"which sold position lost me money"}
+{"i":"sale-worst","q":"the worst sell of mine"}
+{"i":"sale-worst","q":"most money lost on one sale"}
+{"i":"sale-worst","q":"rank my sales from the worst"}
+{"i":"sale-worst","q":"where did I lose the most when selling"}
+{"i":"sale-worst","q":"the worst of my sales {TIME}"}
+{"i":"twr","q":"twrr please"}
+{"i":"twr","q":"my time-weighted performance"}
+{"i":"twr","q":"return leaving out the timing of deposits"}
+{"i":"twr","q":"what's the TWR of this account"}
+{"i":"twr","q":"time-weighted rate of return {TIME}"}
+{"i":"twr","q":"performance net of cash flows"}
+{"i":"twr","q":"how did the investments do, ignoring money I put in, in percent"}
+{"i":"twr","q":"calculate twr"}
+{"i":"twr","q":"time weighted returns {TIME}"}
+{"i":"twr","q":"rate of return adjusted for deposits"}
+{"i":"twr","q":"percentage return without counting contributions"}
+{"i":"twr","q":"pure performance, no contributions"}
+{"i":"twr","q":"my TWR {TIME}"}
+{"i":"twr","q":"return as a fund would report it"}
+{"i":"twr","q":"percent gain with cash flows stripped out"}
+{"i":"twr","q":"investment return excluding deposits, percent"}
+{"i":"twr","q":"time-weighted number for my portfolio"}
+{"i":"twr","q":"flow-adjusted return"}
+{"i":"twr","q":"give me the time weighted figure"}
+{"i":"twr","q":"portfolio performance corrected for deposits"}
+{"i":"twr","q":"twr vs just the change"}
+{"i":"twr","q":"what did my portfolio return, deposits neutralized"}
+{"i":"twr","q":"how's my time weighted return"}
+{"i":"mwr","q":"xirr of my account"}
+{"i":"mwr","q":"internal rate of return"}
+{"i":"mwr","q":"what's my IRR {TIME}"}
+{"i":"mwr","q":"dollar-weighted return"}
+{"i":"mwr","q":"personal return counting when I deposited"}
+{"i":"mwr","q":"money-weighted performance"}
+{"i":"mwr","q":"calculate xirr"}
+{"i":"mwr","q":"rate of return on the money I put in, by date"}
+{"i":"mwr","q":"mwrr"}
+{"i":"mwr","q":"my own rate of return with deposit timing"}
+{"i":"mwr","q":"what is the irr here"}
+{"i":"mwr","q":"dollar weighted rate of return"}
+{"i":"mwr","q":"investor return"}
+{"i":"mwr","q":"return taking into account when I added money"}
+{"i":"mwr","q":"IRR for my portfolio {TIME}"}
+{"i":"mwr","q":"give me the money weighted figure"}
+{"i":"mwr","q":"personal rate of return {TIME}"}
+{"i":"mwr","q":"what did my dollars earn, weighted by time in"}
+{"i":"mwr","q":"irr since you have data"}
+{"i":"mwr","q":"return that counts the timing of my deposits"}
+{"i":"mwr","q":"my XIRR"}
+{"i":"mwr","q":"actual investor return in percent"}
+{"i":"mwr","q":"money weighted return on everything"}
+{"i":"yearly-return","q":"annualised performance"}
+{"i":"yearly-return","q":"my return per year"}
+{"i":"yearly-return","q":"compound annual growth rate"}
+{"i":"yearly-return","q":"what's my CAGR"}
+{"i":"yearly-return","q":"percent a year I'm earning"}
+{"i":"yearly-return","q":"yearly rate of return on my account"}
+{"i":"yearly-return","q":"how much does my portfolio grow a year"}
+{"i":"yearly-return","q":"annual return of the account"}
+{"i":"yearly-return","q":"average annual gain, percent"}
+{"i":"yearly-return","q":"what rate per year have I had"}
+{"i":"yearly-return","q":"return p.a."}
+{"i":"yearly-return","q":"per annum performance"}
+{"i":"yearly-return","q":"my growth per year in percent"}
+{"i":"yearly-return","q":"annualize my return"}
+{"i":"yearly-return","q":"how fast does my money grow each year"}
+{"i":"yearly-return","q":"what yearly percent am I getting"}
+{"i":"yearly-return","q":"annual rate of return please"}
+{"i":"yearly-return","q":"cagr since I started"}
+{"i":"yearly-return","q":"rate a year on my investments"}
+{"i":"yearly-return","q":"my average return per year"}
+{"i":"yearly-return","q":"how many percent a year do I make"}
+{"i":"yearly-return","q":"compounded yearly return"}
+{"i":"yearly-return","q":"what's the account doing on an annual basis"}
+{"i":"all-in-sym","q":"what if I had only bought {SYM}"}
+{"i":"all-in-sym","q":"had I gone all in on {SYM}"}
+{"i":"all-in-sym","q":"if everything was {SYM} from the start"}
+{"i":"all-in-sym","q":"my money, all in {SYM}, worth now"}
+{"i":"all-in-sym","q":"would only {SYM} have beaten what I did"}
+{"i":"all-in-sym","q":"if I'd skipped the rest and held {SYM}"}
+{"i":"all-in-sym","q":"what would I have if I just bought {SYM} and nothing else"}
+{"i":"all-in-sym","q":"everything into {SYM}, how much today"}
+{"i":"all-in-sym","q":"how would I be doing with 100% {SYM}"}
+{"i":"all-in-sym","q":"if all this was in {SYM} {TIME}"}
+{"i":"all-in-sym","q":"suppose my whole portfolio had been {SYM}"}
+{"i":"all-in-sym","q":"{SYM} only, what would the account be"}
+{"i":"all-in-sym","q":"would I have done better just owning {SYM}"}
+{"i":"all-in-sym","q":"how much richer or poorer if it had all been {SYM}"}
+{"i":"all-in-sym","q":"what's the account worth in a world where I only held {SYM}"}
+{"i":"all-in-sym","q":"if I had been boring and bought just {SYM}"}
+{"i":"all-in-sym","q":"all of it in {SYM}, result?"}
+{"i":"all-in-sym","q":"the whole lot in {SYM} instead of what I have"}
+{"i":"all-in-sym","q":"imagine I'd put it all on {SYM}"}
+{"i":"all-in-sym","q":"my account vs all {SYM} in dollars"}
+{"i":"all-in-sym","q":"if I'd put every cent in {SYM}"}
+{"i":"all-in-sym","q":"had the full account been {SYM} {TIME}"}
+{"i":"all-in-sym","q":"should've just bought {SYM}, how much would that be"}
+{"i":"deposits-in-sym","q":"if every time I deposited I bought {SYM}"}
+{"i":"deposits-in-sym","q":"what would my contributions be worth in {SYM}"}
+{"i":"deposits-in-sym","q":"all deposits straight to {SYM}, value now"}
+{"i":"deposits-in-sym","q":"had each deposit gone to {SYM}"}
+{"i":"deposits-in-sym","q":"would I have more if every deposit went in {SYM}"}
+{"i":"deposits-in-sym","q":"deposits turned into {SYM}, how much now"}
+{"i":"deposits-in-sym","q":"same deposits, only {SYM}"}
+{"i":"deposits-in-sym","q":"my deposits, same dates, but {SYM}"}
+{"i":"deposits-in-sym","q":"putting every contribution in {SYM}, what would I have"}
+{"i":"deposits-in-sym","q":"if the money I added had all bought {SYM}"}
+{"i":"deposits-in-sym","q":"what I put in, if it had been {SYM}"}
+{"i":"deposits-in-sym","q":"the deposits as {SYM} shares, worth?"}
+{"i":"deposits-in-sym","q":"dollar cost averaging my deposits into {SYM}, result"}
+{"i":"deposits-in-sym","q":"each deposit used on {SYM}, total today"}
+{"i":"deposits-in-sym","q":"if I had auto-invested my deposits in {SYM}"}
+{"i":"deposits-in-sym","q":"how would my deposits have done in {SYM}"}
+{"i":"deposits-in-sym","q":"my contributions invested in {SYM}"}
+{"i":"deposits-in-sym","q":"what if the deposits all went to {SYM}"}
+{"i":"deposits-in-sym","q":"money I added, all put to {SYM}, now worth"}
+{"i":"deposits-in-sym","q":"simulate my deposits into {SYM}"}
+{"i":"deposits-in-sym","q":"had I bought {SYM} with every deposit"}
+{"i":"deposits-in-sym","q":"{SYM} with each deposit, how much would there be"}
+{"i":"deposits-in-sym","q":"all that I deposited, in {SYM}, today's value"}
+{"i":"sym-instead","q":"if I'd put the {SYM2} money in {SYM}"}
+{"i":"sym-instead","q":"would I be better off with {SYM} rather than {SYM2}"}
+{"i":"sym-instead","q":"{SYM2} money in {SYM}, worth now"}
+{"i":"sym-instead","q":"what if I had picked {SYM} over {SYM2}"}
+{"i":"sym-instead","q":"if I had {SYM} where I have {SYM2}"}
+{"i":"sym-instead","q":"swap history: {SYM} not {SYM2}"}
+{"i":"sym-instead","q":"how much did choosing {SYM2} over {SYM} cost me"}
+{"i":"sym-instead","q":"if the dollars in {SYM2} were {SYM} {TIME}"}
+{"i":"sym-instead","q":"had my {SYM2} been {SYM} all along"}
+{"i":"sym-instead","q":"my {SYM2} as {SYM}, what would it be"}
+{"i":"sym-instead","q":"should I have had {SYM} rather than {SYM2}, in dollars"}
+{"i":"sym-instead","q":"replace {SYM2} with {SYM} back then, now worth?"}
+{"i":"sym-instead","q":"what would the {SYM2} money be in {SYM}"}
+{"i":"sym-instead","q":"same money in {SYM} as I put in {SYM2}"}
+{"i":"sym-instead","q":"if I had owned {SYM} instead of owning {SYM2}"}
+{"i":"sym-instead","q":"did I miss out holding {SYM2} and not {SYM}"}
+{"i":"sym-instead","q":"{SYM2} was the choice, what if {SYM}"}
+{"i":"sym-instead","q":"if I went with {SYM} in place of {SYM2}"}
+{"i":"sym-instead","q":"difference if {SYM2} had been {SYM}"}
+{"i":"sym-instead","q":"my {SYM2} position, but in {SYM} {TIME}"}
+{"i":"sym-instead","q":"if I hadn't bought {SYM2} but {SYM}"}
+{"i":"sym-instead","q":"putting {SYM2}'s money on {SYM} instead, result"}
+{"i":"sym-instead","q":"the {SYM2} stake turned into {SYM} back then"}
+{"i":"weight-then-sym","q":"{SYM} percent of portfolio {TIME}"}
+{"i":"weight-then-sym","q":"what was the weight of {SYM} {TIME}"}
+{"i":"weight-then-sym","q":"how much of my account was {SYM} {TIME}"}
+{"i":"weight-then-sym","q":"was {SYM} always that big, what was it {TIME}"}
+{"i":"weight-then-sym","q":"{SYM} allocation {TIME}"}
+{"i":"weight-then-sym","q":"did {SYM}'s share go up from {TIME}"}
+{"i":"weight-then-sym","q":"{SYM} weight then and now, {TIME}"}
+{"i":"weight-then-sym","q":"{TIME}, what percent was in {SYM}"}
+{"i":"weight-then-sym","q":"is {SYM} a larger slice than {TIME}"}
+{"i":"weight-then-sym","q":"how heavy was {SYM} {TIME}"}
+{"i":"weight-then-sym","q":"share of {SYM} in everything {TIME}"}
+{"i":"weight-then-sym","q":"was I more in {SYM} {TIME}"}
+{"i":"weight-then-sym","q":"compare {SYM}'s weight with {TIME}"}
+{"i":"weight-then-sym","q":"{SYM} part of my money {TIME}"}
+{"i":"weight-then-sym","q":"how did the {SYM} weight change from {TIME}"}
+{"i":"weight-then-sym","q":"{TIME} {SYM} was how many percent"}
+{"i":"weight-then-sym","q":"what portion was {SYM} {TIME}"}
+{"i":"weight-then-sym","q":"{SYM} slice {TIME}"}
+{"i":"weight-then-sym","q":"has my {SYM} position grown as a percent since {TIME}"}
+{"i":"weight-then-sym","q":"proportion of {SYM} in my portfolio {TIME}"}
+{"i":"weight-then-sym","q":"was {SYM} smaller in my account {TIME}"}
+{"i":"weight-then-sym","q":"{SYM} as % of total {TIME}"}
+{"i":"weight-then-sym","q":"did {SYM} take up more of my account {TIME}"}
+{"i":"biggest-then","q":"largest position {TIME}"}
+{"i":"biggest-then","q":"{TIME}, which holding was on top"}
+{"i":"biggest-then","q":"what did I have the most in {TIME}"}
+{"i":"biggest-then","q":"biggest stock in my account {TIME}"}
+{"i":"biggest-then","q":"was my biggest holding a different one {TIME}"}
+{"i":"biggest-then","q":"who was my number one {TIME}"}
+{"i":"biggest-then","q":"which one was the largest {TIME}"}
+{"i":"biggest-then","q":"the top position I had {TIME}"}
+{"i":"biggest-then","q":"which holding had the most money {TIME}"}
+{"i":"biggest-then","q":"{TIME} my largest holding was"}
+{"i":"biggest-then","q":"what took up most of my account {TIME}"}
+{"i":"biggest-then","q":"the heaviest holding {TIME}"}
+{"i":"biggest-then","q":"biggest investment {TIME}"}
+{"i":"biggest-then","q":"what was I most invested in {TIME}"}
+{"i":"biggest-then","q":"my main holding {TIME}"}
+{"i":"biggest-then","q":"the biggest one {TIME}, by value"}
+{"i":"biggest-then","q":"which company did I have most of {TIME}, in dollars"}
+{"i":"biggest-then","q":"leading position {TIME}"}
+{"i":"biggest-then","q":"what sat at the top of my list {TIME}"}
+{"i":"biggest-then","q":"biggest chunk {TIME}"}
+{"i":"biggest-then","q":"which was my largest stake {TIME}"}
+{"i":"biggest-then","q":"look at {TIME}: biggest holding?"}
+{"i":"biggest-then","q":"highest value holding {TIME}"}
+{"i":"first-over-usd","q":"when did my account reach {USD}"}
+{"i":"first-over-usd","q":"first day above {USD}"}
+{"i":"first-over-usd","q":"which day did I get past {USD}"}
+{"i":"first-over-usd","q":"since when am I over {USD}"}
+{"i":"first-over-usd","q":"the date I broke {USD}"}
+{"i":"first-over-usd","q":"when was I first at {USD}"}
+{"i":"first-over-usd","q":"when did my balance top {USD}"}
+{"i":"first-over-usd","q":"on what day did it pass {USD}"}
+{"i":"first-over-usd","q":"how long ago did I cross {USD}"}
+{"i":"first-over-usd","q":"when did the account go above {USD} for the first time"}
+{"i":"first-over-usd","q":"date of first {USD}"}
+{"i":"first-over-usd","q":"the day my portfolio hit {USD}"}
+{"i":"first-over-usd","q":"when did we get over {USD}"}
+{"i":"first-over-usd","q":"when did my money first exceed {USD}"}
+{"i":"first-over-usd","q":"first crossing of {USD}"}
+{"i":"first-over-usd","q":"when was the {USD} mark reached"}
+{"i":"first-over-usd","q":"what date did I go past {USD}"}
+{"i":"first-over-usd","q":"when did it climb over {USD}"}
+{"i":"first-over-usd","q":"{USD} milestone, when"}
+{"i":"first-over-usd","q":"when did I make it to {USD}"}
+{"i":"first-over-usd","q":"first saw {USD} when"}
+{"i":"first-over-usd","q":"day the total went over {USD}"}
+{"i":"first-over-usd","q":"when did I become a {USD} account"}
+{"i":"at-high","q":"who's at the top right now"}
+{"i":"at-high","q":"are any of my stocks at their highest"}
+{"i":"at-high","q":"stocks hitting highs"}
+{"i":"at-high","q":"which ones are at a record"}
+{"i":"at-high","q":"anything at its high"}
+{"i":"at-high","q":"near their highs, which holdings"}
+{"i":"at-high","q":"which of mine are at the highest they've been"}
+{"i":"at-high","q":"all time high list"}
+{"i":"at-high","q":"new highs in my portfolio"}
+{"i":"at-high","q":"what's trading at its high"}
+{"i":"at-high","q":"is any holding at its peak price"}
+{"i":"at-high","q":"which positions are at their best price ever"}
+{"i":"at-high","q":"do I have something at a record high"}
+{"i":"at-high","q":"holdings closest to their high"}
+{"i":"at-high","q":"which are at the top of their range"}
+{"i":"at-high","q":"what's peaking"}
+{"i":"at-high","q":"record highs among my stocks"}
+{"i":"at-high","q":"show stocks at highs"}
+{"i":"at-high","q":"which holding is highest it's ever been"}
+{"i":"at-high","q":"anything making new highs"}
+{"i":"at-high","q":"who is at max price"}
+{"i":"at-high","q":"which of my investments never cost more than today"}
+{"i":"at-high","q":"stocks at their peak price today"}
+{"i":"each-day","q":"gain per day {TIME}"}
+{"i":"each-day","q":"every day's change"}
+{"i":"each-day","q":"show each day {TIME}"}
+{"i":"each-day","q":"how did each day go {TIME}"}
+{"i":"each-day","q":"day by day {TIME}"}
+{"i":"each-day","q":"daily profit list"}
+{"i":"each-day","q":"up or down each day {TIME}"}
+{"i":"each-day","q":"per day, how much did I make or lose"}
+{"i":"each-day","q":"daily breakdown of my gains"}
+{"i":"each-day","q":"the change on each of the days {TIME}"}
+{"i":"each-day","q":"p&l for every day {TIME}"}
+{"i":"each-day","q":"table of days and gains"}
+{"i":"each-day","q":"what happened every day {TIME}"}
+{"i":"each-day","q":"daily returns in dollars"}
+{"i":"each-day","q":"how much each day, one by one"}
+{"i":"each-day","q":"day to day changes of the account"}
+{"i":"each-day","q":"results by day {TIME}"}
+{"i":"each-day","q":"list the days with what I made"}
+{"i":"each-day","q":"gains split by day"}
+{"i":"each-day","q":"my days {TIME}, one line each"}
+{"i":"each-day","q":"how did the account move from day to day"}
+{"i":"each-day","q":"each day's profit or loss {TIME}"}
+{"i":"each-day","q":"daily numbers {TIME}"}
+{"i":"each-week","q":"gain per week {TIME}"}
+{"i":"each-week","q":"show my weeks one by one"}
+{"i":"each-week","q":"every week's change"}
+{"i":"each-week","q":"weekly breakdown {TIME}"}
+{"i":"each-week","q":"weekly p&l list"}
+{"i":"each-week","q":"how did each week go"}
+{"i":"each-week","q":"per week, up or down"}
+{"i":"each-week","q":"list of weeks with gains"}
+{"i":"each-week","q":"weekly results {TIME}"}
+{"i":"each-week","q":"how much each week {TIME}"}
+{"i":"each-week","q":"by week, what did I make"}
+{"i":"each-week","q":"the change of every week {TIME}"}
+{"i":"each-week","q":"weeks compared {TIME}"}
+{"i":"each-week","q":"how has it been going week to week"}
+{"i":"each-week","q":"profit split by week"}
+{"i":"each-week","q":"each week's profit or loss"}
+{"i":"each-week","q":"weekly returns in dollars"}
+{"i":"each-week","q":"give me the numbers for all weeks"}
+{"i":"each-week","q":"a line per week, gain or loss"}
+{"i":"each-week","q":"how did my account do weekly"}
+{"i":"each-week","q":"my gain for each separate week"}
+{"i":"each-week","q":"week over week changes"}
+{"i":"each-week","q":"what I made in every week {TIME}"}
+{"i":"each-month","q":"gain per month {TIME}"}
+{"i":"each-month","q":"show my months one by one"}
+{"i":"each-month","q":"every month's change"}
+{"i":"each-month","q":"monthly breakdown {TIME}"}
+{"i":"each-month","q":"monthly p&l list"}
+{"i":"each-month","q":"how did each month go"}
+{"i":"each-month","q":"per month, up or down"}
+{"i":"each-month","q":"list of months with gains"}
+{"i":"each-month","q":"monthly results {TIME}"}
+{"i":"each-month","q":"how much each month {TIME}"}
+{"i":"each-month","q":"by month, what did I make"}
+{"i":"each-month","q":"the change of every month {TIME}"}
+{"i":"each-month","q":"months compared {TIME}"}
+{"i":"each-month","q":"how did my account do in each of the months {TIME}"}
+{"i":"each-month","q":"profit split by month"}
+{"i":"each-month","q":"each month's profit or loss"}
+{"i":"each-month","q":"monthly returns in dollars"}
+{"i":"each-month","q":"performance by month"}
+{"i":"each-month","q":"a line per month, gain or loss"}
+{"i":"each-month","q":"how did my account do monthly"}
+{"i":"each-month","q":"my gain for each separate month"}
+{"i":"each-month","q":"month over month changes"}
+{"i":"each-month","q":"what I made in every month {TIME}"}
+{"i":"best-month","q":"my best month so far"}
+{"i":"best-month","q":"which month made me the most money"}
+{"i":"best-month","q":"month with the biggest gain"}
+{"i":"best-month","q":"when was my best month"}
+{"i":"best-month","q":"highest earning month"}
+{"i":"best-month","q":"what month was the winner"}
+{"i":"best-month","q":"which month went best {TIME}"}
+{"i":"best-month","q":"most profitable month"}
+{"i":"best-month","q":"the month I gained the most"}
+{"i":"best-month","q":"best performing month {TIME}"}
+{"i":"best-month","q":"which of the months was the best"}
+{"i":"best-month","q":"greatest month for my account"}
+{"i":"best-month","q":"my record month"}
+{"i":"best-month","q":"month with the highest return"}
+{"i":"best-month","q":"what's been my best month"}
+{"i":"best-month","q":"which month did my stocks do best"}
+{"i":"best-month","q":"the best of my months"}
+{"i":"best-month","q":"biggest month in gains"}
+{"i":"best-month","q":"what month was I up the most"}
+{"i":"best-month","q":"in which month did the account rise the most"}
+{"i":"best-month","q":"top month {TIME}"}
+{"i":"best-month","q":"best monthly result"}
+{"i":"best-month","q":"which month was the greenest"}
+{"i":"worst-month","q":"my worst month so far"}
+{"i":"worst-month","q":"which month cost me the most"}
+{"i":"worst-month","q":"when was my worst month"}
+{"i":"worst-month","q":"what month went worst {TIME}"}
+{"i":"worst-month","q":"least profitable month"}
+{"i":"worst-month","q":"the month I lost the most"}
+{"i":"worst-month","q":"worst performing month {TIME}"}
+{"i":"worst-month","q":"which of the months was the worst"}
+{"i":"worst-month","q":"the poorest month for my account"}
+{"i":"worst-month","q":"month with the lowest return"}
+{"i":"worst-month","q":"what's been my worst month"}
+{"i":"worst-month","q":"which month did my stocks do worst"}
+{"i":"worst-month","q":"the bottom month"}
+{"i":"worst-month","q":"biggest monthly drop"}
+{"i":"worst-month","q":"what month was I down the most"}
+{"i":"worst-month","q":"in which month did the account fall the most"}
+{"i":"worst-month","q":"month with the smallest gain"}
+{"i":"worst-month","q":"worst monthly result"}
+{"i":"worst-month","q":"which month was the reddest"}
+{"i":"worst-month","q":"ugliest month"}
+{"i":"worst-month","q":"lowest month {TIME}"}
+{"i":"worst-month","q":"which month hurt the most"}
+{"i":"worst-month","q":"my bad month, which one was it"}
+{"i":"moves-most","q":"my wildest holding"}
+{"i":"moves-most","q":"which stock is the most jumpy"}
+{"i":"moves-most","q":"which of mine is the most volatile"}
+{"i":"moves-most","q":"what's the bumpiest thing I own"}
+{"i":"moves-most","q":"who moves the most on a normal day"}
+{"i":"moves-most","q":"which holding is the least stable"}
+{"i":"moves-most","q":"highest volatility in my portfolio"}
+{"i":"moves-most","q":"which stock bounces up and down the most"}
+{"i":"moves-most","q":"the most nervous stock I have"}
+{"i":"moves-most","q":"rank my holdings by volatility"}
+{"i":"moves-most","q":"which position fluctuates most"}
+{"i":"moves-most","q":"what goes up and down the most"}
+{"i":"moves-most","q":"biggest mover day in day out"}
+{"i":"moves-most","q":"which has the largest daily moves"}
+{"i":"moves-most","q":"riskiest by how much it moves"}
+{"i":"moves-most","q":"which one changes the most each day"}
+{"i":"moves-most","q":"shakiest holding"}
+{"i":"moves-most","q":"the stock with the biggest ups and downs"}
+{"i":"moves-most","q":"what swings hardest"}
+{"i":"moves-most","q":"which of my investments is most erratic"}
+{"i":"moves-most","q":"most unstable of my stocks"}
+{"i":"moves-most","q":"which is the roller coaster"}
+{"i":"moves-most","q":"volatility by holding, highest first"}
+{"i":"moves-least","q":"my steadiest stock"}
+{"i":"moves-least","q":"which holding is the most stable"}
+{"i":"moves-least","q":"which of mine is the least volatile"}
+{"i":"moves-least","q":"what's the quietest thing I own"}
+{"i":"moves-least","q":"who moves the least on a normal day"}
+{"i":"moves-least","q":"lowest volatility in my portfolio"}
+{"i":"moves-least","q":"which stock hardly bounces"}
+{"i":"moves-least","q":"the calmest stock I have"}
+{"i":"moves-least","q":"which position fluctuates least"}
+{"i":"moves-least","q":"smallest daily swings"}
+{"i":"moves-least","q":"which has the smallest daily moves"}
+{"i":"moves-least","q":"safest by how little it moves"}
+{"i":"moves-least","q":"which one changes the least each day"}
+{"i":"moves-least","q":"the most boring holding by movement"}
+{"i":"moves-least","q":"which is the smoothest ride"}
+{"i":"moves-least","q":"which of my investments is the steadiest"}
+{"i":"moves-least","q":"least jumpy one"}
+{"i":"moves-least","q":"the one with the smallest ups and downs"}
+{"i":"moves-least","q":"what's the least erratic holding"}
+{"i":"moves-least","q":"volatility by holding, lowest first"}
+{"i":"moves-least","q":"my most even-keeled stock"}
+{"i":"moves-least","q":"which stock stays the most level"}
+{"i":"moves-least","q":"what swings the least"}
+{"i":"held-longest","q":"my oldest position"}
+{"i":"held-longest","q":"which one have I owned longest"}
+{"i":"held-longest","q":"what's been in here the longest"}
+{"i":"held-longest","q":"the stock I've kept the longest time"}
+{"i":"held-longest","q":"which of my stocks is the oldest"}
+{"i":"held-longest","q":"longest holding period"}
+{"i":"held-longest","q":"what have I been holding on to the longest"}
+{"i":"held-longest","q":"which did I buy first of what I still have"}
+{"i":"held-longest","q":"the one I've had since the start"}
+{"i":"held-longest","q":"which investment is my oldest"}
+{"i":"held-longest","q":"how long have I had my oldest stock"}
+{"i":"held-longest","q":"who's been with me the longest"}
+{"i":"held-longest","q":"what did I buy earliest and still own"}
+{"i":"held-longest","q":"the first thing I bought that I still have"}
+{"i":"held-longest","q":"which holding goes back the furthest"}
+{"i":"held-longest","q":"the longest standing position"}
+{"i":"held-longest","q":"which of my holdings have I had for the most time"}
+{"i":"held-longest","q":"the veteran of my portfolio"}
+{"i":"held-longest","q":"what's my longest running investment"}
+{"i":"held-longest","q":"which share have I sat on the longest"}
+{"i":"held-longest","q":"original holding I still have"}
+{"i":"held-longest","q":"of everything I own what's the oldest"}
+{"i":"held-longest","q":"which stock have I kept for ages"}
+{"i":"bought-once","q":"one-time purchases"}
+{"i":"bought-once","q":"which holdings have just one buy"}
+{"i":"bought-once","q":"what did I buy once and never again"}
+{"i":"bought-once","q":"which stocks did I get in one go"}
+{"i":"bought-once","q":"the ones I bought only one time"}
+{"i":"bought-once","q":"anything I purchased once {TIME}"}
+{"i":"bought-once","q":"holdings with a single buy"}
+{"i":"bought-once","q":"never bought more of, which"}
+{"i":"bought-once","q":"which did I not add to after the first buy"}
+{"i":"bought-once","q":"one buy only, which holdings"}
+{"i":"bought-once","q":"bought once"}
+{"i":"bought-once","q":"the stocks with one trade in"}
+{"i":"bought-once","q":"what have I only bought one time {TIME}"}
+{"i":"bought-once","q":"list everything I bought just once"}
+{"i":"bought-once","q":"which purchases were one-offs"}
+{"i":"bought-once","q":"who has only one buy"}
+{"i":"bought-once","q":"single purchase holdings"}
+{"i":"bought-once","q":"which stocks did I buy a single time"}
+{"i":"bought-once","q":"those I only picked up once"}
+{"i":"bought-once","q":"which ones did I buy one time and leave alone"}
+{"i":"bought-once","q":"which of my holdings came from one purchase"}
+{"i":"bought-once","q":"one-off buys"}
+{"i":"bought-once","q":"what did I buy exactly once"}
+{"i":"bought-more-than-once","q":"repeat purchases"}
+{"i":"bought-more-than-once","q":"which holdings have more than one buy"}
+{"i":"bought-more-than-once","q":"what have I bought multiple times"}
+{"i":"bought-more-than-once","q":"which stocks did I top up"}
+{"i":"bought-more-than-once","q":"the ones I bought more than one time"}
+{"i":"bought-more-than-once","q":"anything I purchased twice or more {TIME}"}
+{"i":"bought-more-than-once","q":"holdings with several buys"}
+{"i":"bought-more-than-once","q":"what did I keep buying {TIME}"}
+{"i":"bought-more-than-once","q":"which did I add to"}
+{"i":"bought-more-than-once","q":"more than one buy, which holdings"}
+{"i":"bought-more-than-once","q":"bought two times or more"}
+{"i":"bought-more-than-once","q":"the stocks with multiple purchases"}
+{"i":"bought-more-than-once","q":"what have I bought again and again"}
+{"i":"bought-more-than-once","q":"list everything I bought repeatedly"}
+{"i":"bought-more-than-once","q":"which stocks did I go back to"}
+{"i":"bought-more-than-once","q":"who has more than a single buy"}
+{"i":"bought-more-than-once","q":"multi purchase holdings"}
+{"i":"bought-more-than-once","q":"which stocks did I buy a few times"}
+{"i":"bought-more-than-once","q":"those I picked up more than once"}
+{"i":"bought-more-than-once","q":"which ones did I double up on"}
+{"i":"bought-more-than-once","q":"which of my holdings came from several purchases"}
+{"i":"bought-more-than-once","q":"what did I buy at least twice"}
+{"i":"bought-more-than-once","q":"things I bought a second time"}
+{"i":"most-bought","q":"which one have I bought most often"}
+{"i":"most-bought","q":"what have I purchased the most times"}
+{"i":"most-bought","q":"which holding has the most buys"}
+{"i":"most-bought","q":"the stock I keep buying"}
+{"i":"most-bought","q":"most often bought stock"}
+{"i":"most-bought","q":"which stock did I buy most times {TIME}"}
+{"i":"most-bought","q":"the holding with the highest number of purchases"}
+{"i":"most-bought","q":"what do I buy again and again the most"}
+{"i":"most-bought","q":"which did I add to most often"}
+{"i":"most-bought","q":"number one by number of buys"}
+{"i":"most-bought","q":"most purchased holding by count"}
+{"i":"most-bought","q":"what am I buying most frequently"}
+{"i":"most-bought","q":"the one with the most purchases"}
+{"i":"most-bought","q":"which ticker shows up most in my buys"}
+{"i":"most-bought","q":"which stock do I go back to the most"}
+{"i":"most-bought","q":"the most repeated buy"}
+{"i":"most-bought","q":"what got bought the most times {TIME}"}
+{"i":"most-bought","q":"top of the list by how many times I bought"}
+{"i":"most-bought","q":"which company did I buy into the most often"}
+{"i":"most-bought","q":"what's my favorite to buy"}
+{"i":"most-bought","q":"highest count of buys, which holding"}
+{"i":"most-bought","q":"the one I buy most"}
+{"i":"most-bought","q":"which investment have I bought the most times"}
+{"i":"last-deposit-use","q":"last deposit, what happened to it"}
+{"i":"last-deposit-use","q":"how did I use my latest deposit"}
+{"i":"last-deposit-use","q":"what have I bought since I last deposited"}
+{"i":"last-deposit-use","q":"which stocks did my last deposit go into"}
+{"i":"last-deposit-use","q":"what became of the money I just put in"}
+{"i":"last-deposit-use","q":"did I invest my last deposit"}
+{"i":"last-deposit-use","q":"is my last deposit invested yet"}
+{"i":"last-deposit-use","q":"how are the things I bought with the last deposit doing"}
+{"i":"last-deposit-use","q":"how did the last deposit do"}
+{"i":"last-deposit-use","q":"what did I get with the most recent deposit"}
+{"i":"last-deposit-use","q":"where's my last deposit now"}
+{"i":"last-deposit-use","q":"the latest deposit, spent on what"}
+{"i":"last-deposit-use","q":"my last deposit went where"}
+{"i":"last-deposit-use","q":"what did I purchase after my last deposit"}
+{"i":"last-deposit-use","q":"buys from the last deposit"}
+{"i":"last-deposit-use","q":"did the last deposit pay off"}
+{"i":"last-deposit-use","q":"what did I put my last deposit into"}
+{"i":"last-deposit-use","q":"recent deposit, what did I use it for"}
+{"i":"last-deposit-use","q":"the last contribution, what did it buy"}
+{"i":"last-deposit-use","q":"since the last deposit what did I buy"}
+{"i":"last-deposit-use","q":"what did the newest deposit turn into"}
+{"i":"last-deposit-use","q":"money from my last transfer in, where did it go"}
+{"i":"last-deposit-use","q":"how was the last deposit used"}
+{"i":"deposit-usd-use","q":"the {USD} deposit, what happened to it"}
+{"i":"deposit-usd-use","q":"how did I use the {USD} I added"}
+{"i":"deposit-usd-use","q":"what did I buy with the {USD} I deposited"}
+{"i":"deposit-usd-use","q":"the {USD} I put in, where is it now"}
+{"i":"deposit-usd-use","q":"which stocks did my {USD} go into"}
+{"i":"deposit-usd-use","q":"what became of the {USD} deposit"}
+{"i":"deposit-usd-use","q":"did I invest the {USD} I sent"}
+{"i":"deposit-usd-use","q":"how are the buys from the {USD} deposit doing"}
+{"i":"deposit-usd-use","q":"what did I get for the {USD} I deposited"}
+{"i":"deposit-usd-use","q":"after the {USD} deposit what did I buy"}
+{"i":"deposit-usd-use","q":"where's the {USD} I transferred in"}
+{"i":"deposit-usd-use","q":"what did the {USD} go to"}
+{"i":"deposit-usd-use","q":"that {USD} I put in, spent on what"}
+{"i":"deposit-usd-use","q":"my {USD} deposit went where"}
+{"i":"deposit-usd-use","q":"buys from the {USD} deposit"}
+{"i":"deposit-usd-use","q":"did the {USD} deposit pay off"}
+{"i":"deposit-usd-use","q":"what did I put the {USD} deposit into"}
+{"i":"deposit-usd-use","q":"{USD} deposited, used for what"}
+{"i":"deposit-usd-use","q":"the {USD} contribution, what did it buy"}
+{"i":"deposit-usd-use","q":"how did the purchases with the {USD} deposit do"}
+{"i":"deposit-usd-use","q":"what did that {USD} turn into"}
+{"i":"deposit-usd-use","q":"the {USD} I added, what did I do with it"}
+{"i":"deposit-usd-use","q":"purchases made with my {USD} deposit"}
+{"i":"deposit-usd-left","q":"is there anything left of the {USD}"}
+{"i":"deposit-usd-left","q":"how much of the {USD} I put in have I not used"}
+{"i":"deposit-usd-left","q":"the {USD} deposit: what's still there"}
+{"i":"deposit-usd-left","q":"remaining from my {USD} deposit"}
+{"i":"deposit-usd-left","q":"of the {USD} I added how much is unspent"}
+{"i":"deposit-usd-left","q":"how much of the {USD} is still in cash"}
+{"i":"deposit-usd-left","q":"unspent part of the {USD} deposit"}
+{"i":"deposit-usd-left","q":"was the whole {USD} deposit used"}
+{"i":"deposit-usd-left","q":"how much is over from the {USD}"}
+{"i":"deposit-usd-left","q":"what remains of that {USD}"}
+{"i":"deposit-usd-left","q":"rest of the {USD} deposit"}
+{"i":"deposit-usd-left","q":"have I used up the {USD} I sent in"}
+{"i":"deposit-usd-left","q":"{USD} went in, how much is not invested"}
+{"i":"deposit-usd-left","q":"how much of the {USD} deposit did I not invest"}
+{"i":"deposit-usd-left","q":"is the {USD} deposit all gone"}
+{"i":"deposit-usd-left","q":"what do I still have from the {USD} I deposited"}
+{"i":"deposit-usd-left","q":"how much of {USD} did I leave uninvested"}
+{"i":"deposit-usd-left","q":"the {USD} I transferred, what's left"}
+{"i":"deposit-usd-left","q":"amount left over from depositing {USD}"}
+{"i":"deposit-usd-left","q":"is some of the {USD} deposit still sitting there"}
+{"i":"deposit-usd-left","q":"not spent from the {USD} deposit"}
+{"i":"deposit-usd-left","q":"after my buys, what's left of the {USD} deposit"}
+{"i":"deposit-usd-left","q":"how much of the deposit of {USD} is still free"}
+{"i":"deposits-spent","q":"have I put my deposits to work"}
+{"i":"deposits-spent","q":"compare deposits with buys {TIME}"}
+{"i":"deposits-spent","q":"how much of the money I added went into stocks"}
+{"i":"deposits-spent","q":"did I buy for more than I deposited {TIME}"}
+{"i":"deposits-spent","q":"share of my deposits that got invested"}
+{"i":"deposits-spent","q":"deposited versus bought {TIME}"}
+{"i":"deposits-spent","q":"what part of my deposits did I use"}
+{"i":"deposits-spent","q":"did all my deposits {TIME} go into buys"}
+{"i":"deposits-spent","q":"how much of my contributions are uninvested"}
+{"i":"deposits-spent","q":"what did I put in and what did I buy for"}
+{"i":"deposits-spent","q":"money in vs money spent on stocks"}
+{"i":"deposits-spent","q":"did I invest what I put in {TIME}"}
+{"i":"deposits-spent","q":"percent of deposits I haven't invested"}
+{"i":"deposits-spent","q":"of the money I deposited how much became stocks"}
+{"i":"deposits-spent","q":"buys compared to deposits {TIME}"}
+{"i":"deposits-spent","q":"was more bought than deposited"}
+{"i":"deposits-spent","q":"how much of the deposits {TIME} ended up in purchases"}
+{"i":"deposits-spent","q":"are my deposits fully invested"}
+{"i":"deposits-spent","q":"how much of what came in did I spend on shares"}
+{"i":"deposits-spent","q":"did I use my deposits to buy {TIME}"}
+{"i":"deposits-spent","q":"purchases minus deposits"}
+{"i":"deposits-spent","q":"how much of my new money got invested {TIME}"}
+{"i":"deposits-spent","q":"what's still not spent of what I put in"}
+{"i":"deposit-average","q":"average size of my deposits"}
+{"i":"deposit-average","q":"avg deposit"}
+{"i":"deposit-average","q":"what do I usually deposit"}
+{"i":"deposit-average","q":"how big are my deposits on average"}
+{"i":"deposit-average","q":"what's a normal deposit for me"}
+{"i":"deposit-average","q":"deposits, average amount"}
+{"i":"deposit-average","q":"per deposit, how much"}
+{"i":"deposit-average","q":"how much is a deposit usually"}
+{"i":"deposit-average","q":"the average amount I add"}
+{"i":"deposit-average","q":"my deposits average out to"}
+{"i":"deposit-average","q":"what do I put in at a time"}
+{"i":"deposit-average","q":"average contribution"}
+{"i":"deposit-average","q":"mean size of my contributions"}
+{"i":"deposit-average","q":"usual deposit amount"}
+{"i":"deposit-average","q":"how large is my average transfer in"}
+{"i":"deposit-average","q":"average deposit {TIME}"}
+{"i":"deposit-average","q":"on average how much per deposit"}
+{"i":"deposit-average","q":"what's the average I transfer"}
+{"i":"deposit-average","q":"typical amount I add to the account"}
+{"i":"deposit-average","q":"how much do I tend to deposit at once"}
+{"i":"deposit-average","q":"the mean of all deposits"}
+{"i":"deposit-average","q":"average top-up"}
+{"i":"deposit-average","q":"each deposit is about how much"}
+{"i":"pays-a-share","q":"{SYM} snowball number"}
+{"i":"pays-a-share","q":"how many {SYM} till the dividend pays for a share"}
+{"i":"pays-a-share","q":"{SYM} DRIP a full share each time, how many shares"}
+{"i":"pays-a-share","q":"amount of {SYM} so each payment gets me one more"}
+{"i":"pays-a-share","q":"when does {SYM} buy its own share, how many do I need"}
+{"i":"pays-a-share","q":"shares of {SYM} for a full share per payout"}
+{"i":"pays-a-share","q":"how many {SYM} shares to reinvest into one whole share"}
+{"i":"pays-a-share","q":"{SYM} dividend equal to one share, what do I need"}
+{"i":"pays-a-share","q":"how big must my {SYM} be to earn a share each payment"}
+{"i":"pays-a-share","q":"the point where {SYM} dividends buy a whole {SYM}"}
+{"i":"pays-a-share","q":"how many more {SYM} before the dividend covers a share"}
+{"i":"pays-a-share","q":"to get one {SYM} free per dividend how many"}
+{"i":"pays-a-share","q":"{SYM} count needed for a reinvested whole share"}
+{"i":"pays-a-share","q":"{SYM} position where the payout is the price of a share"}
+{"i":"pays-a-share","q":"how many {SYM} to get one from dividends every time"}
+{"i":"pays-a-share","q":"when do my {SYM} dividends buy a full share"}
+{"i":"pays-a-share","q":"{SYM}: shares for the drip to buy one"}
+{"i":"pays-a-share","q":"what number of {SYM} makes the dividend worth a share"}
+{"i":"pays-a-share","q":"how much {SYM} do I need for the dividend to pay for another one"}
+{"i":"pays-a-share","q":"one share per dividend from {SYM}, how many shares is that"}
+{"i":"pays-a-share","q":"{SYM} compounding by a full share, what's needed"}
+{"i":"pays-a-share","q":"reach a share a payout with {SYM}"}
+{"i":"pays-a-share","q":"critical mass for {SYM} dividends"}
+{"i":"pays-back","q":"how long for {SYM} to earn back its cost in dividends"}
+{"i":"pays-back","q":"{SYM} dividends, years to break even"}
+{"i":"pays-back","q":"in how many years does {SYM} pay itself off"}
+{"i":"pays-back","q":"dividend payback period {SYM}"}
+{"i":"pays-back","q":"when do {SYM} payouts equal what I put in"}
+{"i":"pays-back","q":"how many years of {SYM} dividends is my cost"}
+{"i":"pays-back","q":"{SYM} payback"}
+{"i":"pays-back","q":"get my {SYM} money back through dividends, how long"}
+{"i":"pays-back","q":"years until {SYM} is free"}
+{"i":"pays-back","q":"time for {SYM} dividends to repay me"}
+{"i":"pays-back","q":"how soon does {SYM} repay itself with dividends"}
+{"i":"pays-back","q":"at this rate when has {SYM} paid me back"}
+{"i":"pays-back","q":"{SYM} will have paid for itself in how many years"}
+{"i":"pays-back","q":"how many years before {SYM} dividends add up to my cost"}
+{"i":"pays-back","q":"recoup {SYM} from dividends, how long"}
+{"i":"pays-back","q":"dividends covering the price I paid for {SYM}, when"}
+{"i":"pays-back","q":"{SYM} cost divided by yearly dividends"}
+{"i":"pays-back","q":"till when must I hold {SYM} for dividends to pay it off"}
+{"i":"pays-back","q":"how far is {SYM} from paying for itself"}
+{"i":"pays-back","q":"years to earn {SYM} back"}
+{"i":"pays-back","q":"when are my {SYM} dividends as much as I paid"}
+{"i":"pays-back","q":"{SYM} dividend break even in years"}
+{"i":"pays-back","q":"how long do I wait for {SYM} to pay back"}
+{"i":"shares-in-all","q":"sum of all shares"}
+{"i":"shares-in-all","q":"how many shares do I own in total"}
+{"i":"shares-in-all","q":"number of shares across all holdings"}
+{"i":"shares-in-all","q":"shares combined"}
+{"i":"shares-in-all","q":"what's my total share count"}
+{"i":"shares-in-all","q":"add up all the shares"}
+{"i":"shares-in-all","q":"how many shares in the whole account"}
+{"i":"shares-in-all","q":"shares of everything together"}
+{"i":"shares-in-all","q":"total shares owned"}
+{"i":"shares-in-all","q":"count all my shares"}
+{"i":"shares-in-all","q":"how many shares are there all together"}
+{"i":"shares-in-all","q":"the number of shares I have overall"}
+{"i":"shares-in-all","q":"every share I own, how many"}
+{"i":"shares-in-all","q":"all holdings, shares total"}
+{"i":"shares-in-all","q":"how many total shares"}
+{"i":"shares-in-all","q":"give me the total of shares"}
+{"i":"shares-in-all","q":"shares in all"}
+{"i":"shares-in-all","q":"my shares, all companies, one number"}
+{"i":"shares-in-all","q":"how many pieces of stock do I have altogether"}
+{"i":"shares-in-all","q":"adding everything how many shares"}
+{"i":"shares-in-all","q":"overall number of shares"}
+{"i":"shares-in-all","q":"whole portfolio in shares"}
+{"i":"shares-in-all","q":"total quantity of shares held"}
+{"i":"own-bonds","q":"have I got any bonds"}
+{"i":"own-bonds","q":"how much is in bonds"}
+{"i":"own-bonds","q":"bond funds, do I have some"}
+{"i":"own-bonds","q":"is there a bond ETF in my account"}
+{"i":"own-bonds","q":"do any of my holdings hold bonds"}
+{"i":"own-bonds","q":"what do I have in bonds"}
+{"i":"own-bonds","q":"am I invested in bonds at all"}
+{"i":"own-bonds","q":"bonds?"}
+{"i":"own-bonds","q":"do I have fixed income"}
+{"i":"own-bonds","q":"any treasuries in my portfolio"}
+{"i":"own-bonds","q":"no bonds, right"}
+{"i":"own-bonds","q":"which of these are bonds"}
+{"i":"own-bonds","q":"are any of my funds bond funds"}
+{"i":"own-bonds","q":"is part of my money in bonds"}
+{"i":"own-bonds","q":"my bond allocation"}
+{"i":"own-bonds","q":"what percent is bonds"}
+{"i":"own-bonds","q":"do I hold bonds"}
+{"i":"own-bonds","q":"show my bonds"}
+{"i":"own-bonds","q":"any bond exposure"}
+{"i":"own-bonds","q":"got any bonds in there"}
+{"i":"own-bonds","q":"have I any money in bonds"}
+{"i":"own-bonds","q":"is it all stocks or some bonds too"}
+{"i":"own-bonds","q":"bond holdings"}
+{"i":"portfolio-table","q":"list all positions with quantity, cost and value"}
+{"i":"portfolio-table","q":"table with shares, avg cost and price"}
+{"i":"portfolio-table","q":"my portfolio as a table"}
+{"i":"portfolio-table","q":"show me shares, price and value for every stock"}
+{"i":"portfolio-table","q":"each stock: shares, what I paid, what it's worth"}
+{"i":"portfolio-table","q":"overview of all positions with cost and value"}
+{"i":"portfolio-table","q":"holdings spreadsheet"}
+{"i":"portfolio-table","q":"positions with quantity, average price, current price, market value"}
+{"i":"portfolio-table","q":"what I have, how many, at what cost, worth now"}
+{"i":"portfolio-table","q":"list every holding with its numbers"}
+{"i":"portfolio-table","q":"print my positions with all columns"}
+{"i":"portfolio-table","q":"give me a breakdown with shares cost price value"}
+{"i":"portfolio-table","q":"complete positions list with cost basis per share and value"}
+{"i":"portfolio-table","q":"symbol, quantity, average cost, last price, market value"}
+{"i":"portfolio-table","q":"full details per holding"}
+{"i":"portfolio-table","q":"portfolio table with avg cost"}
+{"i":"portfolio-table","q":"all my stocks with shares and purchase price and value"}
+{"i":"portfolio-table","q":"a row for each holding: shares, cost, price, value"}
+{"i":"portfolio-table","q":"show everything I hold with average cost and current value"}
+{"i":"portfolio-table","q":"positions table"}
+{"i":"portfolio-table","q":"detailed list of holdings"}
+{"i":"portfolio-table","q":"for each of my stocks the shares, the cost and the value"}
+{"i":"portfolio-table","q":"table of holdings please"}
+{"i":"down-today-up-since","q":"in the green overall but red today"}
+{"i":"down-today-up-since","q":"which of my winners are falling today"}
+{"i":"down-today-up-since","q":"up in total but down today"}
+{"i":"down-today-up-since","q":"which are losing today though I'm up on them"}
+{"i":"down-today-up-since","q":"profitable ones that dropped today"}
+{"i":"down-today-up-since","q":"which fell today but I still have a gain"}
+{"i":"down-today-up-since","q":"still positive since I bought, negative today"}
+{"i":"down-today-up-since","q":"lower today, higher than I paid"}
+{"i":"down-today-up-since","q":"my gainers that are red today"}
+{"i":"down-today-up-since","q":"which ones dipped today yet are up all time"}
+{"i":"down-today-up-since","q":"down today, up all time"}
+{"i":"down-today-up-since","q":"holdings with a total gain and a loss today"}
+{"i":"down-today-up-since","q":"what is losing today that I've made money on"}
+{"i":"down-today-up-since","q":"good ones having a red day"}
+{"i":"down-today-up-since","q":"green in total, red for the day"}
+{"i":"down-today-up-since","q":"which are down now but above my cost"}
+{"i":"down-today-up-since","q":"dropping today, above what I paid"}
+{"i":"down-today-up-since","q":"overall up and today down, list"}
+{"i":"down-today-up-since","q":"which winners lost ground today"}
+{"i":"down-today-up-since","q":"up since purchase, down on the day"}
+{"i":"down-today-up-since","q":"ahead overall but slipping today"}
+{"i":"down-today-up-since","q":"total return positive, today negative"}
+{"i":"down-today-up-since","q":"who's down today even though I'm up"}
+{"i":"up-today-down-since","q":"in the red overall but green today"}
+{"i":"up-today-down-since","q":"which of my losers are rising today"}
+{"i":"up-today-down-since","q":"down in total but up today"}
+{"i":"up-today-down-since","q":"which are gaining today though I'm down on them"}
+{"i":"up-today-down-since","q":"losing ones that climbed today"}
+{"i":"up-today-down-since","q":"which rose today but I still have a loss"}
+{"i":"up-today-down-since","q":"still negative since I bought, positive today"}
+{"i":"up-today-down-since","q":"higher today, lower than I paid"}
+{"i":"up-today-down-since","q":"my losers that are green today"}
+{"i":"up-today-down-since","q":"which ones bounced today yet are down all time"}
+{"i":"up-today-down-since","q":"up today, down all time"}
+{"i":"up-today-down-since","q":"holdings with a total loss and a gain today"}
+{"i":"up-today-down-since","q":"what is winning today that I've lost money on"}
+{"i":"up-today-down-since","q":"bad ones having a green day"}
+{"i":"up-today-down-since","q":"red in total, green for the day"}
+{"i":"up-today-down-since","q":"which are up now but below my cost"}
+{"i":"up-today-down-since","q":"climbing today, under what I paid"}
+{"i":"up-today-down-since","q":"overall down and today up, list"}
+{"i":"up-today-down-since","q":"which losers gained ground today"}
+{"i":"up-today-down-since","q":"down since purchase, up on the day"}
+{"i":"up-today-down-since","q":"behind overall but recovering today"}
+{"i":"up-today-down-since","q":"total return negative, today positive"}
+{"i":"up-today-down-since","q":"who's up today even though I'm down"}
+{"i":"under-usd","q":"stocks worth under {USD}"}
+{"i":"under-usd","q":"anything below {USD}"}
+{"i":"under-usd","q":"list positions with less than {USD}"}
+{"i":"under-usd","q":"which are not even {USD}"}
+{"i":"under-usd","q":"my holdings beneath {USD}"}
+{"i":"under-usd","q":"what's less than {USD} in here"}
+{"i":"under-usd","q":"who's under {USD}"}
+{"i":"under-usd","q":"positions smaller than {USD}"}
+{"i":"under-usd","q":"which holdings don't reach {USD}"}
+{"i":"under-usd","q":"do I have anything worth less than {USD}"}
+{"i":"under-usd","q":"everything valued under {USD}"}
+{"i":"under-usd","q":"the little ones, under {USD}"}
+{"i":"under-usd","q":"in which do I have less than {USD}"}
+{"i":"under-usd","q":"filter: value below {USD}"}
+{"i":"under-usd","q":"less than {USD} each, which are they"}
+{"i":"under-usd","q":"which investments are below {USD}"}
+{"i":"under-usd","q":"show what's worth not more than {USD}"}
+{"i":"under-usd","q":"tiny holdings, less than {USD}"}
+{"i":"under-usd","q":"sub {USD} positions"}
+{"i":"under-usd","q":"what am I holding that's under {USD}"}
+{"i":"under-usd","q":"names with less than {USD} in them"}
+{"i":"under-usd","q":"any position lower than {USD}"}
+{"i":"under-usd","q":"which stocks have I got under {USD} of"}
+{"i":"under-usd-total","q":"what do my sub {USD} positions add up to"}
+{"i":"under-usd-total","q":"combined value of holdings under {USD}"}
+{"i":"under-usd-total","q":"how much is in positions below {USD}"}
+{"i":"under-usd-total","q":"everything under {USD}, in total"}
+{"i":"under-usd-total","q":"add up the ones worth less than {USD}"}
+{"i":"under-usd-total","q":"small holdings under {USD}, total value"}
+{"i":"under-usd-total","q":"how much money sits in holdings smaller than {USD}"}
+{"i":"under-usd-total","q":"together, how much are the ones below {USD}"}
+{"i":"under-usd-total","q":"value of all holdings beneath {USD}"}
+{"i":"under-usd-total","q":"the total in stocks where I have less than {USD}"}
+{"i":"under-usd-total","q":"what are the under {USD} ones worth all together"}
+{"i":"under-usd-total","q":"sum the holdings that don't reach {USD}"}
+{"i":"under-usd-total","q":"how much do the little ones below {USD} come to"}
+{"i":"under-usd-total","q":"my positions under {USD} combined"}
+{"i":"under-usd-total","q":"all below {USD}, one number"}
+{"i":"under-usd-total","q":"how much have I got in things worth under {USD}"}
+{"i":"under-usd-total","q":"total up everything less than {USD}"}
+{"i":"under-usd-total","q":"put the holdings under {USD} together, how much"}
+{"i":"under-usd-total","q":"the holdings valued below {USD}, sum"}
+{"i":"under-usd-total","q":"amount in all sub {USD} holdings"}
+{"i":"under-usd-total","q":"positions less than {USD} total"}
+{"i":"under-usd-total","q":"worth of my smaller than {USD} holdings together"}
+{"i":"under-usd-total","q":"if I add all holdings under {USD}"}
+{"i":"outside-top","q":"all the other holdings besides the top {N}"}
+{"i":"outside-top","q":"how much is in the ones not in my top {N}"}
+{"i":"outside-top","q":"the remaining holdings after the first {N}, in dollars"}
+{"i":"outside-top","q":"sum of the holdings that aren't my {N} biggest"}
+{"i":"outside-top","q":"leave out the {N} biggest, what's left"}
+{"i":"outside-top","q":"below the top {N}, how much money"}
+{"i":"outside-top","q":"the tail after the top {N}"}
+{"i":"outside-top","q":"what's everything else worth apart from the top {N}"}
+{"i":"outside-top","q":"holdings beyond the {N} largest, total"}
+{"i":"outside-top","q":"other than my {N} biggest positions, how much"}
+{"i":"outside-top","q":"what do the smaller ones past the top {N} add up to"}
+{"i":"outside-top","q":"how much do I have not in the top {N}"}
+{"i":"outside-top","q":"take away the top {N}, how much is the rest"}
+{"i":"outside-top","q":"the rest of the portfolio past number {N}"}
+{"i":"outside-top","q":"combined value of all outside the {N} largest"}
+{"i":"outside-top","q":"non top {N} holdings total"}
+{"i":"outside-top","q":"everything ranked below {N}, worth"}
+{"i":"outside-top","q":"value of the others, not the top {N}"}
+{"i":"outside-top","q":"the rest, without the {N} largest, together"}
+{"i":"outside-top","q":"how much is spread over the holdings after the top {N}"}
+{"i":"outside-top","q":"my holdings minus the {N} biggest ones"}
+{"i":"outside-top","q":"smaller holdings outside the top {N}, sum"}
+{"i":"outside-top","q":"the bottom part, all but the top {N}"}
+{"i":"nonpayers-worth","q":"how much do I have in things that don't pay dividends"}
+{"i":"nonpayers-worth","q":"the ones with no dividend, worth together"}
+{"i":"nonpayers-worth","q":"non-paying stocks, combined value"}
+{"i":"nonpayers-worth","q":"dollars sitting in non dividend payers"}
+{"i":"nonpayers-worth","q":"what are the holdings that pay nothing worth"}
+{"i":"nonpayers-worth","q":"total value of stocks without a dividend"}
+{"i":"nonpayers-worth","q":"how much money earns no dividend"}
+{"i":"nonpayers-worth","q":"sum of my zero dividend holdings"}
+{"i":"nonpayers-worth","q":"everything that doesn't pay a dividend, how much"}
+{"i":"nonpayers-worth","q":"amount invested in non payers"}
+{"i":"nonpayers-worth","q":"how much is tied up in stocks that don't pay out"}
+{"i":"nonpayers-worth","q":"worth of all non dividend holdings"}
+{"i":"nonpayers-worth","q":"my no-dividend stocks added up"}
+{"i":"nonpayers-worth","q":"value of holdings with no payout"}
+{"i":"nonpayers-worth","q":"how much of my money is in non dividend stuff"}
+{"i":"nonpayers-worth","q":"the non dividend paying part in dollars"}
+{"i":"nonpayers-worth","q":"add up what pays no dividend"}
+{"i":"nonpayers-worth","q":"what's the value of the ones that don't pay me"}
+{"i":"nonpayers-worth","q":"holdings without payouts, total"}
+{"i":"nonpayers-worth","q":"the stocks that never pay me, worth how much"}
+{"i":"nonpayers-worth","q":"non dividend payers in dollars"}
+{"i":"nonpayers-worth","q":"combined worth of those paying nothing"}
+{"i":"nonpayers-worth","q":"how much is in the growth ones without dividends"}
+{"i":"nonpayers-share","q":"what part of my money pays no dividend"}
+{"i":"nonpayers-share","q":"non dividend payers as percent of account"}
+{"i":"nonpayers-share","q":"what fraction is in stocks without dividends"}
+{"i":"nonpayers-share","q":"how big a part doesn't pay me"}
+{"i":"nonpayers-share","q":"percentage of holdings value without a dividend"}
+{"i":"nonpayers-share","q":"how many percent is in non-paying stocks"}
+{"i":"nonpayers-share","q":"portion of my account in zero dividend stocks"}
+{"i":"nonpayers-share","q":"what percent of the portfolio doesn't pay out"}
+{"i":"nonpayers-share","q":"share that's not paying dividends"}
+{"i":"nonpayers-share","q":"the non dividend share"}
+{"i":"nonpayers-share","q":"allocation to non payers"}
+{"i":"nonpayers-share","q":"percent of my account not earning dividends"}
+{"i":"nonpayers-share","q":"is a big part of my account in stocks that pay nothing"}
+{"i":"nonpayers-share","q":"what slice pays no dividends"}
+{"i":"nonpayers-share","q":"non dividend part, percent"}
+{"i":"nonpayers-share","q":"how much percent is dead money for dividends"}
+{"i":"nonpayers-share","q":"account percent in things with no payout"}
+{"i":"nonpayers-share","q":"what's the weight of stocks with no dividend"}
+{"i":"nonpayers-share","q":"proportion without dividends"}
+{"i":"nonpayers-share","q":"of my total, what percent pays nothing"}
+{"i":"nonpayers-share","q":"percentage sitting in no-dividend holdings"}
+{"i":"nonpayers-share","q":"how large is the share with no dividend"}
+{"i":"nonpayers-share","q":"fraction of my portfolio in non dividend stocks"}
+{"i":"yield-over","q":"which pay over {PCT} a year"}
+{"i":"yield-over","q":"anything with a yield over {PCT}"}
+{"i":"yield-over","q":"my holdings with more than {PCT} dividend yield"}
+{"i":"yield-over","q":"list those yielding above {PCT}"}
+{"i":"yield-over","q":"which have a dividend higher than {PCT}"}
+{"i":"yield-over","q":"yields bigger than {PCT}"}
+{"i":"yield-over","q":"who pays me more than {PCT}"}
+{"i":"yield-over","q":"which stocks give more than {PCT} in dividends"}
+{"i":"yield-over","q":"holdings with yield > {PCT}"}
+{"i":"yield-over","q":"do any of mine yield over {PCT}"}
+{"i":"yield-over","q":"filter by yield above {PCT}"}
+{"i":"yield-over","q":"which funds or stocks yield at least {PCT}"}
+{"i":"yield-over","q":"what have I got paying over {PCT}"}
+{"i":"yield-over","q":"dividend stocks over {PCT} yield"}
+{"i":"yield-over","q":"which ones beat {PCT} in yield"}
+{"i":"yield-over","q":"yield north of {PCT}"}
+{"i":"yield-over","q":"which pay a dividend of more than {PCT}"}
+{"i":"yield-over","q":"show me the ones above {PCT} yield"}
+{"i":"yield-over","q":"names yielding {PCT} plus"}
+{"i":"yield-over","q":"which holdings have a yield greater than {PCT}"}
+{"i":"yield-over","q":"{PCT} or better in dividends, which"}
+{"i":"yield-over","q":"what yields more than {PCT}"}
+{"i":"yield-over","q":"{PCT}+ yielders"}
+{"i":"numbers-read","q":"how old are these numbers"}
+{"i":"numbers-read","q":"when did you last look at my account"}
+{"i":"numbers-read","q":"are these prices current"}
+{"i":"numbers-read","q":"when was my balance last refreshed"}
+{"i":"numbers-read","q":"what time is this from"}
+{"i":"numbers-read","q":"last refreshed when"}
+{"i":"numbers-read","q":"when did you read my account"}
+{"i":"numbers-read","q":"as of when is this"}
+{"i":"numbers-read","q":"is this live"}
+{"i":"numbers-read","q":"how recent is the account value"}
+{"i":"numbers-read","q":"when was the data last updated"}
+{"i":"numbers-read","q":"last sync"}
+{"i":"numbers-read","q":"when did you get these figures"}
+{"i":"numbers-read","q":"is the balance from today"}
+{"i":"numbers-read","q":"data as of what time"}
+{"i":"numbers-read","q":"time of the last update"}
+{"i":"numbers-read","q":"when were my holdings read"}
+{"i":"numbers-read","q":"how current is that total"}
+{"i":"numbers-read","q":"when did this last sync with Robinhood"}
+{"i":"numbers-read","q":"what's the timestamp on this"}
+{"i":"numbers-read","q":"are you looking at old numbers"}
+{"i":"numbers-read","q":"when was the page last read"}
+{"i":"numbers-read","q":"is my account value up to date"}
+{"i":"share-price-highest","q":"which of my stocks has the biggest price tag"}
+{"i":"share-price-highest","q":"dearest stock per share"}
+{"i":"share-price-highest","q":"one share of what costs the most"}
+{"i":"share-price-highest","q":"what's my most expensive stock by price"}
+{"i":"share-price-highest","q":"which share price is the highest"}
+{"i":"share-price-highest","q":"the stock with the highest price"}
+{"i":"share-price-highest","q":"which holding is the most expensive per share"}
+{"i":"share-price-highest","q":"highest priced stock I have"}
+{"i":"share-price-highest","q":"top share price in my portfolio"}
+{"i":"share-price-highest","q":"which one costs most for a single share"}
+{"i":"share-price-highest","q":"the costliest share"}
+{"i":"share-price-highest","q":"whose share price is highest"}
+{"i":"share-price-highest","q":"which has the largest price per share"}
+{"i":"share-price-highest","q":"single share, which is priciest"}
+{"i":"share-price-highest","q":"what trades at the highest price of mine"}
+{"i":"share-price-highest","q":"most expensive single share I hold"}
+{"i":"share-price-highest","q":"by share price, who's on top"}
+{"i":"share-price-highest","q":"how much is my most expensive share"}
+{"i":"share-price-highest","q":"the biggest quote among my holdings"}
+{"i":"share-price-highest","q":"per share the most expensive one"}
+{"i":"share-price-highest","q":"which ticker has the highest quote"}
+{"i":"share-price-highest","q":"the high priced one"}
+{"i":"share-price-highest","q":"expensive shares, which is first"}
+{"i":"share-price-lowest","q":"which of my stocks has the smallest price tag"}
+{"i":"share-price-lowest","q":"cheapest stock I have"}
+{"i":"share-price-lowest","q":"one share of what costs the least"}
+{"i":"share-price-lowest","q":"what's my cheapest stock by price"}
+{"i":"share-price-lowest","q":"which share price is the lowest"}
+{"i":"share-price-lowest","q":"the stock with the lowest price"}
+{"i":"share-price-lowest","q":"which holding is the cheapest per share"}
+{"i":"share-price-lowest","q":"lowest priced stock I have"}
+{"i":"share-price-lowest","q":"bottom share price in my portfolio"}
+{"i":"share-price-lowest","q":"which one costs least for a single share"}
+{"i":"share-price-lowest","q":"the cheapest one to buy one more of"}
+{"i":"share-price-lowest","q":"whose share price is lowest"}
+{"i":"share-price-lowest","q":"which has the smallest price per share"}
+{"i":"share-price-lowest","q":"single share, which is cheapest"}
+{"i":"share-price-lowest","q":"what trades at the lowest price of mine"}
+{"i":"share-price-lowest","q":"cheapest single share I hold"}
+{"i":"share-price-lowest","q":"by share price, who's at the bottom"}
+{"i":"share-price-lowest","q":"how much is my cheapest share"}
+{"i":"share-price-lowest","q":"the smallest quote among my holdings"}
+{"i":"share-price-lowest","q":"per share the cheapest one"}
+{"i":"share-price-lowest","q":"which ticker has the lowest quote"}
+{"i":"share-price-lowest","q":"the low priced one"}
+{"i":"share-price-lowest","q":"cheap shares, which is the lowest"}
+{"i":"interest-and-lending","q":"interest and lending combined"}
+{"i":"interest-and-lending","q":"how much from lending my stocks and interest"}
+{"i":"interest-and-lending","q":"non dividend income"}
+{"i":"interest-and-lending","q":"what did interest and stock lending bring in"}
+{"i":"interest-and-lending","q":"sum of interest and lending income"}
+{"i":"interest-and-lending","q":"interest + securities lending"}
+{"i":"interest-and-lending","q":"besides dividends what income did I get"}
+{"i":"interest-and-lending","q":"extra income from interest and lending"}
+{"i":"interest-and-lending","q":"add interest to lending"}
+{"i":"interest-and-lending","q":"both interest and lending, total"}
+{"i":"interest-and-lending","q":"stock lending and interest {TIME}"}
+{"i":"interest-and-lending","q":"what do interest and lending come to"}
+{"i":"interest-and-lending","q":"cash interest and share lending together"}
+{"i":"interest-and-lending","q":"interest and loaned shares, how much"}
+{"i":"interest-and-lending","q":"everything from interest and lending {TIME}"}
+{"i":"interest-and-lending","q":"the two small ones, interest and lending, together"}
+{"i":"interest-and-lending","q":"income without the dividends"}
+{"i":"interest-and-lending","q":"lending plus interest payments"}
+{"i":"interest-and-lending","q":"how much came in from interest and lending"}
+{"i":"interest-and-lending","q":"put interest and stock lending together"}
+{"i":"interest-and-lending","q":"total interest and loan income"}
+{"i":"interest-and-lending","q":"other income, interest and lending"}
+{"i":"interest-and-lending","q":"what I earned from interest and lending"}
+{"i":"div-smallest","q":"what's the smallest dividend I've received"}
+{"i":"div-smallest","q":"littlest dividend"}
+{"i":"div-smallest","q":"minimum dividend payment"}
+{"i":"div-smallest","q":"which payment was the smallest"}
+{"i":"div-smallest","q":"lowest single payout"}
+{"i":"div-smallest","q":"the smallest amount paid to me as a dividend"}
+{"i":"div-smallest","q":"my tiniest dividend ever"}
+{"i":"div-smallest","q":"smallest dividend {TIME}"}
+{"i":"div-smallest","q":"the least a dividend has paid me at once"}
+{"i":"div-smallest","q":"what was my lowest payout"}
+{"i":"div-smallest","q":"smallest check from dividends"}
+{"i":"div-smallest","q":"the puniest dividend"}
+{"i":"div-smallest","q":"lowest amount in one dividend"}
+{"i":"div-smallest","q":"which dividend was the least"}
+{"i":"div-smallest","q":"min dividend received"}
+{"i":"div-smallest","q":"the smallest of all my dividends"}
+{"i":"div-smallest","q":"what is the least I got from one dividend"}
+{"i":"div-smallest","q":"dividend with the lowest amount"}
+{"i":"div-smallest","q":"teeniest payment"}
+{"i":"div-smallest","q":"how small was my smallest dividend"}
+{"i":"div-smallest","q":"the bottom dividend payment"}
+{"i":"div-smallest","q":"smallest payout {TIME}"}
+{"i":"div-smallest","q":"single lowest dividend"}
+{"i":"div-count-sym","q":"how often did {SYM} pay me so far"}
+{"i":"div-count-sym","q":"count the {SYM} dividends"}
+{"i":"div-count-sym","q":"{SYM} dividend count {TIME}"}
+{"i":"div-count-sym","q":"how many payments came from {SYM}"}
+{"i":"div-count-sym","q":"{SYM} has paid how many times"}
+{"i":"div-count-sym","q":"total number of payouts from {SYM}"}
+{"i":"div-count-sym","q":"how many dividend payments from {SYM} {TIME}"}
+{"i":"div-count-sym","q":"times {SYM} paid a dividend to me"}
+{"i":"div-count-sym","q":"how many checks from {SYM}"}
+{"i":"div-count-sym","q":"{SYM}, number of payments {TIME}"}
+{"i":"div-count-sym","q":"how many divs from {SYM}"}
+{"i":"div-count-sym","q":"how many times did I get money from {SYM}"}
+{"i":"div-count-sym","q":"the number of times {SYM} has paid out"}
+{"i":"div-count-sym","q":"did {SYM} pay many times, how many"}
+{"i":"div-count-sym","q":"{SYM} payment count"}
+{"i":"div-count-sym","q":"amount of dividends from {SYM}, as in how many"}
+{"i":"div-count-sym","q":"how many {SYM} dividends have there been"}
+{"i":"div-count-sym","q":"how many times did {SYM} pay {TIME}"}
+{"i":"div-count-sym","q":"{SYM} paid me in how many payments"}
+{"i":"div-count-sym","q":"count of payouts {SYM}"}
+{"i":"div-count-sym","q":"in how many payments did {SYM} pay"}
+{"i":"div-count-sym","q":"how many have I received from {SYM}"}
+{"i":"div-count-sym","q":"{SYM} dividends received, how many"}
+{"i":"buys-count-sym","q":"count my {SYM} purchases"}
+{"i":"buys-count-sym","q":"how many purchases of {SYM}"}
+{"i":"buys-count-sym","q":"{SYM} bought how many times"}
+{"i":"buys-count-sym","q":"times I bought {SYM} {TIME}"}
+{"i":"buys-count-sym","q":"how many times have I added to {SYM}"}
+{"i":"buys-count-sym","q":"how many separate buys of {SYM}"}
+{"i":"buys-count-sym","q":"in how many goes did I buy {SYM}"}
+{"i":"buys-count-sym","q":"{SYM} buy count"}
+{"i":"buys-count-sym","q":"total number of {SYM} purchases"}
+{"i":"buys-count-sym","q":"how many orders did I make for {SYM}"}
+{"i":"buys-count-sym","q":"how many times have I purchased {SYM} {TIME}"}
+{"i":"buys-count-sym","q":"did I buy {SYM} many times, how many"}
+{"i":"buys-count-sym","q":"{SYM}: number of times bought"}
+{"i":"buys-count-sym","q":"how many trades to get my {SYM}"}
+{"i":"buys-count-sym","q":"the number of times I bought {SYM}"}
+{"i":"buys-count-sym","q":"how frequently did I buy {SYM}, count"}
+{"i":"buys-count-sym","q":"bought {SYM} how often"}
+{"i":"buys-count-sym","q":"how many times did I get more {SYM}"}
+{"i":"buys-count-sym","q":"{SYM} buys, how many {TIME}"}
+{"i":"buys-count-sym","q":"in how many purchases did I get {SYM}"}
+{"i":"buys-count-sym","q":"how many times {SYM} was bought"}
+{"i":"buys-count-sym","q":"{SYM} top ups, how many"}
+{"i":"buys-count-sym","q":"count of buys {SYM}"}
+{"i":"yield-lowest","q":"which stock has the smallest yield"}
+{"i":"yield-lowest","q":"least yielding holding"}
+{"i":"yield-lowest","q":"lowest dividend percent"}
+{"i":"yield-lowest","q":"which of my dividend payers yields least"}
+{"i":"yield-lowest","q":"bottom yield in my portfolio"}
+{"i":"yield-lowest","q":"the poorest yield"}
+{"i":"yield-lowest","q":"which holding has the worst yield"}
+{"i":"yield-lowest","q":"which pays the lowest percent"}
+{"i":"yield-lowest","q":"whose dividend yield is lowest"}
+{"i":"yield-lowest","q":"the stingiest dividend payer by percent"}
+{"i":"yield-lowest","q":"which dividend is lowest in percent"}
+{"i":"yield-lowest","q":"minimum yield, which holding"}
+{"i":"yield-lowest","q":"lowest yielder"}
+{"i":"yield-lowest","q":"which one gives the least dividend for its price"}
+{"i":"yield-lowest","q":"the smallest dividend yield of mine"}
+{"i":"yield-lowest","q":"which yields hardly anything"}
+{"i":"yield-lowest","q":"who has the tiniest yield"}
+{"i":"yield-lowest","q":"which payer has the lowest rate"}
+{"i":"yield-lowest","q":"dividend yield, lowest first"}
+{"i":"yield-lowest","q":"which is last by yield"}
+{"i":"yield-lowest","q":"rank yields from the bottom"}
+{"i":"yield-lowest","q":"the least generous by yield"}
+{"i":"yield-lowest","q":"what's my weakest yield"}
+{"i":"div-goal-year","q":"shares of {SYM} for {USD} per year"}
+{"i":"div-goal-year","q":"cost of enough {SYM} to get {USD} a year"}
+{"i":"div-goal-year","q":"how much would I pay for {USD} a year from {SYM}"}
+{"i":"div-goal-year","q":"to make {USD} yearly in dividends how much {SYM}"}
+{"i":"div-goal-year","q":"{USD} annual dividends from {SYM}, shares"}
+{"i":"div-goal-year","q":"how many more {SYM} for {USD} a year"}
+{"i":"div-goal-year","q":"get {USD} a year out of {SYM}"}
+{"i":"div-goal-year","q":"what amount of {SYM} pays {USD} a year"}
+{"i":"div-goal-year","q":"{SYM} position for {USD} yearly income"}
+{"i":"div-goal-year","q":"how much {SYM} to buy for {USD} dividends every year"}
+{"i":"div-goal-year","q":"if I want {USD} a year from {SYM}"}
+{"i":"div-goal-year","q":"{SYM} shares to receive {USD} each year"}
+{"i":"div-goal-year","q":"buy how many {SYM} to earn {USD} per annum"}
+{"i":"div-goal-year","q":"I'd like {USD} a year from {SYM}, how much"}
+{"i":"div-goal-year","q":"for {USD} of dividends yearly, {SYM} count"}
+{"i":"div-goal-year","q":"how big a {SYM} stake gives {USD} a year"}
+{"i":"div-goal-year","q":"target {USD} a year with {SYM}"}
+{"i":"div-goal-year","q":"the {SYM} it takes for {USD} annually"}
+{"i":"div-goal-year","q":"{USD} per year, {SYM}, how many shares"}
+{"i":"div-goal-year","q":"need {USD} yearly from {SYM} dividends"}
+{"i":"div-goal-year","q":"number of {SYM} for a {USD} yearly dividend"}
+{"i":"div-goal-year","q":"what would {USD} a year from {SYM} cost me"}
+{"i":"div-goal-year","q":"{SYM} to bring in {USD} yearly"}

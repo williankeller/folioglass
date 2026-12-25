@@ -170,7 +170,9 @@ export const CONCEPTS = {
   SPREAD: 'diversified|diversification|diverse|concentrated|concentration|spread out|top heavy|top-heavy|eggs in one basket|too much in one|all in one|risky|risk',
   RANGE: '52 week high|52-week high|52 week low|52-week low|52 week range|52-week range|year high|yearly high|52wk high|52wk low',
   // A yearly rate of return: no calculation covers it, so the answer can say why.
-  YEARLYRATE: 'irr|xirr|cagr|twr|twrr|mwr|mwrr|annualized return|annualised return|time weighted return|time-weighted return|money weighted return|money-weighted return|internal rate of return|compound annual growth rate',
+  BONDS: 'bonds|bond funds|bond fund|bond etf|bond etfs|fixed income|treasuries',
+  GOLDS: 'gold',
+  YEARLYRATE: 'money-weighted|money weighted|time-weighted|time weighted|irr|xirr|cagr|twr|twrr|mwr|mwrr|annualized return|annualised return|time weighted return|time-weighted return|money weighted return|money-weighted return|internal rate of return|compound annual growth rate',
   STATS: 'pe|p/e|pe ratio|p/e ratio|beta|market cap|eps|volume|volatility|sharpe|sharpe ratio|alpha|standard deviation|rsi|moving average|price target|analyst|analysts|rating|ratings',
   // No calculation covers sectors: they're here so the answer can say why.
   SECTOR: 'sector|sectors|industry|industries|tech|technology|tech stocks|tech stock|healthcare|health care|financials|energy|utilities|semiconductors|semis|consumer staples|real estate|industrials',
@@ -256,15 +258,13 @@ export const MORE_CONCEPTS = [
  * instead: phrases -> the reason. The reason wins over any unknown word.
  */
 export const NOT_HERE = [
-  ['irr|xirr|cagr|mwr|mwrr|twr|twrr|money-weighted|money weighted|time-weighted|time weighted|internal rate of return', 'I don’t work out yearly rates of return like IRR or CAGR. Ask for your total return, or your return over a period.'],
   ['npv|net present value', 'I don’t work out present values. Ask what your account or a holding is worth now.'],
   ['euro|euros|eur|gbp|cad|aud|inr|jpy|mxn|pesos|rupees|yen|swiss francs|british pounds', 'I only have dollar amounts, and no exchange rates. Ask for it in dollars.'],
   ['ira|iras|roth|roth ira|traditional ira|hsa|brokerage account|joint account', 'I only see the account on your Robinhood home page, and not which kind it is. Ask about that one without naming the kind.'],
   ['rsu|rsus|espp|esop|vested|vesting|unvested', 'I can’t tell which shares came from your employer. I can tell you what a holding is worth, or what share of your portfolio it is.'],
   ['american companies|foreign companies|foreign stocks|international stocks|international companies|emerging markets|developed markets|by country|which country|which countries', 'Robinhood’s pages don’t say which country a holding is from, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
-  ['bonds|bond funds|bond fund|bond etf|bond etfs|fixed income|treasuries', 'I can’t tell bond funds from stock funds. Name the fund, and I’ll tell you what you have in it.'],
   ['large cap|large caps|mid cap|mid caps|small cap|small caps|growth stocks|value stocks|blue chip|blue chips|penny stocks|meme stocks', 'Robinhood’s pages don’t say what size or style a holding is, so I can’t add that up. I can compare your ETFs, stocks and crypto.'],
-  ['gold|silver|commodities', 'I can’t tell which funds hold gold or other commodities. Name the fund, and I’ll tell you what you have in it.'],
+  ['silver|commodities', 'I can’t tell which funds hold silver or other commodities. Name the fund, and I’ll tell you what you have in it.'],
   ['options|call options|put options|covered call|covered calls|option contracts', 'I can’t read options, only stocks, ETFs, crypto and cash.'],
   ['rmd|rmds|required minimum distribution', 'I can’t work out required withdrawals: they depend on your age and last year’s balance. I can work out a percent of your account.'],
   ['overvalued|undervalued|fair value|intrinsic value', 'I can’t say what a price should be. I can tell you the price now, and how it compares with what you paid.'],

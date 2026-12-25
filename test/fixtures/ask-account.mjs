@@ -20,6 +20,8 @@ const HOLDINGS = [
   ['DIS', 'stock', 9, 111.8, -0.74, 148.2, 'Walt Disney', 1.34, 6.75, 6, 41],
   ['PLTR', 'stock', 4, 188.6, 3.4, 24.15, 'Palantir', null, 0, 0, 39],
 ];
+// Ex-dividend and pay dates Robinhood's page shows, in days ago (negative: still to come). KO's payment is the pending one.
+const EX = { KO: [18, -7], MSFT: [27, 6], O: [-15, -30], VOO: [-5, -9], NVDA: [13, -10], DIS: [-1, -30] };
 const CASH = 1318.55;
 
 /** Deterministic noise in [-1, 1). */
@@ -97,7 +99,7 @@ export function makeAccount(now = Date.now()) {
       position: { marketValue, shares, averageCost, totalReturn: { amount: gain, pct: r2((gain / (averageCost * shares)) * 100) }, todayReturn: { amount: r2(day), pct: chg } },
       earnings: earn ? { date: at(-earn), timing: 'After-Hours' } : null,
       incomeThisYear: r2(dividends[symbol].filter((d) => d.date >= new Date(d0.getFullYear(), 0, 1).getTime()).reduce((n, d) => n + d.amount, 0)),
-      dividends: dividends[symbol], exDate: null, payDate: null, dividendYield, averageCost, shares, name: name[symbol],
+      dividends: dividends[symbol], exDate: EX[symbol] ? at(EX[symbol][0]) : null, payDate: EX[symbol] ? at(EX[symbol][1]) : null, dividendYield, averageCost, shares, name: name[symbol],
     }];
   }));
   const done = (k, from) => r2(activity.filter((a) => a.kind === k && a.status === 'done' && a.date >= from).reduce((n, a) => n + a.amount, 0));

@@ -116,7 +116,7 @@ test('shares of the gains, and averages', () => {
     ['average return of my etfs', [1545.77, 26.3086]], // 4,637.30 / 3; over 17,626.60 paid
     ['weighted return of my etfs', 26.3086],
   ]);
-  declines(['what percent of my portfolio is up', 'nvda gain as a percent of my portfolio', 'whats my annualized return', 'realized gains', 'return my money']);
+  declines(['what percent of my portfolio is up', 'nvda gain as a percent of my portfolio', 'realized gains', 'return my money']);
 });
 
 test('incomplete or odd accounts', () => {

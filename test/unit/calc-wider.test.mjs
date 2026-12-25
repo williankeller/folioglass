@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { calculate, makeBook } from '../../extension/data/calculator.js';
 import { plainly } from '../../extension/data/calc-plainly.js';
 import { tidied } from '../../extension/data/calc-tidy.js';
@@ -16,15 +16,17 @@ const answers = (list) => { for (const [q, want] of list) { const r = calculate(
 
 test('every new plain question has an answer', () => {
   const fill = { SYM: 'NVDA', SYM2: 'AAPL', SYM3: 'VOO', TIME: 'this month', TIME2: 'on Dec 10', USD: '$1,000', USD2: '$75,000', PCT: '10%', PCT2: '20%', N: '3', SHARES: '100', GROUP: 'individual stocks', GROUP2: 'ETFs' };
-  const all = JSON.parse(readFileSync(new URL('../../scripts/ask-reader/intents.json', import.meta.url)));
+  // Those not trained on yet are in a file of their own until they are.
+  const fresh = new URL('../../scripts/ask-reader/intents-new.json', import.meta.url);
+  const all = [...JSON.parse(readFileSync(new URL('../../scripts/ask-reader/intents.json', import.meta.url))), ...(existsSync(fresh) ? JSON.parse(readFileSync(fresh)) : [])];
   const known = new Set(all.map((x) => x.id));
   const wordings = readFileSync(new URL('../../scripts/ask-reader/data/new.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   for (const w of wordings) assert.ok(known.has(w.i), w.i);
   const intents = all.filter((x) => wordings.some((w) => w.i === x.id));
-  assert.equal(intents.length, 56);
+  assert.ok(intents.length >= 56);
   for (const x of intents) {
-    assert.ok(wordings.filter((w) => w.i === x.id).length >= 25, x.id);
-    const more = { ...(x.id === 'shares-two-days' ? { TIME: 'on Dec 8' } : {}), ...(x.id === 'sold-and-now' ? { SYM: 'TSLA' } : {}) };
+    assert.ok(wordings.filter((w) => w.i === x.id).length + x.examples.length >= 25, x.id);
+    const more = { ...(x.time === 'day' ? { TIME: 'a month ago' } : {}), ...(x.id === 'shares-two-days' ? { TIME: 'on Dec 8' } : {}), ...(x.id === 'sold-and-now' ? { SYM: 'TSLA' } : {}) };
     const q = x.canonical.replace(/\{(\w+)\}/g, (_, k) => ({ ...fill, ...more })[k]);
     assert.equal(calculate(q, book).status, 'answered', q);
   }

@@ -171,9 +171,10 @@ test('earnings dates in other words, and past ones said to be out of reach', () 
 
 test('capitals that are not tickers, and things the pages never show', () => {
   answers([['Q1 dividends', /\$132\.72/, 132.72], ['H1 dividends', /first half|H1|2026/], ['how much O do i have', /30 shares of O/], ['o down how much', /\$136\.50/]]);
-  declines(['IRR', 'XIRR', 'CAGR of my account', 'what’s my IRR since november'], /yearly rates of return/);
+  for (const q of ['IRR', 'XIRR', 'CAGR of my account', 'what’s my IRR since november']) assert.match(said(q), /weighted.*(?:too short to turn into a yearly rate|a year)|saved snapshots/, q);
+  declines(['CAGR of nvda'], /for your whole account/);
   declines(['how much is my account in euros', 'how much I have in pesos'], /no exchange rates/);
-  declines(['how much do i have in bonds'], /bond funds/);
+  assert.match(said('how much do i have in bonds'), /^No bond funds among your holdings/);
   declines(['how much I have in american companies'], /which country/);
   for (const q of ['IRR', 'EOY balance', 'ZZQ', 'PDA, what are the stock prices', 'ZZQ of my account']) assert.doesNotMatch(said(q), /You don’t hold any/, q);
   assert.equal(said('do i own any RDDT'), 'You don’t hold any RDDT.');
