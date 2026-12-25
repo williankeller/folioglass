@@ -125,7 +125,7 @@ export function standsAlone(text, before, book) {
   return complete && !loose;
 }
 
-const POINTS_BACK = (s) => pointers(s).length > 0 || REFS.some(([k, re]) => !['first', 'second', 'count', 'one'].includes(k) && re.test(s)) || /\b(?:the lot|the two|both|all of it|he|she|they|instead|as well|too|also|then|there|same|ones?)\b/i.test(s);
+const POINTS_BACK = (s) => pointers(s).length > 0 || REFS.some(([k, re]) => !['first', 'second', 'count', 'one'].includes(k) && re.test(s)) || /\b(?:the lot|the two|both|all of it|he|she|they|instead|as well|too|also|then|there|same|ones?|parts?)\b/i.test(s);
 /**
  * Whether a question that was matched to a plain one (reader.js), in a
  * conversation, may be answered: when it takes nothing from the question before

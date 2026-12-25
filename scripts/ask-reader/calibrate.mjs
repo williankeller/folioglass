@@ -46,7 +46,7 @@ console.log(summary(pool)); console.log(table(pool, (r) => r.sure));
 const level = levelFor(pool, (r) => r.sure, goal);
 console.log(`Each fold at ${level.toFixed(3)}:`);
 for (const rows of folds) for (const who of new Set(rows.filter((r) => r.x.id).map((r) => r.x.who))) { const all = rows.filter((r) => r.x.who === who); const first = all.filter((r) => !r.x.f); const on = all.filter((r) => r.stage === 'matcher' && r.sure >= level); console.log(`  ${who}: ${on.length} answered, ${on.filter((r) => !r.right).length} wrong of ${all.length}; first questions read right ${((first.filter((r) => (r.stage === 'rules' || on.includes(r)) && r.right).length / first.length) * 100).toFixed(1)}%, by the rules alone ${((first.filter((r) => r.stage === 'rules' && r.right).length / first.length) * 100).toFixed(1)}%`); }
-const doubt = doubtLevels(pool, (r) => r.sure, Number(arg('lose', 0.003)));
+const doubt = doubtLevels(pool, (r) => r.sure, Number(arg('lose', 0.0015)));
 console.log('A second look at what the rules answer, from', doubt, secondLook(pool, (r) => r.sure, doubt));
 console.log('Weights:', judge.map((x) => x.toFixed(3)).join(' '));
 if (process.argv.includes('--show')) for (const r of pool.filter((r) => r.stage === 'matcher' && !r.right).sort((a, b) => b.sure - a.sure).slice(0, 150)) console.log(`${r.sure.toFixed(3)} [${r.x.who}${r.x.kind ? ` ${r.x.kind}` : ''}] "${r.x.text}"\n        ${r.x.id} -> ${r.question}`);

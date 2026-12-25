@@ -126,6 +126,32 @@ test('in a conversation: a whole question is answered, one that leans on the las
   useMatcher();
 });
 
+test('a second look: what the rules answered is only offered when something else was surely asked', () => {
+  const says = (question, sure) => useMatcher({ meta: { doubt: { other: 0.95 } }, isPlain: () => false, match: () => ({ status: sure >= 0.95 ? 'sure' : 'maybe', none: 0, list: [{ question, sure, no: null, carried: [] }] }) });
+  const q = 'how much cash do I have';
+  says('How much is my NVDA worth?', 0.99);
+  const r = calculate(q, book);
+  assert.equal(r.status, 'declined');
+  assert.equal(r.suggestions.length, 2);
+  assert.equal(calculate(r.suggestions[1], book, r.memory).status, 'answered', 'a tapped one is answered');
+  says('How much is my NVDA worth?', 0.9);
+  assert.equal(calculate(q, book).status, 'answered', 'not sure enough');
+  says('What percent of my account is cash?', 0.99);
+  assert.equal(calculate(q, book).status, 'answered', 'the same figure');
+  // Half an answer gives way to the whole one.
+  says('If VOO doubles what is my account worth?', 0.99);
+  assert.match(calculate("voo multiplies 2 fold, what's the account at", book).readAs ?? '', /VOO doubles/);
+  useMatcher();
+});
+
+test('sixty is no $60 to an account of $59,000, and a sum in small numbers is none', async () => {
+  await loadReader(async () => bytes());
+  const r = calculate('How much missing to sixty', book);
+  assert.equal(r.status, 'declined');
+  assert.ok(r.suggestions.some((x) => /60,000/.test(x)));
+  useMatcher();
+});
+
 test('no growth rate given: the answer says it counts on none', () => {
   useMatcher({ match: () => ({ status: 'sure', list: [{ question: 'If I add $500 a month at 0% a year how much in 5 years?', carried: [] }] }) });
   const r = calculate('chuck 500 in monthly blah 5 years blah', book);

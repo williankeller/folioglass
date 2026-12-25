@@ -38,13 +38,14 @@ const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 
 const WRITE = { USD: (s) => money(s.value), PRICE: (s) => money(s.value), PCT: (s) => `${s.value}%`, N: (s) => String(s.value), SHARES: (s) => String(s.value) };
 
 /** The places in a plain question: "{SYM2}" -> { key: 'SYM2', type: 'SYM' }. */
-export const placesOf = (canonical) => [...new Set([...canonical.matchAll(/\{([A-Z]+)(\d?)\}/g)].map((m) => m[0]))].map((s) => ({ key: s.slice(1, -1), type: s.replace(/[{}\d]/g, '') }));
+export const placesOf = (canonical) => [...new Set([...canonical.matchAll(/\{([A-Z]+)(\d?)\}/g)].map((m) => m[0]))].map((s) => ({ key: s.slice(1, -1), type: s.replace(/[{}\d]/g, ''), times: canonical.includes(`${s}x`) }));
 
 /** Every way to give each numbered place its own number from the question. */
 function pairings(places, nums) {
   if (!places.length) return [[]];
   const [p, ...rest] = places;
-  return nums.flatMap((n) => (ACCEPTS[p.type]?.includes(n.name) ? pairings(rest, nums.filter((x) => x !== n)).map((r) => [[p.key, n], ...r]) : []));
+  // "Quick two: ..." is no amount of money, and "up 5k" isn't 5,000 times as much.
+  return nums.flatMap((n) => (ACCEPTS[p.type]?.includes(n.name) && !(p.type === 'USD' && n.name === 'N' && n.value < 10) && !(p.times && n.value > 100) ? pairings(rest, nums.filter((x) => x !== n)).map((r) => [[p.key, n], ...r]) : []));
 }
 
 /** Whether a period is of the kind a plain question is about: `want` is its `time` in intents.json. */
@@ -123,6 +124,8 @@ export function written(intent, { fill }) {
     const slot = fill[key];
     const type = key.replace(/\d/, '');
     if (type !== 'TIME') return `${lead ?? ''}${WRITE[type] ? WRITE[type](slot) : slot.fill}`;
+    // "Up since yesterday" is today's change.
+    if (intent.time === 'past' && /^since yesterday$/i.test(slot.fill)) return 'today';
     if (slot.time?.kind === 'length') return `${lead ?? ''}${slot.fill}`;
     // "In {TIME}" with "in October"; "worth {TIME}" with "monday". The "in" of "came in" stays.
     if (LEADS.test(slot.fill)) return lead && /\bcame in \{TIME/.test(intent.canonical) && !/^in /i.test(slot.fill) ? `${lead}${slot.fill}` : slot.fill;
@@ -140,6 +143,15 @@ export const featuresOf = ({ p, next, none, other, agree, strange, said, carried
 const pointsOf = ({ cues }, text) => { if (!cues) return {}; const words = new Set(text.match(/[a-z]+/g) ?? []); return { noCue: !cues.mine.some((w) => words.has(w)), theirs: cues.theirs.some((w) => words.has(w)) }; };
 /** A question's form, whatever its holdings, numbers and periods are. */
 const shapeOf = (text) => text.toLowerCase().replace(/\{[A-Z]+\d?\}|\btoday\b/gi, '#').replace(/\b(?:since|before|after|until|by|between|next|every|in|on|over|for) #/g, '#').replace(/[^a-z#% ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** "How much missing to sixty", with $59,000 in the account: sixty thousand, more likely. */
+const ABOUT_ALL = new Set(['goal-gap', 'is-account-over', 'ever-over', 'days-over', 'price-for-account', 'rate-to-goal', 'time-to-goal', 'time-to-goal-growth', 'needed-rate', 'monthly-needed', 'monthly-needed-growth']);
+function inThousands(intent, fit) {
+  const key = Object.keys(fit.fill).filter((k) => /^USD/.test(k)).at(-1); // the sum to reach is the last one
+  const slot = ABOUT_ALL.has(intent.id) && fit.fill[key];
+  if (!slot || slot.name !== 'N' || slot.value >= 1000) return null;
+  return { ...fit, fill: { ...fit.fill, [key]: { ...slot, value: slot.value * 1000 } } };
+}
 
 /** Makes a matcher from an opened weights file. */
 export function makeMatcher(weights) {
@@ -196,12 +208,13 @@ export function makeMatcher(weights) {
       const intent = intents[i];
       const strange = turns.filter((w) => !intent.turns.has(w));
       const points = pointsOf(intent, read.text);
+      const larger = inThousands(intent, fit);
       const next = Math.max(...ranked.filter((x) => x.i !== i).map((x) => x.p));
       const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length, hard: strange.some((w) => HARD.has(w)), ...points, first: ranked[0].i === i, among: Math.min(p / ableShare, 1) });
       list.push({
-        id: intent.id, p, sure: sureness(x), features: x, question: written(intent, fit), carried: fit.carried, leans, timed: !!intent.timed,
+        id: intent.id, p, sure: sureness(x), features: x, question: written(intent, larger ?? fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
-        no: points.noCue && points.theirs ? 'means the opposite' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }
@@ -233,7 +246,7 @@ export const useMatcher = (m = null) => { matcher = m; loading = null; };
 
 /** Whether a question is one of the plain ones as it stands: the rules' answer needs no second look. */
 export const isPlain = (text, book) => !!matcher?.isPlain?.(text, book);
-/** The levels for doubting an answer the rules gave: { other, none }, or null without the weights. */
+/** How sure of another reading it has to be to doubt an answer the rules gave: { other }, or null without the weights. */
 export const doubtsOf = () => matcher?.meta?.doubt ?? null;
 
 /**

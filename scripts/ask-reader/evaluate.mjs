@@ -14,7 +14,7 @@ const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); 
 const show = process.argv.includes('--show');
 const file = arg('weights', 'extension/data/reader.bin');
 const weights = openWeights(bytesOf(file));
-const { judge, sure: level, doubt = { other: 1.01, none: 1.01 } } = weights.meta;
+const { judge, sure: level, doubt = { other: 1.01 } } = weights.meta;
 const pct = (a, b) => `${a} (${((a / Math.max(b, 1)) * 100).toFixed(1)}%)`;
 
 if (arg('held')) {

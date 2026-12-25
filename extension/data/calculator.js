@@ -632,23 +632,30 @@ export function sameAnswer(a, b) {
 const TWO_WAYS = 'I can read that in more than one way, so I’d rather check first.';
 /**
  * What the rules answered, unless the matcher (reader.js) is sure that something
- * else was asked, or nothing I can work out: then both readings are offered.
+ * else was asked: then both readings are offered. That it takes a question for one
+ * without an answer doesn't count: it cost more right answers than it stopped wrong ones.
  * Not for a question in plain words, a follow-up, or before the matcher is there.
  */
 function lookedAtTwice(r, text, book) {
   const limits = doubtsOf();
-  if (!limits || r.status !== 'answered' || r.readAs || r.leans || r.how) return r;
+  if (!limits || r.status === 'declined' || r.readAs || r.leans || r.how) return r;
+  // Half an answer, cut out of a question that is read whole after all: "In all, what did I lay out for the QQQM I still hold?"
+  const half = r.status === 'partial';
+  if (half && !r.parts.every((p) => p.status === 'answered' || ['unknown-words', 'unclear'].includes(p.code) && !p.id && !p.need)) return r;
   const quiet = quietly(book);
   const m = isPlain(text, quiet) ? null : matchQuestion(text, quiet);
   if (!m) return r;
   const ask = (q) => work(q, quiet, null);
   const [best] = m.list;
   const sure = best && !best.no && best.sure >= limits.other;
-  if (!(m.none >= limits.none) && !sure) return r;
-  const other = sure ? ask(best.question) : null;
-  if (other && sameAnswer(r, other)) return r;
-  const mine = plainer(text, r, quiet, ask);
-  const questions = [...new Set([...(other && (other.status !== 'declined' || other.need) ? [best.question] : []), spelled(mine)])];
+  if (!sure || (!half && /\bsince yesterday\b/i.test(text))) return r; // since yesterday, or today: nearly the same
+  const other = ask(best.question);
+  if (sameAnswer(half ? { parts: r.parts.filter((p) => p.status === 'answered') } : r, other)) return r;
+  const whole = half && m.status === 'sure' ? matched(m, r, book, [best.question]) : null;
+  if (whole) return whole;
+  // Only worth asking when the other reading can be worked out.
+  if (other.status === 'declined' && !other.need) return r;
+  const questions = [...new Set([best.question, spelled(plainer(text, r, quiet, ask))])];
   return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', TWO_WAYS), suggestions: questions, offered: true }], suggestions: questions, offered: true, twice: true, question: r.question, need: null, memory: null, leans: true };
 }
 
@@ -715,15 +722,8 @@ function answerAs(question, book, memory) {
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
   const cut = match?.status !== 'sure' ? withoutUnknown(question, r, book, memory, ask) : null;
   if (cut) return cut;
-  if (match?.status === 'sure') {
-    const readAs = match.list[0].question;
-    const known = work(readAs, book, null);
-    // Answered, or declined for a reason of its own: a page to read first, a day before the first one saved.
-    if (known.status !== 'declined' || !known.parts.some((p) => p.code === 'unknown-words' || (p.code === 'unclear' && !p.id))) {
-      const flat = /\bat 0% a year\b/.test(readAs) ? ['You gave no yearly rate, so this counts on no growth at all.'] : [];
-      return { ...known, question: r.question, readAs, meant, match: match.list[0], parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
-    }
-  }
+  const known = match?.status === 'sure' ? matched(match, r, book, meant) : null;
+  if (known) return known;
   const parts = r.parts.map(({ open, ...p }) => {
     if (p.status !== 'declined') return p;
     if (meant.length) return { ...p, suggestions: meant };
@@ -731,6 +731,16 @@ function answerAs(question, book, memory) {
     return list.length ? { ...p, suggestions: list } : p;
   });
   return { ...r, parts, meant, match: match?.list[0], suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
+}
+
+/** The answer to the plain question a wording was matched to (reader.js), or null when the rules can't read that either. */
+function matched(match, r, book, meant = []) {
+  const readAs = match.list[0].question;
+  const known = work(readAs, book, null);
+  // Answered, or declined for a reason of its own: a page to read first, a day before the first one saved.
+  if (known.status === 'declined' && known.parts.some((p) => p.code === 'unknown-words' || (p.code === 'unclear' && !p.id))) return null;
+  const flat = /\bat 0% a year\b/.test(readAs) ? ['You gave no yearly rate, so this counts on no growth at all.'] : [];
+  return { ...known, question: r.question, readAs, meant, match: match.list[0], parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
 }
 
 /**

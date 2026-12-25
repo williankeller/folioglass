@@ -18,7 +18,7 @@ export const saysOf = (r) => (r && r.status !== 'declined' ? JSON.stringify(r.pa
  */
 export function runAll(weightsFile, held) {
   const weights = openWeights(bytesOf(weightsFile));
-  const open = makeMatcher({ ...weights, meta: { ...weights.meta, sure: 0, maybe: 0 } });
+  const open = makeMatcher({ ...weights, meta: { ...weights.meta, sure: 0, maybe: 0, doubt: { other: 0 } } });
   const by = new Map(open.intents.map((x) => [x.id, x]));
   const said = new Map();
   const plainAnswer = (q) => { if (!said.has(q)) said.set(q, calculate(q, book)); return said.get(q); };
@@ -35,14 +35,16 @@ export function runAll(weightsFile, held) {
     const alone = calculate(x.text, book, frame);
     useMatcher(open);
     const m = matchQuestion(x.text, book, frame);
-    if (alone.status !== 'declined') {
+    const all = calculate(x.text, book, frame);
+    // Half an answer by the rules, which a sure match takes the place of.
+    const half = alone.status === 'partial' && !!all.readAs;
+    if (alone.status !== 'declined' && !half) {
       useMatcher(null);
       const [best] = m?.list ?? [];
       // What a second look would have to go on: what the matcher takes it for, and whether that comes to the same.
       const look = m && !x.about && alone.status === 'answered' ? { plain: open.isPlain(x.text, book), none: m.none, ...(best ? { id: best.id, no: best.no, question: best.question, features: best.features, same: sameAnswer(alone, plainAnswer(best.question)) } : {}) } : null;
       return { x, stage: 'rules', look, exact: want !== null && saysOf(alone) === want, right: !!x.id && want !== null && (saysOf(alone) === want || sameAnswer(alone, wanted)), unknown: !!x.id && want === null, says: alone.parts.find((p) => p.status === 'answered').headline };
     }
-    const all = calculate(x.text, book, frame);
     useMatcher(null);
     const list = m?.list ?? [];
     const row = { x, offeredOnly: !!all.offered, list: list.map((c) => ({ id: c.id, question: c.question })), top: list[0]?.id === x.id, top3: list.slice(0, 3).some((c) => c.id === x.id), offered: all.status === 'declined' && list.slice(0, 3).some((c) => c.id === x.id && plainAnswer(c.question).status !== 'declined'), suggests: (all.suggestions ?? []).length > 0 };
@@ -50,7 +52,7 @@ export function runAll(weightsFile, held) {
     if (!all.readAs && wanted && wanted.status === 'declined' && wanted.parts[0].id && wanted.parts[0].reason === alone.parts[0].reason) return { ...row, stage: 'no', told: true, why: 'read by the rules, and there is no number' };
     if (!all.readAs) return { ...row, stage: 'no', why: !m ? 'blocked' : !list.length ? 'no slots fit' : list[0].no ?? (all.offered ? 'a follow-up, only offered' : 'the rules refuse it, or its plain question') };
     const best = all.match;
-    return { ...row, stage: 'matcher', id: best.id, question: all.readAs, features: best.features, p: best.p, right: !!x.id && (best.id === x.id || (want !== null && saysOf(all) === want)),
+    return { ...row, stage: 'matcher', half, id: best.id, question: all.readAs, features: best.features, p: best.p, right: !!x.id && (best.id === x.id || (want !== null && saysOf(all) === want)),
       // Whether the numbers that come out are those of the plain question; and whether numbers came out at all, or a reason why there are none.
       same: want !== null && saysOf(all) === want, numbers: all.status !== 'declined', compared: want !== null };
   });
@@ -78,23 +80,20 @@ Not answered, however sure: ${Object.entries(why).sort((a, b) => b[1] - a[1]).ma
 }
 /**
  * A second look at what the rules answered (lookedAtTwice in calculator.js).
- * levels: { other, none }. Returns how many right answers it takes away, and
+ * levels: { other }. Returns how many right answers it takes away, and
  * how many of the others: { right, lost, wrong, caught, none, stopped }.
  */
 export function secondLook(rows, sure, levels) {
   const on = rows.filter((r) => r.stage === 'rules' && r.look && !r.unknown);
-  const doubted = (r) => !r.look.plain && (r.look.none >= levels.none || (r.look.features && !r.look.no && sure(r.look) >= levels.other)) && !(r.look.same && r.look.none < levels.none);
+  const doubted = (r) => !r.look.plain && r.look.features && !r.look.no && !r.look.same && sure(r.look) >= levels.other;
   const count = (list) => [list.length, list.filter(doubted).length];
   const [[right, lost], [wrong, caught], [none, stopped]] = [on.filter((r) => r.right), on.filter((r) => !r.right && r.x.id), on.filter((r) => !r.x.id)].map(count);
   return { right, lost, wrong, caught, none, stopped };
 }
-/** The lowest levels for a second look that cost at most `most` of the right answers. */
+/** The lowest level for a second look that costs at most `most` of the right answers. */
 export function doubtLevels(rows, sure, most) {
   const steps = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98, 1.01];
-  const ok = (l) => { const { right, lost } = secondLook(rows, sure, l); return lost <= most * right; };
-  const other = steps.find((x) => ok({ other: x, none: 1.01 })) ?? 1.01;
-  const none = steps.find((x) => { const { lost } = secondLook(rows, sure, { other: 1.01, none: x }); return lost <= (most / 2) * secondLook(rows, sure, { other: 1.01, none: x }).right; }) ?? 1.01;
-  return { other, none };
+  return { other: steps.find((x) => { const { right, lost } = secondLook(rows, sure, { other: x }); return lost <= most * right; }) ?? 1.01 };
 }
 /** The lowest level at which wrong answers are at most `goal` of all wordings. */
 export function levelFor(rows, sure, goal) {
