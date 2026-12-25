@@ -170,7 +170,60 @@ export function moneyIn(q, book) {
   const [put, got] = [sum(items.filter((a) => a.kind === 'deposit')), sum(items.filter((a) => ['dividend', 'interest', 'lending'].includes(a.kind)))];
   const left = time.calendarTo > book.now ? remaining(book, null, time.calendarTo) : null;
   const more = left?.total ? ` About ${money(left.total)} more in dividends is expected by ${day(time.calendarTo)}.` : '';
-  return { headline: `${money(put + got)} came in ${time.when}: ${money(put)} you deposited and ${money(got)} in dividends, interest and stock lending.${more}`, values: [usd('In all', put + got), usd('Deposits', put), usd('Income', got), ...(more ? [usd('Still expected', left.total)] : [])], steps: list(items.filter((a) => ['deposit', 'dividend', 'interest', 'lending'].includes(a.kind)).sort(newest), saysOf), notes: ['What you sold isn’t counted: that money was already in the account.', ...periodNotes(book, time)], source: historySource(book), assumed: !!time.assumed };
+  return { headline: `${put + got ? `${money(put + got)} came in ${time.when}: ${money(put)} you deposited and ${money(got)} in dividends, interest and stock lending` : `Nothing came in ${time.when}: no deposit, dividend, interest or stock lending`}.${more}`, values: [usd('In all', put + got), usd('Deposits', put), usd('Income', got), ...(more ? [usd('Still expected', left.total)] : [])], steps: list(items.filter((a) => ['deposit', 'dividend', 'interest', 'lending'].includes(a.kind)).sort(newest), saysOf), notes: ['What you sold isn’t counted: that money was already in the account.', ...periodNotes(book, time)], source: historySource(book), assumed: !!time.assumed };
+}
+
+/** "Money in and out this year", "cash flow": what came in, what went out, and the difference. */
+export function inAndOut(q, book) {
+  const time = periodOf(q, book);
+  const items = onRecord(book, time, `money in and out ${time.when}`);
+  const of = (...kinds) => sum(items.filter((a) => kinds.includes(a.kind)));
+  const [put, got, out] = [of('deposit'), of('dividend', 'interest', 'lending'), of('withdrawal')];
+  const net = r2(put + got - out);
+  return { headline: `${cap(time.when)}, ${money(put + got)} came in (${money(put)} you deposited and ${money(got)} in dividends, interest and stock lending) and ${out ? `${money(out)} went out` : 'nothing went out'}. That’s ${signed(net)} net.`, values: [usd('In', put + got), usd('Out', out), usd('Net', net), usd('Deposits', put), usd('Income', got), usd('Net deposits', put - out)], steps: list(items.filter((a) => ['deposit', 'withdrawal', 'dividend', 'interest', 'lending'].includes(a.kind)).sort(newest), saysOf), notes: ['Buys and sales aren’t counted: that money stays in the account.', ...periodNotes(book, time)], source: historySource(book), assumed: !!time.assumed };
+}
+
+/** "Which months did I miss a deposit", "did I deposit every month", "how many months did I add money". */
+export function depositMonths(q, book) {
+  const kind = q.has('WITHDRAW') ? 'withdrawal' : 'deposit';
+  const time = periodOf(q, book);
+  const items = onRecord(book, time, `your ${FLOWS[kind].what} ${time.when}`).filter((a) => a.kind === kind);
+  const rows = byMonth(items, time, book.now);
+  const [some, none] = [rows.filter((r) => r.total > 0), rows.filter((r) => !r.total)];
+  const name = (xs) => joinAnd(xs.map((r) => `${r.month}${r.cut ? ` (${r.cut})` : ''}`));
+  const base = { steps: rows.map((r) => `${r.month}${r.cut ? ` (${r.cut})` : ''}: ${money(r.total)}`), notes: periodNotes(book, time), source: historySource(book), assumed: !!time.assumed };
+  if (q.has('STREAK')) {
+    const runs = [];
+    for (const r of rows) { if (!r.total) { runs.push([]); continue; } if (!runs.length) runs.push([]); runs.at(-1).push(r); }
+    const best = runs.reduce((a, b) => (b.length > a.length ? b : a), []);
+    const now = runs.at(-1) ?? [];
+    return { ...base, headline: `${now.length ? `You’ve made a ${FLOWS[kind].one} ${plural(now.length, 'month')} in a row, since ${now[0].month}` : `There’s no ${FLOWS[kind].one} this month yet`}.${best.length > now.length ? ` The longest run ${time.when} was ${plural(best.length, 'month')}: ${best[0].month} to ${best.at(-1).month}.` : ''}`, values: [num('Months in a row', now.length), num('Longest run', best.length)] };
+  }
+  if (q.has('HOWOFTEN')) {
+    const n = items.length;
+    const days = daysApart(time.from, Math.min(time.to, book.now)) + 1;
+    return { ...base, headline: n ? `You made ${plural(n, FLOWS[kind].one)} ${time.when}, one every ${plural(Math.round(days / n), 'day')} on average, in ${some.length} of the ${rows.length} months.` : `${FLOWS[kind].none()} ${time.when}.`, values: [num('Count', n), num('Days between', n ? days / n : 0), num('Months with', some.length)] };
+  }
+  const missed = q.has('MISS', 'NOT');
+  const every = !missed && YES_NO.test(q.text);
+  const yes = !YES_NO.test(q.text) ? '' : (missed ? none.length > 0 : none.length === 0) ? 'Yes. ' : 'No. ';
+  const one = FLOWS[kind].one;
+  const lead = missed || every ? (none.length ? `${none.length} of the ${rows.length} months ${time.when} had no ${one}: ${name(none)}.` : `Every month ${time.when} had a ${one}.`) : `${some.length} of the ${rows.length} months ${time.when} had a ${one}: ${name(some)}.`;
+  return { headline: `${yes}${lead}${missed || every ? (some.length && none.length ? ` The other ${some.length} did.` : '') : none.length ? ` ${none.length} had none.` : ''}`, values: [num('Months without', none.length), num('Months with', some.length), num('Months', rows.length)], ...base };
+}
+
+/** "When did I take out the 300", "did I deposit 1,000 in September": the item of that amount. */
+export function ofAmount(q, book) {
+  const kind = q.has('WITHDRAW') ? 'withdrawal' : q.has('DEPOSIT', 'COST') ? 'deposit' : q.has('INTEREST') ? 'interest' : 'dividend';
+  const { one } = FLOWS[kind];
+  const n = q.nums[0].v;
+  const time = q.time ? periodOf(q, book) : { ...onAll(book), assumed: false };
+  const all = onRecord(book, time, `your ${FLOWS[kind].what} ${time.when}`).filter((a) => a.kind === kind).sort(newest);
+  const hits = all.filter((a) => Math.abs(a.amount - n) < 0.005 || (Number.isInteger(n) && Math.trunc(a.amount) === n));
+  const about = { notes: periodNotes(book, time), source: historySource(book) };
+  const others = all.length ? ` What I do see: ${list(all, itemLine(kind), 5).join('; ')}.` : '';
+  if (!hits.length) return { headline: `${YES_NO.test(q.text) ? 'No: ' : ''}I don’t see a ${one} of ${money(n)} ${time.when}.${others}`, values: [num('Found', 0)], steps: all.map(itemLine(kind)), ...about };
+  return { headline: `${YES_NO.test(q.text) ? 'Yes: ' : ''}${hits.length === 1 ? `Your ${money(hits[0].amount)} ${one}${kind === 'dividend' ? ` from ${nameOf(hits[0])}` : ''} was on ${day(hits[0].date)}, ${daysApart(hits[0].date, book.now) ? `${plural(daysApart(hits[0].date, book.now), 'day')} ago` : 'today'}.` : `${plural(hits.length, one)} of ${money(n)} ${time.when}: ${joinAnd(hits.map((h) => day(h.date)))}.`}`, values: hits.flatMap((h) => [date(cap(one), h.date), usd(cap(one), h.amount)]), steps: hits.map(itemLine(kind)), ...about };
 }
 
 export function netDeposits(q, book) {

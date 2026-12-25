@@ -207,14 +207,30 @@ export function howOften(q, book) {
 
 // ---- Dividends and income, cut other ways --------------------------------------------------
 
-/** "Interest and dividends together": the kinds named, each and added up. */
+/** Kinds of money on the History page a question can name: [tag, kind, name, how it's said, 1 in or -1 out or 0 for what only changes hands]. */
+export const KINDS = [['DEPOSIT', 'deposit', 'deposits', 1], ['WITHDRAW', 'withdrawal', 'withdrawals', -1], ['DIVIDEND', 'dividend', 'dividends', 1], ['INTEREST', 'interest', 'interest', 1], ['LENDING', 'lending', 'stock lending', 1], ['BUY', 'buy', 'buys', 0], ['SELL', 'sell', 'sales', 0]];
+/** "Dividends and deposits this month", "interest and dividends together": the kinds named, each and added up. */
 export function incomeKinds(q, book) {
   needDetails(book, 'your income');
   const time = periodOf(q, book);
   const items = onRecord(book, time, `your income ${time.when}`);
-  const rows = [['DIVIDEND', 'dividend', 'dividends'], ['INTEREST', 'interest', 'interest'], ['LENDING', 'lending', 'stock lending']].filter(([t]) => q.has(t)).map(([, k, name]) => ({ name, items: items.filter((a) => a.kind === k) }));
+  const rows = KINDS.filter(([t]) => q.has(t)).map(([tag, k, name, sign]) => ({ tag, name, sign, items: items.filter((a) => a.kind === k) }));
+  if (rows.some((r) => ['deposits', 'withdrawals', 'buys', 'sales'].includes(r.name))) return moneyKinds(q, book, time, rows);
   const total = sum(rows.flatMap((r) => r.items));
   return { headline: `You received ${joinAnd(rows.map((r) => `${money(sum(r.items))} in ${r.name}`))} ${time.when}: ${money(total)} together.`, values: [usd('Together', total), ...rows.map((r) => usd(cap(r.name), sum(r.items)))], steps: [...rows.map((r) => `${cap(r.name)}: ${plural(r.items.length, 'payment')}, ${money(sum(r.items))}`), `Added up: ${money(total)}`], ...pastBase(book, time) };
+}
+
+/** The same with deposits, withdrawals or trades among them: added up only when they all came in. */
+function moneyKinds(q, book, time, rows) {
+  const each = rows.map((r) => ({ ...r, v: sum(r.items) })).sort((a, b) => q.tokens.findIndex((t) => t.tag === a.tag) - q.tokens.findIndex((t) => t.tag === b.tag));
+  const said = joinAnd(each.map((r) => `${money(r.v)} ${r.sign > 0 && r.name !== 'deposits' ? `in ${r.name}` : `of ${r.name}`}`));
+  const total = sum(each.map((r) => ({ amount: r.v })));
+  const allIn = each.every((r) => r.sign > 0);
+  const [a, b] = each;
+  const more = each.length === 2 && q.has('MORE', 'LESS', 'THAN', 'DIFF');
+  const yes = more && YES_NO.test(q.text) && q.has('MORE', 'LESS') ? ((a.v - b.v) * (q.has('MORE') ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
+  const or = /\bor\b/i.test(q.text) ? '' : yes;
+  return { headline: `${or}${cap(time.when)}: ${said}.${more ? ` ${cap(a.v >= b.v ? a.name : b.name)} ${/s$/.test(a.v >= b.v ? a.name : b.name) ? 'were' : 'was'} ${money(Math.abs(a.v - b.v))} more.` : allIn ? ` That’s ${money(total)} together.` : ''}`, values: [...(allIn ? [usd('Together', total)] : []), ...each.map((r) => usd(cap(r.name), r.v)), ...(more ? [usd('Difference', a.v - b.v)] : [])], steps: each.map((r) => `${cap(r.name)}: ${r.items.length}, ${money(r.v)}`), ...pastBase(book, time) };
 }
 
 /** The items of one ticker or one group. */

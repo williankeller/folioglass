@@ -224,6 +224,15 @@ export const MORE_CONCEPTS = [
   ['WHEN', 'days until|days till|how many days until|how many days till|how long till|weeks until'],
   ['WASH', 'wash sale violation|wash sale violations|triggered a wash sale|triggered any wash sales|trigger a wash sale'],
   ['HARVEST', 'tax loss harvest candidates|tax loss harvesting candidates|harvesting candidates'],
+  ['DRAWDOWN', 'current drawdown|the current drawdown|drawdown|drawdowns|draw down|draw downs|peak to trough|peak-to-trough|peak to trough drop|peak to trough loss|drop from a high|drop from a peak|fall from a high|fall from a peak'],
+  ['FALL', 'fallen'],
+  ['PEAK', 'new high|a new high|new highs|at all time high|at all time highs|at all-time high|a record|record highs|new record|a new record'],
+  ['STREAK', 'current streak|consecutively'],
+  ['WITHDRAW', 'take anything out|took anything out|taken anything out|take something out|pull anything out|pulled anything out|take out anything|taken out anything|anything out'],
+  ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
+  ['MISS', 'miss|missed|skip|skipped'],
+  ['REACHES', 'how far back'],
+  ['AVG', 'typical|typically'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 

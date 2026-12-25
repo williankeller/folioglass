@@ -1,0 +1,108 @@
+// Puts questions about what happened in the words Ask's calculator reads: a
+// period in shorthand ("nvda 1 month", "grew in 30 days"), money in and out
+// ("did we take anything out"), and trades ("the last NVDA lot"). Like
+// calc-phrase.js, a rule only matches where the meaning is certain, and what
+// isn't matched stays as it was written. Pure functions, no browser APIs.
+
+const N = '(\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)';
+const UNIT = { d: 'day', w: 'week', wk: 'week', m: 'month', mo: 'month', y: 'year', yr: 'year' };
+const unitOf = (u) => { const s = u.toLowerCase().replace(/s$/, ''); return UNIT[s] ?? s; };
+/** "Last 3 months", "last month" as thirty days: the shape calc-time.js reads as counting back from today. */
+const back = (n, u) => `the last ${/^(?:an?|one)$/i.test(n) ? 1 : n} ${unitOf(u)}${/^(?:an?|one|1)$/i.test(n) ? '' : 's'}`;
+
+/** Asks about something that has already been: not a plan, a what-if or a usual amount. */
+const HAPPENED = /\b(?:did|has|have|was|were|grew|grown|gained|increased|went|made|lost|growth|changed)\b/i;
+const NOT_YET = /\b(?:will|if|would|can|could|should|might|do i|does|need|ever|average|avg|every|each|most|biggest|largest|best|worst|highest|lowest|longest)\b/i;
+
+const LAST = '(last|latest|most recent|previous|first)';
+const TRADE = '(buy|purchase|trade|sale|sell|order)';
+/** One or two words that can name a holding. */
+const NAME = '((?!(?:my|the|a|an|of|i|we|for|in|on|single|one)\\b)[a-z&.$-]+(?: (?!(?:my|the|a|an|of|i|we|for|in|on)\\b)[a-z&.-]+)?)';
+const TOLD = /\b(?:dividends?|divs?|income|payouts?)\b/i;
+
+const NOUN_OF = { bought: 'buy', purchased: 'buy', added: 'buy', buying: 'buy', adding: 'buy', sold: 'sale', selling: 'sale', traded: 'trade', trading: 'trade', deposited: 'deposit', withdrew: 'withdrawal' };
+
+const RULES = [
+  [/\bhow many (money|cash|dollars)\b/gi, 'how much $1'],
+
+  [/\bhow many (?:percent|%)(?= )/gi, 'what percent'],
+  [/\bhow far back (?:do|does|did|is|are|can) .*\b(?:go|goes|going|have|start|starts|reach|see|know)\b.*$/gi, 'how far back'],
+  [/\bhow much (was|is) in there\b/gi, 'how much $1 in my account'],
+
+  // ---- Periods ----
+  // "How much has my account grown in 30 days", "in one month": counting back from today.
+  [new RegExp(`\\b(?:in|over|for) (?:a period of )?${N} (days?|weeks?|months?|years?)(?=\\s*[?.!]*$| (?:for|on|of|with|did|has|have)\\b)`, 'gi'), (w, n, u, ...rest) => { const s = rest.at(-1); return HAPPENED.test(s) && !NOT_YET.test(s) && !(unitOf(u) === 'day' && /^(?:an?|one|1)$/i.test(n)) ? `in ${back(n, u)}` : w; }],
+  [new RegExp(`^(\\W*(?:my )?(?:account|portfolio|total|overall|balance)?(?: |^)(?:growth|gains?|returns?|change|performance|p&l|pnl|profit)(?: (?:in|on|of) (?:my )?(?:account|portfolio))?) ${N} (days?|weeks?|months?|years?)(?=\\s*[?.!]*$)`, 'i'), (_, s, n, u) => `${s} in ${back(n, u)}`],
+  [/^(\W*)(\d{1,2}) ?(d|w|m|mo|y|yr) (returns?|change|performance|gains?|p&l|pnl|growth|move)(?=\s*[?.!]*$)/i, (_, a, n, u, what) => `${a}${what} in ${back(n, u)}`],
+  // "What did I start the month with", "where did we end November".
+  [/\b(?:what|how much|where) did (?:i|we|my (?:account|balance|portfolio)|it) (start|begin|open|end|close|finish) (?:off )?(?:the )?((?:this |last )?(?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?: 20\d\d)?)(?: (?:with|at|on))?(?=\s*[?.!]*$)/gi, (_, v, p) => `how much did i have at the ${/^(?:start|begin|open)/i.test(v) ? 'start' : 'end'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
+  [/\b(opening|starting|beginning|closing|ending) (balance|value|account value|account balance)(?: (?:of|for|in|on))? (?:the )?((?:this |last )?(?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?: 20\d\d)?)(?=\s*[?.!]*$)/gi, (_, v, what, p) => `${what} at the ${/^(?:clos|end)/i.test(v) ? 'end' : 'start'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
+  [/\bwhen (?:the )?((?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*) (started|began|ended|finished)\b/gi, (_, p, v) => `at the ${/^(?:start|beg)/i.test(v) ? 'start' : 'end'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
+
+  // ---- Highs, days ----
+  [/\b(?:from|below|under|off|at|near|to) (?:my|its|the|our) (?:very )?top(?=\s*[?.!]*$)/gi, (w) => w.replace(/top$/i, 'peak')],
+  [/\bhow close (am i|are we|is my (?:account|portfolio|balance)|is it|to)(?: to)? (?=(?:being )?(?:back )?(?:at |to )?(?:my|its|our|the|an?) (?:[a-z-]+ )*(?:highs?|peak|record|ath|high point)\b|ath\b)/gi, (_, who) => (/^to$/i.test(who) ? 'how far from ' : `how far ${who} from `)],
+  [/\b((?:\d+|two|three|four|five|six|seven) days) (?:running|on end|consecutively|back to back)\b/gi, '$1 in a row'],
+  [/\b(\d+|two|three|four|five|six|seven) (?:straight|consecutive) (up |down |red |green |losing |winning )?days\b/gi, (_, n, side) => `${side ?? ''}${n} days in a row`],
+  [/\b(\d+|two|three|four|five|six|seven) (up|down|red|green|losing|winning) days (?:in a row|straight|running)\b/gi, '$2 $1 days in a row'],
+
+  // ---- Which one did better, with nothing to compare it with: the best ----
+  [/^(\W*(?:so |and )?(?:which|what|who)\b(?!.*(?:\b(?:than|or|vs\.?|versus|will|would|should|could|to (?:buy|own|have|hold)|if|or worse|or better|month|week|day|quarter|year) (?:did|was|is|were)\b|\b(?:than|or|vs\.?|versus|will|would|should|could|fees?|if)\b|\bbetter (?:for|to|buy|choice|off)\b)).*?)\b(better|worse|more|less)\b(?=.*\b(?:today|yesterday|this|last|past|since|in|week|month|year|quarter)\b)/i, (w, s, x) => (/\b(?:did|do|doing|done|perform\w*|went|gone|is|are|was|were|has|up|down|gained|lost|made|rose|fell|moved)\s*(?:the )?$/i.test(s) && (/^(?:better|worse)$/i.test(x) || /\b(?:up|down|gained|lost|made|rose|fell|moved|dropped)\s*$/i.test(s)) && !/\bhow (?:much|many)\b/i.test(s) ? `${s}${{ better: 'best', worse: 'worst', more: 'the most', less: 'the least' }[x.toLowerCase()]}` : w)],
+
+  // ---- Money in and out ----
+  [/\b(?:come|came|coming|gone|went|go) in ?to (?:my|the|our|this) (?:robinhood )?(?:account|portfolio|robinhood)\b/gi, 'came in'],
+  [/^(\W*)(?:(?:did|has|have) )?(?:any|anything|any money|some money|any cash) (?:come|came) in\b/i, '$1how much money came in'],
+  [/\b(?:all (?:of )?|how much )?(?:the )?(?:money|cash)(?: that| which)? (?:has |have )?(?:came|come) in\b/gi, 'how much money came in'],
+  [/\b(?:total|all|all the) (?:money|cash) in (?=(?:this|last|so far|since|today|yesterday)\b)/gi, 'how much money came in '],
+  [/\bnet (?:money|cash) in\b/gi, 'net deposits'],
+  [/\b(?:money|cash)? ?(?:(?:that|which) )?(?:has |have )?(?:left|gone out of|went out of|came out of) (?:my|the|our) (?:account|portfolio)\b/gi, ' withdrawn'],
+  [/\b(?:how much|what) (?:money |cash )?(?:has |have )?(?:went|gone|came|come) out\b(?! (?:to|on|for))/gi, 'how much was withdrawn'],
+  [/\b(?:how much|what) (?:money |cash )?(?:has |have )?(?:went|gone) in\b(?! (?:to|on|for)\b)(?! and\b)/gi, 'how much came in'],
+  [/\b(?:put|putting|added|deposited|moved)(?: money)? in(?:to it)? and (?:take|took|taken|taking|pull|pulled)(?: money)? out\b/gi, 'money in and out'],
+  [/\b(?:what |how much )?(?:money |cash )?(?:has |have )?(?:went|gone|going|came|come|comes) in and (?:what |how much )?(?:has |have )?(?:went |gone |going |came |come |comes )?out\b/gi, 'money in and out'],
+  // "I sent how much in December": money sent here is a deposit. "To my friend" isn't.
+  [/\b(how much|what|total|how many times|when)( money| cash)?( did| have| has| was| were)?( i| we)?( last)? (?:sent|send|transferred|transfer|wired|wire|move|moved)( money| cash| funds)?(?: (?:over|in|here))?( ?(?:in)?to (?:my |the |this |our )?(?:robinhood|account|robinhood account))?(?=\s*(?:[?.!]*$|(?:this|last|in|on|since|today|yesterday|so far|during|over)\b))(?!.* (?:from|out)\b)/gi, (w, a, m1, did, i, last, m2, to) => ((i || /was|were/i.test(did ?? '')) && (!/\bmoved?\b/i.test(w) || m1 || m2 || to) ? `${a}${m1 ?? ''}${did ?? ''}${i ?? ''}${last ?? ''} ${did && /did/i.test(did) ? 'deposit' : 'deposited'}` : w)],
+  [/\b(?:i|we) (?:sent|transferred|wired|moved) (how much)(?: money| cash)?\b/gi, '$1 did i deposit'],
+  [/\b(?:money|cash) (?:sent|transferred|wired|moved)(?: ?(?:in)?to (?:my |the |our )?(?:robinhood|account))?(?=\s*(?:[?.!]*$|(?:this|last|in|since|today|yesterday)\b))/gi, 'deposits'],
+  [/\bi (?:sent|transferred|wired|moved)(?: in)?(?=\s*(?:[?.!]*$|(?:this|last|in|since|today|yesterday)\b))/gi, 'i deposited'],
+  [/\blast (?:transfer|bank transfer)(?= in\b|\s*[?.!]*$)( in)?/gi, 'last deposit'],
+  [/\bwhat did (i|we) add to (?=(?:the|my|our) account\b)/gi, 'how much did $1 deposit in '],
+
+  [/\b(?:miss|missed|skip|skipped) (?:a|any|some) months?(?: of)?(?: (?:deposits?|depositing|contributions?|contributing))?\b/gi, 'miss deposit months'],
+  [/\b(?:was|were|is) there (?:a|any) months? (?:that |when |where |in which )?(?:i|we) (?:didn't|did not|didnt|never) (?:deposit|deposited|contribute|add(?:ed)? money|put money in|add anything)\b/gi, 'did i miss deposit months'],
+
+  [/\b(?:where|what) did (?:i|we) spend (?:the )?most(?: of my)?(?: money)?(?: on)?\b/gi, 'what was my biggest buy'],
+  [/\bwhat (?:has|have) my (income|dividends?) been(?: like)?\b/gi, 'how much $1 did i get'],
+  [/\bover last year\b(?! (?:to|than|vs))/gi, 'over the last year'],
+
+  // ---- Trades ----
+  [/\bon (?:the )?(last|latest|most recent) (?:thing|stock|one|shares?|holding) (?:i|we)(?: have|'ve)? (?:bought|purchased|got)\b/gi, 'on my $1 buy'],
+  [/\b(?:what|which) price did (i|we) (?:get|pay for) ([a-z.]+) (?:at |for )?(?:the )?last time\b/gi, 'at what price did $1 last buy $2'],
+  [/(?<!\b(?:last|latest|first|recent|average|avg) )\bmy ([a-z.]+) (?:buy|buying) price\b/gi, 'my $1 average cost'],
+  // "The last NVDA lot" is the last buy; "tax lots" are something else.
+  [new RegExp(`\\b${LAST} (?:${NAME} )?lots?\\b(?! of (?:land|money))`, 'gi'), (w, l, name) => (/\btax\b/i.test(w) ? w : `${l} ${name ? `${name} ` : ''}buy`)],
+  // "Since my last NVDA buy", "before the last AAPL sale".
+  [new RegExp(`\\b(since|before|after) (?:my |the )?${LAST} ${NAME} ${TRADE}\\b`, 'gi'), (w, s, l, name, t) => (/\b(?:last|latest|recent)$/i.test(name) ? w : `${s} my ${l} ${t} of ${name}`)],
+  [/\b(since|before) (?:i|we) (?:last|most recently) (bought|sold|traded|purchased|added|deposited|withdrew)(?: more| some| to)?( it| them| that| money)?\b(?= (?!(?:how|what|is|did|has|have|am|was|this|and|up|down|in|on)\b)[a-z.]+)?/gi, (w, s, v, it, at, all) => `${s} my last ${NOUN_OF[v.toLowerCase()]}${/^ (?!(?:how|what|is|did|has|have|am|was|this|and|up|down|in|on)\b)[a-z]/i.test(all.slice(at + w.length)) ? ' of' : ''}`],
+  // "How many did I have before I sold", "before buying more".
+  [/\bbefore (?:(?:i|we) )?(bought|sold|traded|purchased|added|buying|selling|adding|trading)(?: more| some| to| any)?( it| them| that)?\b/gi, (w, v, it, at, all) => (/\b(?:did|had|was|were)\b/i.test(all) && !/\b(?:if|should|would|will)\b/i.test(all) ? `before my last ${NOUN_OF[v.toLowerCase()]}${/^ (?!(?:how|what|is|did|has|have|am|was|this|and)\b)[a-z]/i.test(all.slice(at + w.length)) ? ' of' : ''}` : w)],
+  [/\bbefore (?:the |my )?(?:last |latest |most recent )?(buy|sale|purchase|trade|deposit)\b/gi, 'before my last $1'],
+  [/\b(?:my |the |our )?([a-z.]+) (?:purchase|buy|buying|bought) prices\b/gi, 'list my $1 buys'],
+  [/\b(sale|sold|sell|selling) prices\b/gi, '$1 price'],
+  [/\b(price|cost|paid)\b(.*) for (?:my|the) last ([a-z.]+) (buy|purchase)\b/gi, '$1$2 for my last buy of $3'],
+];
+/** Dividends "if nothing changes" is what an estimate at today's yields assumes. */
+const STEADY = /,? *(?:\b(?:if|assuming|provided)(?: that)? (?:nothing changes|nothing else changes|(?:they|it|things|everything|dividends?|yields?|the dividends?) (?:stays?|remains?|keeps?)(?: (?:the same|as is|as they are|flat|constant|like this|like that|where they are))|(?:they|it) (?:doesn't|don't|dont) change)|\bat (?:this|the current|current|today's|the same|present|the present) (?:rate|pace|yields?))\b,? */gi;
+
+/** The question with its past put plainly. The same text comes back when no rule applies. */
+export function plainPast(text) {
+  let s = text;
+  for (const [re, to] of RULES) s = s.replace(re, to);
+  if (TOLD.test(s)) {
+    const steady = s.search(STEADY) >= 0;
+    s = s.replace(STEADY, (w) => (/dividend/i.test(w) && !/dividend/i.test(s.replace(w, '')) ? ' dividends ' : ' ')).replace(/\b(dividends?|divs?|income) (?:adds?|amounts? to|nets?(?: me)?|(?:are |is )?worth(?: to (?:me|us))?|bring(?: us)?|brings(?: us)?)(?= (?:a|per|each|every|in a|over|for) )/gi, '$1 pay')
+      .replace(new RegExp(`\\b(?:over|for|${steady ? 'in|' : ''}during)(?: the next)? ${N} (years?|yrs?)(?=\\s*[?.!]*$| (?:from|with|on|for)\\b)`, 'gi'), (w, n, u) => (HAPPENED.test(s) || /^(?:an?|one|1)$/i.test(n) ? w : `for ${n} ${u}`));
+  }
+  s = s.replace(/\s+/g, ' ').trim();
+  return s || text;
+}

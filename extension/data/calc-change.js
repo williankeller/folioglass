@@ -2,6 +2,7 @@
 // over a period, and which holdings moved most. Deposits and trades are never
 // counted as gains. Pure functions; see calculator.js.
 
+import { splitsBetween } from './history.js';
 import {
   money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, num, day, needHome, needActivity, heldOrSay, notHeld, Decline, changeOver,
   chartPeriod, daysApart, addsUp, r2, DAY_MS as DAY,
@@ -97,6 +98,8 @@ export function symbolChange(q, book) {
   const time = spanOf(q, book);
   if (!heldOrSay(book, symbol)) return notHeld(symbol);
   oneOf(book, symbol);
+  const { item } = q.time.event ?? {};
+  if (item?.symbol === symbol && item.price > 0) return sinceTrade(q, book, item);
   // "How much did I make on it" is about your shares, which the chart knows nothing of.
   const mine = q.has('WORTH', 'HOLDINGS', 'HAVE') || (q.has('GAIN', 'LOSS') && /\b(i|me|we|us)\b|\b(make|made|lose|lost|gain|gained|earn|earned)\b/i.test(q.text));
   const chart = mine ? null : chartFor(book, symbol, time);
@@ -114,6 +117,22 @@ export function symbolChange(q, book) {
     headline: `${yesNo(q, h.priceChangePct)}${symbol} ${is(c)} ${upDown(h.priceChangePct)} ${pct(Math.abs(h.priceChangePct))} ${when(q)}, from ${money(h.priceBefore)} to ${money(h.priceAfter)}: ${signed(h.priceEffect)} on the ${traded ? `${qty(h.sharesBefore)} shares you held at the start` : 'shares you held'}.${q.has('WORTH', 'HOLDINGS') || traded ? ` ${shares}` : ''}`,
     values: [per(`${symbol} price`, h.priceChangePct), usd(`${symbol} on your shares`, h.priceEffect), usd('Per share', h.priceAfter - h.priceBefore), usd('Change in value', h.valueChange), usd('Value before', before), usd('Value after', after)],
     steps: [`${money(h.priceAfter)} ÷ ${money(h.priceBefore)} − 1 = ${spct(h.priceChangePct, 2)}`, `${qty(h.sharesBefore)} shares × (${money(h.priceAfter)} − ${money(h.priceBefore)}) = ${signed(h.priceEffect)}`, ...(traded ? [`Shares ${h.sharesAfter > h.sharesBefore ? 'added' : 'sold'}: ${signed(h.shareEffect)} at the latest price`] : [])], notes: c.notes, source: source(c),
+  };
+}
+
+/** "NVDA since my last buy": from the price of that trade to the price now. */
+function sinceTrade(q, book, item) {
+  const { symbol, price: paid } = item;
+  const { price, quantity } = heldOrSay(book, symbol);
+  const around = book.records.filter((r) => r.readAt <= item.date + DAY).at(-1) ?? book.records[0];
+  const split = around && splitsBetween(around, book.records.at(-1), book.records)[`${heldOrSay(book, symbol).kind}:${symbol}`];
+  if (split) throw new Decline('not-in-data', `${symbol} split its shares after that trade, so its price then and now can’t be compared directly.`);
+  const p = (price / paid - 1) * 100;
+  const n = item.kind === 'buy' ? Math.min(item.shares ?? 0, quantity) : 0;
+  return {
+    headline: `${yesNo(q, p)}${symbol} is ${upDown(p)} ${pct(Math.abs(p))} ${q.time.label}: from the ${money(paid)} you ${item.kind === 'buy' ? 'paid' : 'sold at'} to ${money(price)} now.${n ? ` That’s ${signed(n * (price - paid))} on ${n === 1 ? 'that one' : `those ${qty(n)}`}, and ${signed(quantity * (price - paid))} across all ${qty(quantity)} you hold.` : ''}`,
+    values: [per(`${symbol} price`, p), usd('Per share', price - paid), ...(n ? [usd('On those shares', n * (price - paid)), usd('On all you hold', quantity * (price - paid))] : []), usd('Price then', paid), usd('Price now', price)],
+    steps: [`${money(price)} ÷ ${money(paid)} − 1 = ${spct(p, 2)}`], source: 'The trade on your History page, and the price now',
   };
 }
 

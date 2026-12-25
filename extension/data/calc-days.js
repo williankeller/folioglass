@@ -6,9 +6,9 @@ import { compare, splitsBetween } from './history.js';
 import { calendar, shift } from './calc-time.js';
 import {
   money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, heldOrSay, notHeld, Decline, periodText, recordTotal, daysApart,
-  addsUp, r2,
+  addsUp, r2, needActivity,
 } from './calc-kit.js';
-import { saved, lows, spanOf, when, needWhole, YES_NO, oneOf, down, endOf, moveOver, whoseOf } from './calc-moves.js';
+import { saved, lows, spanOf, when, needWhole, YES_NO, oneOf, down, endOf, cap, moveOver, whoseOf } from './calc-moves.js';
 
 // ---- What something was worth on a day ------------------------------------------------------
 
@@ -36,17 +36,63 @@ function reading(q, r, book) {
   return { text: `your account was worth ${money(v)}`, short: money(v), values: [usd('Account value', v)] };
 }
 
+/** Shares held at a time: what you hold now, with every trade since undone. Null when the History page doesn't go back that far. */
+function sharesAt(book, sym, t) {
+  let items;
+  try { items = needActivity(book, t, 'your trades'); } catch (e) { if (e instanceof Decline) return null; throw e; }
+  const trades = items.filter((a) => a.kind === 'buy' || a.kind === 'sell');
+  const since = trades.filter((a) => a.symbol === sym && a.date > t);
+  if (since.some((a) => a.shares == null) || (!book.names[sym] && trades.some((a) => !a.symbol))) return null;
+  const n = since.reduce((x, a) => x + (a.kind === 'buy' ? -a.shares : a.shares), book.held(sym)?.quantity ?? 0);
+  return n < -1e-6 ? null : { n: Math.max(0, Number(n.toFixed(8))), since };
+}
+const NO_SPLIT = 'Worked back from what you hold now, undoing each buy and sale on your History page. A share split in between would change it.';
+const undone = (since) => since.map((a) => `${day(a.date)} ${a.kind === 'buy' ? 'bought' : 'sold'} ${qty(a.shares)}`);
+
+/** "How many shares did I have in March", before the snapshots start. Null when the trades don't reach that far. */
+function sharesThen(book, sym, t) {
+  const [a, b] = [sharesAt(book, sym, t.from - 1), sharesAt(book, sym, Math.min(t.to, book.now))];
+  if (!a || !b) return null;
+  const moves = a.since.filter((x) => !b.since.includes(x));
+  return {
+    headline: t.kind === 'point' || !moves.length ? `You had ${qty(b.n)} ${sym} ${periodText(t)}.` : `You had ${qty(a.n)} ${sym} at the start of that time and ${qty(b.n)} at the end: ${joinAnd(undone(moves))}.`,
+    values: [num('Shares', b.n), ...(moves.length ? [num('Shares at the start', a.n)] : [])], steps: [`Now: ${qty(book.held(sym)?.quantity ?? 0)}`, ...undone(b.since)], notes: [NO_SPLIT], source: 'Your History page',
+  };
+}
+
+/** "How much BTC did I have before my last buy". */
+export function sharesBefore(q, book) {
+  const { symbol } = q.syms[0];
+  const { item } = q.time.event;
+  const x = item.shares == null ? null : sharesAt(book, symbol, item.date - 1);
+  if (!x) throw new Decline('not-in-data', `I can’t work out how many ${symbol} you had then: not every trade since is in the History I read.`);
+  const now = book.held(symbol)?.quantity ?? 0;
+  return {
+    headline: `You had ${qty(x.n)} ${symbol} before you ${item.kind === 'buy' ? 'bought' : 'sold'} ${qty(item.shares)} on ${day(item.date)}. You have ${qty(now)} now.`,
+    values: [num('Shares before', x.n), num('Shares now', now), num('Traded', item.shares), ...(item.price > 0 ? [usd('Worth at that price', x.n * item.price)] : [])], steps: [`Now: ${qty(now)}`, ...undone(x.since)], notes: [NO_SPLIT], source: 'Your History page',
+  };
+}
+
 export function valueOn(q, book) {
   needHome(book);
   const t = q.time;
-  const cap = (s) => `${s[0].toUpperCase()}${s.slice(1)}`;
   const sym = q.syms[0]?.symbol;
   if (sym && !book.held(sym) && !book.records.some((r) => r.positions.some((p) => p.symbol === sym))) return notHeld(sym);
   if (sym) oneOf(book, sym);
   if (!book.records.length) throw new Decline('not-in-data', 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.');
   const inside = book.records.filter((r) => r.readAt >= t.from && r.readAt <= t.to);
   const missing = 'I couldn’t read that in the snapshot from then.';
+  if (!inside.length || (t.kind === 'span' && daysApart(t.from, inside[0].readAt) > Math.max(3, daysApart(t.from, t.to) * 0.1))) {
+    const then = sym && q.has('HOWMANY', 'SHARES') && !q.has('PRICE', 'WORTH') ? sharesThen(book, sym, t) : null;
+    if (then) return then;
+  }
   if (!inside.length) {
+    const [first] = book.records;
+    // "At the start of November", days before the first snapshot: the first one is the nearest there is.
+    if (t.edge && first.readAt > t.to && daysApart(t.to, first.readAt) <= 7 && !q.has('PRICE')) {
+      const v = reading(q, first, book);
+      if (v) return { headline: `My first snapshot is from ${day(first.readAt)}, ${plural(daysApart(t.from, first.readAt), 'day')} after ${day(t.from)}. Then, ${v.text}.`, values: v.values, steps: [`${day(first.readAt)}: ${v.short}`], notes: ['I save one each time you open Folioglass.'], source: saved };
+    }
     const before = book.records.filter((r) => r.readAt < t.from).at(-1);
     const near = before && reading(q, before, book);
     throw new Decline('not-in-data', near ? `I didn’t save a snapshot ${periodText(t.kind === 'point' ? { ...t, label: day(t.from) } : t)}. In the closest one before it, on ${day(before.readAt)}, ${near.text}.` : `My saved snapshots only start ${day(book.records[0].readAt)}.`);
@@ -68,8 +114,11 @@ export function valueOn(q, book) {
 
 // ---- Highs, lows and days ---------------------------------------------------------------------
 
-export function highLow(q, book) {
+export function highLow(asked, book) {
   const a = needHome(book);
+  // "Did I hit a new high today": today is part of all the days, not the only one.
+  const isNew = YES_NO.test(asked.text) && (!!asked.time?.today || /\b(?:hit|reach|reached|set|make|made|new)\b/i.test(asked.text));
+  const q = isNew ? { ...asked, time: null, times: [] } : asked;
   const both = q.has('RANGED') || (q.has('PEAK', 'BIGGEST') && q.has('TROUGH', 'SMALLEST'));
   const rows = book.records.filter((r) => !q.time || (r.readAt >= q.time.from && r.readAt <= q.time.to)).map((r) => ({ at: r.readAt, v: r.accountValue ?? recordTotal(r) }));
   if (rows.length < 2) throw new Decline('not-in-data', 'I don’t have enough saved snapshots for that yet.');
@@ -85,16 +134,17 @@ export function highLow(q, book) {
     };
   };
   const parts = both ? [one(false), one(true)] : [one(q.has('TROUGH') || (q.has('SMALLEST') && !q.has('PEAK')))];
+  if (isNew && !both) {
+    const best = parts[0].values.find((v) => v.unit === 'date').v;
+    const hit = !asked.time ? daysApart(best, book.now) === 0 : best >= asked.time.from && best <= Math.max(asked.time.to, book.now);
+    return { headline: `${hit ? 'Yes. ' : 'No. '}${parts[0].headline}`, values: parts[0].values, steps: parts[0].steps, notes: [`My snapshots start ${day(book.records[0].readAt)}, so this can’t see an earlier high or low. Deposits count too.`], source: saved };
+  }
   const atIt = (/^\W*(am|is|are) .*\b(at|near)\b/i.test(q.text) || /^\W*is (this|it|that)\b/i.test(q.text)) && !both ? (parts[0].headline.includes('there now') ? 'Yes. ' : 'No. ') : '';
   return { headline: atIt + parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: parts.flatMap((p) => p.steps), notes: [`My snapshots start ${day(book.records[0].readAt)}, so this can’t see an earlier high or low. Deposits count too.`], source: saved };
 }
 
-/** The highest or lowest price a holding had in the saved snapshots, in today's shares. */
-export function priceHighLow(q, book) {
-  const { symbol } = q.syms[0];
-  const p = heldOrSay(book, symbol);
-  if (!p) return notHeld(symbol);
-  oneOf(book, symbol);
+/** A holding's price in every snapshot of a period, in today's shares. */
+function priceRows(q, book, symbol) {
   const last = book.records.at(-1);
   const rows = [];
   for (const r of book.records) {
@@ -105,6 +155,16 @@ export function priceHighLow(q, book) {
     if (split && !split.sure) throw new Decline('not-in-data', `It looks like ${symbol} split its shares, but I can’t be sure how, so its past prices could mislead you.`);
     rows.push({ at: r.readAt, v: x.price / (split?.factor ?? 1) });
   }
+  return rows;
+}
+
+/** The highest or lowest price a holding had in the saved snapshots, in today's shares. */
+export function priceHighLow(q, book) {
+  const { symbol } = q.syms[0];
+  const p = heldOrSay(book, symbol);
+  if (!p) return notHeld(symbol);
+  oneOf(book, symbol);
+  const rows = priceRows(q, book, symbol);
   if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved prices of ${symbol} for that yet.`);
   if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved prices of ${symbol} only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
   const low = q.has('TROUGH', 'SMALLEST');
@@ -115,6 +175,32 @@ export function priceHighLow(q, book) {
   const there = Math.abs(diff) < 0.005;
   const yes = /^\W*(?:is|are)\b/i.test(q.text) && /\bat\b/i.test(q.text) ? (there ? 'Yes. ' : 'No. ') : '';
   return { headline: `${yes}The ${low ? 'lowest' : 'highest'} price of ${symbol} I’ve saved ${q.time ? periodText(q.time) : `since ${day(rows[0].at)}`} is ${money(best.v)}, on ${day(best.at)}. It’s ${there ? 'there now' : `at ${money(p.price)} now, ${money(Math.abs(diff))} (${pct(Math.abs((diff / best.v) * 100))}) ${diff < 0 ? 'below' : 'above'} that`}.`, values: [usd(low ? 'Low' : 'High', best.v), date('Date', best.at), usd('Price now', p.price), per(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff / best.v) * 100)], steps: [`${money(p.price)} − ${money(best.v)} = ${signed(diff)}`], notes: ['Only prices from when I read your account, about once a day: the real high or low can be further out.'], source: saved };
+}
+
+/** The biggest fall from a high to a later low, and how far below its high the account or a holding is now. */
+export function drawdown(q, book) {
+  needHome(book);
+  const sym = q.syms[0]?.symbol ?? null;
+  if (sym) { if (!heldOrSay(book, sym)) return notHeld(sym); oneOf(book, sym); }
+  const rows = sym ? priceRows(q, book, sym) : dailyValues(q, book);
+  if (rows.length < 2) throw new Decline('not-in-data', 'I don’t have enough saved snapshots for that yet.');
+  if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved prices only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
+  let [top] = rows;
+  let worst = { from: top, to: top, p: 0 };
+  for (const r of rows) {
+    if (r.v > top.v) top = r;
+    const p = (r.v / top.v - 1) * 100;
+    if (p < worst.p) worst = { from: top, to: r, p };
+  }
+  const end = rows.at(-1);
+  const now = (end.v / top.v - 1) * 100;
+  const who = sym ? `${sym}’s price` : 'your account';
+  const span = q.time ? ` ${periodText(q.time)}` : ` since ${day(rows[0].at)}, when my snapshots start`;
+  const big = worst.p < 0 ? `The biggest fall from a high${sym ? ` for ${sym}` : ''}${span} was ${pct(Math.abs(worst.p))} (${money(worst.from.v - worst.to.v)}): from ${money(worst.from.v)} on ${day(worst.from.at)} to ${money(worst.to.v)} on ${day(worst.to.at)}.` : `${cap(who)} never closed below an earlier day${span}.`;
+  const cur = now < -0.005 ? `${cap(who)} ${!q.time || q.time.to >= book.now ? 'is now' : 'ended'} ${pct(Math.abs(now))} (${money(top.v - end.v)}) below its high of ${money(top.v)}, from ${day(top.at)}.` : `${cap(who)} ${!q.time || q.time.to >= book.now ? 'is at' : 'ended at'} its high${q.time ? ' of that time' : ''}, ${money(end.v)}.`;
+  const nowFirst = !q.has('BIGGEST', 'SMALLEST') && /\bcurrent|\bam i\b|\bis\b|\bfrom (?:my |the |its )?(?:peak|high)|\bnow\b/i.test(q.text);
+  const [a, b] = [[usd('Biggest fall', worst.from.v - worst.to.v), per('Biggest fall', Math.abs(worst.p)), date('From', worst.from.at), date('To', worst.to.at)], [usd('Below the high now', top.v - end.v), per('Below the high now', Math.abs(now))]];
+  return { headline: nowFirst ? `${cur} ${big}` : `${big} ${cur}`, values: nowFirst ? [...b, ...a] : [...a, ...b], steps: [`${money(worst.to.v)} ÷ ${money(worst.from.v)} − 1 = ${spct(worst.p, 2)}`, `${money(end.v)} ÷ ${money(top.v)} − 1 = ${spct(now, 2)}`], notes: [`From one saved value a day${sym ? '' : '. Money you moved in or out counts too'}, so the real highs and lows can be further out.`], source: saved };
 }
 
 /** "Biggest one day loss": one day out of all of them, not the last one. */
@@ -165,8 +251,32 @@ export function countDays(q, book) {
   const sym = q.syms[0]?.symbol;
   const n = (s) => rows.filter((r) => Math.sign(r2(r.dollars)) === s).length;
   const [ups, downs] = [n(1), n(-1)];
+  const lows1 = q.has('BADDAYS', 'LOSS', 'FALL') && !q.has('GOODDAYS', 'GAIN', 'RISE');
+  const both = q.has('BADDAYS', 'LOSS', 'FALL') && q.has('GOODDAYS', 'GAIN', 'RISE');
+  // "Did I have more green days than red ones".
+  const first = q.tokens.find((t) => ['BADDAYS', 'GOODDAYS', 'GAIN', 'LOSS', 'RISE', 'FALL'].includes(t.tag))?.tag;
+  const more = both && YES_NO.test(q.text) && q.has('MORE', 'LESS') ? ((ups - downs) * (['BADDAYS', 'LOSS', 'FALL'].includes(first) ? -1 : 1) * (q.has('LESS') ? -1 : 1) > 0 ? 'Yes: ' : 'No: ') : '';
+  // "Which days was I down": the days themselves.
+  const side = rows.filter((r) => Math.sign(r2(r.dollars)) === (lows1 ? -1 : 1));
+  const days = !both && !q.has('HOWMANY') && side.length ? ` ${lows1 ? 'Down' : 'Up'} on ${side.length > 12 ? `the latest of them, ${joinAnd(side.slice(-12).map((r) => day(r.at)))}` : joinAnd(side.map((r) => `${day(r.at)} (${signed(r.dollars)})`))}.` : '';
   const lead = down(q) || (q.has('BADDAYS') && !q.has('GOODDAYS')) ? `${plural(downs, 'day')} down and ${ups} up` : `${plural(ups, 'day')} up and ${downs} down`;
-  return { headline: `${sym ? `${sym} had` : 'You had'} ${lead}${q.time ? ` ${periodText(q.time)}` : ''}, of the ${rows.length} I can compare.`, values: [num('Days up', ups), num('Days down', downs), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+  return { headline: cap(`${more}${sym ? `${sym} had` : 'you had'} ${lead}${q.time ? ` ${periodText(q.time)}` : ''}, of the ${rows.length} I can compare.${days}`), values: [num('Days up', ups), num('Days down', downs), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+}
+
+/** "Average daily gain", "how much do I make a day": the mean of the days (or weeks, or months) that can be compared. */
+export function averageMove(q, book) {
+  const unit = q.has('PERWEEK') ? 'week' : q.has('PERMONTH') ? 'month' : 'day';
+  const got = unit === 'day' ? dayMoves(q, book) : periodMoves(q, book, unit);
+  const rows = unit === 'day' ? got.rows : got.rows.filter((r) => !r.open);
+  if (rows.length < 2) throw new Decline('not-in-data', `I don’t have two whole ${unit}s of snapshots to average yet.`);
+  const mean = (f) => rows.reduce((n, r) => n + f(r), 0) / rows.length;
+  const [d, p, size] = [mean((r) => r.dollars), mean((r) => r.pct), mean((r) => Math.abs(r.dollars))];
+  const who = q.syms.length || q.groups.length ? `${cap(whoseOf(q))} moved` : 'You moved';
+  return {
+    headline: `${who} ${signed(d)} (${spct(p, 2)}) a ${unit} on average${q.time ? ` ${periodText(q.time)}` : ''}, from price moves on ${plural(rows.length, unit)}. Up or down, a typical ${unit} is a move of ${money(size)}.`,
+    values: [usd(`Average ${unit}`, d), per(`Average ${unit}`, p), usd('Average size', size), num(`${cap(unit)}s`, rows.length)], steps: [...rows.map((r) => `${day(r.at ?? r.from)}: ${signed(r.dollars)}`), `Added up and divided by ${rows.length} = ${signed(d)}`],
+    notes: [got.note ?? `Whole ${unit}s from my snapshots. Price moves only, not deposits.`], source: saved,
+  };
 }
 
 export function streak(q, book) {
@@ -179,10 +289,21 @@ export function streak(q, book) {
     if (run && run.s === s && daysApart(run.to, r.at) === 1) { run.n += 1; run.to = r.at; } else runs.push({ s, n: 1, from: r.at, to: r.at });
   }
   const longest = (s) => runs.filter((r) => r.s === s).reduce((a, b) => (b.n > (a?.n ?? 0) ? b : a), null);
-  const side = /\b(losing|lost|down|red)\b/i.test(q.text) ? -1 : /\b(winning|up|green|gain\w*)\b/i.test(q.text) ? 1 : 0;
+  const side = /\b(losing|lost|lose|down|red|fell|fallen|dropped)\b/i.test(q.text) ? -1 : /\b(winning|up|green|gain\w*|made|make|rose|risen)\b/i.test(q.text) ? 1 : 0;
   const word = (s) => (s > 0 ? 'up' : 'down');
   const span = (r) => `${plural(r.n, 'day')} ${word(r.s)} in a row, ${day(r.from)} to ${day(r.to)}`;
   const base = { steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+  // "Am I up 3 days in a row", "did I lose money 3 days in a row".
+  const n = q.nums[0]?.v;
+  if (n) {
+    const run = runs.at(-1);
+    const [s1, long] = [side || 1, longest(side || 1)];
+    const past = /^\W*(?:did|were|was|have i ever|has it ever)\b/i.test(q.text) || q.has('EVER');
+    const now = run.s === s1 && run.n >= n;
+    const ok = now || (past && (long?.n ?? 0) >= n);
+    const cur = run.s ? `${sym ?? 'Your account'} has been ${word(run.s)} ${run.n === 1 ? 'for one day' : `${run.n} days in a row`}, since ${day(run.from)}.` : 'Prices didn’t move on the last day I saved.';
+    return { ...base, headline: `${YES_NO.test(q.text) ? (ok ? 'Yes. ' : 'No. ') : ''}${cur}${now ? '' : ` The longest run ${word(s1)} I’ve saved${long ? `: ${span(long)}` : ' is none'}.`}`, values: [num(`Days ${word(run.s || 1)} in a row`, run.n), ...(long ? [num(`Longest run ${word(s1)}`, long.n)] : [])] };
+  }
   if (/\b(longest|most|biggest|best|worst)\b/i.test(q.text)) {
     const list = (side ? [side] : /\bworst\b/i.test(q.text) ? [-1] : [1, -1]).map(longest).filter(Boolean);
     if (!list.length) return { ...base, headline: `No day was ${word(side)}.`, values: [num('Days in a row', 0)] };
@@ -205,12 +326,16 @@ export function againstDay(q, book) {
 
 // ---- The account's value over many days -------------------------------------------------------
 
-/** The last saved value of each day in a period, checked to reach its start. */
-function dailyValues(q, book) {
+/** The last saved value of each day in a period. */
+function valuesIn(q, book) {
   needHome(book);
   const byDay = new Map();
   for (const r of [...book.records].sort((a, b) => a.readAt - b.readAt)) if (!q.time || (r.readAt >= q.time.from && r.readAt <= q.time.to)) byDay.set(new Date(r.readAt).toDateString(), { at: r.readAt, v: r.accountValue ?? recordTotal(r) });
-  const rows = [...byDay.values()];
+  return [...byDay.values()];
+}
+/** The same, checked to reach the start of the period. */
+function dailyValues(q, book) {
+  const rows = valuesIn(q, book);
   if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved snapshots for that. ${book.records.length ? `They start ${day(book.records[0].readAt)}.` : 'I save one each time you open Folioglass.'}`);
   if (q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1)) throw new Decline('not-in-data', `My saved snapshots only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
   return rows;
@@ -226,24 +351,36 @@ export function averageValue(q, book) {
 export const CROSSED = /\b(cross|crossed|hit|reach|reached|pass|passed|surpass|surpassed|get to|got to|go over|went over|go above|went above|go below|went below|go under|went under|break|broke)\b/i;
 /** Days above or below an amount: how many, the last one, whether there ever was one, or when it was first crossed. */
 export function daysAbove(q, book) {
-  const rows = dailyValues(q, book);
+  const sym = q.syms[0]?.symbol ?? null;
+  if (sym) { if (!heldOrSay(book, sym)) return notHeld(sym); oneOf(book, sym); }
+  const yes = YES_NO.test(q.text) && !q.has('HOWMANY', 'LAST');
+  // One day above it is enough for a yes, however much of the time was saved.
+  const rows = sym || (yes && q.time) ? (sym ? priceRows(q, book, sym) : valuesIn(q, book)) : dailyValues(q, book);
+  if (rows.length < 1) throw new Decline('not-in-data', `I didn’t save a snapshot ${periodText(q.time)}.${book.records.length ? ` They start ${day(book.records[0].readAt)}.` : ''}`);
+  const late = q.time && daysApart(q.time.from, rows[0].at) > Math.max(3, daysApart(q.time.from, q.time.to) * 0.1);
   const limit = q.nums[0].v;
   const under = q.has('UNDER') || /\b(below|under)\b/i.test(q.text);
   const hits = rows.filter((r) => (under ? r.v < limit : q.has('OVER') ? r.v > limit : r.v >= limit));
   const side = `${under ? 'under' : q.has('OVER') ? 'over' : 'at or over'} ${money(limit)}`;
+  if (late && !(yes && hits.length)) throw new Decline('not-in-data', `My saved snapshots only start ${day(rows[0].at)}, so I can’t see all of that time.`, { historyStart: rows[0].at });
   const base = { steps: hits.slice(-14).map((r) => `${day(r.at)}: ${money(r.v)}`), notes: [savedDays(rows)], source: saved };
+  const who = sym ? `${sym}’s price` : 'your account';
+  if (q.time?.kind === 'point') {
+    const r = rows.at(-1);
+    return { ...base, headline: `${hits.includes(r) ? 'Yes' : 'No'}: ${who} was ${money(r.v)} on ${day(r.at)}, ${r.v > limit ? 'over' : r.v < limit ? 'under' : 'exactly'} ${money(limit)}.`, values: [usd(sym ? 'Price' : 'Account value', r.v)] };
+  }
   const span = q.time ? periodText(q.time) : `since ${day(rows[0].at)}, when my snapshots start`;
   const ends = rows.reduce((x, r) => ((under ? r.v < x.v : r.v > x.v) ? r : x));
-  if (!hits.length) return { ...base, headline: `${YES_NO.test(q.text) ? 'No: y' : 'Y'}our account hasn’t been ${side} ${span}. Its ${under ? 'lowest' : 'highest'} was ${money(ends.v)}, on ${day(ends.at)}.`, values: [num('Days', 0), usd(under ? 'Lowest' : 'Highest', ends.v)] };
-  if (q.has('HOWMANY')) return { ...base, headline: `Your account was ${side} on ${hits.length} of the ${rows.length} days I saved ${span}.`, values: [num('Days', hits.length), num('Days saved', rows.length)] };
+  if (!hits.length) return { ...base, headline: `${YES_NO.test(q.text) ? 'No: ' : ''}${YES_NO.test(q.text) ? who : cap(who)} ${q.time && q.time.to < book.now ? 'wasn’t' : 'hasn’t been'} ${side} ${span}. Its ${under ? 'lowest' : 'highest'} was ${money(ends.v)}, on ${day(ends.at)}.`, values: [num('Days', 0), usd(under ? 'Lowest' : 'Highest', ends.v)] };
+  if (q.has('HOWMANY')) return { ...base, headline: `${cap(who)} was ${side} on ${hits.length} of the ${rows.length} days I saved ${span}.`, values: [num('Days', hits.length), num('Days saved', rows.length)] };
   if (q.has('LAST')) {
     const r = hits.at(-1);
-    return { ...base, headline: `The last day your account was ${side} was ${day(r.at)}: ${money(r.v)}.`, values: [date('Date', r.at), usd('Value', r.v)] };
+    return { ...base, headline: `The last day ${who} was ${side} was ${day(r.at)}: ${money(r.v)}.`, values: [date('Date', r.at), usd('Value', r.v)] };
   }
-  if (YES_NO.test(q.text)) return { ...base, headline: `Yes: your account has been ${side} on ${hits.length} of the ${rows.length} days I saved ${span}. Its ${under ? 'lowest' : 'highest'} was ${money(ends.v)}, on ${day(ends.at)}.`, values: [num('Days', hits.length), usd(under ? 'Lowest' : 'Highest', ends.v), date('Date', ends.at)] };
+  if (YES_NO.test(q.text)) return { ...base, headline: `Yes: ${who} has been ${side} on ${hits.length} of the ${rows.length} days I saved ${span}. Its ${under ? 'lowest' : 'highest'} was ${money(ends.v)}, on ${day(ends.at)}.`, values: [num('Days', hits.length), usd(under ? 'Lowest' : 'Highest', ends.v), date('Date', ends.at)] };
   const [first] = hits;
-  if (first === rows[0]) throw new Decline('not-in-data', `Your account was already ${side} on ${day(first.at)}, ${q.time ? 'the first day of that time I saved' : 'my first snapshot'}, so it crossed before I can see.`);
-  return { ...base, headline: `The first saved day your account was ${side} was ${day(first.at)}: ${money(first.v)}. The day before that I saved ${money(rows[rows.indexOf(first) - 1].v)}.`, values: [date('Date', first.at), usd('Value', first.v)] };
+  if (first === rows[0]) throw new Decline('not-in-data', `${cap(who)} was already ${side} on ${day(first.at)}, ${q.time ? 'the first day of that time I saved' : 'my first snapshot'}, so it crossed before I can see.`);
+  return { ...base, headline: `The first saved day ${who} was ${side} was ${day(first.at)}: ${money(first.v)}. The day before that I saved ${money(rows[rows.indexOf(first) - 1].v)}.`, values: [date('Date', first.at), usd('Value', first.v)] };
 }
 
 /** "Last time I was this low". */
@@ -274,10 +411,9 @@ export function backTo(q, book) {
   return { headline: `You’re down ${money(-m.dollars)} from price moves ${w}. To make that back, your account has to rise ${pct((-m.dollars / now) * 100, 2)} from here.`, values: [usd('To make back', -m.dollars), per('Rise needed', (-m.dollars / now) * 100)], steps: [`${money(-m.dollars)} ÷ ${money(now)} = ${pct((-m.dollars / now) * 100, 2)}`], notes: m.notes, ...(m.source ? { source: m.source } : {}) };
 }
 
-/** The best or worst calendar week or month among those saved from start to end. */
-export function bestWeek(q, book) {
+/** What prices did in each calendar week or month that was saved from start to end, newest first. */
+function periodMoves(q, book, unit) {
   needHome(book);
-  const unit = lows(q, 'PERIODS')[0].replace(/s$/, '').replace('yr', 'year');
   if (!book.records.length) throw new Decline('not-in-data', 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.');
   if (book.analysis.state === 'uncovered') needWhole(null, book);
   const rows = [];
@@ -287,6 +423,13 @@ export function bestWeek(q, book) {
     if (q.time && (b < q.time.from || a > q.time.to)) continue;
     try { const m = moveOver(q, book, { kind: 'span', from: a, to: Math.min(b, book.now), unit, label: `the ${unit} of ${day(a)}` }); rows.push({ from: a, to: Math.min(b, book.now), open: b > book.now, ...m }); } catch (e) { if (!(e instanceof Decline)) throw e; if (a > first) skipped += 1; }
   }
+  return { rows, skipped, first };
+}
+
+/** The best or worst calendar week or month among those saved from start to end. */
+export function bestWeek(q, book) {
+  const unit = lows(q, 'PERIODS')[0].replace(/s$/, '').replace('yr', 'year');
+  const { rows, skipped, first } = periodMoves(q, book, unit);
   const have = rows.length ? ` All I have is ${joinAnd(rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`))}.` : '';
   if (rows.length < 2) throw new Decline('not-in-data', `My snapshots start ${day(first)}, so I don’t have two whole ${unit}s to compare yet.${have}`);
   const one = (worst) => {
@@ -296,4 +439,12 @@ export function bestWeek(q, book) {
   const end = endOf(q);
   const parts = end === 'both' ? [one(false), one(true)] : [one(end === 'worst')];
   return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [`Of the ${rows.length} ${unit}s I have from start to end, since ${day(first)}.${skipped ? ` ${plural(skipped, unit)} had too few snapshots to count.` : ''}`], source: saved };
+}
+
+/** "How far back does your history go". */
+export function howFarBack(q, book) {
+  const [first] = book.records;
+  const read = book.details?.income?.reachedStart ? 'I read your History page back to the day you opened your account' : book.activitySince ? `I read your History page back to ${day(book.activitySince)}` : 'I haven’t read your History page yet';
+  if (!first) return { headline: `I don’t have any saved snapshots yet. ${read}.`, values: [], steps: [] };
+  return { headline: `My snapshots of your account start ${day(first.readAt)}, ${plural(daysApart(first.readAt, book.now), 'day')} ago. ${read}.`, values: [date('First snapshot', first.readAt), num('Days ago', daysApart(first.readAt, book.now)), ...(book.activitySince && !book.details.income.reachedStart ? [date('History page from', book.activitySince)] : [])], steps: [`${plural(book.records.length, 'snapshot')} saved`], notes: ['I save one each time you open Folioglass.'], source: saved };
 }

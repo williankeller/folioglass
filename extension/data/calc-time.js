@@ -79,6 +79,13 @@ function theNth(said, n, month, now) {
   return point(at, dateLabel(at), { exact: true, ...(at > now ? { future: true } : {}), ...(at === startOfDay(now) ? { today: true } : {}), ...(ahead ? { ahead: point(ahead, dateLabel(ahead), { exact: true, future: true }) } : {}) });
 }
 
+/** Something on record a period can be measured from. */
+const EVENT = '(?:last|latest|most recent|previous|first) (?:buy|purchase|trade|sale|sell|deposit|withdrawal)';
+/** Folioglass's own first snapshot: "since you started tracking". */
+const KEEPING = '(?:tracking|saving|recording|watching|keeping (?:track|records|history)|using|collecting)';
+const FIRST_SAVED = `since (?:(?:the |your |my )?(?:very )?first (?:saved )?(?:snapshot|save|(?:saved )?day|record)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked))?|(?:you|i|we|folioglass|this|the app|this app|the extension|this extension) (?:have |has )?(?:first |last )?(?:(?:started|began|begun|start) ${KEEPING}|saved|installed|(?:been )?${KEEPING})(?: (?:it|this|me|my account|my portfolio|folioglass|the app|the extension|this app|this extension|track))*|(?:folioglass|the app|this app|the extension) (?:started|began)|(?:the |your )?(?:tracking|saving|records?|snapshots?|data) (?:started|began|starts|begins|start|begin))`;
+const ALL_SAVED = '(?:over |in |across |from )?(?:all|the whole|your whole|the entire|the full|all the|all your|all of the) (?:saved |recorded )?(?:history|snapshots?|records?|data)(?: (?:that )?(?:you|we) (?:have|saved|keep))?';
+
 /** Rules tried in order; the longest match wins. Each returns a period, or null. */
 const RULES = [
   [`${PRE}(?:so far )?todays?(?: so far)?`, (_, now) => ({ ...point(now, 'today'), today: true })],
@@ -166,7 +173,51 @@ const RULES = [
     const y = m[2] ? Number(m[2]) : new Date(now).getFullYear() - (m[3] === 'last' ? 1 : 0);
     return half(ORDINALS[m[1]], y, now);
   }],
+  // "The start of November", "the end of October".
+  [`${PRE}(?:the )?(?:start|beginning|open|opening|first day|1st day|first|1st) of (${DATE})`, (m, now) => edgeOf(m[1], now, true)],
+  [`${PRE}(?:the )?(?:end|close|closing|last day) of (${DATE})`, (m, now) => edgeOf(m[1], now, false)],
+  // Measured from something on record: resolveEvents() puts the date in.
+  [`since (?:my |the )?(${EVENT})(?: (?:it|that|them))?`, (m, now) => eventOf(m[1], now, 'since')],
+  [`before (?:my |the )?(${EVENT})`, (m, now) => eventOf(m[1], now, 'before')],
+  [`${PRE}(?:${FIRST_SAVED}|${ALL_SAVED})`, (_, now) => ({ ...span(0, now, 'since my first snapshot', { since: true }), event: { what: 'snapshot' } })],
+  [`${PRE}(?:the |your )?(?:very )?first (?:saved )?(?:snapshot|(?:saved )?day)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked)| of (?:the |your )?(?:history|records?|snapshots?|data))`, (_, now) => ({ ...point(now, 'the day of my first snapshot'), event: { what: 'snapshot', on: true } })],
 ].map(([re, fn]) => [new RegExp(`^(?:${re})(?= |$)`), fn]);
+
+/** The first or last day of a named month, quarter or year. */
+function edgeOf(name, now, first) {
+  const d = day(name, now);
+  if (!d || d.unclear || !['month', 'quarter', 'year'].includes(d.unit)) return null;
+  const at = first ? d.from : d.calendarTo ?? d.to;
+  return point(at, dateLabel(at), { edge: true, ...(at > now ? { future: true } : {}) });
+}
+function eventOf(said, now, which) {
+  const kinds = /buy|purchase/.test(said) ? ['buy'] : /sale|sell/.test(said) ? ['sell'] : /deposit/.test(said) ? ['deposit'] : /withdraw/.test(said) ? ['withdrawal'] : ['buy', 'sell'];
+  const event = { what: said.replace(/^(?:latest|most recent|previous)/, 'last').replace('sell', 'sale'), kinds, first: /^first/.test(said) };
+  return which === 'since' ? { ...span(0, now, `since your ${event.what}`, { since: true }), event } : { ...point(now, `before your ${event.what}`), event: { ...event, before: true } };
+}
+
+/**
+ * Puts the date in a period that starts at something on record: "since my last
+ * buy" of the holding the question names, or "since you started tracking".
+ * Returns the time, or { unclear } saying why there is no such date.
+ */
+export function resolveEvent(time, sym, book) {
+  const { event } = time;
+  if (!event) return time;
+  if (event.what === 'snapshot') {
+    const from = book.records[0]?.readAt;
+    if (!from) return { unclear: 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.' };
+    return event.on ? point(from, dateLabel(from)) : { ...time, from, label: `since ${dateLabel(from)}, my first snapshot`, whole: true };
+  }
+  const trade = event.kinds.some((k) => k === 'buy' || k === 'sell');
+  const items = (book.activity ?? []).filter((a) => a.status === 'done' && event.kinds.includes(a.kind) && (!trade || !sym || a.symbol === sym)).sort((a, b) => b.date - a.date);
+  if (!items.length) return { unclear: `I don’t see ${/^first/.test(event.what) ? 'that' : `your ${event.what}${trade && sym ? ` of ${sym}` : ''}`} on your History page.` };
+  if (event.first) return { unclear: `Your ${event.what} may be older than the History I read. Give me a date instead.` };
+  const [item] = items;
+  const of = trade ? ` of ${item.symbol ?? item.name}` : '';
+  if (event.before) return { ...point(startOfDay(item.date) - 1, `before your ${event.what}${of}`), event: { ...event, item } };
+  return { ...span(startOfDay(item.date), book.now, `since your ${event.what}${of} on ${dateLabel(item.date)}`, { since: true }), event: { ...event, item } };
+}
 
 function half(n, year, now) {
   const y0 = new Date(now).getFullYear();

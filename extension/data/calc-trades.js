@@ -19,9 +19,9 @@ export const proceeds = (q) => lows(q, 'RECEIVED').includes('proceeds');
 export const sideOf = (q) => (q.has('BUY') && q.has('SELL') ? null : q.has('BUY') ? 'buy' : q.has('SELL') || proceeds(q) ? 'sell' : q.has('TRADE') ? null : q.has('COST', 'INVESTED', 'AVGCOST') ? 'buy' : null);
 const isTrade = (side) => (a) => (side ? a.kind === side : a.kind === 'buy' || a.kind === 'sell');
 /** Words for trades that already happened. */
-export const LISTED = /\b(?:buys|sells|sales|purchases|orders|trades|(?:sale|sold) price|(?:purchase|buy|sale|trade|order) history|(?:each|every|all|list)\b.*\b(?:buy|sell|sale|purchase|order|trade|bought|sold))\b/i;
+export const LISTED = /\b(?:buys|sells|sales|purchases|orders|trades|(?:sale|sold|purchase|bought) price|(?:purchase|buy|sale|trade|order) history|(?:each|every|all|list)\b.*\b(?:buy|sell|sale|purchase|order|trade|bought|sold))\b/i;
 /** "What did I buy" happened; "what to buy" and "NVDA buy or sell" ask for advice. */
-export const happened = (q) => /\b(proceeds|buys|sells|sales|purchases|orders|(?:purchase|buy|sale|trade|order) history|(?:biggest|largest|smallest|highest|lowest|tiniest)\b.* (?:buy|purchase|sale|sell|trade|order|transaction)s?|operations?|purchase date|date of (?:purchase|sale)|sale date|the \S+ (?:sale|purchase|buy)|did|have|has|every|each|bought|sold|traded|purchased|added|invested|spent|paid|trades|transactions|orders|purchases|sales|buys|sells|activity|history|(my|last|latest|recent|first|biggest|largest) (trade|buy|sale|sell|purchase|order|transaction))\b/i.test(q.text) && !/\b(should|to|can|could|would) (i )?(buy|sell|trade)\b/i.test(q.text);
+export const happened = (q) => /\b(proceeds|(?:sale|sold|purchase|bought) prices?|buys|sells|sales|purchases|orders|(?:purchase|buy|sale|trade|order) history|(?:biggest|largest|smallest|highest|lowest|tiniest)\b.* (?:buy|purchase|sale|sell|trade|order|transaction)s?|operations?|purchase date|date of (?:purchase|sale)|sale date|the \S+ (?:sale|purchase|buy)|did|have|has|every|each|bought|sold|traded|purchased|added|invested|spent|paid|trades|transactions|orders|purchases|sales|buys|sells|activity|history|(my|last|latest|recent|first|biggest|largest) (trade|buy|sale|sell|purchase|order|transaction))\b/i.test(q.text) && !/\b(should|to|can|could|would) (i )?(buy|sell|trade)\b|\b(?:gets?|are|be|being) (?:actually )?(?:sold|bought)\b/i.test(q.text);
 export const wordFor = (side) => ({ sell: 'sale', buy: 'buy' })[side] ?? 'trade';
 const onlyKind = (q, book) => (t) => !q.groups[0] || kindOf(book, t.symbol) === KIND[q.groups[0]];
 
@@ -108,7 +108,7 @@ export function tradesIn(q, book) {
   const base = { steps: [...list(items, tradeLine), `Period: ${day(time.from)} to ${day(Math.min(time.to, book.now))}`], notes: periodNotes(book, time), source: historySource(book), assumed: !!time.assumed };
   const word = wordFor(side);
 
-  if (q.has('AVG', 'AVGCOST', 'PRICE')) {
+  if (q.has('AVG', 'AVGCOST', 'PRICE') || (sym && /\bat\W*$/i.test(q.text)) || (sym && /\b(?:purchase|bought) price\b/i.test(q.text))) {
     const p = part(side ?? 'buy');
     if (!p.n) return { headline: `You ${words(side ?? 'buy')} ${time.when}.`, values: [num('Trades', 0)], ...base };
     if (!p.shares) throw new Decline('not-in-data', 'Your History doesn’t show how many shares those trades were for.');
@@ -136,6 +136,20 @@ export function tradesIn(q, book) {
     values: [...(side !== 'sell' ? [usd('Bought', part('buy').total)] : []), ...(side !== 'buy' ? [usd('Sold', part('sell').total)] : []), num('Trades', items.length), ...(sym && side && part(side).shares != null ? [num('Shares', part(side).shares)] : []), ...(others.length ? [usd('ETFs', sum(others))] : [])],
     ...base,
   };
+}
+
+/** "Did I sell Tesla above 400": the price of each of those trades against it. */
+export function tradePriceLimit(q, book) {
+  const side = sideOf(q);
+  const { symbol } = q.syms[0];
+  const n = q.nums[0].v;
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const items = onRecord(book, time, `your ${symbol} trades`).filter((a) => isTrade(side)(a) && a.symbol === symbol && a.price != null).sort(newest);
+  if (!items.length) throw new Decline('not-in-data', `I don’t see a ${wordFor(side)} of ${symbol} ${time.when}.`);
+  const over = q.has('OVER');
+  const hits = items.filter((a) => (over ? a.price > n : a.price < n));
+  const did = side === 'sell' ? 'sold' : 'bought';
+  return { headline: `${hits.length ? 'Yes' : 'No'}: you ${did} ${symbol} at ${joinAnd(items.slice(0, 6).map((a) => `${money(a.price)} on ${day(a.date)}`))}${hits.length && hits.length < items.length ? `. ${hits.length} of those ${hits.length === 1 ? 'was' : 'were'} ${over ? 'over' : 'under'} ${money(n)}` : ''}.`, values: items.slice(0, 6).map((a) => usd('Price', a.price)), steps: items.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
 }
 
 /** "Transactions" and "activity" are everything on the History page; "trades" are only buys and sells. */

@@ -3,9 +3,9 @@
 
 import { yieldOnCost } from './dividends.js';
 import {
-  money, pct, qty, joinAnd, usd, per, num, day, needHome, needDetails, needAllReturns, heldOrSay, notHeld, Decline, daysApart, r2,
+  money, pct, qty, joinAnd, plural, usd, per, num, day, needHome, needDetails, needAllReturns, heldOrSay, notHeld, Decline, daysApart, r2,
 } from './calc-kit.js';
-import { KIND, sum, cap, historySource, onRecord, periodOf, periodNotes, groupName, incomeWord, incomeIn, pastBase } from './calc-ledger.js';
+import { KIND, sum, lows, cap, historySource, onRecord, periodOf, periodNotes, groupName, incomeWord, incomeIn, pastBase } from './calc-ledger.js';
 import { dividendsOf } from './calc-flows.js';
 import { yearly, everPaid } from './calc-dividends.js';
 
@@ -191,4 +191,16 @@ export function whoPays(q, book) {
   const base = { values, steps: list1.map((p) => `${p.symbol}: ${money(p.value)}`), notes: ['Going by the dividend yield on each holding’s Robinhood page and what it has paid you.'], source: yieldSource(book) };
   if (!list1.length) return { ...base, headline: not ? 'All of them pay a dividend.' : 'None of them pays a dividend.' };
   return { ...base, headline: `${list1.length} of your ${pool.length} holdings ${not ? (list1.length === 1 ? 'pays' : 'pay') + ' no' : list1.length === 1 ? 'pays a' : 'pay a'} dividend: ${names}.` };
+}
+
+/** "Dividends over 12 years if nothing changes": the yearly dividends, that many times. */
+export function dividendYears(q, book) {
+  const sym = q.syms[0]?.symbol ?? null;
+  if (sym && !heldOrSay(book, sym)) return notHeld(sym);
+  const months = q.time?.unit === 'month' || lows(q, 'PERIODS').some((w) => /^month/.test(w));
+  const n = q.time?.n ?? q.nums[0].v;
+  const rows = allYields(book).filter((p) => !sym || p.s === sym);
+  const year = rows.reduce((x, p) => x + p.v, 0);
+  const total = (year * n) / (months ? 12 : 1);
+  return { headline: `At today’s yields, ${sym ? `${sym} pays` : 'your holdings pay'} about ${money(year)} a year in dividends. Over ${plural(n, months ? 'month' : 'year')} that comes to ${money(total)}, if nothing changes.`, values: [usd('In all', total), usd('Per year', year)], steps: [...rows.map((p) => `${p.s}: ${pct(p.y, 2)} × ${money(p.value)} = ${money(p.v)}`), `${money(year)} × ${n}${months ? ' ÷ 12' : ''} = ${money(total)}`], notes: ['It assumes today’s yields, prices and share counts, and that nothing is put back in.'], source: yieldSource(book) };
 }
