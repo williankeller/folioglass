@@ -629,6 +629,7 @@ const formOf = (tokens) => tokens.flatMap((t) => (t.tag !== 'FILL' ? [t.tag === 
 /** Resolves "it", names shared by two holdings and repeats, and collects the parts. */
 function finish(q, memory) {
   q.form = formOf(q.tokens);
+  q.all = q.tokens; // with the small words, whose place can matter
   let tokens = q.tokens.filter((t) => t.tag !== 'FILL');
   q.resolved = null;
   tokens = tokens.flatMap((t, i) => {

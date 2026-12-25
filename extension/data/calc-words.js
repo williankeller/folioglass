@@ -224,6 +224,11 @@ export const MORE_CONCEPTS = [
   ['WHEN', 'days until|days till|how many days until|how many days till|how long till|weeks until'],
   ['WASH', 'wash sale violation|wash sale violations|triggered a wash sale|triggered any wash sales|trigger a wash sale'],
   ['HARVEST', 'tax loss harvest candidates|tax loss harvesting candidates|harvesting candidates'],
+  ['GAIN', 'pl|p & l'],
+  ['SHARES', 'qty|quantity|quantities'],
+  ['NASDAQ', 'nasdaq|the nasdaq|nasdaq 100|the nasdaq 100|nasdaq-100|nasdaq index'],
+  ['MULT', 'how many x|what x|what multiple|multiple|multiple on cost|how many times my money|how many times my cost|how many x my cost|how many x my money'],
+  ['WAY', 'how close|percent of the way to|percentage of the way to|percent of the way|% of the way to|how close to|of the way to|of the way|halfway to|halfway|half way to|half way|how far along'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 
