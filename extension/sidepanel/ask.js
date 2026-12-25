@@ -323,7 +323,8 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
 
   // ---- The calculator: every question goes here first ---------------------------
 
-  let itMeans = null; // the holding "it" refers to, from the last answer
+  let itMeans = null; // what the last question was about, answered or not (data/calc-frame.js), for "it", "and Tesla?" and the like
+  let talk = 0; // goes up when the conversation is cleared: an answer still being worked out then leaves nothing behind
   const charts = {}; // chart periods read lately: { 'KO:1Y': { amount, pct, label } | null }
   let chartsAt = 0;
   const modelReady = () => engine.getState().status === 'ready';
@@ -420,6 +421,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     out.className = 'msg assistant calc pending';
     controller = new AbortController();
     const { signal } = controller;
+    const during = talk;
     setBusy(true);
     const progress = progressLine(out);
     let r = null;
@@ -446,7 +448,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
     };
     if (!r) { keep(); box.focus(); return; }
 
-    itMeans = nextMemory(r, r.book, memory);
+    if (during === talk) itMeans = nextMemory(r, r.book, memory);
     const forModel = modelReady() ? r.parts.filter((p) => isForModel(p, r.book, memory)) : [];
     const answered = r.parts.filter((p) => p.status === 'answered');
     if (forModel.length && !answered.length) {
@@ -734,6 +736,7 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
   $('ask-clear').onclick = () => {
     history.length = 0;
     itMeans = null;
+    talk += 1;
     pendingOpts = null;
     $('chat').replaceChildren();
     for (const c of $('chips').children) c.setAttribute('aria-pressed', 'false');

@@ -378,7 +378,7 @@ const MISREAD = [
   // "My Apple is from what price": what was paid.
   [/^\W*(?:my )?(\S+(?: \S+)?) (?:is|are|was|were) from (?:what|which) price\W*$/i, 'average cost of $1'], [/^\W*(?:from|at) (?:what|which) price (?:is|are|am i in|did i get(?: into)?) (?:my )?(\S+)\W*$/i, 'average cost of $1'],
   // "What did I put in, purchases still held": the cost of what is held, not a year of buys.
-  [/^\W*(?:what|how much) (?:did|have) i (?:put in|paid?|spent|spend|invested?)(?: then)?,?(?: in total| in all| altogether)?,? (?:for |on |in )?(?:(?:only )?(?:the |my )?)?(?:purchases|buys|shares|things|stuff|stocks|holdings|positions)(?: that)? (?:i )?(?:still|currently) (?:held|hold|holding|own|owned|have)\W*$/i, 'how much did i pay for all my holdings'],
+  [/^\W*(?:what|how much) (?:did|have) i (?:put in|pa(?:y|id)|spent|spend|invest(?:ed)?)(?: then)?,?(?: in total| in all| altogether)?,? (?:for |on |in )?(?:(?:only )?(?:the |my )?)?(?:purchases|buys|shares|things|stuff|stocks|holdings|positions)(?: that)? (?:i )?(?:still|currently) (?:held|hold|holding|own|owned|have)\W*$/i, 'how much did i pay for all my holdings'],
   // Everything in order, not its two ends.
   [/^.*\b(?:names?|list|all|everything|holdings|each)\b.*,? from (?:the )?(?:greatest|biggest|largest|highest|most) (?:down )?to (?:the )?(?:least|smallest|lowest|littlest)\W*$/i, 'list all my holdings from biggest to smallest'],
   // "Anything green": which ones, not the total.
