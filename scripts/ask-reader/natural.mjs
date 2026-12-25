@@ -77,10 +77,10 @@ if (!isMainThread) {
     const rows = (await Promise.all(folds.map((f, i) => { const meta = metaOf(set[i], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flat();
     const share = (kind, what, of = kind) => { const x = rows.filter((r) => groupOf(r) === of); return (count(x)[what] ?? 0) / x.length; };
     console.log(`first ${first}, stands ${stands}, sure ${sure}, doubt ${doubt}\n${table(rows)}`);
-    const firsts = rows.filter((r) => groupOf(r) === 'new'); for (const [name, x] of [['first in a session', firsts.filter((r) => !r.k)], ['later', firsts.filter((r) => r.k)]]) { const c = count(x); console.log(`    new, ${name} ${x.length}: right ${((((c.right ?? 0) + (c.told ?? 0)) / x.length) * 100).toFixed(1)}%, wrong ${c.wrong ?? 0} (${(((c.wrong ?? 0) / x.length) * 100).toFixed(1)}%)`); }
+    const firsts = rows.filter((r) => groupOf(r) === 'new'); for (const [name, x] of [['first in a session', firsts.filter((r) => !r.k)], ['later', firsts.filter((r) => r.k)]]) { const c = count(x); console.log(`    new, ${name} ${x.length}: right ${((((c.right ?? 0) + (c.told ?? 0) + (c.fair ?? 0)) / x.length) * 100).toFixed(1)}%, wrong ${c.wrong ?? 0} (${(((c.wrong ?? 0) / x.length) * 100).toFixed(1)}%)`); }
     if (arg('dump')) writeFileSync(arg('dump'), JSON.stringify(rows));
     for (const x of rows) if ((arg('show') ?? '').split(',').includes(x.mark)) print(x);
-    const value = share('new', 'right') + share('follow', 'right');
+    const value = share('new', 'right') + share('new', 'fair') + share('follow', 'right') + share('follow', 'fair');
     if (share('new', 'wrong') <= Number(arg('new', 0.007)) && share('follow', 'wrong') <= Number(arg('follow', 0.015)) && share('none', 'wrong') <= Number(arg('none', 0.04)) && (!pick || value > pick.value)) pick = { ...l, value };
   }
   console.log('Chosen:', pick);

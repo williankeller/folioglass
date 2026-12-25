@@ -725,7 +725,9 @@ function looked(question, book, memory, buttons) {
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
   // The last question got no answer: what the next one leans on is anyone's guess. Not so after "thanks".
   const lost = r.status === 'declined' && !!talkDoubtsOf() && !/^There’s no question/.test(r.parts[0].reason ?? '');
-  const keep = (m) => (lost ? { ...(m ?? { v: 1, text: '', answered: false }), lost: true } : m?.lost && r.status !== 'declined' ? { ...m, lost: false } : m);
+  // The holding that question named: "did I overpay for Microsoft", then "what's my average".
+  const [namedOne, two] = lost ? readQuestion(text, quietly(book)).syms : [];
+  const keep = (m) => (lost ? { ...(m ?? { v: 1, text: '', answered: false }), ...(namedOne && !two ? { spoken: namedOne.symbol } : {}), lost: true } : m?.lost && r.status !== 'declined' ? { ...m, lost: false } : m);
   return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: keep(r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept) };
 }
 
@@ -908,6 +910,10 @@ function altered(after, last, text, memory, book) {
 }
 /** Words no question of its own starts with, when it is short: "and last week", "in dividends", "or Nvidia, how many", "minus 7000". */
 const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:and|or|in|by|with|without|minus|plus|now|just|only|since|of|half of|more than|less than|same|i mean|what about|how about|everything except|instead)\b/i;
+/** Words of a question about a holding that is left out; and those that say it is about everything. */
+const ELIDED = /\b(?:buy|bought|buying|sell|sold|avg|average|cost|paid|pays?|divs?|dividends?|earnings|reports?|shares?|break ?even|gain|yield|since when|hold(?:ing)? it|own it)\b/i;
+const IN_ALL = /\b(?:total|overall|altogether|all|everything|account|portfolio|holdings?|positions?|stocks?|etfs?|funds?|crypto|cash|deposits?|deposited|interest|market|last|biggest|largest|best|worst|which|who|any(?:thing)?|something|a (?:day|week|month|year)|per (?:day|week|month|year)|monthly|yearly|next|did i get in)\b/i;
+const POINTERS = /\b(?:it|its|that|those|them|these|they|then)\b/i;
 /** 1 for the best, the highest, the most; -1 for the worst, the lowest, the least; 0 for neither, or both. */
 const sideOf = (text) => { const up = /\b(?:best|highest|top|biggest|winners?|gained the most)\b/i.test(text ?? ''); const down = /\b(?:worst|lowest|smallest|losers?|lost me the most|least)\b/i.test(text ?? ''); return up === down ? 0 : up ? 1 : -1; };
 /** Whether a plain question is the one that was asked, word for word but for capitals, stops and names. */
@@ -964,15 +970,22 @@ function inTalk(own, after, last, text, memory, book) {
   // "From Tesla only" after money from sales.
   const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
   // "How far is it from 80k", after a question about Bitcoin, isn't about the account.
-  const holding = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : null);
+  const holding = (memory.lost ? memory.spoken : null) ?? memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : null);
   const named = (q) => readQuestion(q, quiet).syms.length > 0;
   const about = !!holding && /\b(?:it|its)\b/i.test(text) && !/\b(?:is it|does it|was it) (?:possible|true|normal|good|bad|safe|ok|time|too)\b/i.test(text) && !readQuestion(text, quiet).syms.length;
   const astray = about && !!best && !named(best.question);
   const unsure = !!(memory.lost || memory.missed || memory.gap);
   // "Last month" after "my worst holding this month" is about the worst one, whatever the matcher picks.
   const flips = !!best && !sideOf(text) && !!sideOf(memory.text) && !!sideOf(best.question) && sideOf(memory.text) !== sideOf(best.question);
-  const sure = !edits && !flips && !astray && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
-  const whole = own.status === 'answered' && !edits && !(about && (m?.said ?? 9) < 12);
+  const sure = !edits && !flips && !astray && !(memory.lost || memory.missed || memory.gap ? !!m?.goesBack && POINTERS.test(text) && (m?.said ?? 9) <= 9 && !readQuestion(text, quiet).syms.length : false) && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
+  // "How many did I buy this year", after Coca-Cola: of it, or in all? Both are offered; leaving the holding out in silence is the one thing not to do.
+  const said = m?.said ?? 9;
+  const short = !!holding && said <= 7 && ELIDED.test(text) && !IN_ALL.test(text) && !readQuestion(text, quiet).syms.length && !readQuestion(text, quiet).groups.length;
+  const ofIt = short ? ((m?.list ?? []).slice(0, 6).map((x) => x.question).concat([`${bareText(text)} for ${holding}`, `${bareText(text)} ${holding}`])).find((q) => readQuestion(q, quiet).syms.some((s) => s.symbol === holding) && ask(q).status === 'answered') : null;
+  const drops1 = !!ofIt && !(best?.sure >= limits.sure && named(best.question));
+  // After a question without an answer, "it" and "that" are of nobody knows what.
+  const adrift = unsure && !!m?.goesBack && POINTERS.test(text) && said <= 9 && !readQuestion(text, quiet).syms.length;
+  const whole = own.status === 'answered' && !edits && !(about && said < 12) && !drops1 && !adrift;
   const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));
   // Does it stand by itself? Weighed from all of this, by weights learned from conversations (scripts/ask-reader/talk.mjs).
   // A bare name, a word that points back, a start in the middle: never by itself, whatever the matcher makes of it.
@@ -1008,7 +1021,7 @@ function inTalk(own, after, last, text, memory, book) {
   };
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
   if (own.status === 'declined' && (own.suggestions?.length || !['unclear', 'unknown-words'].includes(own.parts[0].code)) && !leaning && !best?.carried.length) return tell(own);
-  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
+  const list = buttons([drops1 ? ofIt : null, after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? tell(after) : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
   return tell({ status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
 }

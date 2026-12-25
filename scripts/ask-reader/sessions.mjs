@@ -51,6 +51,9 @@ export function sessionsOf(file) {
   });
 }
 
+// Read one by one: another reading than the label's that is as fair, or the right answer in other figures. Only that very answer counts.
+const judged = JSON.parse(readFileSync(`${here}data/fair.json`, 'utf8'));
+const fair = (r, t, before) => { const says = (r.parts[0].headline ?? r.parts[0].reason ?? '').slice(0, 40); return judged.some((x) => x.q === t.q && x.after === (before?.q ?? null) && x.says === says); };
 const reason = (r) => r.parts[0].reason?.replace(/^I read this as: “[^”]*” /, '');
 const near = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) <= Math.max(0.0101, Math.abs(a) * 0.0006);
 const figures = (r) => [...r.parts.flatMap((p) => p.values ?? []).map((v) => v.v).filter((v) => typeof v === 'number').slice(0, 3), ...(r.parts.map((p) => p.headline ?? '').join(' ').match(/\d[\d,]*\.?\d*/g) ?? []).map((x) => Number(x.replace(/,/g, '')))];
@@ -58,7 +61,8 @@ const figures = (r) => [...r.parts.flatMap((p) => p.values ?? []).map((v) => v.v
 export const fits = (r, t) => r.status !== 'declined' && (t.plain.some((q) => { const x = plain(q); return x.status !== 'declined' && sameAnswer(r, x); }) || (!!t.key?.length && figures(r).some((v) => near(t.key[0], v))));
 const told = (r, t) => r.status === 'declined' && t.plain.some((q) => { const x = plain(q); return x.status === 'declined' && reason(x) === reason(r); });
 /** 'right', 'told' (the right reason why there is no number), 'wrong', 'offered' (the right one is a button), 'neither', 'none' (rightly not answered). */
-export function markOf(r, t) {
+export function markOf(r, t, before = null) {
+  if (r.status !== 'declined' && fair(r, t, before)) return t.i === 'none' ? 'none' : 'fair';
   if (t.i === 'none') return r.status === 'declined' ? 'none' : 'wrong';
   if (r.status !== 'declined') return fits(r, t) ? 'right' : 'wrong';
   if (told(r, t)) return 'told';
@@ -72,7 +76,7 @@ export function replay(m, sessions) {
     turns.forEach((t, k) => {
       const had = memory;
       useMatcher(m); const r = calculate(t.q, book, memory); if (r.memory !== undefined) memory = r.memory;
-      if (!t.unread) out.push({ t, k, had, before, r, mark: markOf(r, t) });
+      if (!t.unread) out.push({ t, k, had, before, r, mark: markOf(r, t, before) });
       before = t;
     });
   }
@@ -85,7 +89,7 @@ export const count = (rows) => rows.reduce((c, x) => { c[x.mark] = (c[x.mark] ??
 export const groupOf = (x) => (x.t.i === 'missing' ? 'missing' : x.t.i === 'none' ? 'none' : x.t.kind);
 /** One line a kind: new, follow, none, and apart the ones that no plain question stands for. */
 export const table = (rows) => ['new', 'follow', 'missing', 'none'].map((k) => {
-  const x = rows.filter((r) => groupOf(r) === k); const c = count(x); const n = x.length; const right = (c.right ?? 0) + (c.told ?? 0);
+  const x = rows.filter((r) => groupOf(r) === k); const c = count(x); const n = x.length; const right = (c.right ?? 0) + (c.told ?? 0) + (c.fair ?? 0);
   if (k === 'none' || k === 'missing') return `  ${k} ${n}: answered ${(c.wrong ?? 0) + (c.right ?? 0)} (${pct((c.wrong ?? 0) + (c.right ?? 0), n)})${c.right ? `, ${c.right} of them rightly` : ''}`;
-  return `  ${k} ${n}: right ${pct(right, n)}, with the button ${pct(right + (c.offered ?? 0), n)}, wrong ${c.wrong ?? 0} (${pct(c.wrong ?? 0, n)})`;
+  return `  ${k} ${n}: right ${pct(right, n)}, with the button ${pct(right + (c.offered ?? 0), n)}, wrong ${c.wrong ?? 0} (${pct(c.wrong ?? 0, n)})${c.fair ? `; ${c.fair} of the right ones are another fair reading` : ''}`;
 }).join('\n');
