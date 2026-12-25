@@ -157,7 +157,7 @@ export function boughtSold(q, book) {
   const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => !sym || a.symbol === sym);
   const [b, s] = [sum(items.filter((a) => a.kind === 'buy')), sum(items.filter((a) => a.kind === 'sell'))];
   const order = q.tokens.findIndex((t) => t.tag === 'BUY') < q.tokens.findIndex((t) => t.tag === 'SELL') ? 1 : -1;
-  const yes = YES_NO.test(q.text) && q.has('MORE', 'LESS', 'OVER', 'UNDER') ? ((b - s) * order * (q.has('MORE', 'OVER') ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
+  const yes = YES_NO.test(q.text) && /\b(?:more|less|fewer)\b/i.test(q.text) ? ((b - s) * order * (/\bmore\b/i.test(q.text) ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
   return { headline: `${yes}You bought ${money(b)} and sold ${money(s)}${sym ? ` of ${sym}` : ''} ${time.when}: ${b === s ? 'the same' : `${money(Math.abs(b - s))} more ${b > s ? 'bought than sold' : 'sold than bought'}`}.`, values: [usd('Difference', b - s), usd('Bought', b), usd('Sold', s)], steps: [`${money(b)} − ${money(s)} = ${signed(b - s)}`], notes: periodNotes(book, time), source: historySource(book) };
 }
 
