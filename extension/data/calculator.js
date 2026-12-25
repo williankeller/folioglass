@@ -645,7 +645,7 @@ function looked(question, book, memory, buttons) {
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
   let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
-  r = unrepeated(r, text, asked, book, (others) => (!memory || others ? alone() : null));
+  r = unrepeated(r, text, asked, book, (others) => (!memory || (others && !/\b(?:the lot|them|those|it|that|all of|these)\b/i.test(text)) ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (!talkDoubtsOf()?.tell) for (const k of ['signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
