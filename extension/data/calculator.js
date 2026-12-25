@@ -833,7 +833,7 @@ function inTalk(own, after, last, text, memory, book) {
   const sure = best && !best.no && !echo && best.sure >= limits.sure;
   const whole = own.status === 'answered';
   // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
-  if (whole && best && !echo && !best.carried.length && agrees(own)) return { ...own, kind: 'own' };
+  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= 0.8 : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
   if (sure) {
     if (whole && agrees(own)) return { ...own, kind: 'own' };
     if (after.status === 'answered' && agrees(after)) return after;
@@ -841,7 +841,7 @@ function inTalk(own, after, last, text, memory, book) {
     if (known) { const r = last(known, memory); return r.guard ? r : { ...r, kind: 'matched' }; }
   }
   // Both ways it comes to the same, and nothing speaks against it.
-  const against = !!best && !best.no && !echo && best.sure >= limits.other;
+  const against = !!best && !echo && best.sure >= limits.other;
   if (whole && after.status === 'answered' && sameAnswer(own, after) && (!against || agrees(own))) return { ...own, kind: 'own' };
   // Not sure that anything is carried over, and a question that needs nothing.
   const carries = best && best.carried.length > 0 && best.sure >= limits.carries;

@@ -211,7 +211,7 @@ export function makeMatcher(weights) {
     const turns = turnsIn(read.text);
     // "And the Disney?", "how much was it": says less than a question of its own.
     const said = read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length;
-    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || said <= 3;
+    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || said <= 3 || /\b(?:too|also|as well|then|though)\W*$/.test(read.text);
     const back = read.points || /^(?:and|what about|how about|same|or|then|so)\b/.test(read.text);
     const ranked = rank(text, about);
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
