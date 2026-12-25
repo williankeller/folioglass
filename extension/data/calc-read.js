@@ -402,10 +402,11 @@ export function readQuestion(text, book, memory = null) {
     tokens.push({ ...best.token, low: lows.slice(i, i + best.len).join(' '), text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), stop: words[i + best.len - 1].stop });
     i += best.len;
   }
+  const raw = tokens.map((t) => ({ ...t })); // for calc-suppose.js, which reads the words in its own way
   // "If it grows 7% a year for 10 years": a kind of sentence of its own.
   const plan = readGrowth(tokens, memory?.sym);
   if (plan) return finish({ text: String(text), lower: s, tokens: [{ tag: 'GROWTH', plan, low: s, text: String(text) }, ...(plan.sym ? [plan.sym] : [])], corrections }, memory);
-  return finish({ text: String(text), lower: s, tokens: inContext(tokens, s, book), corrections }, memory);
+  return finish({ text: String(text), lower: s, tokens: inContext(tokens, s, book), corrections, raw }, memory);
 }
 
 /** "One share", "one more", "sell one NVDA": a number. "The biggest one" isn't. */

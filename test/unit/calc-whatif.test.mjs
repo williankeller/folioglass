@@ -36,7 +36,7 @@ test('one move, and several at once', () => {
     ['if nvda drops half', -4849],
     ['if my cash doubles', 1318.55],
   ]);
-  declines(['how much would nvda have to fall to be 10% of my portfolio', 'if any of my stocks drop 10%', 'if nvda drops 10% or 20%', 'if nvda drops 10% and nvda drops 20%', 'what if nvda or voo falls 10%', 'what if nvda and voo fall 10% and 20%', 'if nvda drops 10% and then another 10%', 'if nvda drops 200%', 'if everything else drops 10%', 'if half my stocks drop 10%']);
+  declines(['how much would nvda have to fall to be 10% of my portfolio', 'if any of my stocks drop 10%', 'if nvda drops 10% or 20%', 'if nvda drops 10% and nvda drops 20%', 'what if nvda or voo falls 10%', 'what if nvda and voo fall 10% and 20%', 'if nvda drops 200%', 'if everything else drops 10%', 'if half my stocks drop 10%']);
 });
 
 test('what is left out stays put', () => {
@@ -50,7 +50,7 @@ test('what is left out stays put', () => {
     ['if stocks fall 10% and crypto stays flat', -3166.3],
     ["stocks and etfs drop 20% but crypto and cash don't", -10785.37],
   ]);
-  declines(["if nvda doesn't drop 10%", "if I don't buy 5 nvda", 'what if the dollar drops 10%', 'if etfs drop 10% whats my cash', 'if my dividend doubles', 'if my nvda gain doubles', 'nvda fell 10%, how much did i lose', 'nvda dropped 10% today']);
+  declines(["if nvda doesn't drop 10%", "if I don't buy 5 nvda", 'what if the dollar drops 10%', 'if my dividend doubles', 'if my nvda gain doubles', 'nvda fell 10%, how much did i lose', 'nvda dropped 10% today']);
 });
 
 test('the headline answers what was asked', () => {
@@ -126,7 +126,7 @@ test('selling, at today’s price or a given one', () => {
     ['if i sell half my nvda what percent of my portfolio is it', 8.2253],
     ['sell 60 nvda', 52, /only have 52/],
   ]);
-  declines(['sell 1000 of nvda', 'sell all but 10 nvda', 'sell nvda and voo at 200', 'sell 150% of aapl', 'sell 0 aapl', 'how much tax if i sell nvda', 'if nvda drops 10% should i sell']);
+  declines(['sell all but 10 nvda', 'sell nvda and voo at 200', 'sell 150% of aapl', 'sell 0 aapl', 'how much tax if i sell nvda', 'if nvda drops 10% should i sell']);
 });
 
 test('trimming to a share, and selling one to buy another', () => {

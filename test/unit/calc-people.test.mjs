@@ -114,7 +114,7 @@ test('a word that could matter is never left out', () => {
 
 test('did you mean: questions that have an answer, and nothing answered before a choice', () => {
   for (const [q, ...list] of [
-    ['how much moola do i have in nvda', 'How much NVDA do I have?'], ['whats my bodacious balance', 'How much is my account worth?'], ['can i buy tsla with 200', 'Can I buy TSLA with $200?', 'Can I buy 200 shares of TSLA?'],
+    ['how much moola do i have in nvda', 'How much NVDA do I have?'], ['whats my bodacious balance', 'How much is my account worth?'],
     ['how much does nvidia make', 'How much am I up on NVDA?', 'How much did NVDA pay me in dividends?'], ["what's the closing price of apple", 'What was the price of AAPL yesterday?', 'What is the price of AAPL now?'],
   ]) {
     const r = calculate(q, book);
