@@ -745,7 +745,8 @@ function solve(s, book) {
   // ---- Up to an amount ----
   const goal = (/^BUY\b/.test(c) ? c.replace(/PAIDFOR (@\S+)$/, '$1') : c).replace(/\b(?:even|make|top up|top)\b/g, (x) => (x === 'make' ? 'have' : ' ')).replace(/\s+/g, ' ').replace(/\b(?:get|bring|build|take) (@\S+) TO/, 'get $1 to TO')
     .replace(/\bTO ([\d.]+)/, 'to ~$1');
-  if (n1 && !(/\bhow (?:far|close)\b/.test(s) && !/\b(?:have|own|hold|owning|having)\b|[$#]\d/.test(s)) && /MANY|MUCH|need|how far|BUY up to/.test(goal) && (m = [...goal.matchAll(/([$~#])([\d.]+)/g)]).length === 1 && !/%|SELL|PRICE|PAIDFOR|UP |DN |^have [#]| if /.test(`${goal}${/\bif\b/.test(s) && /TO/.test(s) && !/need/.test(s) ? ' if ' : ''}`)
+  // "How far is NVDA from $200" is about its share price: see holding-goal.
+  if (n1 && !/\bhow (?:far|close) (?:is|are) @\S+ (?:from|to|off) (?:TO )?[$~]?\d/.test(s) && !(/\bhow (?:far|close)\b/.test(s) && !/\b(?:have|own|hold|owning|having)\b|[$#]\d/.test(s)) && /MANY|MUCH|need|how far|BUY up to/.test(goal) && (m = [...goal.matchAll(/([$~#])([\d.]+)/g)]).length === 1 && !/%|SELL|PRICE|PAIDFOR|UP |DN |^have [#]| if /.test(`${goal}${/\bif\b/.test(s) && /TO/.test(s) && !/need/.test(s) ? ' if ' : ''}`)
     && !/@\S+ (?:need|needs|has|have)\b/.test(s.replace(/\b(?:do|would|will|must|should) i need|\bi need/g, '')) && /(?:\b(?:have|own|hold|until|reach|want|from|be|at|for)(?: up)?(?: to)? [$~#]\d|\bto [$~#]\d|\bneed [$~#]\d.*\bmore\b)/.test(goal) && !/[$~#]\d\S* more\b/.test(goal) && only(goal.replace(/\bhow far\b/, 'MUCH').replace(/\bMUCH (?:should|must)\b/, 'MUCH'), 'MUCH MANY more need to BUY have own hold get until reach hit want from in of up be total ADD PUT with position at away extra for how many cost total')
     && (/\b(?:more|need|have|own|hold|want|until|up|from)\b|TO|to get|get @|to #/.test(goal))) return upTo(held1(n1, book), m[0][1], Number(m[0][2]), book);
 

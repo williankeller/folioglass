@@ -212,7 +212,7 @@ export function drawdown(q, book) {
 export const oneDay = (q) => q.time?.rolling && q.time.unit === 'day' && q.time.n === 1 && /\b(one|1|single)[- ]day\b/i.test(q.text);
 
 /** Whole days that can be compared: the last snapshot of each day against the last one of the day before. */
-function dayMoves(q, book) {
+export function dayMoves(q, book) {
   needHome(book);
   const time = oneDay(q) ? null : q.time;
   const sym = q.syms[0]?.symbol;

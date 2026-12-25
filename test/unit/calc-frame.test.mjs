@@ -366,7 +366,7 @@ test('what the third blind test got wrong', () => {
     ['What did I pay for the purchases I still hold', paid(...Object.keys(H))],
     ['How much the Tesla was at when I sold, and now?', [442.1, 481.2]],
     ['My solicitor wants the value of the Apple holding and what was paid for it', [worth('AAPL'), paid('AAPL')]],
-    ['Is any one share more than a fifth of the lot?', worth('VOO')],
+    ['Is any one share more than a fifth of the lot?', null, /VOO.*24\.9%/],
     ['days til tsla er', null, /TSLA.*Jan 18, 2027/],
     ["How'd I come out last week", null, /last week/],
     ['The form asks for "current fair market value of brokerage account". What do I write?', ALL],

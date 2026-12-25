@@ -120,6 +120,9 @@ export function readGrowth(tokens, it = null) {
   plan.ask = plan.times || plan.goal != null ? (plan.span && !asksTime ? (plan.rate ? 'flow' : 'rate') : 'time')
     : plan.take && asksTime ? 'lasts'
         : plan.flow && new RegExp(`\\bhow much (?:money )?(?:(?:would|will|do|am|did|have) )*i (?:(?:have|be|end up|going to) )*(?:${saves}|putting in|putting|investing|contributing|spend|spending)(?: in| myself)?(?: total)?(?!.*\\bhave\\b)`).test(s) ? 'paid' : 'final';
+  // "How much do I need to add a month to reach 100,000 in 5 years", with no rate: what it takes with no growth at all.
+  const adds = '(?:save|invest|put(?: in)?|deposit|contribute|add|set aside)';
+  if (plan.ask === 'rate' && !plan.flow && !out && new RegExp(`\\bhow much (?:money |more )?(?:(?:do|would|will|must|should|have) )*i (?:(?:need|have) to )?${adds}\\b`).test(text) && !/\b(rate|return|returns|grow|growth|percent)\b/.test(text)) plan.ask = 'flow';
   if (plan.ask === 'rate' && !/\b(rate|return|returns|growth|grow|gain|gains|percent|need|needs|needed|required|takes?)\b/.test(s)) return null;
   if (plan.take && plan.flow) return null;
   if (total && !(plan.span && !plan.flow && !plan.take && plan.goal == null && !plan.times)) { if (!plan.rate.said && (plan.flow || plan.times || plan.goal != null)) return null; total = false; }
@@ -236,6 +239,11 @@ function growth(q, book) {
     const unit = /\b(a|per|each|every) week\b|\bweekly\b/.test(g.text) ? 'week' : /\b(yearly|annual) (contribution|deposit)/.test(g.text) ? 'year' : 'month';
     const n = periods({ unit }, span);
     if (n < 1) throw new Decline('unclear', 'That’s too short a time to spread payments over.');
+    if (!rate) {
+      const need = (goal - b.v) / n;
+      if (need <= 0) return { headline: `Nothing more is needed: ${b.name} ${b.given ? 'is' : `is worth ${money(b.v)},`} past ${money(goal)} already.`, values: [usd('Now', b.v)], steps: [] };
+      return { headline: `With no growth at all, since you gave no rate, you’d add ${money(need)} ${EACH[unit]} for ${named(span)} to go from ${b.name === 'nothing' ? 'nothing' : b.given ? b.name : `${b.name} now (${money(b.v)})`} to ${money(goal)}.`, values: [usd('Each time', need), usd('To add in all', goal - b.v), num('Payments', n)], steps: [`${money(goal)} − ${money(b.v)} = ${money(goal - b.v)}`, `${money(goal - b.v)} ÷ ${n} payments = ${money(need)}`], notes: ['This counts 0% a year. If it grows you’d need less, if it falls more: give me a yearly rate and I’ll work it out with that, like “at 7% a year”.'] };
+    }
     const grown = b.v * factor(rate, span.n, span.unit);
     const i = factor(rate, 1, unit) - 1;
     const need = (goal - grown) / series(i, n);

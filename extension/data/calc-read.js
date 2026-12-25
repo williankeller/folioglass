@@ -9,6 +9,7 @@ import { KNOWN_ETFS } from './portfolio.js';
 import { FILLER, CONCEPTS, MORE_CONCEPTS, NOT_HERE, GROUPS, NAMES, NOT_TICKERS, REAL_WORDS, TYPOS, FIXABLE, WORDY_TICKERS } from './calc-words.js';
 import { timeAt, TIME_WORDS } from './calc-time.js';
 import { readGrowth } from './calc-growth.js';
+import { readAsked } from './calc-asked.js';
 
 /** A lookup table where "constructor" isn't a key. */
 const table = (o) => Object.assign(Object.create(null), o);
@@ -404,6 +405,9 @@ export function readQuestion(text, book, memory = null) {
     i += best.len;
   }
   const raw = tokens.map((t) => ({ ...t })); // for calc-suppose.js and reader-slots.js, which read the words in its own way
+  // A sentence read as a whole: see calc-asked.js.
+  const ask = readAsked(tokens);
+  if (ask) return finish({ text: String(text), lower: s, ask, tokens: [{ tag: 'ASKED', low: s, text: String(text) }, ...ask.values], corrections, said: raw }, memory);
   // "If it grows 7% a year for 10 years": a kind of sentence of its own.
   const plan = readGrowth(tokens, memory?.sym);
   if (plan) return finish({ text: String(text), lower: s, tokens: [{ tag: 'GROWTH', plan, low: s, text: String(text) }, ...(plan.sym ? [plan.sym] : [])], corrections, said: raw }, memory);

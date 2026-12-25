@@ -5,6 +5,7 @@
 
 import { BROAD_FUNDS } from './moves.js';
 import { money, joinAnd, changeOver, periodText, r2 } from './calc-kit.js';
+import { marketAverage } from './calc-ledger.js';
 import { past, NAMED, lows, spanOf, when, YES_NO, down, up, endOf, periodName, whoseOf } from './calc-moves.js';
 import {
   accountChange, cashChange, symbolChange, groupChange, movers, whatMoved, sideOver, justPeriod, groupPeriod, overAmount, shareOfMove, byHolding, costMe,
@@ -75,6 +76,8 @@ export const HISTORY = [
   { id: 'cost-me', need: 'COST TIME', may: 'HOWMUCH SYM GROUP HAVE HOLDINGS TOTAL', syms: [0, 1], groups: [0, 1], time: past, rank: 4, read: (q) => `what ${whoseOf(q)} lost you ${q.time.today ? 'today' : when(q)}`, run: costMe,
     if: (q) => /\bcost me\b/.test(q.lower) && !(q.syms.length && q.groups.length) && (q.syms.length || q.groups.length || /\b(?:today|yesterday|week|month) (?:has |have |had |did )?cost me\b|\bdid (?:today|yesterday|this week|last week|this month|last month) cost me\b/.test(q.lower)) },
   { id: 'average-price', need: 'AVG SYM PRICE TIME', may: 'HAVE', uses: 'AVG', time: (t) => past(t) && t.kind === 'span', rank: 3, read: (q) => `the average price of ${q.syms[0].symbol} ${periodText(q.time)}`, run: averagePrice, if: (q) => !/\b(?:i|my|we)\b/.test(q.lower) },
+  // "NVDA average price this month": what it traded at. What you paid says "I paid", "my" or "bought".
+  { id: 'average-price', need: 'AVGCOST SYM TIME', uses: 'AVGCOST', time: (t) => past(t) && t.kind === 'span', rank: 4, read: (q) => `the average price of ${q.syms[0].symbol} ${periodText(q.time)}`, run: averagePrice, if: marketAverage },
   { id: 'average-value', need: 'AVG PORTFOLIO|WORTH', may: 'PORTFOLIO WORTH TIME TOTAL HOWMUCH EVER', uses: 'DAY', time: (t) => past(t) && t.kind === 'span', rank: 2, read: (q) => `your account’s average value ${q.time ? periodText(q.time) : 'in my snapshots'}`, run: averageValue, if: (q) => q.has('WORTH') || !!q.time },
   { id: 'days-above', need: 'NUM', may: 'PORTFOLIO WORTH TIME HAVE IT EVER REACH CROSS TOTAL SYM PRICE FALL RISE', uses: 'OVER UNDER HOWMANY DAY LAST WHEN FIRST HOWLONG', syms: [0, 1], time: past, rank: 4, read: (q) => `days your account was ${q.has('UNDER') ? 'under' : 'over'} ${money(q.nums[0].v)}`, run: daysAbove,
     if: (q) => (q.nums[0].unit === 'usd' || (q.nums[0].unit === 'plain' && (q.nums[0].v >= 1000 || q.syms.length === 1))) && !(q.has('OVER') && q.has('UNDER')) && (!q.syms.length || !q.has('WORTH', 'PORTFOLIO', 'HAVE')) && (!q.has('FALL', 'RISE') || TO_LEVEL.test(q.lower)) && (q.time?.kind !== 'point' || YES(q)) && (

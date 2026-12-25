@@ -169,7 +169,9 @@ const RULES = [
     if (/^20\d\d$/.test(m[2]) && (Number(m[2]) < 2010 || Number(m[2]) > new Date(now).getFullYear() + 2)) return null;
     return day(m[2], now);
   }],
-  [`${PRE}(?:month|quarter|year|week|day) of (${DATE})`, (m, now) => day(m[1], now)],
+  [`${PRE}(?:month|quarter|year|day) of (${DATE})`, (m, now) => day(m[1], now)],
+  // "The week of Jan 18": Monday to Sunday around it. "The week of December" isn't one.
+  [`${PRE}(?:the )?week (?:of|starting|beginning) (${DATE})`, (m, now) => weekOf(day(m[1], now), now)],
   [`${PRE}(?:year |tax year )(20\\d\\d)`, (m, now) => day(m[1], now)],
   [`${PRE}(first|second|third|fourth|1st|2nd|3rd|4th) quarter(?: of)?(?: (20\\d\\d)| (?:the|this) year)?`, (m, now) => day(`q${ORDINALS[m[1]]}${m[2] ? ` ${m[2]}` : / year$/.test(m[0]) ? ` ${new Date(now).getFullYear()}` : ''}`, now)],
   [`${PRE}(?:h([12])|([12])h)(?: (20\\d\\d))?`, (m, now) => half(Number(m[1] ?? m[2]), m[3] ? Number(m[3]) : null, now)],
@@ -303,13 +305,23 @@ function range(s1, s2, now) {
     if (!a || a.unclear || end < a.from) return null;
   }
   const to = a.from > now ? end : Math.min(end, Math.max(now, b.kind === 'point' ? b.to : 0));
-  return span(a.from, to, `${dateLabel(a.from)} to ${dateLabel(to)}`, a.from > now ? { future: true } : {});
+  // "Between Jan 18 and Jan 25", for something to come: the next ones, as with a single date.
+  const [c, d] = [a.ahead, b.ahead ?? (b.future ? b : null)];
+  const coming = c && d ? { ahead: span(c.from, d.calendarTo ?? d.to, `${dateLabel(c.from)} to ${dateLabel(d.calendarTo ?? d.to)}`, { future: true }) } : {};
+  return span(a.from, to, `${dateLabel(a.from)} to ${dateLabel(to)}`, a.from > now ? { future: true } : coming);
 }
 const fullDay = (name) => { const d = Object.keys(WEEKDAYS).find((k) => k.length > 5 && WEEKDAYS[k] === WEEKDAYS[name]); return d[0].toUpperCase() + d.slice(1); };
 const sameWeekday = (name, now) => new Date(now).getDay() === WEEKDAYS[name];
 function lastWeekday(name, now) {
   const back = (new Date(now).getDay() - WEEKDAYS[name] + 7) % 7 || 7;
   return startOfDay(shift(now, -back, 'day'));
+}
+
+/** The calendar week a day is in, and the one to come when the year wasn't said. Null when it isn't one day. */
+function weekOf(d, now) {
+  if (!d || d.unclear || d.kind !== 'point') return d?.unclear ? d : null;
+  const week = (x) => { const [a, b] = calendar(x.from, 'week'); const to = a > now ? b : Math.min(b, Math.max(now, endOfDay(x.from))); return span(a, to, `${dateLabel(a)} to ${dateLabel(to)}`, a > now ? { future: true } : { calendarTo: b }); };
+  return { ...week(d), ...(d.ahead ? { ahead: week(d.ahead) } : {}) };
 }
 
 /** One date, month, quarter or year in words -> a period. Without a year it is the latest one, with the coming one in `ahead`. */

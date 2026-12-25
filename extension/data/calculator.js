@@ -25,6 +25,7 @@ import { HISTORY } from './calc-history.js';
 import { PLAN } from './calc-plan.js';
 import { MORE } from './calc-more.js';
 import { FACTS } from './calc-facts.js';
+import { ASKED } from './calc-answers.js';
 import { plain as plainWords } from './calc-phrase.js';
 import { plainPast } from './calc-past.js';
 import { resolveEvent } from './calc-time.js';
@@ -58,7 +59,7 @@ const prepare = (c) => {
   const range = (v, tag) => (v == null ? [count(tag), count(tag)] : Array.isArray(v) ? v : [v, v]);
   return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ').filter((t) => !SENSITIVE.has(t)), ...(c.uses ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
 };
-export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE, ...FACTS].map(prepare);
+export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE, ...FACTS, ...ASKED].map(prepare);
 
 const within = (n, [lo, hi]) => n >= lo && n <= hi;
 
