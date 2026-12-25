@@ -326,8 +326,9 @@ function eachPeriod(q, book) {
 }
 function bestPeriod(q, book) {
   const { unit, end } = q.ask; const { rows, early, first } = periods(q, book, unit);
+  if (rows.length < 2) throw new Decline('not-in-data', `My snapshots start ${day(first.readAt)}, so I don’t have two whole ${unit}s to compare yet. All I have is ${named(rows[0])}: ${signed(rows[0].v)} from price moves.`, { historyStart: first.readAt });
   const all = [...rows].sort((a, b) => (end === 'best' ? b.v - a.v : a.v - b.v)); const [x, ...rest] = all;
-  return { headline: `${rest.length ? `${cap(named(x))}: ${signed(x.v)} (${spct(x.pct)}) from price moves. ${rest.slice(0, 5).map((r) => `${named(r)} ${signed(r.v)}`).join(', ')}.` : `I only have ${named(x)}: ${signed(x.v)} (${spct(x.pct)}) from price moves.`}${early || !rest.length || first.readAt > calendar(book.now, 'year')[0] ? ` My snapshots start ${day(first.readAt)}, so I can’t see any ${unit} before that.` : ''}`, values: [usd(x.name, x.v), per(x.name, x.pct)], steps: rows.map((r) => `${named(r)}: ${signed(r.v)} (${spct(r.pct)})`), notes: [FROM_PRICES], source: saved };
+  return { headline: `${cap(named(x))}: ${signed(x.v)} (${spct(x.pct)}) from price moves. ${rest.slice(0, 5).map((r) => `${named(r)} ${signed(r.v)}`).join(', ')}.${early || first.readAt > calendar(book.now, 'year')[0] ? ` My snapshots start ${day(first.readAt)}, so I can’t see any ${unit} before that.` : ''}`, values: [usd(x.name, x.v), per(x.name, x.pct)], steps: rows.map((r) => `${named(r)}: ${signed(r.v)} (${spct(r.pct)})`), notes: [FROM_PRICES], source: saved };
 }
 /** Each holding's move from one saved day to the next: { s, moves: [percent] }. */
 function dayMoves(book, time = null) {

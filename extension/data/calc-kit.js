@@ -257,6 +257,11 @@ export function changeOver(book, time) {
   else if (off > 0) notes.push(`The closest snapshot I saved is from ${day(base.readAt)}, so this counts from then.`);
   // Not the calendar day someone would count to: say which value it is, and why.
   else if (countedBack(book, time) && daysApart(base.readAt, time.from) !== 0) notes.push(`This starts from the value saved on ${day(base.readAt)} at ${new Date(base.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: the last one that is at least that long ago to the hour, as on Snapshot.`);
+  // "Since yesterday" is from yesterday's last value here, and a full 24 hours on Snapshot.
+  if (time.close && now) {
+    const full = pickBaseline(book.records, end.readAt, DAY_MS)?.record;
+    if (full && full.readAt !== base.readAt) notes.push(`This is from the last value saved yesterday. “Since yesterday” on Snapshot goes back a full 24 hours, to the value saved on ${day(full.readAt)} at ${new Date(full.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, so its figure is another one.`);
+  }
   if (offEnd > 0) notes.push(`The last snapshot I saved in that time is from ${day(end.readAt)}, so this counts to then.`);
   if (now && daysApart(end.readAt, book.now) > 0) notes.push(`Your account was last read on ${day(end.readAt)}, so this is up to then.`);
   const splits = c.holdings.filter((h) => h.split);

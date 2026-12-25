@@ -3,6 +3,8 @@
 // whatever it doesn't expect leaves the question as it was typed.
 // Pure functions, no browser APIs.
 
+import { WAYS } from './calc-ways.js';
+
 const X = "((?:[a-z][a-z0-9.&'-]*|[A-Z]+)(?: (?!and\\b|or\\b|for\\b|today\\b|this\\b|last\\b|since\\b|a\\b|each\\b|every\\b|when\\b|at\\b|in\\b|on\\b|pay|to\\b|instead\\b)[a-z][a-z0-9.&'-]*)?)";
 const USD = '(\\$?\\d[\\d,.]*(?: ?(?:k|m|grand|thousand|million|dollars|bucks))?)';
 const THING = '(?:holdings?|stocks?|positions?|investments?|ones?|things?|funds?|companies|company|names?|shares)';
@@ -121,8 +123,9 @@ const PLAINLY = [
 ];
 
 /** The plain sentence for a question that is one of these; else the question itself. */
+const ALL = [...WAYS, ...PLAINLY];
 export function plainly(text) {
   const s = String(text).replace(/\s+/g, ' ').trim();
-  for (const [r, to] of PLAINLY) { const m = s.match(r); const t = m && to(m, s); if (t) return t; }
+  for (const [r, to] of ALL) { const m = s.match(r); const t = m && to(m, s); if (t) return t; }
   return text;
 }

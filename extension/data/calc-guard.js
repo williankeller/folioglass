@@ -73,6 +73,9 @@ const PAST_IT = [
   [['top-yield'], /\bper share\b|\bon cost\b/i, 'the measure'],
   [['target-gap'], /\b(?:since when|how long|when did)\b/i, 'since when'],
   [['dividend-next'], /\bafter the next\b|\bafter that\b/i, 'the one after'],
+  [['side-list'], /\b(?:by|per|each|every) (?:of my )?(?:holding|stock|position|ticker|symbol|investment)s?\b(?!.*\b(?:up|down|red|green|winn\w*|los(?:ers?|ing|s)|gainers)\b)/i, 'every holding', /^\d+ holdings? (?:is|are) (?:up|down)/],
+  [['side-worth', 'side-cost'], /^(?!.*\b(?:los|red|down|under ?water|winn|up|green|gain|profit|below|above)).*$/i, 'the whole'],
+  [['over-amount'], /\bsav(?:e|ed|ing)\b/i, 'what was put in'],
   [['deposits'], /\bhow many times (?:my|the|bigger|larger|more|as)\b/i, 'how many times'],
   [['who-pays-most'], /\bmonth with\b/i, 'the month'],
   [['ranked'], /\bgains?\b.*\btop\b|\btop\b.*\bgains?\b/i, 'the gain'],
@@ -98,7 +101,7 @@ export function misses(asked, r, before, book) {
   if (r.parts[0].id === 'best-day' && /\b(?:highest|lowest|most|least|biggest|largest|smallest) (?:amount|balance|value|total|money|worth)\b/i.test(text)) return 'the amount';
   if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
   // One word that changes what is asked, and an answer that went past it.
-  for (const [ids, re, name] of PAST_IT) if (ids.includes(r.parts[0].id) && re.test(text) && r.parts.length === 1) return name;
+  for (const [ids, re, name, only] of PAST_IT) if (ids.includes(r.parts[0].id) && re.test(text) && r.parts.length === 1 && (!only || only.test(said))) return name;
   // "How many shares of it did I buy", after VOO, and "how much must it go up", after Disney: of that one, not of everything.
   if (before?.sym && r.readAs && !readsOne(r, before) && /\b(?:it|its|them|those|that one)\b|\b(?:must|has to|have to|needs? to) (?:go up|rise|climb|recover|come back)\b/i.test(text)) return 'the holding';
   if (!before?.answered || !now) return null;

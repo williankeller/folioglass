@@ -87,6 +87,8 @@ const THOSE = /\bthe (?:purchases|buys|sales|trades|deposits|payments|withdrawal
 const MIDWAY = /^(?:and|or|but|so|then|now|just|only|in|on|over|by|for|from|with|without|minus|plus|of|since|what about|how about|same|not|ok|okay|no|yes|also|except|excluding|including|including|instead)\b/;
 /** The words as they were typed, before they are put plainly: "get rid of the lot". */
 const goesBack = (raw) => { const s = clean(raw).replace(/^(?:hi|hello|hey|please|ok|okay|thanks|thank you)\b[\s,.!]*/, ''); return MIDWAY.test(s) || BACK.test(s) || /\bthe lot\b/.test(s); };
+/** Whether a question starts in the middle or points at something said before. */
+export const pointsBack = (text) => goesBack(text);
 /** Whether it asks for something, and nothing in it points back at the question before. */
 export function asks(text, read, raw = text) {
   const s = clean(text).replace(/[?.!\s]+$/, '');

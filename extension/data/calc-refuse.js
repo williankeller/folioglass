@@ -22,6 +22,9 @@ const X = "([a-z][a-z.&'-]*(?: [a-z][a-z.&'-]*)?)";
 const TERM = 'holdings?|dividends?|etfs?|(?:index )?funds?|stocks?|shares?|p/?l|p ?& ?l|pnl|cost basis|average cost|yield(?: on cost)?|total return|unrealized gains?|realized gains?|buying power|drawdown|expense ratios?|diversification|wash sales?|rebalancing|stock lending|market cap|crypto|bitcoin|allocation|(?:the )?s&p(?: 500)?|(?:the )?4 ?(?:%|percent) rule|short selling|options?|limit orders?|margin';
 
 const LINES = {
+  advice: 'That’s a choice I leave to you: I don’t give advice, on trades or anything else. I can work out the numbers behind it.',
+  people: 'I can only see this one connected account, not what other people have or how they did.',
+  fees: 'I don’t see fees Robinhood charged, only trades, transfers and income. I do know what your funds charge a year.',
   other: 'I can only see your Robinhood account that’s open here, not another one.',
   company: (x) => `That’s about ${x} as a company, and I only have your own numbers. I can say how your shares of it did, or what they paid you.`,
   term: 'I only work out numbers from your account, and don’t explain terms.',
@@ -47,6 +50,10 @@ export function notOurs(text, read, held = () => null) {
   const about = (x, list) => (held(x) ? list : []);
   const no = (reason, suggest = []) => ({ code: 'not-in-data', reason, suggest });
   let m;
+  // "Dump DIS or O?": one of the two is a choice, not a sum.
+  if ((m = s.match(new RegExp(`^(?:(?:so|ok|do i|do we|should i|better to|now) )*(?:sell|dump|drop|ditch|cut|buy|add|get rid of|let go of) (?:my |more |some )?${X} or (?:my |more |some )?${X}$`, 'i'))) && known(m[1], read) && known(m[2], read)) return { code: 'advice', reason: LINES.advice, suggest: [] };
+  if (/\b(?:beat|beating|better than|ahead of|doing against) my (?:buddy|friend|brother|sister|neighbou?r|coworker|colleague|boss|roommate|cousin|dad|mom)\b/i.test(s)) return no(LINES.people, ['Am I beating the market since my first snapshot?']);
+  if (/\b(?:did|have) i (?:ever )?(?:pay|paid|been charged)\b.*\bfees?\b/i.test(s) && !/\b(?:funds?|etfs?|expense|for|on|to)\b/i.test(s)) return no(LINES.fees, ['How much do my funds cost me a year?']);
   if (!THIS.test(s) && !/^should (?:i|we)\b|\b(?:interest|rate)\b.*\bon my savings\b|\bsavings rate\b/i.test(s) && OTHER.some((re) => re.test(s))) return no(LINES.other);
   if (/^(?:please |can you |could you )?(?:set|place|put in|put) (?:up )?(?:an? |my )?(?:limit |stop |market |buy |sell )*(?:order|stop|limit)\b/i.test(s)) return no(LINES.order);
   if (/\b(?:(?:pending|open|unfilled|outstanding|queued|working|limit|stop|unexecuted) (?:orders?|limit orders?)|(?:open|unfilled|queued|limit|unexecuted) (?:trades?|buys?|sells?))\b|\borders? (?:pending|open|outstanding|waiting|still open|that (?:haven'?t|have not) (?:filled|gone through))\b|\b(?:did|has|have) (?:my|the) (?:limit |last )?(?:order|trade) (?:fill(?:ed)?|execute[d]?|gone? through)\b/i.test(s) && !/\bin order\b/i.test(s)) return no(LINES.orders, ['what was my last trade']);
