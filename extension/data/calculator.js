@@ -828,9 +828,9 @@ function inTalk(own, after, last, text, memory, book) {
   const main = (r) => { const [v] = figures(r); return v ? `${v.unit} ${typeof v.v === 'number' ? Math.abs(v.v).toFixed(2) : v.v}` : r.parts[0].headline; };
   // By the very figure asked for, and not only one somewhere in a list.
   const agrees = (r) => !!says && r.status !== 'declined' && says.status !== 'declined' && main(r) === main(says);
-  // "Thanks", "go on": the last question again is no answer to those.
+  // "Thanks", "go on": the last answer again is seldom what those are after, so it takes more to give it.
   const echo = !!says && says.status !== 'declined' && says.parts[0].id === memory.intent && has(memory.values) && main(says) === main({ parts: [{ values: memory.values }] });
-  const sure = best && !best.no && !echo && best.sure >= limits.sure;
+  const sure = best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
   const whole = own.status === 'answered';
   // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
   if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= 0.8 : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
@@ -841,7 +841,7 @@ function inTalk(own, after, last, text, memory, book) {
     if (known) { const r = last(known, memory); return r.guard ? r : { ...r, kind: 'matched' }; }
   }
   // Both ways it comes to the same, and nothing speaks against it.
-  const against = !!best && !echo && best.sure >= limits.other;
+  const against = !!best && best.sure >= limits.other;
   if (whole && after.status === 'answered' && sameAnswer(own, after) && (!against || agrees(own))) return { ...own, kind: 'own' };
   // Not sure that anything is carried over, and a question that needs nothing.
   const carries = best && best.carried.length > 0 && best.sure >= limits.carries;
@@ -851,13 +851,13 @@ function inTalk(own, after, last, text, memory, book) {
     first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put);
     return list;
   };
-  if (whole && !carries && !m?.leans && (!against || agrees(own))) {
+  if (whole && !carries && !m?.leans && !best?.periodOpen && (!against || agrees(own))) {
     const other = (m?.list ?? []).find((x) => x.carried.length && x.sure >= limits.other) ?? null;
     const x = other ? ask(other.question) : null;
     return x && x.status !== 'declined' && !sameAnswer(own, x) ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' };
   }
-  // The rules' own way of following on, unless the matcher is of another mind.
-  if (after.status === 'answered' && !(against && !agrees(after))) return after;
+  // The rules' own way of following on, if the matcher sees the same in it.
+  if (after.status === 'answered' && (agrees(after) || (!against && (m?.list ?? []).slice(0, 3).some((x) => x.sure >= limits.carries && sameAnswer(ask(x.question), after))))) return after;
   const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? after : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
   return { status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true };

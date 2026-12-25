@@ -224,7 +224,7 @@ export function makeMatcher(weights) {
       // In a conversation the period of the question before may go on, or not: both are looked at.
       const either = intents[x.i].timed && before.some((s) => s.kind === 'TIME') && !slots.some((s) => s.kind === 'TIME');
       // A price or a balance is as of now, unless the question points back.
-      const goesOn = either && !NOW.test(read.text) && (back || said <= 1 || (said <= 3 && intents[x.i].time !== 'day'));
+      const goesOn = either && !NOW.test(read.text) && (back || said <= 1 || (said <= 4 && intents[x.i].time !== 'day'));
       const fits = (either ? [goesOn, !goesOn] : [leans]).map((l) => fitSlots(intents[x.i], slots, { before, swapped: x.swap > x.p / 2, leans: l, now: book.now }));
       return fits.filter((fit, k) => fit && (!k || !fits[0] || written(intents[x.i], fits[0]) !== written(intents[x.i], fit))).map((fit, _, all) => ({ ...x, fit, open: all.length > 1 && goesOn && !back && said > 1 }));
     }).slice(0, 6);
@@ -239,6 +239,7 @@ export function makeMatcher(weights) {
       list.push({
         id: intent.id, p, sure: sureness(x, limits.judge), features: x, question: written(intent, larger ?? fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
+        periodOpen: open,
         no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
