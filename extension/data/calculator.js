@@ -608,7 +608,8 @@ function byItself(r, text, book, memory) {
     return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', NOT_IT), suggestions: list, offered: true }], suggestions: list, offered: true, question: text, need: null, memory: { ...(r.memory ?? memory), missed: true, offered: list } };
   }
   if (r.status !== 'declined' || !r.offered) return r;
-  const whole = complete(plain(text), (t) => readQuestion(t, quiet), !!memory?.text, text);
+  const advice = wants(text) === 'advice' && readQuestion(text, quiet).syms.length > 0;
+  const whole = advice || complete(plain(text), (t) => readQuestion(t, quiet), !!memory?.text, text);
   const echoed = r.suggestions.some((q) => flat(q) === flat(text));
   // In a conversation, what doesn't say whose it is or what is asked may lean on the last question. The very words that
   // could be answered are, unless they point back, or pick from the holdings just named.
