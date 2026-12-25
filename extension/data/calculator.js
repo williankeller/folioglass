@@ -43,6 +43,7 @@ import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
 import { asOwner } from './calc-owner.js';
 import { follow, frameOf, LEAD, LEANS, sceneOf } from './calc-frame.js';
 import { onLast } from './calc-last.js';
+import { asks, complete, terse } from './calc-terse.js';
 import { decide, matchStands, plainer, spelled, standsAlone, WHY_OFFERED } from './calc-sure.js';
 
 export { frameOf, applyFrame } from './calc-frame.js';
@@ -589,7 +590,42 @@ function listed(text, book, memory) {
 export function calculate(question, book, memory = null) {
   // Nothing remembered but the buttons that were shown.
   const only = memory?.only ? memory.offered : null;
-  return offering(withReason(looked(question, book, only ? null : memory, only ?? memory?.offered ?? []), String(question ?? '').trim(), book, !only && !!memory?.text), book);
+  return offering(withReason(byItself(looked(question, book, only ? null : memory, only ?? memory?.offered ?? []), String(question ?? '').trim(), book, only ? null : memory), String(question ?? '').trim(), book, !only && !!memory?.text), book);
+}
+
+const flat = (s) => bareText(String(s ?? '').toLowerCase().replace(/[^a-z0-9$%&.' ]+/g, ' ').replace(/\s+/g, ' ').trim());
+/**
+ * A question that was only offered back, although it can be answered as it
+ * stands: "how much is my qqqm up", with "How much is my QQQM up?" as the button.
+ * When it says all it needs by itself, or the button would be the very same
+ * words, it is answered; what else it may mean stays a button.
+ */
+function byItself(r, text, book, memory) {
+  const quiet = quietly(book);
+  // "How much must it go up to recover", after Disney, read as a question about the whole account.
+  if (r.status === 'answered' && r.kind === 'own' && r.readAs && memory?.sym && misses(text, r, memory, quiet) === 'the holding') {
+    const list = [...new Set([spelled(plainer(`what is my break even on ${memory.sym}`, r, quiet, (q) => work(q, quiet, null))), r.readAs])].filter((q) => work(q, quiet, null).status !== 'declined' && flat(q) !== flat(text));
+    return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', NOT_IT), suggestions: list, offered: true }], suggestions: list, offered: true, question: text, need: null, memory: { ...(r.memory ?? memory), missed: true, offered: list } };
+  }
+  if (r.status !== 'declined' || !r.offered) return r;
+  const whole = complete(plain(text), (t) => readQuestion(t, quiet), !!memory?.text, text);
+  const echoed = r.suggestions.some((q) => flat(q) === flat(text));
+  // In a conversation, what doesn't say whose it is or what is asked may lean on the last question. The very words that
+  // could be answered are, unless they point back, or pick from the holdings just named.
+  const leaning = !!memory?.text && !whole && !(echoed && asks(plain(text), (t) => readQuestion(t, quiet), text) && !(/^\W*(?:which|who|what)\b/i.test(text) && memory.syms?.length > 1));
+  const twice = r.parts[0].reason === TWO_WAYS;
+  if (!whole && !echoed && !twice) return r;
+  const own = answer(asOwner(text)?.text ?? text, quiet, null);
+  const rest = r.suggestions.filter((q) => flat(q) !== flat(text));
+  const without = () => ({ ...r, suggestions: rest, offered: rest.length > 0, parts: r.parts.map((p) => (p.suggestions ? { ...p, suggestions: rest, ...(rest.length ? {} : { reason: LEANS }) } : p)) });
+  if (leaning || own.status !== 'answered' || own.how || misses(text, own, null, quiet)) return echoed ? without() : r;
+  // Two readings: the other one stands only when it is of the kind that was asked for.
+  const others = rest.filter((q) => { const x = work(q, quiet, null); return x.status !== 'declined' && !sameAnswer(own, x) && !misses(text, { ...x, readAs: q }, null, quiet); });
+  if (!whole && !echoed && others.length) return r;
+  const x = saysSo(withLimit(answer(asOwner(text)?.text ?? text, book, null), text), text, book);
+  const known = frameOf(x, text, quiet, memory);
+  const { how: _, meant: __, match: ___, leans: ____, ...out } = x;
+  return { ...out, question: text, kind: 'own', parts: x.parts.map((p, i) => (i ? p : { ...p, question: text, notes: [...(p.notes ?? []), ...(others.length ? [ALSO] : [])] })), suggestions: others.slice(0, 1), need: null, memory: others.length ? { ...known, offered: others.slice(0, 1) } : known };
 }
 
 /** What was understood of a question, to say back. */
@@ -930,6 +966,10 @@ function answerAs(question, book, memory) {
   if (aside && !aside.maybe && !again.parts.some((p) => p.code === 'unknown-words') && r.parts.some((p) => p.code === 'unknown-words') && again.parts.some((p) => p.id || p.need || p.status === 'answered')) {
     return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
   }
+  // "Market value of Realty Income.", "p&l by ticker today": no verb, but all there is to ask.
+  const short = memory || /\b(?:types?|class(?:es)?|groups?|categor(?:y|ies))\b/i.test(question) ? null : terse(plain(question), (t) => readQuestion(t, quietly(book)));
+  const plainly = short && work(short, book, null);
+  if (plainly?.status === 'answered') return { ...plainly, question, parts: plainly.parts.map((p, i) => (i ? p : { ...p, question })) };
   // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
   const match = r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) && !(memory && talkDoubtsOf()) ? matchQuestion(question, book, memory) : null; // in a conversation: inTalk()
   const quiet = quietly(book);

@@ -61,6 +61,9 @@ function lost(text, as) {
   return out;
 }
 
+/** Whether an answer is about a holding: the one before, or another that was named. */
+const readsOne = (r, before) => [before.sym, ...(before.syms ?? [])].some((s) => s && new RegExp(`\\b${s.replace('.', '\\.')}\\b`).test(`${r.readAs} ${r.parts[0].restated ?? ''}`)) || /\b[A-Z]{2,5}\b/.test(r.readAs);
+
 /**
  * Why an answer isn't given: the name of what is missing, or null when it's
  * fine. r: calculate()'s result before it is shown. before: the frame.
@@ -72,7 +75,11 @@ export function misses(asked, r, before, book) {
   const wanted = asksFor(text);
   const now = r.readAs ?? (r.leans ? r.how?.text ?? r.parts[0]?.restated : null) ?? null;
   for (const k of wanted) if (!GIVES[k](said, r)) return k;
+  // "The day with the highest amount" is not the day with the biggest gain.
+  if (r.parts[0].id === 'best-day' && /\b(?:highest|lowest|most|least|biggest|largest|smallest) (?:amount|balance|value|total|money|worth)\b/i.test(text)) return 'the amount';
   if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
+  // "How many shares of it did I buy", after VOO, and "how much must it go up", after Disney: of that one, not of everything.
+  if (before?.sym && r.readAs && !readsOne(r, before) && /\b(?:it|its|them|those|that one)\b|\b(?:must|has to|have to|needs? to) (?:go up|rise|climb|recover|come back)\b/i.test(text)) return 'the holding';
   if (!before?.answered || !now) return null;
   // ---- A follow-up without a word for what it asks: the same thing as before, of the same kind ----
   const mine = modelOf(text, book);

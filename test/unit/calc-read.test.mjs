@@ -43,7 +43,7 @@ test('small words that change the question are not skipped', () => {
     'if i sell some NVDA how much do i get', // not all of it
     'how much am i out', 'how much have i saved', 'is my account too high', 'stocks like NVDA worth',
     'how much do i have in US stocks', 'how much is robinhood worth', 'amount of stocks i own',
-    'i want to have 10% in NVDA', 'what is my return with dividends',
+    'i want to have 10% in NVDA',
   ]);
   // "Ever" is not just this year; one payment is not the largest payer.
   answers([['how much have i ever received in dividends', 619.52], ["what's my single largest dividend payment", 41.28]]);

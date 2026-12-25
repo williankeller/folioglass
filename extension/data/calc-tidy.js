@@ -55,6 +55,8 @@ export function tidied(text, book) {
   // "All three combined", "the 12 holdings" with 12 of them: no number of anything.
   s = s.replace(/\ball (?:two|three|four|five|\d{1,2})(?: of (?:them|those|these))?(?= (?:combined|together|in all|added)\b|\W*$)/gi, 'all');
   s = s.replace(/\b(the|my|all|all my|of) (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?=(?:holdings|positions|investments|names)\b)/gi, (w, a, n) => ((Number(n) || COUNT[n.toLowerCase()]) === book.symbols.length ? `${a === 'of' ? 'of my' : a} ` : w));
+  // "My three ETFs", with three of them.
+  s = s.replace(/\b(my|the|all my) (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten) (etfs|funds|stocks|individual stocks|coins)\b(?! (?:to|that will))/gi, (w, a, n, g) => { const kind = /etf|fund/i.test(g) ? 'etf' : /coin/i.test(g) ? 'crypto' : 'stock'; return (Number(n) || COUNT[n.toLowerCase()]) === book.symbols.filter((x) => book.held(x)?.kind === kind).length ? `${a} ${g}` : w; });
   s = s.replace(/^\W*(?:ok(?:ay)?,? )?(?:(?:just )?one more|another one|quick one|next one|last one)(?: thing| question| for you)?\s*[.,:!-]+\s+(?=\S+ \S)/i, '');
   // ---- Periods ----
   s = s.replace(/\b(?:the )?(?:last|past|previous) fortnight\b/gi, 'the last 2 weeks').replace(/\b(?:a|one) fortnight ago\b/gi, '2 weeks ago').replace(/\b(?:this|the|a) fortnight\b/gi, 'the last 2 weeks').replace(/\bfortnight\b/gi, '2 weeks');

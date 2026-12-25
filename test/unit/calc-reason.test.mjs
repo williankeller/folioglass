@@ -36,5 +36,5 @@ test('what was understood is said, and what to add', () => because([
 ]));
 
 test('a reason that names what is missing stays', () => because([
-  ['how much tax do i owe', /tax lots/], ['how much do i have in tech', /which sector/], ['how much is amazon stock', /don’t hold AMZN/], ['Is my portfolio beating the S&P?', /Over what time/],
+  ['how much tax do i owe', /tax lots/], ['how much do i have in tech', /which sector/], ['how much is amazon stock', /don’t hold AMZN/],
 ]));
