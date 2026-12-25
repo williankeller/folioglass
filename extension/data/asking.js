@@ -54,6 +54,7 @@ export function doubts({ snap, homeWarnings = [], details }, used, parts) {
 
 /**
  * numbers(): what's saved now, { snap, records, details, targets, homeWarnings }.
+ * memory: what the question before left (nextMemory), so a follow-up can lean on it.
  * reads: { home(), chart(symbol, period), details() }. Each resolves to null, or
  *   to a problem in words; chart() resolves to { amount, pct, label } or null.
  *   They reject with AbortError when the user stops.
@@ -108,10 +109,8 @@ export async function workOut(question, { memory = null, numbers, reads, charts 
   };
 }
 
-/** What "it" means after this question: the one holding it was about, or nothing if it named several. */
-export function nextMemory(result, book, memory = null) {
-  if (result.status === 'answered') return result.memory ?? null;
-  const { syms } = readQuestion(inPlainWords(result.question), book, memory);
-  if (!syms.length) return result.memory ?? memory;
-  return syms.length === 1 ? { sym: syms[0].symbol } : null;
-}
+/**
+ * What the next question can lean on: the frame of this one (calc-frame.js),
+ * declined or not, or the one before when nothing of this one was understood.
+ */
+export const nextMemory = (result, book, memory = null) => (result.memory === undefined ? memory : result.memory);

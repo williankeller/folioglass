@@ -91,7 +91,7 @@ test('one holding: its price, and what it did for you', () => {
   answers([
     ['how did AAA do last week', [0], /from \$50\.00 to \$50\.00/],
     ['how much did I make on AAA this week', [-48, -8]], // 12 x (46 - 50)
-    ['AAA since dec 9', [-30, 552]], // from Dec 8: 10 x (46 - 49); now 12 x 46
+    ['AAA since dec 9', [-30, 552]], // from Dec 9: 10 x (46 - 49); now 12 x 46
     ['how much did VOO go up this week', [4.7619, 50]],
     ['what was my AAA worth on dec 10', [510, 10, 51]],
     ['AAA price on dec 14', 48],
@@ -192,7 +192,8 @@ test('a period alone, and two periods against each other', () => {
 test('a part of a move, and a limit on it', () => {
   // Since Dec 9's close: VOO 10 x (110 - 103) = 70, AAA 10 x (46 - 49) = -30.
   answers([
-    ['how much of my gain since dec 10 is from VOO', [70, 40, 175]], ['how much of my gain since dec 10 is from AAA', [-30, 40], /against the gain/],
+    // From Dec 10's own value: VOO 10 x (110 - 104), AAA 10 x (46 - 51).
+    ['how much of my gain since dec 10 is from VOO', [60, 10, 600]], ['how much of my gain since dec 10 is from AAA', [-50, 10], /against the gain/],
     ['did i lose more than 20 yesterday', -32, /^Yes: /], ['did i lose more than 50 yesterday', -32, /^No: /], ['did i lose more than 1% yesterday', -32 / 1876 * 100, /^Yes: /],
     ['how much did AAA cost me yesterday', -12], ['what beat AAA since dec 10', 1, /VOO/],
   ]);

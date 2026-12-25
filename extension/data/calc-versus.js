@@ -44,6 +44,7 @@ export function sides(q) {
   // One is named, so the other is you. "Did VOO beat me": the fund is asked about.
   const at = q.tokens.findIndex((t) => ['BEAT', 'THAN', 'OVER', 'UNDER'].includes(t.tag));
   const it = q.tokens.findIndex((t) => ['SYM', 'BENCH'].includes(t.tag));
+  if (!named.length) return null; // "is this better than my old account"
   if (/^group:|^rest$/.test(named[0])) return null;
   return at >= 0 && it < at && /\b(beat|beats|beating|outperform\w*|underperform\w*|than|vs|versus|to|with|against|of|trailing|lagging)( the)? (me|mine|us|my|our)\b/i.test(q.text) ? [named[0], 'me'] : ['me', named[0]];
 }
@@ -178,7 +179,7 @@ export const thenAndNow = (q) => q.times.length === 2 && q.times.some((t) => t.t
 export function comparePeriods(q, book) {
   if (thenAndNow(q)) {
     const then = q.times.find((t) => !t.today);
-    const time = { ...then, ...(then.ago || then.yesterday || then.edge ? {} : { from: calendar(then.from, 'day')[1] + 1 }), to: book.now, kind: 'span', ago: false, label: `since ${then.label}`, ...(then.yesterday ? { close: true } : {}) };
+    const time = { ...then, ...(then.ago || then.yesterday || then.edge ? {} : { from: calendar(then.from, 'day')[0], since: true }), to: book.now, kind: 'span', ago: false, label: `since ${then.label}`, ...(then.yesterday ? { close: true } : {}) };
     const one = { ...q, time, times: [time], has: (...t) => q.has(...t.filter((x) => x !== 'THAN' && x !== 'DIFF')) };
     if (q.syms.length) return symbolChange(one, book);
     if (q.has('CASH')) return cashChange(one, book);
