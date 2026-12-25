@@ -61,7 +61,7 @@ test('dividends received, and the period said right', () => {
     ['dividends last quarter', 30, /last quarter/], // Jul 15 and Sep 1
     ['dividends in Q3 2026', 30, /in Q3 2026/],
     ['dividends from Oct 1 to Nov 15', 25, /from Oct 1, 2026 to Nov 15, 2026/],
-    ['dividends since september', 47, /since Sep 1, 2026/], // 10 + 25 + 12
+    ['dividends since september', 47, /since the start of September 2026/], // 10 + 25 + 12
     ['dividends on dec 1', 12, /on Dec 1, 2026/],
     ['dividends in the last 3 months', 37, /in the last 3 months/], // since Sep 16
     ['did I get any dividends last month', 0, /no dividends last month/],

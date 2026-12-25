@@ -318,10 +318,11 @@ export function activityList(q, book) {
 export function tradeDates(q, book) {
   const side = sideOf(q);
   const sym = q.syms[0].symbol;
-  const time = { from: calendar(book.activitySince ?? 0, 'day')[0], to: book.now, when: 'on record', ever: true };
+  const time = q.time ? periodOf(q, book) : { from: calendar(book.activitySince ?? 0, 'day')[0], to: book.now, when: 'on record', ever: true };
   const items = onRecord(book, time, `your ${sym} trades`).filter((a) => isTrade(side)(a) && a.symbol === sym).sort(newest);
+  if (!items.length && q.time) return { headline: `You ${side === 'sell' ? 'sold' : 'bought'} no ${sym} ${time.when}.`, values: [num('Trades', 0)], steps: [], notes: periodNotes(book, time), source: historySource(book) };
   if (!items.length) throw new Decline('not-in-data', `I don’t see a ${wordFor(side)} of ${sym} in your History, ${readBack(book)}.`);
-  return { headline: `${sym} ${wordFor(side)}s ${sinceText(book)}: ${list(items, tradeLine, 6).join('; ')}.`, values: items.map((t) => date(cap(wordFor(side)), t.date)), steps: items.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+  return { headline: `${sym} ${wordFor(side)}s ${q.time ? time.when : sinceText(book)}: ${list(items, tradeLine, 6).join('; ')}.`, values: [...items.map((t) => date(cap(wordFor(side)), t.date)), usd(side === 'sell' ? 'Received' : 'Paid', sum(items))], steps: items.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
 }
 
 /** "How much do I spend a month": buys, averaged over whole months. */

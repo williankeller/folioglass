@@ -545,5 +545,21 @@
 {"q": "and down", "account": "default", "want": "answer", "values": [6], "declineOk": false, "follows": "how many days was i up this month", "finding": 412, "why": "Gave the holdings that are down."},
 {"q": "which is worth more", "account": "default", "want": "answer", "values": [2101.6], "declineOk": false, "follows": "nvidia vs apple this month", "finding": 413, "why": "Gave which was up more."},
 {"q": "how much is my account worth", "account": "default", "want": "answer", "values": [61833.57], "declineOk": false, "follows": "if everything goes up 5%", "finding": 414, "why": "Gave the value without the what-if."},
-{"q": "what percent is cash", "account": "default", "want": "answer", "values": [6318.55], "declineOk": false, "follows": "if i add 5000", "finding": 415, "why": "Gave the cash without the deposit."}
+{"q": "what percent is cash", "account": "default", "want": "answer", "values": [6318.55], "declineOk": false, "follows": "if i add 5000", "finding": 415, "why": "Gave the cash without the deposit."},
+{"q": "Did QQQM or VOO do better since mid November?", "account": "default", "want": "answer", "values": [5.8, 4.5], "declineOk": false, "finding": 416, "why": "Read \"since mid November\" as in November."},
+{"q": "if voo doubles how much of my account would it be", "account": "default", "want": "answer", "values": [39.9], "declineOk": false, "finding": 417, "why": "Gave the gain, not the share."},
+{"q": "how much of my account would nvidia be if it went up 50%", "account": "default", "want": "answer", "values": [22.8], "declineOk": false, "finding": 418, "why": "Gave the value, not the share."},
+{"q": "Which was the biggest?", "account": "default", "want": "answer", "values": [41.28], "declineOk": false, "follows": "How many dividend payments have I had in 2026?", "finding": 419, "why": "Gave the biggest holding after a count of payments."},
+{"q": "By how much if you forget Nvidia?", "account": "default", "want": "answer", "values": [10688.5], "declineOk": false, "follows": "am I ahead or behind?", "finding": 420, "why": "Gave the account without it, not the gain."},
+{"q": "and which went down", "account": "default", "want": "answer", "values": [-196.32], "declineOk": false, "follows": "which holding went up the most in the last month", "finding": 421, "why": "Gave how one holding did."},
+{"q": "If I got rid of everything that's losing, how much cash would I end up with?", "account": "default", "want": "answer", "values": [4043.75], "declineOk": false, "finding": 422, "why": "Gave the proceeds, not the cash there would be."},
+{"q": "What was the last thing I bought and is it up?", "account": "default", "want": "answer", "values": [32.4], "declineOk": false, "finding": 423, "why": "Answered for the whole holding, not that buy."},
+{"q": "What did I sell the Teslas for, and what are they at now?", "account": "default", "want": "answer", "values": [884.2, 481.2], "declineOk": false, "finding": 424, "why": "Left out the second half without a word."},
+{"q": "When did I buy Microsoft this year and what did I pay?", "account": "default", "want": "answer", "values": [911.2], "declineOk": false, "finding": 425, "why": "Left out the date."},
+{"q": "Which stock give me most dividend this year?", "account": "default", "want": "answer", "values": [89.74], "declineOk": false, "finding": 426, "why": "Named a fund when a stock was asked for."},
+{"q": "Between November 15 and December 15, how did the account change?", "account": "default", "want": "answer", "values": [3193.26], "declineOk": false, "finding": 427, "why": "Counted from the evening before."},
+{"q": "am i beating spy this month", "account": "default", "want": "answer", "values": [1.9, 2.3], "declineOk": false, "finding": 428, "why": "Said SPY isn't held, though VOO is the yardstick elsewhere."},
+{"q": "What's in my Vanguard account?", "account": "default", "want": "decline", "finding": 429, "why": "Answered from this account."},
+{"q": "any pending orders", "account": "default", "want": "decline", "finding": 430, "why": "Answered about trades that went through."},
+{"q": "does nvidia hold any voo", "account": "default", "want": "decline", "finding": 431, "why": "Answered with what is held through VOO."}
 ]

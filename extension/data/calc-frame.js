@@ -570,7 +570,7 @@ function dayOf(b, f) {
   return dates.length === 1 ? dates[0] : null;
 }
 const jan1 = (t) => new Date(new Date(t).getFullYear(), 0, 1).getTime();
-const spanWords = (from, to) => `from ${noComma(dateLabel(from))} to ${noComma(dateLabel(to))}`;
+const spanWords = (from, to) => `from the start of ${noComma(dateLabel(from))} to ${noComma(dateLabel(to))}`;
 const mainUsd = (f) => f.values.find((v) => v.unit === 'usd')?.v ?? null;
 const reads = (m, book) => (m.when ? { ...m, time: readQuestion(`dividends ${m.when}`, book).time } : m);
 

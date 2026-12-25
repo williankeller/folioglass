@@ -10,7 +10,7 @@ const WHO = `(?:(?:my |our |the )?(?:${KIN}))`;
 const SAYS = '(?:wants? (?:me )?to (?:know|see|check|find out|ask)|wanted to (?:know|see)|would like to (?:know|see)|\'d like to (?:know|see)|is (?:asking|wondering)|\'s (?:asking|wondering)|are (?:asking|wondering)|asks|asked|wonders|was wondering|is curious|needs to know)(?: me)?(?: about)?';
 const LEAD = new RegExp(`^\\W*(?:(?:so|ok|okay|and|hi|hello),? )?(?:${WHO}|he|she|they) ${SAYS}[,:]? (?=\\S)`, 'i');
 /** Another person's account, by name: "my wife's account", "my son's portfolio". */
-const OTHERS = new RegExp(`\\b(?:my|our|his|her|their|the) (?:${KIN}|${FRIENDS}|kids?|child|children|boyfriend|girlfriend|fiancee?|spouse)(?:'s|s'?) (?:own )?(?:robinhood|brokerage|account|accounts|portfolio|stocks|shares|holdings|balance|investments|money)\\b|\\b(?:his|her|their) own (?:account|portfolio|robinhood)\\b|\\bsomeone else's (?:account|portfolio)\\b`, 'i');
+const OTHERS = new RegExp(`\\b(?:my|our|his|her|their|the) (?:${KIN}|${FRIENDS}|kids?|child|children|boyfriend|girlfriend|fiancee?|spouse)(?:'s|s'?) (?:own )?(?:robinhood|brokerage|account|accounts|portfolio|stocks|shares|holdings|balance|investments|money)\\b|\\b(?:his|her|their) own (?:account|portfolio|robinhood)\\b|\\bsomeone else's (?:account|portfolio)\\b|\\b(?:my|our) (?:${KIN}|${FRIENDS}) (?:has|owns|holds|bought) (?:\\$?\\d|some|a few)|\\bcombined (?:net worth|balance|total|portfolio)\\b`, 'i');
 const FIRST = /\b(?:i|i'm|im|i've|ive|i'd|i'll|my|mine|me|we|our|us)\b/i;
 const THIRD = /\b(?:he|she|him|his|her|hers|he's|she's|hes|shes|he'd|she'd|he'll|she'll)\b/i;
 const THEY = /\b(?:they|their|theirs|they're|they've)\b/i;
@@ -42,6 +42,7 @@ export function asOwner(text) {
   const named = s.match(kin);
   const third = THIRD.test(s) || (THEY.test(s) && (!!m || new RegExp(`\\b(?:${KIN})\\b`, 'i').test(text)));
   if (!named && !third) return null;
+  if (named && !third && /\b(?:in|into|to|on) this account\b/i.test(s)) return null;
   const rest = s.replace(new RegExp(WHO, 'gi'), ' ');
   // "He" next to "I": two people, and the account is the one who asks's.
   if ((third || named) && FIRST.test(rest)) return null;

@@ -131,8 +131,8 @@ export function compareTwo([a, b], q, text) {
 export function periodText(time) {
   const { label } = time;
   if (/^(today|yesterday|tomorrow|this |last |next |since |before |after |by )| ago$/.test(label)) return label;
-  if (/^the /.test(label)) return `in ${label}`;
   if (/ to /.test(label)) return `from ${label}`;
+  if (/^the /.test(label)) return `in ${label}`;
   return `${time.kind === 'point' ? 'on' : 'in'} ${label}`;
 }
 /** The same for a change: "a week ago" is where it starts, not when it happened. */
@@ -180,8 +180,12 @@ export function bracket(book, time) {
   return { base, end, now: end === cur, off, offEnd };
 }
 
-/** Whether a period is "since <a day>", and not since the start of a month, some days ago or something on record. */
-export const sinceADay = (time) => !!time.since && !time.rolling && !time.unit && !time.whole && !time.event && !time.close && /^since [A-Z]/.test(time.label);
+/**
+ * Whether a period is "since <a day>", and not since the start of a month, some
+ * days ago or something on record. "From one day to another" is one as well: from
+ * the value of the first day, as someone would find who looks both up.
+ */
+export const sinceADay = (time) => !!time.days || !!time.since && !time.rolling && !time.unit && !time.whole && !time.event && !time.close && /^since [A-Z]/.test(time.label);
 /** Which day's saved value a "since <day>" starts from. */
 export const startsFrom = (base, time) => (daysApart(base.readAt, time.from) > 0 ? `I saved nothing on ${day(time.from)}, so this starts from the last value before it, saved on ${day(base.readAt)}.` : `This starts from the last value I saved on ${day(base.readAt)}.`);
 
