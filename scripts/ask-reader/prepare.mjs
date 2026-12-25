@@ -9,7 +9,7 @@ import { join, basename } from 'node:path';
 import { makeBook, calculate } from '../../extension/data/calculator.js';
 import { slotsOf } from '../../extension/data/reader-slots.js';
 import { wordPieces, normal } from '../../extension/data/reader-net.js';
-import { fitSlots, placesOf, turnsIn, written } from '../../extension/data/reader.js';
+import { fitSlots, placesOf, saidAs, turnsIn, written } from '../../extension/data/reader.js';
 import { makeAccount } from '../../test/fixtures/ask-account.mjs';
 import { dice, blur } from './noise.mjs';
 import { valuesFor, filled, PLACE } from './fill.mjs';
@@ -35,21 +35,40 @@ const isWord = (w) => english.has(w);
 
 // ---- The plain questions ------------------------------------------------------------
 
-const intents = listOf(read(arg('intents', join(here, 'intents.json')))).map((x) => ({ ...x, places: placesOf(x.canonical) }));
+const intents = listOf(read(arg('intents', join(here, 'intents.json')))).map((x) => ({ ...x, timed: x.with?.TIME ?? null, places: placesOf(x.with?.TIME ?? x.canonical) }));
 const number = new Map(intents.map((x, i) => [x.id, i]));
 if (number.size !== intents.length) throw new Error('Two intents share an id');
 const trouble = [];
 for (const x of intents) {
-  // What the plain question itself pins down ("today", "100%"): slots that aren't its places.
-  const values = valuesFor(x.canonical, d);
+  // What the plain question itself pins down: slots that aren't its places. "0%" is what a blank stands for.
+  const values = valuesFor(x.canonical, d, x);
   const got = slotsOf(filled(x.canonical, values), book, isWord).slots;
+
   const spoken = Object.entries(values).map(([k, v]) => [k.replace(/\d/, ''), v]);
   x.fixed = got.filter((s) => {
-    const at = spoken.findIndex(([k, v]) => (s.kind === 'NUM' ? !['SYM', 'GROUP', 'TIME'].includes(k) && v.value === s.value : s.kind === k && (k === 'TIME' || v.value === s.value)));
+    const at = spoken.findIndex(([k, v]) => (s.kind === 'NUM' ? !['SYM', 'FUND', 'GROUP', 'TIME'].includes(k) && v.value === s.value : s.kind === (k === 'FUND' ? 'SYM' : k) && (k === 'TIME' || v.value === s.value)));
     if (at >= 0) spoken.splice(at, 1);
     return at < 0 && !s.loose;
-  }).map((s) => ({ kind: s.kind, value: s.value, fill: s.fill }));
+  });
+  x.today = x.fixed.some((s) => s.time?.today);
+  x.said = x.fixed.filter((s) => !s.time?.today && s.value !== 0 && ['NUM', 'TIME'].includes(s.kind)).map(saidAs);
   if (spoken.length) trouble.push(`${x.id}: the reading loses ${spoken.map(([k, v]) => `{${k}} "${v.say}"`).join(', ')} in "${filled(x.canonical, values)}"`);
+}
+
+/** What the calculator says to a plain question filled with some values, and to the same with pairs turned around. */
+const answer = (q) => { const r = calculate(q, book); return r.status === 'answered' ? JSON.stringify(r.parts.flatMap((p) => p.values.map((v) => (typeof v.v === 'number' ? Math.abs(v.v).toFixed(2) : v.v))).sort()) : null; };
+for (const x of intents) {
+  for (const form of [x.canonical, x.timed].filter(Boolean)) {
+    const tries = [0, 1, 2, 3].map(() => {
+      const { slots } = slotsOf(filled(form, valuesFor(form, d, x)), book, isWord);
+      const [a, b] = [false, true].map((swapped) => { const fit = fitSlots(x, slots, { swapped, now: NOW }); return fit && written(x, fit); });
+      return a ? { q: a, a: answer(a), b: b === a ? null : answer(b) } : { q: null };
+    });
+    // Losing to a page that hasn't been read isn't the plain question's fault; the made-up account has them all.
+    if (!tries.some((t) => t.q)) trouble.push(`${x.id}: its own places don’t fit "${form}"`);
+    else if (tries.every((t) => !t.a)) trouble.push(`${x.id}: the calculator doesn’t answer "${tries.find((t) => t.q).q}"`);
+    if (placesOf(form).some((p) => /2$/.test(p.key))) x.even = (x.even ?? true) && tries.some((t) => t.a) && tries.every((t) => !t.a || t.a === t.b);
+  }
 }
 
 // ---- The wordings ---------------------------------------------------------------------
@@ -70,28 +89,38 @@ for (const [i, x] of intents.entries()) for (const q of [x.canonical, ...(x.exam
 const noneFile = arg('none', join(here, 'none.json'));
 if (existsSync(noneFile)) for (const q of listOf(read(noneFile)).flatMap((x) => (typeof x === 'string' ? [x] : x.examples ?? [x.q ?? x.canonical])).filter(Boolean)) lines.push({ who: 'intents', i: -1, q, f: false, c: null });
 
+// Figures that writers use for a question without a place for them, twice or more: "the 30 day rule".
+const loose = {};
+for (const l of lines) {
+  if (l.i < 0 || hold.has(l.who)) continue;
+  const values = valuesFor(l.q, d, intents[l.i]);
+  const left = Object.keys(values).length ? new Set(Object.entries(values).map(([, v]) => slotsOf(v.say, book, isWord).slots[0]?.value)) : new Set();
+  for (const s of slotsOf(filled(l.q, values), book, isWord).slots) if (['NUM', 'TIME', 'GROUP'].includes(s.kind) && !left.has(s.value)) ((loose[l.i] ??= {})[saidAs(s)] ??= new Set()).add(l.who + l.q);
+}
+for (const [i, by] of Object.entries(loose)) intents[i].said = [...new Set([...intents[i].said, ...Object.entries(by).filter(([, who]) => who.size >= 2).map(([w]) => w)])];
+
 const byKind = {}; // wordings that name each kind of place, to stand for the question before
-for (const l of lines) if (l.i >= 0 && !l.f && !hold.has(l.who)) for (const p of intents[l.i].places) (byKind[p.type] ??= []).push(l);
+for (const l of lines) if (l.i >= 0 && !l.f && !hold.has(l.who)) for (const p of placesOf(l.q)) (byKind[p.type] ??= []).push(l);
 const any = lines.filter((l) => l.i >= 0 && !l.f && !hold.has(l.who));
 
 /** One row: the text as the panel would read it, with the question before when it leans on one. */
 function row(l, noisy, before = null) {
   const x = l.i < 0 ? null : intents[l.i];
-  const values = valuesFor(l.q, d);
+  const values = valuesFor(l.q, d, x ?? {});
   const text = filled(noisy ? blur(l.q, d) : l.q, values);
   const got = slotsOf(text, book, isWord);
   let past = null;
-  if (before) past = slotsOf(filled(before.q, valuesFor(before.q, d)), book, isWord);
+  if (before) past = slotsOf(filled(before.q, valuesFor(before.q, d, intents[before.i] ?? {})), book, isWord);
   let swapped = false;
   let fits = null;
   if (x) {
-    const want = Object.entries(values).filter(([k]) => /^SYM/.test(k)).map(([k, v]) => [k, v.value]);
-    const said = got.slots.filter((s) => s.kind === 'SYM').map((s) => s.value);
-    const sym = Object.fromEntries(want);
-    swapped = !!(sym.SYM && sym.SYM2 && said.indexOf(sym.SYM2) >= 0 && said.indexOf(sym.SYM2) < said.indexOf(sym.SYM));
-    if (!swapped && values.TIME && values.TIME2 && l.q.indexOf('{TIME2}') < l.q.indexOf('{TIME}')) swapped = true;
-    const fit = got.blocked ? null : fitSlots(x, got.slots, { before: past?.slots ?? [], swapped });
-    fits = !!fit && want.every(([k, v]) => fit.fill[k]?.value === v) && Object.entries(values).every(([k, v]) => !/^(?:USD|PRICE|PCT|N|SHARES)/.test(k) || fit.fill[k]?.value === v.value);
+    const valueOf = (k, v) => (/^TIME/.test(k) ? slotsOf(v.say, book, isWord).slots.find((s) => s.kind === 'TIME')?.value : v.value);
+    const right = (swap) => {
+      const fit = got.blocked ? null : fitSlots(x, got.slots, { before: past?.slots ?? [], swapped: swap, leans: l.f, now: NOW });
+      return !!fit && Object.entries(values).every(([k, v]) => String(fit.fill[k]?.value) === String(valueOf(k, v)));
+    };
+    fits = right(false);
+    if (!fits && right(true)) { fits = true; swapped = true; }
   }
   return { text, read: got.text, about: past?.text ?? '', slots: got.slots, i: l.i, swapped, fits, who: l.who, f: l.f, blocked: got.blocked, place: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.say])) };
 }
@@ -99,7 +128,7 @@ function row(l, noisy, before = null) {
 /** A question before this one that names what it leaves out. */
 function beforeFor(l) {
   if (l.c) return { q: l.c };
-  const missing = l.i < 0 ? [] : intents[l.i].places.map((p) => p.type).filter((t) => !l.q.includes(`{${t}`));
+  const missing = l.i < 0 ? [] : intents[l.i].places.map((p) => p.type).filter((t) => !l.q.includes(`{${t}`) && (t !== 'TIME' || !intents[l.i].timed || d.chance(0.5)));
   for (const t of missing) if (byKind[t]?.length) return d.pick(byKind[t]);
   return any.length ? d.pick(any) : null;
 }
@@ -144,9 +173,9 @@ const classOf = new Map(classes.map(([i, s], k) => [`${i}:${s}`, k]));
 
 // The words that can turn a question around, and were used for each plain one.
 intents.forEach((x) => { x.turns = {}; });
-for (const l of lines) if (l.i >= 0 && !hold.has(l.who)) for (const w of turnsIn(slotsOf(filled(l.q, valuesFor(l.q, d)), book, isWord).text)) (intents[l.i].turns[w] ??= new Set()).add(l.who === 'intents' ? `intents:${l.q}` : l.who + l.q);
+for (const l of lines) if (l.i >= 0 && !hold.has(l.who)) for (const w of turnsIn(slotsOf(filled(l.q, valuesFor(l.q, d, intents[l.i])), book, isWord).text)) (intents[l.i].turns[w] ??= new Set()).add(l.who === 'intents' ? `intents:${l.q}` : l.who + l.q);
 for (const x of intents) {
-  const always = new Set([...turnsIn(normal(x.canonical)), ...(x.with ?? []).flatMap((w) => turnsIn(normal(String(w))))]);
+  const always = new Set([...turnsIn(normal(x.canonical)), ...turnsIn(normal(x.timed ?? ''))]);
   const seen = Object.entries(x.turns).filter(([w, by]) => by.size >= 2 || always.has(w)).map(([w]) => w);
   x.turns = [...new Set([...always, ...seen])].sort();
 }
@@ -171,18 +200,13 @@ mkdirSync(out, { recursive: true });
 const writers = [...new Set(rows.train.map((r) => r.who))];
 writeFileSync(join(out, 'data.json'), JSON.stringify({
   vocab, from: vocab.map((w) => all.get(w) ?? -1), classes,
-  intents: intents.map(({ id, canonical, turns, fixed }) => ({ id, canonical, turns, ...(fixed.length ? { fixed } : {}) })),
+  intents: intents.map(({ id, canonical, timed, time, turns, today, said, even }) => ({ id, canonical, turns, ...(timed ? { timed } : {}), ...(time ? { time } : {}), ...(even ? { even } : {}), ...(today ? { today } : {}), ...(said.length ? { said } : {}) })),
   train: rows.train.map((r) => ({ ...code(r), t: r.read, w: writers.indexOf(r.who) })),
   held: rows.held.map((r) => ({ ...code(r), t: r.read })),
 }));
 writeFileSync(join(out, 'held.json'), JSON.stringify(rows.held.map(({ text, about, i, who, f, fits, place }) => ({ text, about, id: i < 0 ? null : intents[i].id, who, f, fits, place }))));
 writeFileSync(join(out, 'missed.txt'), slotsRight.missed.join('\n'));
 
-// A plain question the calculator itself declines can't be the answer to anything.
-for (const x of intents) {
-  const tries = [0, 1, 2].map(() => { const v = valuesFor(x.canonical, d); const slots = slotsOf(filled(x.canonical, v), book, isWord).slots; const fit = fitSlots(x, slots); return fit ? written(x, fit.fill) : null; });
-  if (tries.every((q) => !q || calculate(q, book).status !== 'answered')) trouble.push(`${x.id}: the calculator doesn’t answer "${tries.find(Boolean) ?? x.canonical}"`);
-}
 console.log(`${intents.length} plain questions, ${classes.length} classes, ${vocab.length} word pieces`);
 console.log(`${lines.length} wordings: ${rows.train.length} rows to train on, ${rows.held.length} held out (${[...hold].join(', ') || 'none'})`);
 console.log(`Slots read right in ${slotsRight.right} of ${slotsRight.n} wordings as written; the rest are in missed.txt`);

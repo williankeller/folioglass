@@ -18,6 +18,7 @@ function answered(p) {
   const box = el('div', 'calc-part');
   box.append(el('p', 'calc-head', p.headline));
   const read = [
+    p.readAs ? `I read this as: “${p.readAs}”` : null,
     p.reading ? `Read as: ${p.reading}.` : null,
     ...(p.corrections ?? []).map(([from, to]) => `“${from}” read as “${to}”.`),
   ].filter(Boolean);

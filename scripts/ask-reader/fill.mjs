@@ -17,26 +17,34 @@ const AFTER = {
   before: ['october', 'nov 20', 'last month', 'december'], after: ['october', 'nov 1', 'november 15'], until: ['december 31', 'friday'], than: ['last month', 'last week', 'yesterday', 'last year', 'in october', 'a month ago'],
   the: ['last month', 'last week', 'past 30 days', 'last 3 months'], this: ['month', 'week', 'year'], last: ['month', 'week', 'year'],
 };
+/** Whole phrases for each kind of period in intents.json. */
+const KINDS = {
+  day: DAYS.filter((x) => x !== 'today').concat(['on october 31', 'last friday', '10 days ago', 'on the 1st of november', 'at the end of october', 'nov 12', 'monday']),
+  length: ['in 5 years', 'in 10 years', '10 years', 'in 20 years', 'for 15 years', 'after 30 years', 'over 10 years', 'in 18 months', '3 years', 'in 25 years'],
+  ahead: null,
+};
 const NEXT = ['this month', 'next month', 'next week', 'this week', 'in the next 30 days', 'this year', 'next quarter', 'in january'];
 const USD = [50, 100, 200, 250, 300, 500, 750, 1000, 1200, 1500, 2000, 2500, 3000, 5000, 7500, 10000, 20000, 65000, 100000];
 const PRICES = [50, 80, 95, 120, 150, 180, 200, 220, 250, 300, 350, 400, 450, 500, 600, 700, 1000];
 
 /** Values for the places of a wording: { SYM: { say, value }, ... }. */
-export function valuesFor(text, d, { future = false } = {}) {
+export function valuesFor(text, d, { time = null } = {}) {
   const out = {};
   const used = new Set();
   for (const m of text.matchAll(PLACE)) {
     const [whole, type, n] = m;
     const key = type + n;
+    const same = type === 'FUND' ? 'SYM' : type;
     if (out[key]) continue;
-    const fresh = (make) => { for (let i = 0; i < 40; i++) { const x = make(); if (!used.has(`${type}:${x.value}`)) { used.add(`${type}:${x.value}`); return x; } } return make(); };
+    const fresh = (make) => { for (let i = 0; i < 40; i++) { const x = make(); if (!used.has(`${same}:${x.value}`)) { used.add(`${same}:${x.value}`); return x; } } return make(); };
     const lead = text.slice(0, m.index).match(/([a-z]+)\s+$/i)?.[1].toLowerCase();
     const tail = text.slice(m.index + whole.length);
     const sign = /\$$/.test(text.slice(0, m.index));
     out[key] = fresh(() => {
       if (type === 'SYM') { const value = d.pick(Object.keys(NAMES)); const say = d.pick(NAMES[value]); return { value, say: d.chance(0.12) ? misspell(say, d) : say }; }
+      if (type === 'FUND') { const value = d.pick(['VOO', 'QQQM', 'SCHD']); return { value, say: d.chance(0.5) ? value : value.toLowerCase() }; }
       if (type === 'GROUP') { const value = d.pick(['ETFs', 'Stocks', 'Crypto']); return { value, say: { ETFs: d.pick(['etfs', 'ETFs', 'funds', 'index funds']), Stocks: d.pick(['stocks', 'individual stocks', 'stocks']), Crypto: 'crypto' }[value] }; }
-      if (type === 'TIME') { const say = d.pick(AFTER[lead] ?? (future ? NEXT : d.chance(0.3) ? DAYS : SPANS)); return { value: say, say }; }
+      if (type === 'TIME') { const say = d.pick(time === 'ahead' ? NEXT : KINDS[time] ?? AFTER[lead] ?? (d.chance(0.25) ? DAYS : SPANS)); return { value: say, say }; }
       if (type === 'USD' || type === 'PRICE') { const value = d.pick(type === 'USD' ? USD : PRICES); const s = d.chance(0.5) ? value.toLocaleString('en-US') : String(value); const k = value >= 1000 && value % 500 === 0 && d.chance(0.35) ? `${value / 1000}k` : s; return { value, say: sign ? k : d.chance(0.72) ? `$${k}` : d.chance(0.4) ? `${k} ${d.pick(['dollars', 'bucks'])}` : k }; }
       if (type === 'PCT') { const value = d.pick([1, 2, 3, 4, 5, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60]); return { value, say: /^\s?(?:%|percent|pct)/.test(tail) ? String(value) : d.chance(0.8) ? `${value}%` : `${value} percent` }; }
       if (type === 'SHARES') { const value = d.pick([1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100]); return { value, say: /^\s?(?:more )?(?:shares?|units?|coins?)\b/.test(tail) || d.chance(0.5) ? String(value) : `${value} shares` }; }

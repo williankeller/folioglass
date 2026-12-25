@@ -53,14 +53,14 @@ if (arg('held')) {
     if (x.id && list[0]?.id === x.id) top++;
     if (x.id && list.slice(0, 3).some((c) => c.id === x.id)) top3++;
     if (m?.status !== 'sure') {
-      if (x.id) { const why = !m ? 'blocked' : !list.length ? 'no slot fit' : !list[0].first ? 'the first choice’s slots don’t fit' : list[0].unknown.length ? 'a word that could turn it around' : list[0].unsure ? 'numbers that could swap' : 'an unread ticker or number'; (lost[why] ??= []).push(`${x.text} [${x.id}] ${list[0]?.id ?? ''} ${list[0]?.unknown ?? ''}`); }
+      if (x.id) { const why = !m ? 'blocked' : !list.length ? 'no slot fit' : !list[0].first ? 'the first choice’s slots don’t fit' : list[0].unknown.length ? 'a word that could turn it around' : list[0].unsure ? 'two that could swap' : 'an unread ticker or number'; (lost[why] ??= []).push(`${x.text} [${x.id}] ${list[0]?.id ?? ''} ${list[0]?.unknown ?? ''}`); }
       continue;
     }
     const got = calculate(list[0].question, book);
     if (got.status !== 'answered' && !got.need) { if (x.id) (lost['the calculator declines its own plain question'] ??= []).push(`${x.text} -> ${list[0].question}`); continue; }
     let right = list[0].id === x.id;
     // Another plain question with the same answer isn't a mistake.
-    if (!right && x.id) { const want = calculate(by.get(x.id).canonical.replace(/\{([A-Z]+\d?)\}/g, (_, k) => x.place[k] ?? '?'), book); right = answers(want) !== null && answers(want) === answers(got); }
+    if (!right && x.id) { const it = by.get(x.id); const want = calculate((it.timed && x.place.TIME ? it.timed : it.canonical).replace(/\{([A-Z]+\d?)\}/g, (_, k) => x.place[k] ?? '?'), book); right = answers(want) !== null && answers(want) === answers(got); }
     rows.push({ p: list[0].p, right, x, q: list[0].question, id: list[0].id });
   }
   console.log(`Held out: ${held.length} wordings, ${ask} with an answer. Right question first ${pct(top, ask)}, in the first three ${pct(top3, ask)}`);

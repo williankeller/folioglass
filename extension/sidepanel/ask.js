@@ -9,6 +9,7 @@ import { webEnabled, holdingNews, marketNews, tenYearYield } from '../lib/web.js
 import { suggestions, remember, symbolsIn, memoryContext, followUps, GENERAL } from '../data/suggest.js';
 import { workOut, isForModel, nextMemory } from '../data/asking.js';
 import { calculate, makeBook } from '../data/calculator.js';
+import { loadReader } from '../data/reader.js';
 import { asOf } from '../data/history.js';
 import { renderAnswer } from './answer.js';
 import { SIGNED_OUT } from './views.js';
@@ -29,6 +30,8 @@ const ASKED_KEY = 'folioglassAsked';
 export function initAsk({ browser, views, getSession, onTabsChanged, showView }) {
   const history = [];
   let controller = null;
+  // The matcher for wordings the rules don't know: a file of the extension. Ask works without it until it's there.
+  loadReader(() => fetch(new URL('../data/reader.bin', import.meta.url)).then((r) => r.arrayBuffer()));
 
   // ---- Tools for the model -----------------------------------------------------
 

@@ -7,6 +7,7 @@
 
 import { readQuestion, edits } from './calc-read.js';
 import { NAMES } from './calc-words.js';
+import { KNOWN_ETFS } from './portfolio.js';
 
 /** Words that point back at the question before. */
 const POINTS = /\b(?:it|its|that|this|those|them|these|they|there|then|same|ones?|both|either)\b/;
@@ -49,6 +50,34 @@ export function nearName(word, names, isWord) {
   return syms.size === 1 ? [...syms][0] : null;
 }
 
+const SEASONS = { spring: [2, 1, 4, 31], summer: [5, 1, 7, 31], fall: [8, 1, 10, 30], autumn: [8, 1, 10, 30], winter: [11, 1, 1, 28] };
+const FEASTS = { christmas: [11, 24], xmas: [11, 24], 'christmas eve': [11, 23], "new year's": [11, 31], 'new years': [11, 31], 'new year': [11, 31], 'the new year': [11, 31], 'the holidays': [11, 23] };
+const write = (at) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(',', '');
+
+/** Periods people say that calc-time.js has no dates for: "in the summer", "before Christmas", "this morning". */
+export function dated(text, now) {
+  const year = new Date(now).getFullYear();
+  // "In a year" is how long money grows, or how much comes in each year.
+  const grows = /%|percent|\b(?:grow\w*|add|adding|put|putting|save|saving|invest\w*)\b/i.test(text);
+  return String(text).replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ')
+    .replace(/\b(?:(?:in|over|during|for|all|through) )?(?:the |this |last |this past |all )?(?:whole )?(spring|summer|autumn|fall|winter)\b(?= *(?:[?.!,]|$|how|what|did|i\b|my\b))/gi, (whole, name) => {
+      // "If NVDA should fall": the verb.
+      if (/^fall$/i.test(name) && !/\b(?:the|this|last|in|past) fall$/i.test(whole)) return whole;
+      const [m, d, m2, d2] = SEASONS[name.toLowerCase()];
+      // The last one that has begun.
+      const y = new Date(year, m, d).getTime() > now ? year - 1 : year;
+      const end = Math.min(new Date(m2 < m ? y + 1 : y, m2, d2).getTime(), now);
+      return `between ${write(new Date(y, m, d))} and ${write(end)}`;
+    })
+    .replace(/\bbefore (christmas eve|christmas|xmas|new year's|new years|the new year|new year|the holidays)\b/gi, (whole, name) => {
+      const [m, d] = FEASTS[name.toLowerCase()];
+      const at = new Date(year, m, d).getTime();
+      return at >= now && at - now < 100 * 86400e3 ? `by ${write(at)}` : whole;
+    })
+    .replace(/\b(?:this morning|this afternoon|this evening|tonight)\b/gi, 'today').replace(/\blast night\b/gi, 'yesterday')
+    .replace(/\b(\d+|two|three|five|ten|fifteen|twenty|thirty) yrs?\b/gi, '$1 years').replace(/\b(in|after) a year\b(?! ago)/gi, (w, p) => (grows ? `${p} 1 year` : w)).replace(/\ba year from now\b/gi, 'in 1 year');
+}
+
 /** What kind of number it is: a slot name. Dollars and prices look the same; the question says which. */
 const kindOf = (num) => ({ usd: 'USD', pct: 'PCT', shares: 'SHARES' }[num.unit] ?? 'N');
 
@@ -63,8 +92,8 @@ const kindOf = (num) => ({ usd: 'USD', pct: 'PCT', shares: 'SHARES' }[num.unit] 
  *   blocked  why the question can't be answered, when that's certain whatever the wording
  */
 export function slotsOf(text, book, isWord = () => false) {
-  const q = readQuestion(text, book);
-  const raw = q.raw ?? q.tokens;
+  const q = readQuestion(dated(text, book.now), book);
+  const raw = q.raw ?? q.said ?? q.tokens;
   const letters = String(text).replace(/[^A-Za-z]/g, '');
   const shouting = letters.length > 6 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7;
   const out = { text: '', slots: [], points: false, guessed: [], odd: [], blocked: null };
@@ -86,14 +115,21 @@ export function slotsOf(text, book, isWord = () => false) {
     const t = raw[i];
     if (t.tag === 'SYM') {
       if (t.also?.length) out.blocked = 'shared-name';
-      slot('SYM', 'SYM', t.symbol, /^\$/.test(t.text) && !t.held ? `$${t.symbol}` : t.symbol, t, { held: !!t.held });
+      slot('SYM', 'SYM', t.symbol, /^\$/.test(t.text) && !t.held ? `$${t.symbol}` : t.symbol, t, { held: !!t.held, fund: (book.held(t.symbol)?.kind ?? (KNOWN_ETFS.has(t.symbol) ? 'etf' : '')) === 'etf' });
     } else if (t.tag === 'TIME') {
       const { time } = t;
       const lead = t.low.match(/^(since|before|after|until|till|by|between|next|every)\b/)?.[1]?.replace('till', 'until');
       // "Today" says so much about what is asked that the network sees it.
       slot('TIME', time.kind === 'point' ? 'DAY' : 'TIME', time.event ? `event:${t.low}` : `${time.from}-${time.to}`, t.text, t, { time, shown: (x) => (time.today ? 'today' : lead ? `${lead} ${x}` : x) });
+      // "The week of Nov 9" and "early November" are read as the day and the month.
+      if (/\bweek of\b/.test(t.low)) out.odd.push(t.text);
+    } else if (t.tag === 'NUM' && t.num.unit === 'plain' && /^(?:years?|months?)$/.test(raw[i + 1]?.low ?? '') && !/^(?:past|last)$/.test(raw[i - 1]?.low ?? '')) {
+      // "In 10 years": how long, not when.
+      slot('TIME', 'N', `length:${t.num.v} ${raw[i + 1].low}`, `${t.text} ${raw[i + 1].low}`, raw[i + 1], { time: { kind: 'length' }, shown: (x) => `${x} ${raw[i + 1].low}` });
+      i++;
     } else if (t.tag === 'NUM') slot('NUM', kindOf(t.num), t.num.v, t.text, t, { num: t.num });
-    else if (t.tag === 'GROUP') slot('GROUP', 'GROUP', t.group, t.low, t, { loose: /^(?:stocks?|funds?|equit(?:y|ies))$/.test(t.low), shown: () => t.low });
+    else if (/^\d+(?:\.\d+)?x$/.test(t.low)) slot('NUM', 'N', parseFloat(t.low), t.low.slice(0, -1), t, { num: { v: parseFloat(t.low), unit: 'x' }, shown: (x) => `${x} x` });
+    else if (t.tag === 'GROUP') slot('GROUP', 'GROUP', t.group, { ETFs: 'ETFs', Stocks: 'individual stocks', Crypto: 'crypto' }[t.group], t, { loose: /^(?:stocks?|funds?|equit(?:y|ies))$/.test(t.low), shown: () => t.low });
     else if (t.tag === 'UNCLEAR') {
       if (t.sure) out.blocked = 'not-here'; else out.odd.push(t.text);
       say(t.low, t);
@@ -104,7 +140,7 @@ export function slotsOf(text, book, isWord = () => false) {
       const pair = one || next?.tag !== 'UNKNOWN' || t.stop ? null : nearName(`${t.text}${next.text}`, names, isWord);
       if (one || pair) {
         out.guessed.push([pair ? `${typed} ${next.typed ?? next.text}` : typed, one ?? pair]);
-        slot('SYM', 'SYM', one ?? pair, one ?? pair, pair ? next : t, { held: true });
+        slot('SYM', 'SYM', one ?? pair, one ?? pair, pair ? next : t, { held: true, fund: book.held(one ?? pair)?.kind === 'etf' });
         if (pair) i++;
         continue;
       }

@@ -556,7 +556,7 @@ function listed(text, book, memory) {
  * three questions that do have an answer, for the person to choose from.
  * A wording the rules don't know is then matched to a plain question, if
  * loadReader() (reader.js) has finished: the rules answer that one, and the
- * answer's `readAs` and first note say which it was.
+ * answer's `readAs` says which it was.
  */
 export function calculate(question, book, memory = null) {
   const r = work(question, book, memory);
@@ -575,9 +575,10 @@ export function calculate(question, book, memory = null) {
   if (match?.status === 'sure') {
     const readAs = match.list[0].question;
     const known = work(readAs, book, null);
-    // Answered, or declined for a reason of its own: a page that must be read first.
-    if (known.status === 'answered' || (known.need && !known.parts.some((p) => p.open))) {
-      return { ...known, question: r.question, readAs, parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [`I read this as: “${readAs}”`, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
+    // Answered, or declined for a reason of its own: a page to read first, a day before the first one saved.
+    if (known.status !== 'declined' || !known.parts.some((p) => p.code === 'unclear' || p.code === 'unknown-words')) {
+      const flat = /\bat 0% a year\b/.test(readAs) ? ['You gave no yearly rate, so this counts on no growth at all.'] : [];
+      return { ...known, question: r.question, readAs, parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [...flat, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
     }
   }
   const quiet = book.uncounted ?? book;

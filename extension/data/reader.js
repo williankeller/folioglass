@@ -28,6 +28,7 @@ export const TURNS = new Set((
   'buy bought buying sell sold selling sale purchase purchases deposit deposited deposits withdraw withdrew withdrawal withdrawals transfer transferred put ' +
   'dividend dividends interest earnings lending cash fees fee tax taxes target targets goal ' +
   'percent percentage % shares count many when which why who where should average total overall ' +
+  'early mid late weekend evening night ' +
   'day days week weeks weekly month months monthly year years yearly annual annually quarter daily yesterday tomorrow today ago ' +
   'above under over below than vs versus against compared difference between combined together ' +
   'old expected yield price paid cost value worth high low peak list all').split(' '));
@@ -36,7 +37,6 @@ export const TURNS = new Set((
 export const turnsIn = (text) => [...new Set((text.match(/[a-z]+(?:n't)?|%/g) ?? []).flatMap((w) => (/n't$/.test(w) ? ['not'] : TURNS.has(w) ? [w] : [])))];
 
 const ACCEPTS = { USD: ['USD', 'N'], PRICE: ['USD', 'N'], PCT: ['PCT'], N: ['N'], SHARES: ['SHARES', 'N'] };
-const KIND = { SYM: 'SYM', GROUP: 'GROUP', TIME: 'TIME' };
 const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const WRITE = { USD: (s) => money(s.value), PRICE: (s) => money(s.value), PCT: (s) => `${s.value}%`, N: (s) => String(s.value), SHARES: (s) => String(s.value) };
 
@@ -50,55 +50,81 @@ function pairings(places, nums) {
   return nums.flatMap((n) => (ACCEPTS[p.type]?.includes(n.name) ? pairings(rest, nums.filter((x) => x !== n)).map((r) => [[p.key, n], ...r]) : []));
 }
 
+/** Whether a period is of the kind a plain question is about: `want` is its `time` in intents.json. */
+export function timeFits(want, { time = {}, fill = '' }, now) {
+  if (want === 'length' || time.kind === 'length') return want === time.kind;
+  if (time.event) return want !== 'ahead' && want !== 'day';
+  // "This month" ends now, for what has been; "in January" is the next one, for what is to come.
+  if (want === 'ahead') return time.to >= now || /^(?:in |for |by )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(fill);
+  if (time.from > now) return false;
+  return want !== 'day' || time.kind === 'point';
+}
+
+/** How a figure or a period without a place of its own is noted for a plain question. */
+export const saidAs = (s) => (s.time?.today ? 'today' : s.kind === 'TIME' ? s.fill.toLowerCase() : s.kind === 'GROUP' ? s.value : `${s.name === 'PCT' ? '%' : ''}${s.value}`);
+
+/** The plain question's form for these places: some have one with a period and one without. */
+const formOf = (intent, withTime) => (withTime && intent.timed ? intent.timed : intent.canonical);
+
 /**
  * Puts a question's slots into a plain question's places: { fill: { SYM: slot, ... },
- * carried: [places filled from the question before] }, or null when one is left
- * over or missing. swapped: the first holding said belongs in the second place.
+ * places, carried: [kinds filled from the question before] }, or null when one is
+ * left over, missing or of the wrong kind. swapped: of two of a kind, the one
+ * said first belongs in the second place. leans: whether the question is one that
+ * leaves things out, so that a period can be the one before it.
  */
-export function fitSlots(intent, slots, { before = [], swapped = false } = {}) {
+export function fitSlots(intent, slots, { before = [], swapped = false, leans = false, now = Date.now() } = {}) {
   const fill = {};
   const carried = [];
-  const fixed = [...(intent.fixed ?? [])];
-  let mine = slots.filter((s) => {
-    const at = fixed.findIndex((f) => f.kind === s.kind && String(f.value) === String(s.value));
-    if (at < 0) return true;
-    fixed.splice(at, 1);
-    return false;
-  });
-  if (fixed.length) return null; // the plain question says "today", and this one doesn't
-  for (const kind of Object.keys(KIND)) {
-    const places = intent.places.filter((p) => p.type === kind);
+  // "At 0% a year" is in the plain question where none was given.
+  let mine = slots.filter((s) => !(intent.today && s.time?.today) && !(s.name === 'PCT' && s.value === 0 && /\b0%/.test(intent.canonical)));
+  // Figures people say for this very question, with no place of their own: "the 30 day rule", "since yesterday".
+  const extra = (s) => (intent.said ?? []).includes(saidAs(s));
+  if (!intent.timed && !/\{TIME/.test(intent.canonical)) mine = mine.filter((s) => s.kind !== 'TIME' || !extra(s));
+  const times = mine.filter((s) => s.kind === 'TIME');
+  const old = before.filter((s) => s.kind === 'TIME');
+  const later = !times.length && intent.timed && leans && old.length === 1 && timeFits(intent.time, old[0], now);
+  const places = placesOf(formOf(intent, times.length > 0 || later));
+  for (const kind of ['SYM', 'GROUP', 'TIME']) {
+    const mineToo = places.filter((p) => p.type === kind || (kind === 'SYM' && p.type === 'FUND'));
     let have = mine.filter((s) => s.kind === kind);
     // "My best stock" is any holding; "my ETFs" is a group.
-    if (kind === 'GROUP' && !places.length) have = have.filter((s) => !s.loose);
-    if (have.length > places.length) return null;
-    if (have.length < places.length) {
-      const old = before.filter((s) => s.kind === kind && !have.some((h) => h.value === s.value));
-      if (old.length < places.length - have.length || (old.length > places.length - have.length)) return null;
-      carried.push(...old.map((s) => s.kind));
-      have = [...old, ...have];
+    if (kind === 'GROUP' && !mineToo.length) have = have.filter((s) => !s.loose && !extra(s));
+    if (have.length > mineToo.length) return null;
+    if (have.length < mineToo.length) {
+      const more = before.filter((s) => s.kind === kind && !have.some((h) => h.value === s.value));
+      if (more.length !== mineToo.length - have.length) return null;
+      carried.push(...more.map((s) => s.kind));
+      have = [...more, ...have];
     }
-    if (swapped && have.length === 2) have.reverse();
-    places.forEach((p, i) => { fill[p.key] = have[i]; });
+    const ok = (list) => mineToo.every((p, i) => (p.type !== 'FUND' || list[i].fund) && (kind !== 'TIME' || !intent.time || timeFits(intent.time, list[i], now)));
+    const ways = have.length === 2 ? [have, [...have].reverse()].filter(ok) : ok(have) ? [have] : [];
+    if (!ways.length) return null;
+    const list = ways.length === 2 && swapped ? ways[1] : ways[0];
+    mineToo.forEach((p, i) => { fill[p.key] = list[i]; });
     mine = mine.filter((s) => s.kind !== kind);
   }
-  const numbers = intent.places.filter((p) => ACCEPTS[p.type]);
+  const numbers = places.filter((p) => ACCEPTS[p.type]);
+  if (mine.length > numbers.length) mine = mine.filter((s) => !extra(s));
   if (mine.length !== numbers.length) return null;
   const ways = pairings(numbers, mine);
   if (!ways.length) return null;
-  // "200" and "300" could each go in either place.
-  for (const [key, s] of ways[0]) fill[key] = s;
-  return { fill, carried, unsure: ways.length > 1 && new Set(ways.map((w) => JSON.stringify(w.map(([k, s]) => [k, s.value])))).size > 1 };
+  for (const [key, s] of ways.length > 1 && swapped ? ways.at(-1) : ways[0]) fill[key] = s;
+  return { fill, places, carried };
 }
 
+const LEADS = /^(?:in|on|over|for|during|at|since|before|after|until|from|between|by)\b/i;
+const ALONE = /^(?:this|last|past|next|the|today|yesterday|ytd|year|all|so|tomorrow)\b|\bago$/i;
 /** The plain question with its places filled in. */
-export function written(intent, fill) {
-  const s = intent.canonical.replace(/(\b(?:in|on|over|for|during|at) )?\{([A-Z]+\d?)\}/g, (whole, lead, key) => {
+export function written(intent, { fill }) {
+  const s = formOf(intent, !!fill.TIME).replace(/(\b(?:in|on|over|for|during|at) )?\{([A-Z]+\d?)\}/g, (whole, lead, key) => {
     const slot = fill[key];
     const type = key.replace(/\d/, '');
-    const text = WRITE[type] ? WRITE[type](slot) : slot.fill;
-    // "In {TIME}" with "in October", "over {TIME}" with "this month".
-    return lead && type === 'TIME' && /^(?:in|on|over|for|during|at|since|before|after|until|from|between|this|last|today|yesterday)\b/i.test(text) ? text : `${lead ?? ''}${text}`;
+    if (type !== 'TIME') return `${lead ?? ''}${WRITE[type] ? WRITE[type](slot) : slot.fill}`;
+    if (slot.time?.kind === 'length') return `${lead ?? ''}${slot.fill}`;
+    // "In {TIME}" with "in October"; "worth {TIME}" with "monday". The "in" of "came in" stays.
+    if (LEADS.test(slot.fill)) return lead && /\bcame in \{TIME/.test(intent.canonical) && !/^in /i.test(slot.fill) ? `${lead}${slot.fill}` : slot.fill;
+    return `${lead ?? (ALONE.test(slot.fill) ? '' : slot.time?.kind === 'point' ? 'on ' : 'in ')}${slot.fill}`;
   });
   return s[0].toUpperCase() + s.slice(1);
 }
@@ -108,10 +134,15 @@ export function makeMatcher(weights) {
   const { meta, vocab } = weights;
   // Common words the network has whole: what a misspelled name can't be.
   const isWord = (w) => vocab.has(w);
-  const intents = meta.intents.map((x) => ({ ...x, places: placesOf(x.canonical), turns: new Set(x.turns ?? []) }));
+  const intents = meta.intents.map((x) => ({ ...x, turns: new Set(x.turns ?? []) }));
 
+  // One question is worked out again after each page that is read for it.
+  const ranks = new Map();
   /** Every plain question with its probability, best first. */
   function rank(text, about = '') {
+    const known = `${text}\n${about}`;
+    if (ranks.has(known)) return ranks.get(known);
+    if (ranks.size > 50) ranks.clear();
     const { ids, second } = wordPieces(text, vocab, about);
     const raw = scoresFor(ids, second, weights);
     const top = Math.max(...raw);
@@ -124,7 +155,9 @@ export function makeMatcher(weights) {
       if (swapped) x.swap += p[k] / total;
       out.set(i, x);
     });
-    return [...out.values()].sort((a, b) => b.p - a.p);
+    const list = [...out.values()].sort((a, b) => b.p - a.p);
+    ranks.set(known, list);
+    return list;
   }
 
   function match(question, book, frame = null) {
@@ -134,16 +167,18 @@ export function makeMatcher(weights) {
     const before = past ? [...past.slots] : [];
     if (frame?.sym && !before.some((s) => s.kind === 'SYM')) before.push({ kind: 'SYM', name: 'SYM', value: frame.sym, fill: frame.sym });
     const turns = turnsIn(read.text);
+    // "And the Disney?", "how much was it": says less than a question of its own.
+    const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length <= 3;
     const ranked = rank(read.text, past?.text ?? '');
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
     const list = [];
     for (const { i, p, swap } of ranked) {
       if (i < 0 || p < 0.01 || list.length >= 6) continue;
       const intent = intents[i];
-      const fit = fitSlots(intent, read.slots, { before, swapped: swap > p / 2 });
+      const fit = fitSlots(intent, read.slots, { before, swapped: swap > p / 2, leans, now: book.now });
       if (!fit) continue;
       const unknown = turns.filter((w) => !intent.turns.has(w));
-      list.push({ id: intent.id, p, question: written(intent, fit.fill), unknown, carried: fit.carried, unsure: fit.unsure, first: ranked[0].i === i });
+      list.push({ id: intent.id, p, question: written(intent, fit), unknown, carried: fit.carried, unsure: !intent.even && swap > p * 0.15 && swap < p * 0.85, first: ranked[0].i === i });
     }
     if (!list.length) return { status: 'none', none, list, read };
     const [best] = list;
@@ -156,8 +191,12 @@ export function makeMatcher(weights) {
 let matcher = null;
 let loading = null;
 
-/** Reads the weights that come with the extension. Safe to call often; resolves to whether it can match. */
-export function loadReader(read = () => fetch(new URL('./reader.bin', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`reader.bin: ${r.status}`); return r.arrayBuffer(); })) {
+/**
+ * Gets the matcher ready. read: () => a promise of reader.bin's bytes, which is the
+ * caller's to do: nothing here makes a request. Safe to call often; resolves to
+ * whether it can match.
+ */
+export function loadReader(read) {
   loading ??= read().then((buffer) => { matcher = makeMatcher(openWeights(buffer)); return true; }).catch(() => { loading = null; return false; });
   return loading;
 }
