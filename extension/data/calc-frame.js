@@ -339,7 +339,7 @@ function namedIn(part, book) {
 
 /** The memory from before there were frames, as slots; and a frame's own slots. What a declined question with words nobody knew asked for isn't certain, so it isn't gone on with. */
 function slotsOf(f, book) {
-  if (f.v) return { ...Object.fromEntries(SLOTS.map((k) => [k, f[k]])), syms: f.syms ?? (f.sym && !f.last ? [f.sym] : []), time: f.period, move: f.whatIf, ...(f.unsure && !f.answered ? { topic: NAMED_BY.has(f.topic) ? f.topic : null, end: null } : {}) };
+  if (f.v) return { ...Object.fromEntries(SLOTS.map((k) => [k, f[k]])), syms: f.syms ?? (f.sym && !f.last ? [f.sym] : []), time: f.period, move: f.whatIf, ...(!f.answered && f.amounts?.length ? { side: null } : {}), ...(f.unsure && !f.answered ? { topic: NAMED_BY.has(f.topic) ? f.topic : null, end: null } : {}) };
   const m = f.text ? byId(modelOf(f.text, book), null) : { topic: null, syms: [], group: null };
   delete m.q;
   if (m.syms.length || m.group) return m;
@@ -384,7 +384,7 @@ export function frameOf(result, question, book = null, before = null) {
     ...base, ...slots, syms: syms.length ? syms : null, sym, group: m.group ?? (syms.length ? null : base.group),
     period: m.time ?? read?.find((x) => x.time)?.time ?? null, when: m.when ?? read?.find((x) => x.time)?.when ?? null,
     amounts: m.q.nums.map(({ v, unit }) => ({ v, unit })), whatIf: m.move, list,
-    also: read ? [...new Set(read.map((x) => x.topic))].filter((t) => t && t !== m.topic) : [],
+    also: read ? [...new Set(read.map((x) => x.topic))].filter((t) => t && t !== m.topic) : m.topic === 'cost' && m.q.has('WORTH') && m.syms.length ? ['value'] : [],
     seen: [...new Set([...(goesOn ? before.seen ?? [] : []), ...syms])].slice(-6),
   };
 }
@@ -396,7 +396,7 @@ const LEAD = /^(?:(?:and|but|so|then|ok|okay|also|oh|well|right|alright|cool|han
 const RIGHTED = /^(?:(?:no|nah|nope|sorry|wait|oops|not that(?: one)?|i mean|hang on)\b[\s,.:;-]*)*(?:(?:i (?:meant|mean|ment|was (?:asking|talking) about)|make (?:it|that)|rather|let's say|it'?s|no|nah|sorry|not that(?: one)?)\b[\s,.:;-]*)+(?:to (?:say|ask) )?(?=\S)/i;
 const ABOUT_IT = /^(?:what about|how about|what of|(?:the )?same(?: thing| question| one| q| again)?(?: for| with| but| on| about)?|(?:do|try|show|give)(?: me)?(?: the same| that| it)?(?: for| with)|now(?: do| for)?|just|only|for|on|with|from|in|of|about)\s+(?=\S)/i;
 const ADDS = /^(?:plus|(?:add|adding|including|together with|with)|as well as|along with)\s+/i;
-const TAIL = /[\s,]+(?:then|too|as well|also|though|tho|instead|again|please|pls|lol|right|huh|alone|only|exactly|actually|by itself|altogether|for me|if you can)(?=\s*$)/i;
+const TAIL = /[\s,]+(?:then|too|as well|also|though|tho|instead|again|on top(?: of that)?|please|pls|lol|right|huh|alone|only|exactly|actually|by itself|altogether|for me|if you can)(?=\s*$)/i;
 const TINY = /\b(?:actually|really|exactly|still|just|only|even|now then|anyway|roughly|about|please)\b/gi;
 
 /** Everyday words for what the calculator calls something else, in a follow-up. */
@@ -416,7 +416,7 @@ const REFS = [
   ['second', /\bthe (?:second|latter)(?: one| of (?:them|those|the two))?\b(?! (?:biggest|largest|half|quarter|best|worst|week))/i],
   ['rest', /\b(?:all )?the (?:rest|others|other ones)(?: of (?:them|it|my (?:holdings|account|portfolio)))?\b/i],
   ['count', /\b(?:(?:all |the |those |these |of )*(?:two|three|four|five|2|3|4|5)(?: of them| together)?(?= *$| (?:together|combined|worth|cost|up|down|in|with|and|plus|pay|give|make|bring|today|this|now|are|is|were|was|have|did|do|of my))|both(?: of (?:them|those|these))?(?: together)?)\b/i],
-  ['many', /\b(?:(?:each|all|any|some|every one|the sum|the total) of (?:them|those|these)|(?:those|these)(?: ones| stocks| holdings| funds| companies| names| etfs)?|them|they|they're|em|the ones)\b/i],
+  ['many', /\b(?:(?:each|all|any|some|every one|the sum|the total) of (?:them|those|these)|(?:those|these)(?: ones| stocks| holdings| funds| companies| names| etfs)?|them|they|they're|em|their|the ones)\b/i],
   ['one', /\b(?:all of (?:it|that)|(?:this|that)(?: one| stock| holding| company| fund| etf| coin| position)|the same (?:one|stock|holding|company|fund|etf|coin)|its|it's|it|that's|thats|that|this|mine)\b(?! (?:week|month|quarter|year|morning|time|day|much|many|mon|tue|wed|thu|fri|sat|sun))/i],
 ];
 
@@ -507,14 +507,15 @@ const SMALL = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ei
  * frame and can be asked in full; { why } when it leans on it and can't, so it
  * must not be answered as it stands; null when it is a question of its own.
  * works(text): whether the calculator has an answer to a whole question, to
- * choose between two ways of saying it.
+ * choose between two ways of saying it. sure: the follow-up has a shape of its
+ * own ("in percent", "sum of the two"), so no other way of reading it comes first.
  */
 export function follow(text, frame, book, works = null) {
   if (!frame || (!frame.text && !frame.sym && !frame.syms && !frame.group)) return null;
   const b = slotsOf(frame, book);
   const f = { list: [], seen: [], values: [], ...frame };
   let s = String(text).replace(/\s+/g, ' ').replace(/[?.!,;\s]+$/, '').trim();
-  if (f.missed && !modelOf(s, book).syms.length && !modelOf(s, book).group && (LEAD.test(s) || REFS.some(([, re]) => re.test(s)) || s.split(' ').length <= 3)) return { why: 'I couldn’t work out your last question, so I can’t go on from it. Ask it in full.' };
+  if (f.missed && !(/\bit\b/i.test(s) && modelOf(s, book).topic) && !modelOf(s, book).syms.length && !modelOf(s, book).group && (LEAD.test(s) || REFS.some(([, re]) => re.test(s)) || s.split(' ').length <= 3)) return { why: 'I couldn’t work out your last question, so I can’t go on from it. Ask it in full.' };
   const righted = RIGHTED.test(s);
   const lead = LEAD.test(s) || righted;
   s = s.replace(righted ? RIGHTED : LEAD, '').replace(LEAD, '');
@@ -524,7 +525,7 @@ export function follow(text, frame, book, works = null) {
   s = s.replace(/\s+/g, ' ').trim();
   if (!s) return null;
   const then = /\bthen\b/i.test(text);
-  const ctx = { s, b, f, book, then, lead, righted, works };
+  const ctx = { s, said0: String(text), b, f, book, then, lead, righted, works };
   // "No, I mean my biggest company": a question of its own, put right.
   if (righted && works && !frame.topic && !THIN.test(s) && works(s)) return { text: s, used: [] };
   const own = special(ctx);
@@ -533,7 +534,7 @@ export function follow(text, frame, book, works = null) {
   if (out.why) return { why: out.why === true ? whyNot(b) : out.why, sure: !!own };
   const asked = out.text ?? say(out.m);
   if (!asked) return { why: whyNot(b) };
-  return { text: asked, sure: !!own, used: [...new Set(out.used ?? usedOf(out.m, out.d ?? {}))].filter(Boolean) };
+  return { text: asked, sure: !!own || !!out.sure, used: [...new Set(out.used ?? usedOf(out.m, out.d ?? {}))].filter(Boolean) };
 }
 
 /** The same, for whoever only wants the question: { text, used } or null. */
@@ -560,7 +561,8 @@ const reads = (m, book) => (m.when ? { ...m, time: readQuestion(`dividends ${m.w
 function special({ s, b, f, book, lead, righted, works }) {
   let m;
   const low = s.toLowerCase().replace(/\b(?:actually|really|still|just|even|exactly|roughly|about|though|tho|please)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  const again = (over, used) => ({ m: only(b, over), d: over, used });
+  // A time that wasn't understood is never swapped for the usual one.
+  const again = (over, used) => (b.lostTime && !b.time && !f.answered && !over.when && !['nextdiv', 'lastdiv'].includes(over.topic) ? { why: true } : { m: only(b, over), d: over, used });
 
   // ---- A number for the what-if: "20", "what about 50%", "make it 200" ----
   const number = low.replace(/^(?:what|how) about /, '').replace(/\b(?:[a-z]+)\b(?=(?: percent| shares?| of (?:it|them)| more| instead)?$)/, (w) => SMALL[w] ?? w);
@@ -623,7 +625,7 @@ function special({ s, b, f, book, lead, righted, works }) {
     const x = only(b, { ...who, group: who.group ?? null, end: null, side: null, each: false, move: null });
     const more = (f.also ?? []).map((topic) => say(only(x, { topic }))).filter(Boolean);
     const t = say(x);
-    return t ? { text: [t, ...more].join(' and '), used: [who.syms ? joinAnd(who.syms) : `your ${NAMES[who.group]}`, x.when] } : { why: true };
+    return t ? { text: [...more, t].join('? '), used: [who.syms ? joinAnd(who.syms) : `your ${NAMES[who.group]}`, x.when] } : { why: true };
   }
 
   if (/^(?:and )?(?:add|sum) (?:them|those|these|both|it|the two)(?: all)?(?: up| together)?$|^(?:what|how much) (?:do|does|did|would) (?:they|those|these|them|all of them|it|that)(?: all)? (?:add up to|come to|total|amount to|make)(?: (?:together|in total|altogether|in all))?$/.test(low)) {
@@ -670,7 +672,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   // ---- How often, how much a year, when last ----
   if (/^(?:does|do|is|are) (?:it|they|that)(?: (?:pay|paid|paying|pays))?(?: me)? (?:(?:every|each|per|a|once a) (?:month|quarter|year)|monthly|quarterly|yearly)$|^how often(?: (?:is that|does it|do they)(?: pay)?(?: me)?)?$/.test(low)) return f.sym ? { text: `how often does ${f.sym} pay dividends`, used: [f.sym] } : { why: true };
   if (/^(?:(?:and |so )?how much(?: is (?:that|it)| does (?:it|that) (?:pay|come to|make))?(?: me)? )?(?:a|per|each|every) year$|^(?:yearly|annually)$/.test(low) && ['dividend', 'nextdiv', 'lastdiv', 'yield'].includes(b.topic)) return f.sym ? { m: { topic: 'yield', syms: [f.sym] }, d: {} } : { why: true };
-  if (/^when (?:was|were|is|did i(?: do (?:it|that))?)? ?(?:the |my |it )?(?:last|latest|most recent)(?: (?:time|one))?$/.test(low) && ['deposit', 'withdraw', 'buy', 'sell', 'trade', 'dividend', 'lastdiv'].includes(b.topic)) return b.topic === 'dividend' ? again({ topic: 'lastdiv', time: null, when: null, end: null, payers: false }) : again({ last: true, lastN: null, time: null, when: null, end: null, each: false, monthly: false, byMonth: false });
+  if (/^when (?:was|were|is|did i(?: do (?:it|that))?)? ?(?:the |my |it )?(?:last|latest|most recent)(?: (?:time|one|payment|payout|dividend|deposit))?$/.test(low) && ['deposit', 'withdraw', 'buy', 'sell', 'trade', 'dividend', 'lastdiv'].includes(b.topic)) return b.topic === 'dividend' ? again({ topic: 'lastdiv', time: null, when: null, end: null, payers: false }) : again({ last: true, lastN: null, time: null, when: null, end: null, each: false, monthly: false, byMonth: false });
 
   // ---- The day, week or month before it ----
   if ((m = low.match(/^(?:what about |how about )?(?:in |on )?(?:the )?(day|week|month|quarter|year) before(?: (?:that|it))?$/)) && b.time && b.topic && !b.time.event) {
@@ -720,6 +722,62 @@ function special({ s, b, f, book, lead, righted, works }) {
   if (/^(?:which|what|who)(?: (?:one|company|stock|holding|fund))?(?: (?:did|paid|gave|was|is))?(?: me)? (?:the )?(most|least)$/.test(low)) {
     if (b.topic === 'dividend' && !b.lostTime) return again({ end: /least/.test(low) ? 'worst' : 'best', payers: true, syms: [], group: null, monthly: false });
     if (b.topic !== 'gain' || has(b.syms)) return { why: true };
+  }
+
+  // ---- Which one did that ----
+  if (!b.byDay && /^(?:which|what)(?: (?:one|ones|stock|stocks|holding|holdings))? (?:did|caused|drove|is behind|was behind) (?:that|it|this|most of (?:it|that))$/.test(low)) return b.topic === 'gain' && !has(b.syms) && !b.cash ? { text: `what moved my account${b.when ? ` ${b.when}` : ' today'}`, used: [b.when] } : { why: true };
+  // ---- So many of them ----
+  if (f.sym && !b.move && (m = number.match(/^(\d[\d,]*(?:\.\d+)?) (?:of (?:those|them|these|it)|shares(?: of (?:it|them))?)$/)) && ['price', 'value', 'shares', 'gain', 'avgcost'].includes(b.topic) && !b.time) return { text: `how much is ${m[1]} shares of ${f.sym}`, used: [f.sym] };
+  if (/^how many(?: shares| units| coins)? (?:did|does|would|will) (?:that|it) (?:get|buy|make|come to|give)(?: me)?$/.test(low)) return ['buy', 'trade'].includes(b.topic) && f.answered ? { text: f.text, used: [b.when] } : { why: true };
+  // ---- How much of a holding an amount buys: "how much SCHD is that" ----
+  if ((m = low.match(/^(?:so )?how (?:much|many)(?: shares| units)?(?: of)? (.+?) (?:is|would|does|will|for|(?:can|could|would) i (?:buy|get|have) (?:with|for)) (?:that|it|this)(?: (?:buy|get|be|make)(?: me)?)?$/)) || (m = low.match(/^how much (?:can|could|would) i (?:put|get) (?:in|into|of) (.+?) with (?:that|it|this)$/))) {
+    const one = modelOf(m[1], book);
+    if (one.syms.length === 1 && !one.unsure) {
+      const n = f.amounts?.length === 1 && ['usd', 'plain'].includes(f.amounts[0].unit) && !f.answered ? f.amounts[0].v : f.answered && (b.cash || b.move?.kind === 'sell' || FLOW.has(b.topic)) ? mainUsd(f) : null;
+      if (b.move?.kind === 'sell' && b.move.syms?.length === 1 && !b.move.num && !b.move.half) return { m: { topic: 'shares', move: { kind: 'swap', from: b.move.syms[0], to: one.syms[0], syms: [one.syms[0]] } }, d: {}, used: [ifSaid(b.move)] };
+      return n > 0 ? { text: `how much ${one.syms[0]} can i buy with $${plainNumber(n)}`, used: [money(n)] } : { why: true };
+    }
+  }
+  if (f.intent && /^(?:what|how much) (?:would|will|do|could) i (?:get|make|have) (?:for|from|by|if i) (?:selling|sell|sold) (?:it|them|those|that|these)(?: all)?$/.test(low) && !b.move) { const who = pointed(/\b(?:it|that)\b/.test(low) ? 'one' : 'many', 'them', b, f, book); return who?.syms ? { m: { topic: 'get', move: { kind: 'sell', syms: who.syms, num: null } }, d: {}, used: [joinAnd(who.syms)] } : { why: true }; }
+  // ---- The next day, week or month ----
+  if ((m = low.match(/^(?:what about |how about )?(?:in |on )?(?:the )?(?:(?:next|following) (day|week|month)|(day|week|month) after(?: (?:that|it))?)$/)) && b.time && b.topic && !b.time.event && !b.time.future && f.answered) {
+    const unit = b.time.kind === 'point' ? 'day' : b.time.unit;
+    const [from, to] = unit ? calendar((b.time.calendarTo ?? b.time.to) + 1, unit) : [];
+    if (unit !== (m[1] ?? m[2]) || b.time.rolling || from > book.now) return { why: true };
+    const when = unit === 'day' ? onDay(from) : unit === 'month' ? `in ${new Date(from).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).replace(',', '')}` : spanWords(from, Math.min(to, book.now));
+    return { m: reads(only(b, { when }), book), d: { when }, used: [has(b.syms) ? joinAnd(b.syms) : null, when] };
+  }
+  // ---- The other way: "down 15%" after "up 15%" ----
+  if (b.move?.pct != null && (m = low.match(/^(?:what if )?(?:it )?(?:(?:goes|is|went|go) )?(up|down|drops?|falls?|rises?|gains?|loses?)(?: by)? (\d+(?:\.\d+)?) ?(?:%|percent)$/))) return done({ ...b.move, pct: (/^(?:up|ris|gain)/.test(m[1]) ? 1 : -1) * Number(m[2]) });
+  // ---- For another number of years ----
+  if (f.intent === 'what-if-growth' && (m = number.match(/^(?:over |in |for |after )?(\d{1,2}) years?$/)) && /\b\d{1,2} years?\b/i.test(f.text)) return { text: f.text.replace(/\b\d{1,2} years?\b/i, `${m[1]} years`), used: ['the rate'] };
+  // ---- The last one, the first one ----
+  if (/^(?:the |my )?(?:last|latest|most recent)(?: one)?$/.test(low) && ['deposit', 'withdraw', 'buy', 'sell', 'trade', 'dividend'].includes(b.topic)) return b.topic === 'dividend' ? again({ topic: 'lastdiv', time: null, when: null, end: null, payers: false, monthly: false }) : again({ last: true, lastN: null, time: null, when: null, end: null, each: false, monthly: false, byMonth: false });
+  // ---- The difference of the last two things asked of a holding ----
+  if (/^(?:(?:what(?:'s| is) )?the )?(?:difference|gap)$/.test(low)) return f.sym && !b.time && !b.move && ['price', 'avgcost'].includes(b.topic) ? { text: `how far is ${f.sym} from my cost`, used: [f.sym] } : { why: true };
+  // ---- All but one of them ----
+  if (b.syms?.length > 1 && !b.move && (m = low.match(/^(?:minus|without|excluding|except(?: for)?|not counting|less|but not|leaving out) (.+)$/))) { const out = modelOf(m[1], book); const rest = b.syms.filter((x) => !out.syms.includes(x)); return has(out.syms) && !out.unsure && rest.length && rest.length < b.syms.length ? { m: only(b, { syms: rest }), d: {} } : { why: true }; }
+  // ---- What the answer already said ----
+  if (f.answered && ((b.topic === 'nextdiv' && /^how much (?:will|would|is|does) (?:it|that)(?: (?:be|pay))?$/.test(low)) || (b.topic === 'target' && /^(?:by )?how (?:many|much)(?: dollars| money| points| percent)? (?:over|under|above|below|off)(?: (?:am i|is (?:it|that)))?$/.test(low)) || (b.side && /^(?:the )?(?:sum|total|in total|together|added up)$/.test(low)) || (FLOW.has(b.topic) && /^(?:the )?total (?:spent|paid|received|deposited|cost)$/.test(low)))) return { text: f.text, used: [b.when] };
+  if (b.move?.kind === 'buy' && /^(?:how much|by how much)(?: (?:cash|money))? (?:am i )?short(?: am i)?$|^how much(?: cash| money)? short am i$/.test(low)) return { m: only(b, { topic: 'afford' }), d: {}, used: [ifSaid(b.move)] };
+  if (/^(?:both |in total |all )?(?:in total |together )?(?:with|including|plus|counting) (?:my own|what i (?:hold|own)(?: directly| myself)?|the ones i own)$/.test(low) && b.topic === 'through' && f.sym) return { m: { topic: 'through', syms: [f.sym] }, d: {} };
+  if (/^(?:so )?(?:that'?s |that is |which is )?(?:what|how (?:much|big)(?: a)?|as a) ?(?:percent(?:age)?|part|share|%)(?: of (?:the |my )?(?:total|account|portfolio|whole|everything|money))?(?: is (?:that|it))?$/.test(low) && b.topic === 'value' && !b.move && !b.time && (b.cash || b.group || has(b.syms))) return again({ figure: 'pct' });
+
+  // ---- What it is above or below what was paid ----
+  if (['avgcost', 'cost'].includes(b.topic) && f.sym && !b.time && /^(?:how (?:far|much)|what) (?:above|below|over|under|off)(?: (?:that|it))?(?: (?:is (?:it|that)|am i|are we))?(?: now)?$/.test(low)) return { text: `how far is ${f.sym} from my cost`, used: [f.sym] };
+  // ---- What was behind the best or worst day ----
+  if (b.byDay && /^(?:what|who) (?:caused|moved|drove|was behind|did) (?:it|that|this)$|^what(?:'s| was| is) behind (?:it|that)$|^what happened$/.test(low)) { const at = dayOf({ time: null }, f); return at == null ? { why: true } : { text: `what moved my account ${onDay(at)}`, used: [onDay(at)] }; }
+  // ---- Where they are now ----
+  if (/^(?:where|what) are (?:they|those|these|both)(?: (?:at|trading at))?(?: (?:now|today))?$/.test(low) && !b.move) { const two = b.syms?.length > 1 ? b.syms : f.seen.length > 1 ? f.seen : null; return two ? { text: `what are the share prices of ${joinAnd(two).replace(/, /g, ' and ')}`, used: [joinAnd(two)] } : { why: true }; }
+  // ---- The same company in another fund ----
+  if (f.intent === 'inside-fund' && b.syms?.length === 2 && (m = low.match(/^(?:and |what about )?(?:in |of )?(.+)$/))) { const one = modelOf(m[1], book); if (one.syms.length === 1 && !one.topic && !one.time) return { text: `how much ${b.syms.find((x) => book.held(x)?.kind !== 'etf') ?? b.syms[0]} is in ${one.syms[0]}`, used: [b.syms[0]] }; }
+  // ---- All the cash into one ----
+  if (b.cash && !b.time && !b.move && (m = low.match(/^(?:and |so )?(?:what )?if i (?:put|invest|invested|threw|stick) (?:it|that|all of it|it all|all that)(?: all)? (?:in|into) (.+)$/))) return { text: `if i put $${plainNumber(mainUsd(f) ?? 0)} into ${m[1]}`, used: ['your cash'] };
+
+  // ---- "How much from Microsoft", after dividends ----
+  if ((m = low.match(/^how much (?:from|via) (?:my )?(.+)$/)) && ['dividend', 'nextdiv'].includes(b.topic) && !b.lostTime) {
+    const one = modelOf(m[1], book);
+    if ((has(one.syms) || one.group) && !one.topic && !one.time && !one.unsure) return again({ syms: one.syms, group: one.group, end: null, payers: false, figure: null, monthly: false, byMonth: false }, [b.when]);
   }
 
   // ---- What it is at ----
@@ -808,7 +866,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   if ((m = low.match(/^(?:(?:what|which) (?:is|was) )?(?:my |the )?(best|worst) day$/)) && b.topic === 'gain' && b.when && !has(b.syms) && !b.group) return { text: `${m[1]} day ${b.when}`, used: [b.when] };
 
   // ---- Which of the two ----
-  if (/^which(?: one| of (?:them|those|the two|these))?(?: is| are| has| have| did| does| was| pays?| paid| gives?| made| costs?| went)?(?: me)? .*\b(?:more|better|higher|bigger|larger|most|best|less|worse|lower|smaller|least|worst|ahead)\b|^which (?:pays|paid|made|is|did|has) (?:me )?(?:more|better|bigger|higher|less|worse|lower)$/.test(low) && !b.move) {
+  if (/^which(?: one| of (?:them|those|the two|these))?(?: is| are| has| have| did| does| was| pays?| paid| gives?| made| costs?| went)?(?: me)? .*\b(?:more|better|higher|bigger|larger|most|best|less|worse|lower|smaller|least|worst|ahead)\b|^which (?:pays|paid|made|is|did|has) (?:me )?(?:more|better|bigger|higher|less|worse|lower)$|^(?:the )?(?:better|best|worse|worst|bigger|biggest|smaller) (?:one )?of (?:the two|both|them|those)$/.test(low) && !b.move) {
     const pair = b.syms?.length === 2 ? b.syms : f.seen.length === 2 && f.answered && !(b.syms?.length > 1) ? f.seen : null;
     const asks = modelOf(low.replace(/^which(?: one| of (?:them|those|the two|these))?/, 'which'), book).topic;
     const topic = /\bpa(?:ys?|id)\b/.test(low) ? 'dividend' : asks && asks !== 'value' ? asks : b.topic === 'nextdiv' ? 'dividend' : b.topic;
@@ -842,7 +900,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Against another time or holding ----
-  if ((m = low.match(/^(?:how (?:does|do|did) (?:that|it|this|those|they) )?(?:(?:is|was|are) (?:that|it|this|those) )?(?:(more|less|better|worse|higher|lower|up|down)(?: or (?:less|more|worse|better|lower|higher|down|up))? )?(?:than|vs\.?|versus|compared? (?:to|with)|against)(?: (?:in|it was|for|the one))? (.+)$/)) && b.topic && !b.move && !/target/.test(m[2])) return against(m[2], { b, f, book });
+  if ((m = low.match(/^(?:how (?:does|do|did) (?:that|it|this|those|they) )?(?:(?:is|was|are) (?:that|it|this|those) )?(?:(more|less|better|worse|higher|lower|bigger|smaller|larger|up|down)(?: or (?:less|more|worse|better|lower|higher|down|up))? )?(?:than|vs\.?|versus|compared? (?:to|with)|against)(?: (?:in|it was|for|the one))? (.+)$/)) && b.topic && !b.move && !/target/.test(m[2])) return against(m[2], { b, f, book });
 
   // ---- Left out: deposits ----
   if (/^(?:(?:minus|without|excluding|exclude|discounting|not counting|net of|ex|less|leaving out|leave out|taking out|take out|ignoring|w\/o|don't count|if (?:you|i) (?:ignore|take out|leave out|don't count))\s+)(?:(?:what|the money|the|my|any|new) )*(?:i )?(?:deposit(?:s|ed)?|deps|put in|added|new money|money|contributions)$/.test(low) && b.topic === 'gain' && b.time && !has(b.syms) && !b.group) return again({ netOfDeposits: true });
@@ -930,12 +988,14 @@ const QUESTION = /\b(?:should|how|what|whats|what's|which|when|whens|who|did|do|
 /** Topics that are about the whole account when no holding is named. */
 const WHOLE = new Set(['gain', 'dividend', 'nextdiv', 'deposit', 'withdraw', 'interest', 'lending', 'buy', 'sell', 'trade', 'target', 'fees', 'high', 'low', 'streak', 'earnings']);
 
+const newTopicOf = (d) => d.topic && d.topic !== 'value';
 /** What is read of a follow-up that only points. */
 const NOTHING = { syms: [], group: null, without: [], q: { has: () => false, tokens: [], nums: [], unknown: [], lower: "", set: new Set() } };
 /** Everything else: what the follow-up says, laid over the frame. */
-function general({ s, b, f, book, then, lead, righted, works }) {
+function general({ s, said0, b, f, book, then, lead, righted, works }) {
   let rest = s;
-  const adds = ADDS.test(rest) && (b.syms?.length || b.move?.syms?.length) && !/^with (?:my|the|that|it)\b/i.test(rest);
+  const onTop = ['sell', 'move'].includes(b.move?.kind) && b.move.syms?.length > 0 && /\b(?:too|as well|also|on top(?: of that)?)\W*$/i.test(said0);
+  const adds = (ADDS.test(rest) || onTop) && (b.syms?.length || b.move?.syms?.length) && !/^with (?:my|the|that|it)\b/i.test(rest);
   if (adds) rest = rest.replace(ADDS, '');
   const about = !adds && ABOUT_IT.test(rest);
   if (about) { const t = rest.replace(ABOUT_IT, '').replace(ABOUT_IT, ''); if (t) rest = t; }
@@ -978,16 +1038,23 @@ function general({ s, b, f, book, then, lead, righted, works }) {
   // "What would my VOO be then": what it is worth.
   const valued = b.move && !d.topic && d.syms.length === 1 && b.move.syms?.includes(d.syms[0]) && after;
   const asked = valued ? 'value' : d.end && b.topic === 'gain' && b.time && !own && /\bdid\b/i.test(s) && (d.topic === 'value' || !d.topic) ? 'gain' : d.topic === 'cost' && /\bput in\b/i.test(s) && !own && FLOW.has(b.topic) ? 'deposit' : b.move?.kind === 'buy' && d.q.has('AVG') && !own ? 'avgcost' : d.topic;
-  const lacks = asked && OF_A_HOLDING.has(asked) && !own && !d.move && !d.end && (d.topic !== 'cost' || !d.time) && !d.q.has('HOLDINGS', 'ALL', 'PORTFOLIO', 'TOTAL');
+  // "How much am I losing", after Disney: the account isn't losing, Disney is.
+  const itsLoss = d.topic === 'gain' && SIDE[d.q.tokens.find((t) => SIDE[t.tag])?.tag] === 'down' && !own && !d.time && !d.end && b.syms?.length === 1 && !b.move && !(b.time && b.topic === 'gain') && onSide({ side: 'down' }, book)?.includes(b.syms[0]);
+  const lacks = itsLoss || asked && OF_A_HOLDING.has(asked) && !own && !d.move && !d.end && (d.topic !== 'cost' || !d.time) && !d.q.has('HOLDINGS', 'ALL', 'PORTFOLIO', 'TOTAL');
   const thin = !d.topic && !d.move && (own || d.time || d.end || d.figure || d.without?.length);
   const inIt = valued || (b.move && d.topic && !UNTOUCHED.has(d.topic) && !d.move && after);
   const pointer = ref && !(ref === 'one' && has(d.syms) && !lead && asks) ? ref : null;
-  const ofThat = !!(d.end && b.topic === 'gain' && b.time && !own && !d.time && !d.q.has('DAY', 'PERIODS') && (d.topic === 'gain' || (d.topic !== 'dividend' && /\bdid\b|^\W*(?:which|what)(?: one| stock| holding| of (?:them|those))? (?:is|was)(?: the| my)? (?:best|worst|biggest|largest|smallest)(?: one)?$/i.test(s))));
-  const leans = !!(ofThat || pointer || timed || about || righted || adds || oneOf || lacks || (thin && (pieces || lead)) || (lead && (b.move || b.time || !d.topic || (d.topic === 'gain' && has(b.syms) && !own && words <= 7))) || inIt || (pieces && !own && d.topic && !d.time && words <= 4 && (has(b.syms) || b.group) && !FLOW.has(d.topic) && !WHOLE_ONLY.has(d.topic)) || (!own && !d.time && b.time && d.topic && FLOW.has(d.topic) && FLOW.has(b.topic) && (pieces || d.topic === b.topic) && !full.whole));
+  const ofThat = !!(d.end && b.topic === 'gain' && b.time && !has(d.syms) && !d.cash && !d.whole && !d.time && !d.q.has('DAY', 'PERIODS') && (d.topic === 'gain' || (d.topic !== 'dividend' && /\bdid\b|^\W*(?:which|what)(?: one| stock| holding| of (?:them|those))? (?:is|was)(?: the| my)? (?:best|worst|biggest|largest|smallest)(?: one)?$/i.test(s))));
+  // "Did I buy any", after sales of Apple this year: of Apple, this year.
+  const TRADES = ['buy', 'sell', 'trade'];
+  const ofTrades = TRADES.includes(b.topic) && TRADES.includes(d.topic) && !own && !d.time && !d.last && !d.move && (!!b.time || has(b.syms));
+  const leans = !!(ofThat || ofTrades || pointer || timed || about || righted || adds || oneOf || lacks || (thin && (pieces || lead)) || (lead && (b.move || b.time || !d.topic || (d.topic === 'gain' && has(b.syms) && !own && words <= 7))) || inIt || (pieces && !own && d.topic && !d.time && words <= 4 && (has(b.syms) || b.group) && (!FLOW.has(d.topic) || d.topic === 'dividend') && !WHOLE_ONLY.has(d.topic)) || (!own && !d.time && b.time && d.topic && FLOW.has(d.topic) && FLOW.has(b.topic) && (pieces || d.topic === b.topic) && !full.whole));
   // A word or two that mean nothing by themselves ("total", "price"): never answered as if they did.
-  if (!leans) return pieces && words <= 3 && !own && !d.time && !d.move && (!d.topic || lacks) && has(d.q.tokens) && f.answered && !d.q.has('SUMMARY', 'OFF', 'TARGET', 'SPREAD', 'HOLDINGS', 'BENCH', 'WASH', 'HARVEST', 'RICH', 'NTH', 'IT', 'DAY', 'DRAWDOWN', 'STATS', 'TAX', 'WHY', 'UNCLEAR') ? { why: true } : null;
+  if (!pointer && ref === 'one' && has(d.syms) && /\b(?:with|for|from|into|than) (?:that|it|this)\b/i.test(s) && !d.move && !full.move) return { why: true };
+  // A name alone, after something that isn't followed by one: "in QQQM", after what a fund holds.
+  if (!leans || (thin && has(d.syms) && !newTopicOf(d) && !b.topic && !b.move && f.answered && f.intent && !['just-the-name', 'holding'].includes(f.intent))) return thin && has(d.syms) && f.answered && !b.topic && !b.move ? { why: true } : pieces && words <= 3 && !own && !d.time && !d.move && (!d.topic || lacks) && has(d.q.tokens) && f.answered && !d.q.has('SUMMARY', 'OFF', 'TARGET', 'SPREAD', 'HOLDINGS', 'BENCH', 'WASH', 'HARVEST', 'RICH', 'NTH', 'IT', 'DAY', 'DRAWDOWN', 'STATS', 'TAX', 'WHY', 'UNCLEAR') ? { why: true } : null;
   // A whole question that only opens with "and", or names its own holding: carried only what fits, below.
-  const strong = !!(ofThat || pointer || timed || about || righted || adds || lacks || oneOf || inIt || pieces);
+  const strong = !!(ofThat || ofTrades || pointer || timed || about || righted || adds || lacks || oneOf || inIt || pieces);
   const no = () => (strong ? { why: true } : null);
 
   // Whoever isn't the owner by now (calc-owner.js) is someone else.
@@ -1047,7 +1114,9 @@ function general({ s, b, f, book, then, lead, righted, works }) {
   if (!newTopic && !own && d.time?.kind === 'point' && !d.time.today && !d.time.future && pointer === 'one' && /\b(?:was|at)\b/i.test(s) && /\bhow much|what\b/i.test(s) && b.topic === 'gain') m.topic = 'value';
   // "What was it on that day": the account, or the holding.
   if (!m.topic && timed && pointer === 'one' && b.time?.kind === 'point') m.topic = 'value';
-  if (!m.topic && b.move && b.move.kind !== 'unknown' && d.syms.length === 1 && about) m.topic = 'value';
+  // "In just crypto", after a sum that wasn't worked out.
+  if (thin && own && !newTopic && !f.answered && f.amounts?.some((n) => n.unit === 'pct')) return { why: 'I couldn’t work out your last question, so I can’t go on from it. Ask it in full.' };
+  if (!m.topic && b.move && b.move.kind !== 'unknown' && has(d.syms) && (about || thin)) m.topic = 'value';
   if (!m.topic) return own && !pointer && !timed && !b.move ? null : no();
   // What was asked before is only gone on with when all of it was understood.
   if (FLOW.has(m.topic) || ['gain', 'nextdiv'].includes(m.topic)) if (b.lostTime && !d.time && !b.time && !f.answered) return no();
@@ -1077,7 +1146,7 @@ function general({ s, b, f, book, then, lead, righted, works }) {
   } else if (!d.end || !has(b.syms)) {
     const flows = ['deposit', 'withdraw', 'interest', 'lending', 'target', 'fees'].includes(m.topic);
     // "And how much did I deposit" isn't about the holding; "and cost" is.
-    const wholeOne = newTopic && WHOLE.has(newTopic) && asks && !lacks && !(lead && newTopic === 'gain' && words <= 7);
+    const wholeOne = newTopic && WHOLE.has(newTopic) && asks && !ofTrades && !lacks && !(lead && newTopic === 'gain' && words <= 7);
     if (!flows && !wholeOne && !(d.end && m.topic !== b.topic)) { m.syms = b.syms ?? []; m.group = b.group ?? null; m.cash = !newTopic && !!b.cash && !d.end; }
     if (lacks && !m.syms.length && !m.group) return f.sym ? finishWith({ syms: [f.sym] }) : { why: true };
   }
@@ -1119,18 +1188,18 @@ function general({ s, b, f, book, then, lead, righted, works }) {
     if (m.paidThen) { m.topic = 'avgcost'; m.time = d.time ?? b.time; m.when = d.when ?? b.when; }
     if (b.move && !now && !d.time && !UNTOUCHED.has(m.topic) && !(m.cash && ['move', 'reach'].includes(b.move.kind)) && !(newTopic && asks && !strong && !/\b(?:would|then|be|still|left)\b/i.test(s) && !lead)) {
       if (b.move.kind === 'unknown') return { why: true };
-      if (about && has(d.syms) && ['sell', 'buy', 'move', 'reach'].includes(b.move.kind)) {
+      if ((about || thin) && !adds && !after && has(d.syms) && ['sell', 'buy', 'move', 'reach'].includes(b.move.kind)) {
         // "What about Tesla", after "if NVDA drops 20%": the same what-if on Tesla.
         if (b.move.kind === 'reach' || d.syms.length !== 1 || newTopic) return { why: true };
         m.move = { ...b.move, syms: d.syms, group: null };
         if (!has(b.syms) && !m.cash) m.syms = [];
-      } else if (adds && b.move.kind === 'sell') { m.move = { ...b.move, syms: [...b.move.syms, ...d.syms] }; m.syms = []; } else m.move = b.move;
+      } else if (adds && ['sell', 'move'].includes(b.move.kind)) { m.move = { ...b.move, syms: [...b.move.syms, ...d.syms] }; m.syms = []; } else m.move = b.move;
       if (!m.syms.length && !m.group && !m.cash && m.topic === 'gain' && b.move.syms?.length) m.syms = b.move.syms;
       if (m.topic === 'gain' && !newTopic) m.topic = b.topic;
       if (m.topic === 'value' && m.figure === 'pct' && !has(m.syms) && !m.group && !m.cash) m.syms = m.move.syms ?? [];
       const t = say(m);
-      if ((!t || !b.topic) && !newTopic && ifClause(m.move)) return { text: ifClause(m.move), used: usedOf(m, d) };
-      return t ? { m, d } : { why: true };
+      if ((!t || !b.topic) && !newTopic && ifClause(m.move)) return { text: ifClause(m.move), used: usedOf(m, d), sure: adds };
+      return t ? { m, d, sure: adds } : { why: true };
     }
     if (b.move && b.move.kind === 'unknown' && !UNTOUCHED.has(m.topic) && strong) return { why: true };
     if (m.topic === 'gain' && has(m.syms) && m.cash) m.cash = false;
@@ -1138,7 +1207,7 @@ function general({ s, b, f, book, then, lead, righted, works }) {
     const also = !newTopic && has(d.syms) ? (f.also ?? []).map((topic) => say({ ...m, topic })).filter(Boolean) : [];
     const t = say(m);
     if (!t) return strong || b.time ? { why: true } : null;
-    return also.length ? { text: [t, ...also].join(' and '), used: usedOf(m, d) } : { m, d };
+    return also.length ? { text: [...also, t].join('? '), used: usedOf(m, d) } : { m, d };
   }
 }
 

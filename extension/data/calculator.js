@@ -620,8 +620,10 @@ function keepsAll(again, text, memory, book) {
 /** A follow-up, or a question after a sentence that sets the scene, asked in full. Null when it stands by itself. */
 function leaning(text, asked, book, memory) {
   const works = (t) => work(t, quietly(book), null).status === 'answered';
+  // "How much cash is left" is "how much cash do I have" in plain words, but not after a what-if.
+  const kept = memory?.whatIf && /\bleft\b/i.test(asked) && !/\bleft\b/i.test(text) ? `${text} left` : text;
   const scene = sceneOf(text, quietly(book));
-  const found = scene ? follow(scene.question, scene.frame, quietly(book), works) : memory ? follow(text, memory, quietly(book), works) : null;
+  const found = scene ? follow(scene.question, scene.frame, quietly(book), works) : memory ? follow(kept, memory, quietly(book), works) : null;
   if (!found || (scene && !scene.leans && (found.why || answerOne(text, quietly(book), memory).status === 'answered'))) return null;
   if (found.text) {
     const r = work(found.text, book, null);

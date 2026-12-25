@@ -376,3 +376,52 @@ test('what the third blind test got wrong', () => {
   // It threw a TypeError.
   declines(['is this better than my old account', 'is that better than a savings account', 'which one pays the best like for what it costs >> is that better than a savings account']);
 });
+
+test('what fresh conversations got wrong or were refused at first', () => {
+  chains([
+    ['how did i do yesterday >> worst holding', null, /lost you the most yesterday/],
+    ['what did i get paid in august >> which companies', null, /6 holdings paid you \$81\.52/],
+    ['dividends from microsoft this year >> what about apple >> add them up', 39.14 + 28.46],
+    ['my dividends last month >> how much of it was coke >> and schd', 28.6],
+    ['dividends in the last 6 months >> who paid most', null, /in the last 6 months/],
+    ['last buy >> price', 713.6], ['last buy >> price >> total', 713.6],
+    ['if i take 500 out >> and 800 >> how much cash is left', CASH - 800],
+    ['suppose bitcoin goes to 120k >> how much is mine worth', 0.042 * 120000],
+    ['all my trades in december >> just the buys', 713.6 + 271],
+    ['number of trades this year >> how many were buys', null, /11 trades this year/],
+    ['how much have i spent buying voo this year >> how many shares did that get me', 3 * 512.2 + 598.75],
+    ['how much of my gains are nvidia >> apple', (gain('AAPL') / gain(...Object.keys(H))) * 100],
+    ["what's my split >> how far off target is that", null, /ETFs are 12\.2 points under/],
+    ['i have 800 to invest >> how much schd is that', 800 / 27.45],
+    ['did i sell apple this year >> did i buy any', 528.4],
+    ['if i sold nvidia how much cash would i have >> and tesla on top', worth('NVDA', 'TSLA')],
+    ['what was the best day last month >> how much did i make that day', null, /on Nov 7, 2026/],
+    ['my worst day last week >> what caused it', null, /on Dec 9, 2026/],
+    ['how much of apple is in voo >> in qqqm', null, /7\.3% of QQQM/],
+    ['what did nvidia do yesterday >> and the day before', null, /on Dec 14, 2026/],
+    ['how much was my account up on december 7 >> and the next day', null, /on Dec 8, 2026/],
+    ['tell me my three biggest positions >> what do they add up to', worth('VOO', 'NVDA', 'AAPL')],
+    ['how much dividend income did i have in q3 >> how does that compare to q2', null, /Q3 2026.*Q2 2026/],
+    ['tell me about my disney position >> how much am i losing', gain('DIS')],
+    ['if nvda goes up 15% >> down 15%', -0.15 * worth('NVDA')],
+    ['if i sold apple and microsoft what would i get >> just apple', worth('AAPL')],
+    ['total worth of apple microsoft and nvidia >> minus microsoft', worth('AAPL', 'NVDA')],
+    ['if my account grows 8% a year for 5 years >> 10 years', ALL * 1.08 ** 10],
+    ['price of voo >> 10 of those >> can i afford them', 6124],
+    ['top 5 holdings >> bottom 5', worth('PLTR', 'DIS', 'O', 'TSLA', 'SCHD')],
+    ['how much is my nvidia worth >> as a share of my stocks', 30.6289],
+    ["what's my cash >> what if i put it all in schd", CASH / 27.45],
+    ['how much was voo on november 20 >> and qqqm >> what are they now', [612.4, 252.6]],
+    ['total deposits in 2026 >> withdrawals? >> so net?', 7450],
+    ['if i sell all my disney >> and palantir too', worth('DIS', 'PLTR')],
+    ['if voo drops 10% >> nvidia too', -0.1 * worth('VOO', 'NVDA')],
+  ]);
+  declines([
+    'how much is my apple worth >> what about the moon >> total',
+    'how much do i make from dividends a year >> from coke only >> a fortnight',
+    'the first one i bought >> how much was it in total',
+    'how much would a 5% drop cost me >> in just crypto',
+    'last 3 trades >> the first one, is it up',
+    'how many of the red ones would make 50 a month >> and the outlay?',
+  ]);
+});
