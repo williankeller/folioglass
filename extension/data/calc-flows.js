@@ -231,7 +231,7 @@ export function ofAmount(q, book) {
   const others = all.length ? ` What I do see: ${list(all, itemLine(kind), 5).join('; ')}.` : '';
   if (hits.length > 1 && q.has('LAST')) hits.length = 1;
   if (!hits.length) return { headline: `${YES_NO.test(q.text) ? 'No: ' : ''}I don’t see a ${one} of ${money(n)} ${time.when}.${others}`, values: [num('Found', 0)], steps: all.map(itemLine(kind)), ...about };
-  return { headline: `${YES_NO.test(q.text) ? 'Yes: ' : ''}${hits.length === 1 ? `Your ${money(hits[0].amount)} ${one}${kind === 'dividend' ? ` from ${nameOf(hits[0])}` : ''} was on ${day(hits[0].date)}, ${daysApart(hits[0].date, book.now) ? `${plural(daysApart(hits[0].date, book.now), 'day')} ago` : 'today'}.` : `${plural(hits.length, one)} of ${money(n)} ${time.when}: ${joinAnd(hits.map((h) => day(h.date)))}.`}`, values: hits.flatMap((h) => [date(cap(one), h.date), usd(cap(one), h.amount)]), steps: hits.map(itemLine(kind)), ...about };
+  return { headline: `${YES_NO.test(q.text) ? 'Yes: ' : ''}${hits.length === 1 ? `${YES_NO.test(q.text) ? 'your' : 'Your'} ${money(hits[0].amount)} ${one}${kind === 'dividend' ? ` from ${nameOf(hits[0])}` : ''} was on ${day(hits[0].date)}, ${daysApart(hits[0].date, book.now) ? `${plural(daysApart(hits[0].date, book.now), 'day')} ago` : 'today'}.` : `${plural(hits.length, one)} of ${money(n)} ${time.when}: ${joinAnd(hits.map((h) => day(h.date)))}.`}`, values: hits.flatMap((h) => [date(cap(one), h.date), usd(cap(one), h.amount)]), steps: hits.map(itemLine(kind)), ...about };
 }
 
 export function netDeposits(q, book) {

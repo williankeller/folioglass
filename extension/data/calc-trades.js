@@ -124,6 +124,10 @@ export function tradesIn(q, book) {
   // "Stocks" may mean the funds too: name what else there was.
   const others = group === 'Stocks' && !/individual|single/.test(q.text) ? all.filter((a) => kindOf(book, a.symbol) === 'etf') : [];
   const more = others.length ? ` You also ${side === 'sell' ? 'sold' : side === 'buy' ? 'bought' : 'traded'} ${money(sum(others))} of ETFs (${names(others)}).` : '';
+  if (q.has('HOWMANY') && /\b(?:different|separate|unique|distinct)\b/i.test(q.text) && items.length) {
+    const by = [...new Set(items.map(nameOf))];
+    return { headline: `You ${side === 'sell' ? 'sold' : side ? 'bought' : 'traded'} ${by.length} different ${group ? groupName(group) : 'holdings'} ${time.when}: ${joinAnd(by)}.${more}`, values: [num('Different holdings', by.length)], ...base };
+  }
   const count = q.has('HOWMANY') && !q.has('SHARES') && items.length;
   // "List my NVDA buys", "NVDA trades": each of them.
   const each = items.length > 0 && !q.has('HOWMUCH', 'HOWMANY', 'TOTAL') && (q.has('LIST') || (LISTED.test(q.text) && (sym || items.length <= 6))) ? `: ${list(items, tradeLine, 10).join('; ')}` : '';

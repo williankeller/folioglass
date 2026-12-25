@@ -231,6 +231,7 @@ export const MORE_CONCEPTS = [
   ['WITHDRAW', 'take anything out|took anything out|taken anything out|take something out|pull anything out|pulled anything out|take out anything|taken out anything|anything out'],
   ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|in vs out|in versus out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
   ['MISS', 'miss|missed|skip|skipped'],
+  ['TRACK', 'balance history|value history|price history|account balance history|account value history|portfolio history|portfolio value history|historical prices|historical price|historical value|historical balance'],
   ['REACHES', 'how far back'],
   ['OFTEN', 'most often|most times|the most times|most frequently|most traded|most bought|most sold'],
   ['GAIN', 'green|in the black'],

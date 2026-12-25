@@ -129,8 +129,8 @@ export function highLow(asked, book) {
     const best = rows.reduce((x, r) => ((low ? r.v < x.v : r.v > x.v) ? r : x));
     const diff = now - best.v;
     return {
-      headline: `The ${low ? 'lowest' : 'highest'} value I’ve saved${q.time ? ` ${periodText(q.time)}` : ''} is ${money(best.v)}, on ${day(best.at)}. You’re ${Math.abs(diff) < 0.005 ? 'there now' : `${money(Math.abs(diff))} (${pct(Math.abs((diff / best.v) * 100))}) ${diff < 0 ? 'below' : 'above'} it now`}.`,
-      values: [usd(low ? 'Low' : 'High', best.v), date('Date', best.at), usd(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff)), per(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff / best.v) * 100)],
+      headline: `The ${low ? 'lowest' : 'highest'} value I’ve saved${q.time ? ` ${periodText(q.time)}` : ''} is ${money(best.v)}, on ${day(best.at)}${q.has('HOWLONG') ? `, ${plural(daysApart(best.at, book.now), 'day')} ago` : ''}. You’re ${Math.abs(diff) < 0.005 ? 'there now' : `${money(Math.abs(diff))} (${pct(Math.abs((diff / best.v) * 100))}) ${diff < 0 ? 'below' : 'above'} it now`}.`,
+      values: [usd(low ? 'Low' : 'High', best.v), date('Date', best.at), ...(q.has('HOWLONG') ? [num('Days ago', daysApart(best.at, book.now))] : []), usd(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff)), per(diff < 0 ? 'Below it by' : 'Above it by', Math.abs(diff / best.v) * 100)],
       steps: [`Now: ${money(now)}`, `${money(now)} − ${money(best.v)} = ${signed(diff)}`],
     };
   };
@@ -277,20 +277,21 @@ export function countDays(q, book) {
   const side = rows.filter((r) => Math.sign(r2(r.dollars)) === (lows1 ? -1 : 1));
   const days = !both && !q.has('HOWMANY') && side.length ? ` ${lows1 ? 'Down' : 'Up'} on ${side.length > 12 ? `the latest of them, ${joinAnd(side.slice(-12).map((r) => day(r.at)))}` : joinAnd(side.map((r) => `${day(r.at)} (${signed(r.dollars)})`))}.` : '';
   const lead = down(q) || (q.has('BADDAYS') && !q.has('GOODDAYS')) ? `${plural(downs, 'day')} down and ${ups} up` : `${plural(ups, 'day')} up and ${downs} down`;
-  return { headline: cap(`${more}${sym ? `${sym} had` : 'you had'} ${lead}${q.time ? ` ${periodText(q.time)}` : ''}, of the ${rows.length} I can compare.${days}`), values: [num('Days up', ups), num('Days down', downs), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+  return { headline: cap(`${more}${sym ? `${sym} had` : 'you had'} ${lead}${q.time ? ` ${periodText(q.time)}` : ''}, of the ${rows.length} I can compare${q.has('PCT', 'HOWOFTEN') ? `: ${lows1 ? 'down' : 'up'} on ${pct(((lows1 ? downs : ups) / rows.length) * 100)} of them` : ''}.${days}`), values: [num('Days up', ups), num('Days down', downs), num('Days compared', rows.length), ...(q.has('PCT', 'HOWOFTEN') ? [per('Share of days', ((lows1 ? downs : ups) / rows.length) * 100)] : [])], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
 }
 
 /** "Average daily gain", "how much do I make a day": the mean of the days (or weeks, or months) that can be compared. */
 export function averageMove(q, book) {
   const unit = q.has('PERWEEK') ? 'week' : q.has('PERMONTH') ? 'month' : 'day';
   const got = unit === 'day' ? dayMoves(q, book) : periodMoves(q, book, unit);
-  const rows = unit === 'day' ? got.rows : got.rows.filter((r) => !r.open);
+  const only = q.has('GOODDAYS') ? 1 : q.has('BADDAYS') ? -1 : 0;
+  const rows = unit === 'day' ? got.rows.filter((r) => !only || Math.sign(r2(r.dollars)) === only) : got.rows.filter((r) => !r.open);
   if (rows.length < 2) throw new Decline('not-in-data', `I don’t have two whole ${unit}s of snapshots to average yet.`);
   const mean = (f) => rows.reduce((n, r) => n + f(r), 0) / rows.length;
   const [d, p, size] = [mean((r) => r.dollars), mean((r) => r.pct), mean((r) => Math.abs(r.dollars))];
   const who = q.syms.length || q.groups.length ? `${cap(whoseOf(q))} moved` : 'You moved';
   return {
-    headline: `${who} ${signed(d)} (${spct(p, 2)}) a ${unit} on average${q.time ? ` ${periodText(q.time)}` : ''}, from price moves on ${plural(rows.length, unit)}. Up or down, a typical ${unit} is a move of ${money(size)}.`,
+    headline: `${who} ${signed(d)} (${spct(p, 2)}) ${only ? `on ${only > 0 ? 'an up' : 'a down'} day` : `a ${unit}`} on average${q.time ? ` ${periodText(q.time)}` : ''}, from price moves on ${plural(rows.length, unit)}.${only ? '' : ` Up or down, a typical ${unit} is a move of ${money(size)}.`}`,
     values: [usd(`Average ${unit}`, d), per(`Average ${unit}`, p), usd('Average size', size), num(`${cap(unit)}s`, rows.length)], steps: [...rows.map((r) => `${day(r.at ?? r.from)}: ${signed(r.dollars)}`), `Added up and divided by ${rows.length} = ${signed(d)}`],
     notes: [got.note ?? `Whole ${unit}s from my snapshots. Price moves only, not deposits.`], source: saved,
   };
@@ -464,6 +465,29 @@ export function bestWeek(q, book) {
   const end = endOf(q);
   const parts = end === 'both' ? [one(false), one(true)] : [one(end === 'worst')];
   return { headline: parts.map((p) => p.headline).join(' '), values: parts.flatMap((p) => p.values), steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: [`Of the ${rows.length} ${unit}s I have from start to end, since ${day(first)}.${skipped ? ` ${plural(skipped, unit)} had too few snapshots to count.` : ''}`], source: saved };
+}
+
+/** "Balance history", "NVDA price history": where it started and ended, its high and low, and the latest days. */
+export function track(q, book) {
+  needHome(book);
+  const sym = q.syms[0]?.symbol ?? null;
+  if (sym) { if (!heldOrSay(book, sym)) return notHeld(sym); oneOf(book, sym); }
+  const byDay = new Map((sym ? priceRows(q, book, sym) : valuesIn(q, book)).map((r) => [new Date(r.at).toDateString(), r]));
+  const rows = [...byDay.values()];
+  if (rows.length < 2) throw new Decline('not-in-data', `I don’t have enough saved snapshots for that.${book.records.length ? ` They start ${day(book.records[0].readAt)}.` : ''}`);
+  const [a, b] = [rows[0], rows.at(-1)];
+  const [hi, lo] = [rows.reduce((x, r) => (r.v > x.v ? r : x)), rows.reduce((x, r) => (r.v < x.v ? r : x))];
+  return { headline: `${sym ? `${sym}’s price` : 'Your account'} went from ${money(a.v)} on ${day(a.at)} to ${money(b.v)} on ${day(b.at)} (${spct((b.v / a.v - 1) * 100)}). High ${money(hi.v)} on ${day(hi.at)}, low ${money(lo.v)} on ${day(lo.at)}. The latest days: ${rows.slice(-7).map((r) => `${day(r.at)} ${money(r.v)}`).join('; ')}.`, values: [usd('Start', a.v), usd('End', b.v), usd('High', hi.v), usd('Low', lo.v), ...rows.slice(-7).map((r) => usd(day(r.at), r.v))], steps: rows.map((r) => `${day(r.at)}: ${money(r.v)}`), notes: [sym ? 'The last price I saved each day.' : savedDays(rows)], source: saved };
+}
+
+/** "How many weeks have I been up". */
+export function countWeeks(q, book) {
+  const unit = lows(q, 'PERIODS')[0].replace(/s$/, '').replace('yr', 'year');
+  const { rows, first } = periodMoves(q, book, unit);
+  if (rows.length < 2) throw new Decline('not-in-data', `My snapshots start ${day(first)}, so I don’t have two whole ${unit}s to compare yet.`);
+  const [ups, downs] = [rows.filter((r) => r2(r.dollars) > 0), rows.filter((r) => r2(r.dollars) < 0)];
+  const lost = down(q);
+  return { headline: `${q.syms.length || q.groups.length ? cap(whoseOf(q)) : 'You'} had ${lost ? `${plural(downs.length, unit)} down and ${ups.length} up` : `${plural(ups.length, unit)} up and ${downs.length} down`}, of the ${rows.length} I have from start to end since ${day(first)}${rows.some((r) => r.open) ? `, counting this ${unit} so far` : ''}.`, values: [num(`${cap(unit)}s up`, ups.length), num(`${cap(unit)}s down`, downs.length), num(`${cap(unit)}s`, rows.length)], steps: rows.map((r) => `${day(r.from)} to ${day(r.to)}: ${signed(r.dollars)} (${spct(r.pct)})`), notes: ['Price moves only, not deposits.'], source: saved };
 }
 
 /** "How far back does your history go". */

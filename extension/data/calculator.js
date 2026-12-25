@@ -316,7 +316,17 @@ function moreOf(text, memory, book) {
   }
   if (POINTS.test(text)) return null;
   // "From who", "which one": the answer before names it.
-  if (/^\W*(?:and )?(?:from |by )?(?:who|whom|which(?: one| stock| company| fund)?|what(?: stock| company| one))\W*$/i.test(text) && readQuestion(memory.text, book).has(...FLOWS)) return memory.text;
+  if (/^\W*(?:and )?(?:from |by )?(?:who|whom|which(?: one| stock| company| fund)?|what(?: stock| company| one))\W*$/i.test(text)) {
+    const old = readQuestion(memory.text, book);
+    if (old.has('LAST', 'BIGGEST', 'SMALLEST', 'BUY', 'SELL', 'TRADE') && old.has(...FLOWS)) return memory.text;
+    if (old.has('DIVIDEND', 'RECEIVED', 'INCOME', 'COST') && !old.syms.length) return `who paid me dividends ${old.tokens.find((t) => t.tag === 'TIME')?.text ?? ''}`.trim();
+  }
+  // "What happened", after the worst day: what moved it.
+  if (/^\W*(?:and |so )?(?:what happened|why|how come|what moved)(?: then| that day| on that day)?\W*$/i.test(text)) {
+    const r = answerOne(memory.text, book, memory);
+    const at = r.id === 'best-day' ? r.values.find((v) => v.unit === 'date')?.v : null;
+    if (at) return `what moved my account on ${day(at).replace(',', '')}`;
+  }
   const about = memory.sym ?? memory.syms?.join(' and ') ?? (memory.group ? `my ${memory.group}` : null);
   if (/^\W*and\b/i.test(text) && about && noSubject(q)) return `${bareText(text).replace(/^\W*and\s+/i, '')} on ${about}`;
   if (!bare(q) || q.tokens.length > 2 || !/^\W*(?:and )?(?:by )?(?:how (?:much|many)|when)\W*$/i.test(text)) return null;
@@ -489,7 +499,7 @@ function listed(text, book, memory) {
   }
   if (qs.some((q) => q.unknown.length || q.note || !q.tokens.length || q.tokens.length > 6 || !q.has(...LISTED) || q.nums.length || q.has('IF', 'NOT', 'EXPECTED', 'PCT', 'BIGGEST', 'SMALLEST', 'WHY'))) return null;
   if (qs.some((q) => q.groups.length) && qs.some((q) => !q.groups.length && !q.has('PORTFOLIO', 'CASH', ...FLOWS))) return null;
-  if (qs.every((q) => q.has('GAIN', 'LOSS') && !q.has(...FLOWS) && !q.syms.length)) return null; // "my gains and losses"
+  if (!qs.every((q) => q.time) && qs.every((q) => q.has('GAIN', 'LOSS') && !q.has(...FLOWS) && !q.syms.length)) return null; // "my gains and losses"
   // What the list shares: "NVDA price and shares", "dividends and trades this month".
   const syms = qs.filter((q) => q.syms.length);
   const sym = syms.length === 1 && [qs[0], qs.at(-1)].includes(syms[0]) && syms[0].syms.length === 1 ? syms[0].syms[0].symbol : null;

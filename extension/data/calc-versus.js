@@ -2,7 +2,7 @@
 // against a broad fund, and one period against another. Pure functions; see calculator.js.
 
 import { BROAD_FUNDS } from './moves.js';
-import { forChange } from './calc-time.js';
+import { calendar, forChange } from './calc-time.js';
 import {
   money, signed, pct, spct, joinAnd, upDown, usd, per, num, day, needHome, needAllReturns, heldOrSay, Decline, changeOver, daysApart, addsUp, r2,
 } from './calc-kit.js';
@@ -178,7 +178,7 @@ export const thenAndNow = (q) => q.times.length === 2 && q.times.some((t) => t.t
 export function comparePeriods(q, book) {
   if (thenAndNow(q)) {
     const then = q.times.find((t) => !t.today);
-    const time = { ...then, to: book.now, kind: 'span', ago: false, label: `since ${then.label}`, ...(then.yesterday ? { close: true } : {}) };
+    const time = { ...then, ...(then.ago || then.yesterday || then.edge ? {} : { from: calendar(then.from, 'day')[1] + 1 }), to: book.now, kind: 'span', ago: false, label: `since ${then.label}`, ...(then.yesterday ? { close: true } : {}) };
     const one = { ...q, time, times: [time], has: (...t) => q.has(...t.filter((x) => x !== 'THAN' && x !== 'DIFF')) };
     if (q.syms.length) return symbolChange(one, book);
     if (q.has('CASH')) return cashChange(one, book);

@@ -180,6 +180,25 @@ test('the same things in fewer or stranger words', () => {
   declines(["what haven't i bought this year", 'was AAA a good buy']);
 });
 
+test('histories, shares of days, and what one trade or period says about another', () => {
+  answers([
+    ['balance history this month', [1600, 1852, 1876], /High \$1,876\.00 on Dec 14, 2026, low \$1,600\.00/],
+    ['AAA price history', [50, 46, 51]],
+    ['percentage of days i was up', [60, 6]], // 6 of 10
+    ['how often am i up', 60],
+    ['average gain on up days', 19], // 20 + 20 + 30 + 10 + 26 + 8 = 114, over 6
+    ['how many days since my peak', 2],
+    ['did my account hit 1,870 yet', 1876, /^Yes: /],
+    ['did everything go down yesterday', [2, 32], /2 of your 2 holdings were down/], // -20 and -12
+    ['difference between my balance on dec 9 and today', [232, 1620]],
+    ['cheapest i ever bought AAA', 20, /Aug 4, 2026/],
+    ['how many different stocks have i bought this year', 1, /different/],
+    ['net buys this year', 270],
+    ['what was my worst day >> what happened', 32, /Dec 15, 2026/],
+    ['did i get paid this month >> by who', 6, /VOO/],
+  ]);
+});
+
 test('shorthand becomes a period only when it can be nothing else', () => {
   answers([
     ['1w AAA', 6.12], // $49 on Dec 9 to $46
