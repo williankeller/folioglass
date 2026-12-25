@@ -57,3 +57,9 @@ test('a button never repeats the question', async () => {
   }
   useMatcher();
 });
+
+test('"it" with nothing before is nobody’s guess, the matcher’s neither', async () => {
+  await loadReader(async () => bytes());
+  assert.equal(calculate('how much is it up today', book).status, 'declined');
+  useMatcher();
+});

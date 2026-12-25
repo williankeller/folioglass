@@ -1073,7 +1073,9 @@ function answerAs(question, book, memory) {
   const plainly = short && work(short, book, null);
   if (plainly?.status === 'answered') return { ...plainly, question, parts: plainly.parts.map((p, i) => (i ? p : { ...p, question })) };
   // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
-  const match = r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) && !(memory && talkDoubtsOf()) ? matchQuestion(question, book, memory) : null; // in a conversation: inTalk()
+  // "How much is it up today", with nothing before: which holding is not for the matcher to guess either.
+  const which = !memory?.text && /\b(?:it|its)\b/i.test(question) && r.parts.some((p) => /^I’m not sure which holding you mean/.test(p.reason ?? ''));
+  const match = !which && r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) && !(memory && talkDoubtsOf()) ? matchQuestion(question, book, memory) : null; // in a conversation: inTalk()
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
