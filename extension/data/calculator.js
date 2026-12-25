@@ -986,7 +986,8 @@ function inTalk(own, after, last, text, memory, book) {
   // After a question without an answer, "it" and "that" are of nobody knows what.
   const adrift = unsure && !!m?.goesBack && POINTERS.test(text) && said <= 9 && !readQuestion(text, quiet).syms.length;
   // "What did I buy after", "total since": since when is in the question before.
-  const dangling = /\b(?:since|after|afterwards|before)\W*$/i.test(text) && !best?.carried.includes('TIME');
+  // "Median?", after returns or after values.
+  const dangling = (/^\W*(?:and )?(?:the )?(?:median|mean|average|avg|total|sum)\W*$/i.test(text) && !best?.carried.length) || /\b(?:since|after|afterwards|before)\W*$/i.test(text) && !best?.carried.includes('TIME');
   const whole = own.status === 'answered' && !edits && !(about && said < 12) && !drops1 && !adrift && !dangling;
   const kept = drops1 || adrift || dangling || (about && !named(best?.question ?? '')) || (!!best?.carried.length && best.sure >= 0.5);
   const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));

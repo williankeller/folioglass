@@ -398,8 +398,8 @@ await step('Ask works money questions out with AI off, reading what it needs', a
   assert.equal(await p.inputValue('#question'), 'Should I sell KO?');
 
   // A word it doesn't know: still no answer, but a question that has one, asked by tapping it.
-  text = await ask('how much moola do I have in KO');
-  assert.match(text, /I don’t know what to do with “moola”/);
+  text = await ask('how much blorp do I have in KO');
+  assert.match(text, /I don’t know what to do with “blorp”/);
   assert.equal(await last.locator('.calc-head').count(), 0, 'nothing is answered before a tap');
   await last.getByRole('group', { name: 'Did you mean' }).getByRole('button', { name: 'How much is my KO worth?' }).click();
   await settled();

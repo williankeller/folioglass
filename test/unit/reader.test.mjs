@@ -133,10 +133,13 @@ test('in a conversation: a whole question gets what it gets alone, and one that 
   assert.equal(after('How much did I get in dividends from KO and O in 2026?', 'swap ko for schd in that').status, 'declined');
   // "The most" goes with last week, not today.
   assert.doesNotMatch(after('what moved my account last week', 'Which stock helped the most').parts[0].headline ?? '', /today/);
-  // What it could mean is offered, and nothing is guessed.
-  const that = after('When did I buy Microsoft this year', 'Has that gone up?');
-  assert.equal(that.status, 'declined');
-  assert.ok(that.suggestions.length > 1);
+  // The buy just asked about, and not the whole holding.
+  assert.equal(after('When did I buy Microsoft this year', 'Has that gone up?').readAs, 'Is my last MSFT buy up?');
+  // Of the holding before, or of everything: both are offered, and nothing is left out in silence.
+  const both = after('How much is my KO worth?', 'How many did I buy this year?');
+  assert.equal(both.status, 'declined');
+  assert.ok(both.suggestions.some((q) => /KO/.test(q)) && both.suggestions.some((q) => !/KO/.test(q)), both.suggestions.join(' / '));
+  assert.equal(after('Which holding made me the most money?', 'Median?').status, 'declined');
   assert.equal(after('How much is VOO worth?', 'thanks').status, 'declined');
   useMatcher();
 });
