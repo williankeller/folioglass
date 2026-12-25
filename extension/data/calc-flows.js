@@ -11,6 +11,7 @@ import {
   wholeMonths, monthName, byMonth, ofGroup, groupName, FLOWS, itemLine, SAYS, saysOf,
 } from './calc-ledger.js';
 import { entryLine, remaining } from './calc-dividends.js';
+import { allYields } from './calc-yield.js';
 
 // ---- Money received or moved: dividends, interest, lending, deposits, withdrawals -------
 
@@ -150,6 +151,15 @@ export function income(q, book) {
       values.push(usd('From price moves', c.priceEffect));
       notes.push(...c.notes);
     } catch (e) { if (!(e instanceof Decline)) throw e; notes.push(`Price gains aren’t in this. ${e.message}`); }
+  }
+  // What is usual can also mean what today's holdings pay from here on.
+  if (usual) {
+    try {
+      const year = allYields(book).reduce((n, p) => n + p.v, 0);
+      const month = q.has('PERMONTH', 'BYMONTH');
+      gains = ` At today’s yields your dividends alone come to about ${money(month ? year / 12 : year)} a ${month ? 'month' : 'year'}.`;
+      values.push(usd('Dividends a year at today’s yields', year), ...(month ? [usd('A month', year / 12)] : []));
+    } catch (e) { if (!(e instanceof Decline)) throw e; }
   }
   return {
     headline: `You earned ${money(total)} in income ${time.when}${split.length > 1 ? `: ${joinAnd(split)}` : split.length ? `, all in ${split[0].split(' in ')[1]}` : ''}.${m ? ` That’s ${money(inside / m.n)} a month on average${m.rolling ? '' : `, over ${plural(m.n, 'full month')}`}.` : ''}${table.length > 1 ? ` By month: ${table.map((r) => `${r.month}${r.cut ? ` (${r.cut})` : ''} ${money(r.total)}`).join(', ')}.` : ''}${gains}`,

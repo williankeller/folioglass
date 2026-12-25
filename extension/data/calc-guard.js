@@ -7,6 +7,7 @@
 // nobody thought of. Pure functions, no browser APIs.
 
 import { modelOf } from './calc-frame.js';
+import { tidied } from './calc-tidy.js';
 
 const clean = (s) => String(s ?? '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
 const MONTHS = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
@@ -18,7 +19,8 @@ const TICKER = /(?<![A-Za-z$])[A-Z]{1,5}(?:\.[A-Z])?(?![A-Za-z])/;
 export function asksFor(text) {
   const s = clean(text);
   const out = new Set();
-  if (/\b(?:(?:what|how many) (?:percent|percentage|%)|(?:share|fraction|proportion|portion|part)) of (?:my|the) (?:whole |entire |total )?(?:account|portfolio|money|holdings)\b|\bhow much of (?:my|the) (?:whole |entire |total )?(?:account|portfolio) (?:is|are|would|will|does|do|comes?)\b/.test(s)) out.add('share');
+  if (/\b(?:(?:what|how many) (?:percent|percentage|%)|(?:share|fraction|proportion|portion|part)) of (?:my|the) (?:whole |entire |total )?(?:account|portfolio|money|holdings)\b|\bhow much of (?:my|the) (?:whole |entire |total )?(?:account|portfolio|thing|lot) (?:is|are|would|will|does|do|comes?)\b/.test(s)) out.add('share');
+  else if (/\bis how much of (?:my|the)\b/.test(s)) out.add('share');
   else if (/\b(?:what|how many) (?:percent|percentage)\b|\bwhat % (?:of|is|are)\b|\bas an? (?:percent|percentage|share|fraction) of\b/.test(s)) out.add('percent');
   if (/\bwhen (?:did|do|does|was|were|will|is|are|can)\b(?! (?:i|it|they) (?:bought|sold))|\b(?:what|which|on what|on which) (?:date|day)\b|\bhow long (?:ago|until|till|before)\b/.test(s)) out.add('date');
   if (/\bhow many (?:times|shares|days|holdings|stocks|dividends?|dividend payments|payments|deposits|withdrawals|trades|buys|purchases|sales|companies|positions|funds|etfs|months|weeks|coins)\b/.test(s)) out.add('count');
@@ -63,7 +65,8 @@ function lost(text, as) {
  * Why an answer isn't given: the name of what is missing, or null when it's
  * fine. r: calculate()'s result before it is shown. before: the frame.
  */
-export function misses(text, r, before, book) {
+export function misses(asked, r, before, book) {
+  const text = tidied(asked, book);
   if (r.status !== 'answered') return null;
   const said = r.parts.map((p) => p.headline).join(' ');
   const wanted = asksFor(text);
