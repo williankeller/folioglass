@@ -6,6 +6,7 @@ import { r2, money, signed, pct, spct, qty, joinAnd, plural, upDown, usd, per, n
 import { AMOUNTS } from './calc-amounts.js';
 import { GROWTH } from './calc-growth.js';
 import { incomeThisYear } from './calc-flows.js';
+import { tradesIn } from './calc-trades.js';
 import { WHATIFS, KIND, isNow, asRead, groupWord, words, every, exclusion, saysBut, heldOne, priced, account, costMaybe } from './calc-whatif.js';
 
 export const retStep = (r) => `${r.symbol}: worth ${money(r.value)} − paid ${money(r.cost)} = ${signed(r.totalReturn)}`;
@@ -603,6 +604,9 @@ const OWN = [
     if: (q) => !companyPays(q) && pctOfReturn(q) && (pickOnly(q) || (orSides(q) && !q.has('MORE', 'LESS', 'DIFF', 'BIGGEST', 'SMALLEST'))) && !(q.has('PCT') && q.has('PORTFOLIO')) && !(q.has('PCT') && q.has('COST', 'INVESTED', 'AVG', 'AVGCOST') && !q.has('GAIN', 'LOSS'))
       && (!q.has('AVG') || !q.has('GAIN', 'LOSS') || q.has('COST', 'PRICE')) && !(q.syms.length > 1 && q.has('MORE', 'LESS', 'THAN', 'BIGGEST', 'SMALLEST', 'DIFF', 'WHICH') && (q.has('COST', 'AVGCOST', 'AVG', 'WORTH') || !q.has('GAIN', 'LOSS')))
       && (!q.has('LIST') || EACH.test(q.lower)) && !(q.has('PRICE') && !q.has('AVG', 'COST', 'AVGCOST')) && !/\bhow far\b/.test(q.lower) && !/\b(does|do|did|has|have|will) (?!i |we )[^ ]+(?: [^ ]+)? (?:pay|paid)\b/.test(q.lower) && !(q.syms.length === 1 && q.has('WHICH', 'COMPANY')) },
+  // "What price did I buy Apple at", with no period: the average of all of it, not only of the buys in History.
+  { id: 'holding-return', need: 'SYM BUY PRICE|AVGCOST|AVG', may: 'PRICE HAVE HOWMUCH SHARES HOLDINGS TOTAL', uses: 'AVGCOST AVG BUY', syms: [1, 4], rank: 4, time: () => false, read: (q) => `your average cost for ${joinAnd(q.syms.map((s) => s.symbol))}`,
+    run: (q, book) => (q.syms.every((s) => heldOne(book, s.symbol)) || q.syms.length > 1 ? holdingReturn({ ...q, has: (...t) => t.includes('AVGCOST') }, book) : tradesIn(q, book)), if: (q) => (q.has('PRICE', 'AVGCOST') || /\bat\W*$/i.test(q.text)) && !/\bif\b|\b(?:could|can|would|will|should|to) (?:i )?(?:buy|purchase)\b|\bbuying more\b/i.test(q.text) },
   { id: 'from-cost', need: 'SYM COST|AVGCOST|AVG|LOSS|OVER|UNDER', may: 'COST AVGCOST PRICE HOWMUCH OFF SINCEBUY', uses: 'AVG OVER UNDER PCT', rank: 1, time: () => false, read: (q) => `${q.syms[0].symbol}’s price against your average cost`, run: fromCost,
     if: (q) => q.has('COST', 'AVGCOST') && (/\bhow far\b/.test(q.lower) || q.has('OVER', 'UNDER', 'OFF')) },
   { id: 'gain-a-share', need: 'SYM PERSHARE GAIN|LOSS', may: 'HOWMUCH UNREALIZED SINCEBUY PERSHARE GAIN LOSS', time: () => false, read: (q) => `your gain a share on ${q.syms[0].symbol}`, run: gainAShare },

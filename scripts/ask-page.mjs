@@ -25,6 +25,8 @@ const take = (file) => {
   cpSync(join(root, 'extension/data', file), join(out, 'data', file));
 };
 take('calculator.js');
+take('reader.js');
+for (const f of ['reader.bin', 'reader-LICENSE.txt']) cpSync(join(root, 'extension/data', f), join(out, 'data', f));
 cpSync(join(root, 'test/fixtures/ask-account.mjs'), join(out, 'ask-account.js'));
 cpSync(join(root, 'scripts/ask-page/index.html'), join(out, 'index.html'));
 
@@ -32,9 +34,9 @@ const status = JSON.parse(readFileSync(join(root, 'scripts/ask-page/status.json'
 const rows = score(QUESTIONS, makeAccount(NOW));
 const n = (m) => rows.filter((r) => r.mark === m).length;
 status.tests = [
+  ...(status.tests ?? []),
   { name: 'Our own 60 questions, made-up account', right: n('right'), wrong: n('wrong'), declined: n('declined'), of: rows.length,
     note: 'Seven of these can’t be answered from the data, and declining them counts as right. The calculator was adjusted while looking at these questions, so this only shows that it works, not how well it handles real people.' },
-  ...(status.tests ?? []),
 ];
 writeFileSync(join(out, 'status.json'), `${JSON.stringify(status, null, 1)}\n`);
-console.log([...seen].map((f) => `data/${f}`).concat(['ask-account.js', 'index.html', 'status.json']).join('\n'));
+console.log([...seen].map((f) => `data/${f}`).concat(['data/reader.bin', 'data/reader-LICENSE.txt', 'ask-account.js', 'index.html', 'status.json']).join('\n'));

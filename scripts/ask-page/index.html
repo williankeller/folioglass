@@ -52,6 +52,7 @@ ul.plain{margin:10px 0 0;padding-left:20px}ul.plain li{padding:4px 0}
   <h1>Ask about your money, with AI off</h1>
   <p class="soft">This runs the calculator that goes into the extension. The portfolio is made up; no real account is involved.</p>
   <form class="ask" id="form"><input id="q" autocomplete="off" aria-label="Your question" placeholder="How much have I made on NVDA?"><button class="main" id="go">Work it out</button></form>
+  <p class="soft small" id="ready" role="status">Getting the word matcher ready…</p>
   <div class="chips" id="chips"></div>
   <p class="soft small">You can go on from an answer: “and Tesla?”, “in percent”, “since January?”. <button type="button" id="clear">Clear conversation</button></p>
 </div><div id="log" aria-live="polite"></div></section>
@@ -80,7 +81,11 @@ ul.plain{margin:10px 0 0;padding-left:20px}ul.plain li{padding:4px 0}
 
 <script type="module">
 import { calculate, makeBook } from './data/calculator.js';
+import { loadReader } from './data/reader.js';
 import { makeAccount } from './ask-account.js';
+// The wording matcher (9 MB, one of this page's own files). Until it's in, only the exact rules answer.
+const reading = loadReader(() => fetch(new URL('./data/reader.bin', import.meta.url)).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }));
+reading.then((ok) => { document.getElementById('ready').textContent = ok ? '' : 'The word matcher couldn’t load here, so only exactly worded questions work.'; });
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const account = makeAccount(Date.now());

@@ -246,6 +246,8 @@ export const MORE_CONCEPTS = [
   ['OFTEN', 'most often|most times|the most times|most frequently|most traded|most bought|most sold'],
   ['GAIN', 'green|in the black'],
   ['AVG', 'typical|typically'],
+  ['ASOF', 'data freshness'],
+  ['BYQUARTER', 'by quarter|by the quarter|quarter by quarter|by qtr|for each quarter|in each quarter|quarterly breakdown|quarterly totals|broken down by quarter|split by quarter|grouped by quarter|by quarters'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 
@@ -271,7 +273,7 @@ export const NOT_HERE = [
 /** Names and nicknames -> tickers (the first one held wins). */
 export const NAMES = {
   AAPL: 'apple|apple computer|apple inc|apple stock|appl|aple', MSFT: 'microsoft|msoft|micro soft', NVDA: 'nvidia|n vidia|nvida|nvdia|nividia|invidia', 'GOOGL GOOG': 'google|alphabet',
-  AMZN: 'amazon', 'META FB': 'meta|facebook|face book|meta platforms', TSLA: 'tesla|telsa|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk',
+  AMZN: 'amazon', 'META FB': 'meta|facebook|face book|meta platforms', TSLA: 'tesla|telsa|tesle|teslas|tsla stock', AVGO: 'broadcom', 'BRK.B BRK.A': 'berkshire|berkshire hathaway|brk',
   JPM: 'jpmorgan|jp morgan|jpmorgan chase|chase', V: 'visa', MA: 'mastercard', UNH: 'unitedhealth|united health|unitedhealthcare', LLY: 'eli lilly|lilly',
   JNJ: 'johnson & johnson|johnson and johnson|j&j', PG: 'procter & gamble|procter and gamble|p&g', XOM: 'exxon|exxon mobil|exxonmobil', CVX: 'chevron',
   WMT: 'walmart|wal mart|wal-mart', COST: 'costco', HD: 'home depot|the home depot', KO: 'coke|coca cola|coca-cola|cocacola|cola', PEP: 'pepsi|pepsico', MCD: 'mcdonalds|mcdonald\'s|mcdonald',
@@ -306,11 +308,13 @@ export const NOT_TICKERS = new Set(('FV PV ETF ETFS IRA ROTH USD EUR GBP PE EPS 
 
 /** Common misspellings too short, or too far off, for the general rule. None is a real word used any other way in a money question. */
 export const TYPOS = {
-  the: 'teh hte', what: 'waht whta wat hwat wht', how: 'hwo hw', much: 'mcuh muhc mutch', have: 'ahve hvae hav', my: 'ym', does: 'deos dos', this: 'tihs thsi', with: 'wiht',
+  the: 'teh hte', what: 'waht whta wat hwat wht', how: 'hwo hw', much: 'mcuh muhc mutch', have: 'ahve hvae hav hv', my: 'ym', does: 'deos dos', this: 'tihs thsi', with: 'wiht',
   which: 'wich whcih', worth: 'wroth woth wirth', stock: 'stcok sotck stok', stocks: 'stcoks stoks', share: 'sahre', shares: 'sahres shars', cash: 'cahs csah', gain: 'gian', gains: 'gians',
   lose: 'loose', lost: 'lsot', losing: 'loosing', today: 'todya tdoay tody', last: 'lsat lst', year: 'yaer', month: 'mnth', week: 'wek', sold: 'slod', sell: 'slel', price: 'pirce prise', prices: 'pirces',
   buy: 'byu', bought: 'bougth bougt buyed', paid: 'payed piad', total: 'totla', apple: 'appel', bitcoin: 'bitcion bitconi btcoin', crypto: 'cyrpto cypto', etfs: 'eft efts', dividend: 'devidend divedend divident',
   dividends: 'devidends divedends dividents', received: 'recieved recived', receive: 'recieve', percent: 'precent', really: 'realy', tesla: 'telsa',
+  many: 'mny mnay', money: 'mney moeny monye mony', afford: 'aford affrod afrod', looking: 'lokoing lookng lookin', doing: 'doign diong', when: 'wehn whne', own: 'onw', show: 'shwo sohw', since: 'sicne snice', account: 'acount accuont acconut accont', did: 'ddi',
+  profit: 'proffit porfit', because: 'becuase becasue', compare: 'comapre', value: 'valeu vlaue', biggest: 'bigest biggist', smallest: 'smalest', right: 'rite',
 };
 
 /**

@@ -387,7 +387,9 @@ function without(q, book) {
   const from = all.find((x) => x.at < not);
   if (from) {
     const odd = items.find((x) => !x.p || x.kind !== from.kind);
-    if (odd) throw new Decline('unclear', `${odd.label} isn’t part of your ${groupWord(from.group)}, so leaving it out changes nothing.`);
+    if (odd && !items.every((x) => x.group)) throw new Decline('unclear', `${odd.label} isn’t part of your ${groupWord(from.group)}, so leaving it out changes nothing.`);
+    // "Stocks, not ETFs": the ETFs were never in it.
+    if (odd) return { headline: `Your ${groupWord(from.group)} ${from.one ? 'is' : 'are'} worth ${money(from.value)}, ${pct((from.value / a.total) * 100)} of your portfolio. ${joinAnd(items.map((x) => (x.group ? groupWord(x.group) : x.label))).replace(/^./, (c) => c.toUpperCase())} ${items.length > 1 || items[0].group === 'ETFs' ? 'aren’t' : 'isn’t'} in that.${from.group === 'Stocks' && !items.some((x) => x.group === 'ETFs') && a.groups.some((g) => g.name === 'ETFs') ? ` With your ETFs, it’s ${money(from.value + a.groups.find((g) => g.name === 'ETFs').value)}.` : ''}`, values: [usd('Worth', from.value), per('Share of portfolio', (from.value / a.total) * 100)], steps: [itemLine(from, a)] };
     const v = from.value - items.reduce((n, x) => n + x.value, 0);
     return { headline: `Without ${joinAnd(items.map((x) => x.label))}, your ${groupWord(from.group)} ${from.one ? 'is' : 'are'} worth ${money(v)}, ${pct((v / a.total) * 100)} of your portfolio.`, values: [usd('Left', v), per('Share of portfolio', (v / a.total) * 100)], steps: [itemLine(from, a), ...items.map((x) => `Less ${itemLine(x, a)}`), `Left: ${money(v)}`] };
   }
