@@ -631,7 +631,7 @@ function byItself(r, text, book, memory) {
   const agreed = echoed || rest.some((q) => { const x = work(q, quiet, null); return x.status === 'answered' && sameAnswer(own, x); });
   if (others.length && !(whole ? agreed : echoed)) return r;
   // "Which stock helped the most", after a question about this year: not the best of today.
-  if (memory?.time && !memory.time.today && !readQuestion(text, quiet).time && /\btoday\b/.test(own.parts[0].headline) && !/\bcost you|up or down\b/.test(text)) return echoed ? without() : r;
+  if (memory?.period && !memory.period.today && !readQuestion(text, quiet).time && /\btoday\b/.test(own.parts[0].headline) && !/\bcost you|up or down\b/.test(text)) return echoed ? without() : r;
   if (own.readAs && twice) return r;
   const x = saysSo(withLimit(answer(asOwner(text)?.text ?? text, book, null), text), text, book);
   const known = frameOf(x, text, quiet, memory);

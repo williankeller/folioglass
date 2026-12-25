@@ -80,6 +80,17 @@ const PAST_IT = [
   [['who-pays-most'], /\bmonth with\b/i, 'the month'],
   [['ranked'], /\bgains?\b.*\btop\b|\btop\b.*\bgains?\b/i, 'the gain'],
   [['what-if-money'], /\bdeposit(?:ed)?\b.*\b(?:is|was) left\b|\bgo(?:ne)? to\b/i, 'what is left'],
+  // A neighbour of what was asked: near enough in words, another sum.
+  [['high-low'], /\bcash\b(?! (?:included|counted))/i, 'the cash'],
+  [['deposits'], /\b(?:became|become|happened) (?:of|to|with)\b.*\bdeposit|\bdeposits?\b.*\b(?:go|goes|went|gone) (?:in)?to\b(?! (?:my|the) account)|\b(?:was|were) (?:my|the) (?:account|portfolio|balance)\b|\bleft\b/i, 'what was asked of the deposit'],
+  [['what-if-money'], /\b(?:left|remain\w*) (?:from|of)\b/i, 'what is left'],
+  [['realized'], /\bwith (?:the )?(?:ones|shares|stock|those|what)\b|\bincluding\b|\baltogether\b|\bin total\b/i, 'the shares still held'],
+  [['gain-with-dividends'], /\b(?:reali[sz]ed|sales|sold)\b/i, 'the sales'],
+  [['best-week', 'best-income-month'], /\b(?:week by week|month by month|each (?:week|month))\b/i, 'every one'],
+  [['just-period', 'account-change'], /\bwhat was in (?:my|the) (?:account|portfolio)\b|\bdid i (?:own|hold)\b/i, 'the holdings'],
+  [['today'], /\btoday\b.*\b(?:overall|all[- ]time|in total)\b|\b(?:overall|all[- ]time|in total)\b.*\btoday\b/i, 'both'],
+  [['who-pays'], /\b(?:money|how much|value|worth|total)\b/i, 'the value'],
+  [['yield', 'dividends-received'], /\b(?:free|another|extra|new) share\b/i, 'the shares it takes'],
   [['not-bought'], /\bno longer\b|\banymore\b/i, 'what is gone'],
 ];
 
@@ -102,6 +113,10 @@ export function misses(asked, r, before, book) {
   if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
   // One word that changes what is asked, and an answer that went past it.
   for (const [ids, re, name, only] of PAST_IT) if (ids.includes(r.parts[0].id) && re.test(text) && r.parts.length === 1 && (!only || only.test(said))) return name;
+  // "Fourth place by value", read as the second.
+  if (r.readAs) { const place = text.match(/\b(?:second|third|fourth|fifth|sixth)\b/i)?.[0]; if (place && !/^(?:second|third) quarter/i.test(text.slice(text.indexOf(place))) && !new RegExp(`\\b${place}\\b`, 'i').test(`${said} ${r.readAs}`)) return 'the place'; }
+  // The best month is one of gains, unless dividends were spoken of.
+  if (!before && r.readAs && r.parts[0].id === 'best-income-month' && !/\b(?:div|dividends?|paid|pay|pays|income|payouts?|payments?|interest)\b/i.test(text)) return 'the gains';
   // "How many shares of it did I buy", after VOO, and "how much must it go up", after Disney: of that one, not of everything.
   if (before?.sym && r.readAs && !readsOne(r, before) && /\b(?:it|its|them|those|that one)\b|\b(?:must|has to|have to|needs? to) (?:go up|rise|climb|recover|come back)\b/i.test(text)) return 'the holding';
   if (!before?.answered || !now) return null;

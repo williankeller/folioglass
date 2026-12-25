@@ -149,3 +149,7 @@ test('since yesterday: both starts are explained', () => {
   const b = makeBook(makeAccount(new Date(2026, 11, 16, 17).getTime()));
   assert.doesNotMatch(ask('how much did my account change since yesterday', b).parts[0].notes.join(' '), /full 24 hours/);
 });
+
+test('a neighbour of what was asked is not given as the answer', () => {
+  for (const [q, not] of [['which place is fourth by value', /second largest/], ['how much KO makes a free share per payout', /a share at today’s yield/], ['gains week by week', /Your best week was/], ['Tesla gain with the ones I sold', /^You made \$259\.40/], ['red overall, green today', /^You’re down \$331\.74/], ['cash I had when my account was at its peak', /^The highest value/]]) assert.doesNotMatch(says(q), not, q);
+});
