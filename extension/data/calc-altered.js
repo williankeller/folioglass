@@ -40,6 +40,8 @@ export function changed(text, past, book) {
     return `If ${of.value} ${/^(?:drop|fall|fell|goes down|went down|down)/.test(move[1]) ? 'drops' : 'goes up'} ${n.value}% what happens to my account?`;
   }
   if (now.slots.length !== 1) return null;
+  // "And Disney" after "if I sold all my Coke": as well, or instead?
+  if (now.slots[0].kind === 'SYM' && /^(?:(?:so|ok|okay) )*(?:and|plus)\b/.test(said) && /\b(?:sell|sold|buy|bought|together|combined|swap|split)\b/.test(old.text)) return null;
   const [s] = now.slots;
   const at = said.indexOf(s.shown);
   if (at < 0 || !LEAD.test(said.slice(0, at)) || !TAIL.test(said.slice(at + s.shown.length))) return null;
@@ -49,6 +51,8 @@ export function changed(text, past, book) {
   // "Two weeks ago" after "last week" could be a week or a day, and "since last buy" is of what?
   if (s.kind === 'TIME' && (/\blast (?:buy|sale|trade|time)\b/i.test(s.fill) || (s.time?.kind ?? '') !== (spot.time?.kind ?? ''))) return null;
   let fill = s.kind === 'SYM' ? s.value : s.fill;
+  // "If Tesla doubled", "and if Bitcoin did too": both.
+  if (s.kind === 'SYM' && /\bif\b/.test(old.text) && /\b(?:too|as well|also)\b/.test(said)) fill = `${spot.value} and ${s.value}`;
   if (s.kind === 'NUM' && s.name === 'N' && s.num?.unit !== 'x') fill = spot.name === 'PCT' ? `${s.value}%` : spot.name === 'USD' ? `$${s.value}` : fill;
   if (s.kind === 'TIME' && !DATED.test(fill)) fill = `${/\d/.test(fill) && !/^\d{4}$/.test(fill) ? 'on' : 'in'} ${fill}`;
   // Everything else stays word for word.

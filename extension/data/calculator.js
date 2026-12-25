@@ -644,7 +644,7 @@ function looked(question, book, memory, buttons) {
   const last = (x, before) => saysSo(withLimit(guarded(bothParts(x, text, before, book), text, before, book), asked), text, book);
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
-  let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
+  let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : altered(after, last, text, memory, book) ?? ((memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory));
   r = unrepeated(r, text, asked, book, (others) => (!memory || (others && !/\b(?:the lot|them|those|it|that|all of|these)\b/i.test(text)) ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
@@ -828,11 +828,12 @@ function altered(after, last, text, memory, book) {
   if (memory.lost || memory.missed || memory.gap || memory.answered === false) return null;
   const quiet = quietly(book);
   const q = changed(text, memory.text, quiet);
-  if (q) {
-    const x = work(q, quiet, null);
-    if (x.status === 'answered') { const r = last({ ...x, parts: x.parts.map((p) => ({ ...p, restated: q })) }, null); if (!r.guard && r.status === 'answered') return { ...r, kind: 'change' }; }
-  }
-  return after.status === 'answered' && ONE_CHANGE.has(after.kind) ? after : null;
+  const x = after();
+  if (x.status === 'answered' && (ONE_CHANGE.has(x.kind) || (q && sameAnswer(x, work(q, quiet, null))))) return x;
+  if (!q) return null;
+  const y = work(q, quiet, null);
+  const r = y.status === 'answered' ? last({ ...y, parts: y.parts.map((p) => ({ ...p, restated: q })) }, null) : null;
+  return r?.status === 'answered' && !r.guard ? { ...r, kind: 'change' } : null;
 }
 /** Words no question of its own starts with, when it is short: "and last week", "in dividends", "or Nvidia, how many", "minus 7000". */
 const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:and|or|in|by|with|without|minus|plus|now|just|only|since|of|half of|more than|less than|same|i mean|what about|how about|everything except|instead)\b/i;
@@ -875,8 +876,6 @@ const sureOf = (weights, x) => 1 / (1 + Math.exp(-(weights ?? []).reduce((sum, w
  * the first; what it could be as a follow-up is then a button.
  */
 function inTalk(own, after, last, text, memory, book) {
-  const quick = altered(after, last, text, memory, book);
-  if (quick) return quick;
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const limits = talkDoubtsOf();
