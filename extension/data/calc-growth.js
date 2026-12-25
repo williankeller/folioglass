@@ -27,7 +27,7 @@ const KNOWN = new Set((
   'decline declines earn earns earning interest compound compounds compounded compounding average averages averaging avg performs keeps keep kept steady steadily constant ' +
   'account portfolio money total all everything holdings investment investments investing invest invested stocks position balance value worth amount sum future fv ' +
   'put putting add adding added deposit deposits depositing contribute contributes contributing contribution contributions save saving dca buy buying more extra new regular regularly automatically recurring ' +
-  'withdraw withdrawing withdrawals take taking out pull pulling spend spending last lasts live left ' +
+  'withdraw withdrawing withdrawals take takes taking out pull pulling spend spending last lasts live left leave leaving leaves alone untouched sit sits sitting ride ' +
   'reach reaches reaching hit hits until till before end up become becomes double doubles triple triples goal target million start starting begin beginning current today today\'s now currently right nothing zero scratch none no without any other else ' +
   'time soon years year yrs months month weeks week days number yearly annually annual annualized monthly weekly daily per each every percent hypothetically hypothetical ' +
   'please hey hi ok just only about around roughly approximately exactly calculate compute figure tell show the market dollars dollar usd bucks but let see know using keep doing done nest egg savings retirement retire turn same rule myself there here you your am and or'
@@ -42,11 +42,14 @@ export function readGrowth(tokens, it = null) {
     if (t.tag === 'NUM') { nums.push({ ...t.num, sign: t.sign }); return `#${nums.length - 1}`; }
     if (t.tag === 'SYM') { syms.push(t); return '@s'; }
     if (t.tag === 'GROUP') { if (/^(stocks?|equities|equity)$/.test(t.low)) return 'stocks'; groups.push(t.group); return '@g'; }
-    if (t.tag === 'TIME') { if (t.time.future && t.time.n) { ahead = { n: t.time.n, unit: t.time.unit }; return ''; } if (!t.time.today) bad = true; return 'today'; }
+    if (t.tag === 'TIME') { if (t.time.future && t.time.label === 'next year') { ahead = { n: 1, unit: 'year' }; return ''; } if (t.time.future && t.time.n) { ahead = { n: t.time.n, unit: t.time.unit }; return ''; } if (!t.time.today) bad = true; return 'today'; }
     return t.low;
   }).join(' ').replace(/\s+/g, ' ').trim();
   if (/#\d+ of (my|the) (portfolio|account)/.test(s) ) return null;
   if (bad || PAST.test(s) || /^(am|is|are|have|has|do|does) /.test(s) || (/\bshould\b/.test(s) && !/\bhow (much|long) should i\b/.test(s))) return null;
+  s = s.replace(/\b(?:and )?(?:if )?(?:i )?(?:never|not|don't|dont|without)(?: ever)? (?:touch|touching|add|adding|put|putting)(?: in)?(?: (?:it|anything|another \S+|more|money|extra|to it))*\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // "The market goes down 10% a month" isn't the whole account doing so.
+  if (/\bmarket\b/.test(s)) return null;
   const text = s;
   const plan = { rate: null, span: ahead, flow: null, take: null, goal: null, start: null, times: null, sym: null, group: groups[0] ?? null, cash: false, zero: false };
   if (syms.length > 1 || groups.length > 1 || (syms.length && groups.length)) return null;
@@ -73,6 +76,12 @@ export function readGrowth(tokens, it = null) {
     if (!a && !b && !/\b(annual|yearly|annually)\b/.test(text) && /\b(grows?|rises?|up|gains?|increases?|falls?|drops?|loses?|declines?|down)( by| another)? $/.test(before)) total = true;
     return once('rate', { v: down ? -nums[i].v : nums[i].v, unit: a || b ? per1(a, b) : 'year', said: !!(a || b) });
   });
+  // "At 65, I'm 40": the years between.
+  if (!plan.span) for (const [re, x, y] of [[/\b(?:at|by|until|till|when (?:i am|im|i|i turn)|at age|age) #(\d+)\b(.*?)\b(?:i am|im|i|am) #(\d+)(?: now| today| years old)?\b/, 1, 3], [/\b(?:i am|im|i|am) #(\d+)(?: now| today| years old)?\b(.*?)\b(?:at|by|until|till|when (?:i am|im|i|i turn)|at age|age) #(\d+)\b/, 3, 1]]) {
+    const m = s.match(re); const [a, b] = m ? [nums[m[x]], nums[m[y]]] : [];
+    if (!m || ![a, b].every((n) => n.unit === 'plain' && Number.isInteger(n.v) && n.v >= 15 && n.v <= 100) || a.v <= b.v) continue;
+    once('span', { n: a.v - b.v, unit: 'year' }); s = s.replace(m[0], m[2]).replace(/\s+/g, ' ').trim(); break;
+  }
   // "For 10 years", "10 yr", "for a year".
   eat(new RegExp(`(?:\\b(?:for|in|over|after|within|during|another|the|next|of) )*${N}(?: more| full| whole)? ${U}\\b`, 'g'), ([, i, u]) => {
     if (nums[i].unit !== 'plain' || !(nums[i].v > 0)) return false;
@@ -82,7 +91,7 @@ export function readGrowth(tokens, it = null) {
   });
   if (!plan.span) eat(/\b(?:for|in|over|after|within) (?:a|one)(?: full| whole)? (year|month|week|quarter|decade)\b/, ([, u]) => once('span', u === 'decade' ? { n: 10, unit: 'year' } : { n: 1, unit: u }));
   // What is left is a sum to start from or one to reach.
-  const START = /\b(invest|put|put in|put into|start with|starting with|starting from|starting at|start at|from|of|lump sum of|deposit|add|if i have|say i have|what will|what would|with|on|buy|turn|grow|compound|for|if)( a| my| only| just)*$/;
+  const START = /\b(invest|put|put in|put into|start with|starting with|starting from|starting at|start at|from|of|lump sum of|deposit|add|if i have|say i have|what|whats|what is|what will|what would|how much will|how much would|how much does|what does|with|on|buy|turn|grow|compound|for|if)( a| my| only| just)*$/;
   const GOAL = /\b(will i have|want|arrive to|arrive at|reach|reaching|hit|have|has|got|get|to|worth|become|becomes|goal|target|until|till|into|be|for|is|at|of)( a| my| about| the)*$/;
   const left = [...s.matchAll(/#(\d+)/g)];
   for (const m of left) {
@@ -196,6 +205,7 @@ function growth(q, book) {
   }
 
   if (g.ask === 'time') {
+    if (g.sym && !rate && !times && !flow) throw new Decline('unclear', 'I can’t say when a price will get somewhere. I can say how far it has to go: try “how far is NVDA from 250”.');
     if (!times && goal <= b.v) return { headline: `${Name} is already past ${money(goal)}: ${money(b.v)}.`, values: [usd('Now', b.v)], steps: [] };
     if (!rate) throw invite(times ? '' : ` ${money(goal)} is ${money(r2(goal - b.v))} more than ${b.given ? 'that' : `${b.name} now`}${flow ? `, or ${Math.ceil((goal - b.v) / flow.v)} payments of ${money(flow.v)} with no growth at all` : ''}.`);
     if (!flow) {
