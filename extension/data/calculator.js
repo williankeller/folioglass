@@ -645,7 +645,7 @@ function looked(question, book, memory, buttons) {
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
   let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
-  r = unrepeated(r, text, asked, book, () => (!memory || standsAlone(text, memory, quietly(book)) || !/^\W*(?:so far|this|last|and|on|in|worth)\b/i.test(text) ? alone() : null));
+  r = unrepeated(r, text, asked, book, (others) => (!memory || others ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (!talkDoubtsOf()?.tell) for (const k of ['signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
@@ -843,13 +843,13 @@ function repeats(q, text, book) {
   const of = (t) => { const x = slotsOf(t.replace(/[’‘]/g, "'"), book); return `${x.text.replace(/[^a-z0-9{}%$ ]+/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase()} | ${x.slots.map((s) => s.value).join(' ')}`; };
   return of(q) === of(text);
 }
-/** A button that only asks the same again is no help. Where the rules can answer that question it is answered, with what else it may be as buttons. */
+/** A button that only asks the same again is no help. Where the rules can answer that question by itself it is answered, with what else it may be as buttons. */
 function unrepeated(r, text, asked, book, alone) {
   if (r.status !== 'declined' || !r.suggestions?.length) return r;
   const quiet = quietly(book);
   const list = r.suggestions.filter((q) => !repeats(q, text, quiet) && !repeats(q, asked, quiet));
   if (list.length === r.suggestions.length) return r;
-  const x = alone();
+  const x = alone(list.length > 0);
   if (x?.status === 'answered') return list.length ? { ...x, suggestions: list, parts: x.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })) } : x;
   return { ...r, suggestions: list, ...(r.offered ? { offered: list.length > 0 } : {}), parts: r.parts.map((p) => { if (!p.suggestions) return p; const { suggestions, offered, ...rest } = p; return list.length ? { ...p, suggestions: list } : { ...rest, ...(rest.reason === WHY_OFFERED ? { reason: LEANS } : {}) }; }) };
 }
