@@ -17,12 +17,17 @@ const COUNT = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 
 
 /** Words too short, or too far off, for the spelling check in calc-read.js. */
 const SPELLED = {
-  year: 'yeer yaer yera yr\'s', years: 'yeers yaers', days: 'dayz dais dasy', day: 'dya', weeks: 'weaks wks', week: 'weak wk', month: 'mounth monht mnth', months: 'mounths monhts mnths', summer: 'sumer summr', since: 'sinse cince sicne sinc', how: 'hpw hwo hou', much: 'mutch muhc mcuh muc', there: 'thier ther', have: 'hav hvae ahve', would: 'wud wuld', could: 'cud cuold',
+  year: 'yeer yaer yera yr\'s', years: 'yeers yaers', days: 'dayz dais dasy', day: 'dya', weeks: 'weaks wks', week: 'weak wk', month: 'mounth monht mnth', months: 'mounths monhts mnths', summer: 'sumer summr', since: 'sinse cince sicne sinc', how: 'hpw hwo hou hom', buying: 'bying buyin', power: 'powr', much: 'mutch muhc mcuh muc', there: 'thier ther', have: 'hav hvae ahve', would: 'wud wuld', could: 'cud cuold',
   what: 'wat waht wht', whats: 'wats wots', amount: 'amout ammount amoutn', whole: 'hole', worth: 'wurth worht', paid: 'payd payed', gain: 'gian', dollars: 'dolars dollers dollors', schwab: 'schawb schwabb shwab scwab schwb', vanguard: 'vangaurd vanguad', cash: 'cahs', total: 'totl toatl', bought: 'bougt bot', income: 'incom', fund: 'fnd', stock: 'stok stoc stick', stocks: 'stoks stocs', change: 'chg', account: 'accnt accout acount', yesterday: 'yday ystrday', dividends: 'divies', every: 'evry', did: 'did\'ve',
 };
 const FIX = new Map(Object.entries(SPELLED).flatMap(([right, wrong]) => wrong.split(' ').map((w) => [w, right])));
 /** A word that is also right as it stands, unless it follows or precedes these. */
-const ONLY = { weak: /\b(?:this|last|past|next|a|per) weak\b/i, hole: /\b(?:my|the) hole (?:thing|account|lot|portfolio|bunch)\b/i, stick: /\bstick\b(?! (?:to|with|it|around))/i, wat: /^\W*wat\b/i, ther: /\bin ther\b/i, bot: /\bi bot\b/i, hou: /^\W*hou\b/i, hav: /\bhav\b/i };
+const ONLY = { weak: /\b(?:this|last|past|next|per) weak\b(?! \w)/i, hole: /\b(?:my|the) hole (?:thing|account|lot|portfolio|bunch)\b/i, stick: /\bstick\b(?! (?:to|with|it|around))/i, wat: /^\W*wat\b/i, ther: /\bin ther\b/i, bot: /\bi bot\b/i, hou: /^\W*hou\b/i, hom: /\bhom (?:much|many)\b/i, hav: /\bhav\b/i };
+
+/** Short words typed wrong, put right. held: whether a word in capitals is a holding. */
+export function spelt(s, held = () => false) {
+  return s.replace(/[A-Za-z']+/g, (w) => { const low = w.toLowerCase(); const right = FIX.get(low); if (!right || (w === w.toUpperCase() && w.length > 1 && w.length < 5 && /[a-z]/.test(s)) || held(w.toUpperCase()) || (ONLY[low] && !ONLY[low].test(s))) return w; return /^[A-Z]/.test(w) ? right[0].toUpperCase() + right.slice(1) : right; });
+}
 
 /** What you hold that a fund maker's name can only mean: "the Schwab fund" with one Schwab fund. */
 function makersFund(book, start) {
@@ -36,6 +41,7 @@ export function tidied(text, book) {
   // ---- Numbers ----
   s = s.replace(/\b(\d{1,3}(?:\.\d{3})+),(\d{2})(?!\d)/g, (_, a, b) => `${a.replace(/\./g, ',')}.${b}`).replace(/(?<![\d,.])0,(\d+)(?![\d,])/g, '0.$1');
   s = s.replace(/\bper cent\b/gi, 'percent').replace(/\b(\d+) pieces\b/gi, '$1 shares').replace(/\bpieces (?=of )/gi, 'shares ');
+  s = s.replace(/\bcalendar (?=(?:year|month|quarter)\b)/gi, '').replace(/\b(interest\b.*?) on my savings\b(?! acc)/gi, '$1 on my cash');
   // ---- Names ----
   s = s.replace(/(?<![A-Za-z])(?:[A-Z] ){1,4}[A-Z](?![A-Za-z'])/g, (w) => { if (w.length === 3) return book.held(w.replace(' ', '')) && !/^[AI] /.test(w) ? w.replace(' ', '') : w; const t = w.replace(/ /g, ''); const hit = [t, t.slice(0, -1)].find((x) => x.length > 2 && (book.held(x) || KNOWN_ETFS.has(x))); return !hit ? w : hit === t ? t : `${hit} ${t.at(-1)}`; });
   s = s.replace(/\b(?:schawb|schwabb|shwab|scwab|schwb)\b/gi, 'schwab');
@@ -54,7 +60,7 @@ export function tidied(text, book) {
   s = s.replace(/\b(?:the )?(?:last|past|previous) fortnight\b/gi, 'the last 2 weeks').replace(/\b(?:a|one) fortnight ago\b/gi, '2 weeks ago').replace(/\b(?:this|the|a) fortnight\b/gi, 'the last 2 weeks').replace(/\bfortnight\b/gi, '2 weeks');
   s = s.replace(new RegExp(`\\b(${MONTH}) (?:the )?(${ORD})(?=\\W*$|[,.?!]|\\s+(?:and|to|till|until|how|what|did|i|was|were|is|20\\d\\d|through|compared)\\b)`, 'gi'), (_, m, o) => `${m} ${nthOf(o)}`);
   s = s.replace(new RegExp(`\\bthe (${ORD}) of (${MONTH})\\b(?! (?:dividends?|deposits?|payments?))`, 'gi'), (_, o, m) => `${m} ${nthOf(o)}`);
-  s = s.replace(new RegExp(`\\b((?:between|from)\\b.*?\\b(?:and|to|till|until|through) )(?:the )?(?:end|last day) of (${MONTH})\\b`, 'gi'), (_, a, m) => `${a}${m} ${LAST[monthOf(m)]}`).replace(new RegExp(`\\b(between|from) (?:the )?(?:start|beginning) of (${MONTH})\\b(?=.*\\b(?:and|to|till|until|through)\\b)`, 'gi'), '$1 $2 1');
+  s = s.replace(new RegExp(`\\b((?:between|from)\\b.*?\\b(?:and|to|till|until|through) )(?:the )?(?:end|last day) of (${MONTH})\\b(?! \\d{1,2}\\b)`, 'gi'), (_, a, m) => `${a}${m} ${LAST[monthOf(m)]}`).replace(new RegExp(`\\b(between|from) (?:the )?(?:start|beginning) of (${MONTH})\\b(?! \\d{1,2}\\b)(?=.*\\b(?:and|to|till|until|through)\\b)`, 'gi'), '$1 $2 1');
   s = s.replace(new RegExp(`\\bsince (?:the )?(?:very )?(?:first week|beginning|start|1st) (?:of|in) (${MONTH})\\b`, 'gi'), (_, m) => `since the start of ${m}`);
   // "June, July and August": from the first to the last, when they follow each other.
   s = s.replace(new RegExp(`\\b(?:(?:in|over|during|for) )?(${MONTH})(?:, ?| )(${MONTH})(?:,? (?:and |& )?)(${MONTH})\\b`, 'gi'), (w, a, b, c) => { const [x, y, z] = [a, b, c].map(monthOf); return y === x + 1 && z === y + 1 ? `between ${a} and ${c}` : w; });
@@ -66,9 +72,11 @@ export function tidied(text, book) {
     const d = day(year);
     return `from ${d + 3 > 30 ? `Nov ${d} ${year} to Dec ${d - 27} ${year}` : `Nov ${d} ${year} to Nov ${d + 3} ${year}`}`;
   });
+  // "Dividends from September 1", with no end to it: since then.
+  s = s.replace(new RegExp(`\\b((?:dividends?|deposits?|deposited|interest|income|trades?|buys?|bought|sold|sales|made|make|gains?|gained|lost|earned|received|change[ds]?)\\b[^,.]*?) from (${MONTH} \\d{1,2}(?:st|nd|rd|th)?)(?: on(?:wards?)?)?(?=\\W*$)`, 'i'), '$1 since $2');
   // "What was my account at a week ago": worth.
   s = s.replace(/\b((?:what|where|how much) (?:was|is|were) (?:my|the) (?:account|portfolio|balance)) at (?=on\b|in\b|\d|a |the |yesterday|last|back)/gi, '$1 worth ').replace(/\bworth back (?=on|in)/gi, 'worth ');
   // ---- Words ----
-  s = s.replace(/[A-Za-z']+/g, (w) => { const low = w.toLowerCase(); const right = FIX.get(low); if (!right || (w === w.toUpperCase() && w.length > 1 && w.length < 5 && /[a-z]/.test(s)) || book.held(w.toUpperCase()) || (ONLY[low] && !ONLY[low].test(s))) return w; return /^[A-Z]/.test(w) ? right[0].toUpperCase() + right.slice(1) : right; });
+  s = spelt(s, (w) => !!book.held(w));
   return s === was ? String(text ?? '') : s;
 }

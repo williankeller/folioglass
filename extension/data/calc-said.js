@@ -4,6 +4,7 @@
 // every rule has to keep the meaning exactly. Pure functions, no browser APIs.
 
 import { plainly } from './calc-plainly.js';
+import { spelt } from './calc-tidy.js';
 
 const X = "((?:my |the |our )*[a-z][a-z0-9&.'-]*(?: (?!(?:for|to|in|on|so|this|last|today|now|lately|me|and|or|if|when|since)\\b)[a-z][a-z0-9&.'-]*)?)";
 const WHEN = '((?: (?:today|lately|recently|now|this \\w+|last \\w+|so far|since .+|overall))?)';
@@ -19,6 +20,8 @@ const RULES = [
   [/^\W*(?:lemme|let me|let's) (?:see|know|check|find out)[\s,]+(?=(?:what|how|which|when|who)\b)/i, ''],
   [/^.{0,40}?\b(?:just )?(?:want|need|give me|after|checking) the usual[\s,:.!-]+(?=\S+ \S)/i, ''],
   // ---- One thing said another way ----
+  [/,? (?:in|by) (?:date|chronological|time) order(?=\W*$)/i, ''], [/\b(?:single|individual) asset\b/gi, 'holding'], [/\bmy assets?\b/gi, 'my account'],
+  [/^\W*(?:what (?:was|is|were) )?(?:the |my )?realized (?:gain|loss|p\/?l|profit)(?:s)?(?: (?:or|and) (?:loss|gain))?(?:es)? (?:on|from|for) (?:the |my )?([a-z.&']+(?: [a-z.&']+)?) (?:sale|sell|sales)(?: (?:in|on|last|this) [a-z0-9 ]+)?(?=\W*$)/i, 'how much did i make on the $1 i sold'],
   [/^(\W*(?:what(?:'?s| is)|how(?:'?s| is)) (?:my|the) (?:account )?balance) looking(?: like)?(?: (?:now|today))?(?=\W*$)/i, "what's my balance"],
   [/^\W*(?:how|where) (?:do|can) i (?:get|see|find|check|look up|pull up) (?=(?:the|my) (?:(?:total |current |overall )?(?:portfolio|account|return|returns|balance|gains?|profit|dividends?|cash))\b)/i, 'what is '],
   [/^\W*i(?:'d| would)? (?:want|like|need) (?:my|the) (?:account|portfolio|balance) (?:at|to (?:be|hit|reach|get to|be at|be worth)|to be worth|worth) (\$?[\d.,]*\d ?[km]?)\b[\s,.;?!]+(?:so )?how (?:far|close|much)\b.*$/i, 'how far am i from $1'],
@@ -176,7 +179,7 @@ export function withoutChat(text) {
 
 /** The question with everyday wordings put plainly; the same text when none applies. */
 export function said(text) {
-  let s = String(text);
+  let s = spelt(String(text));
   for (const [re, to] of RULES) s = s.replace(re, to);
   return plainly(s.replace(/\s+/g, ' ').trim());
 }

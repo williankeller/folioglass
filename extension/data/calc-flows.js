@@ -158,7 +158,7 @@ export function income(q, book) {
       const year = allYields(book).reduce((n, p) => n + p.v, 0);
       const month = q.has('PERMONTH', 'BYMONTH');
       gains = ` At today’s yields your dividends alone come to about ${money(month ? year / 12 : year)} a ${month ? 'month' : 'year'}.`;
-      values.push(usd('Dividends at today’s yields', month ? year / 12 : year));
+      values.push(usd('Dividends a year at today’s yields', year), ...(month ? [usd('A month', year / 12)] : []));
     } catch (e) { if (!(e instanceof Decline)) throw e; }
   }
   return {

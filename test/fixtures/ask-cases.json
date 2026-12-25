@@ -561,5 +561,16 @@
 {"q": "am i beating spy this month", "account": "default", "want": "answer", "values": [1.9, 2.3], "declineOk": false, "finding": 428, "why": "Said SPY isn't held, though VOO is the yardstick elsewhere."},
 {"q": "What's in my Vanguard account?", "account": "default", "want": "decline", "finding": 429, "why": "Answered from this account."},
 {"q": "any pending orders", "account": "default", "want": "decline", "finding": 430, "why": "Answered about trades that went through."},
-{"q": "does nvidia hold any voo", "account": "default", "want": "decline", "finding": 431, "why": "Answered with what is held through VOO."}
+{"q": "does nvidia hold any voo", "account": "default", "want": "decline", "finding": 431, "why": "Answered with what is held through VOO."},
+{"q": "how much of what i've made is from bitcoin", "account": "default", "want": "answer", "values": [6.8], "declineOk": false, "finding": 432, "why": "Gave the part of BTC that is gain, not its part of all gains."},
+{"q": "put 2000 half in voo half in schd", "account": "default", "want": "answer", "values": [1.63292, 36.429872], "declineOk": false, "finding": 433, "why": "Read half as selling half of VOO."},
+{"q": "how much is microsoft of the total", "account": "default", "want": "answer", "values": [9.0], "declineOk": false, "finding": 434, "why": "Gave its worth, not its share."},
+{"q": "what do voo and qqqm share", "account": "default", "want": "answer", "values": [38.6], "declineOk": false, "finding": 435, "why": "Gave the number of shares of each."},
+{"q": "dividends from september first", "account": "default", "want": "answer", "values": [180.58], "declineOk": false, "finding": 436, "why": "Gave only that day."},
+{"q": "what would 10000 in o pay", "account": "default", "want": "answer", "values": [564], "declineOk": false, "finding": 437, "why": "Gave what it buys, not what it pays."},
+{"q": "my palintir is how much of my hole thing", "account": "default", "want": "answer", "values": [1.3], "declineOk": false, "finding": 438, "why": "Gave its worth, not its share."},
+{"q": "did i get paid anything on thanksgiving weekend", "account": "default", "want": "answer", "values": [7.28], "declineOk": false, "finding": 439, "why": "Looked at the Thursday only."},
+{"q": "dividends in the last fortnight", "account": "default", "want": "answer", "values": [41.8], "declineOk": false, "finding": 440, "why": "Gave the last payment."},
+{"q": "I want my account at 75,000. How far off am I?", "account": "default", "want": "answer", "values": [16048.1], "declineOk": false, "finding": 441, "why": "Answered about the target mix."},
+{"q": "How much of my money is in things that pay me monthly?", "account": "default", "want": "answer", "values": [1719, 2.9], "declineOk": false, "finding": 442, "why": "Had no calculation."}
 ]
