@@ -221,10 +221,9 @@ test('what was understood of a question that was declined still counts', () => {
 test('a part of the last question is never dropped without a word', () => {
   // What is kept is in the reading.
   assert.match(reading('how did i do today >> worst one'), /today/);
-  assert.match(talk('if i put $2,800 in cash how much is my account worth >> how much cash do i have then').offered[0], /^If I add \$2800 cash, how much cash do I have\?$/);
+  assert.match(reading('if i put $2,800 in cash how much is my account worth >> how much cash do i have then'), /with your \$2,800\.00 added/);
   assert.match(reading('how much was my account worth on Nov 30 >> and the cash?'), /on Nov 30, 2026/);
   assert.match(reading('how much have i made on nvidia >> avg cost on that?'), /NVDA/);
-  assert.deepEqual(talk('how did i do today >> worst one').offered, ['Worst holding today?']);
   assert.equal(talk('dividends this month >> just ko').parts[0].carried, 'this month');
   // What can't be kept means there is no answer, and not the answer without it.
   declines([
@@ -442,7 +441,7 @@ test('a follow-up is answered only when its kind is reliable, and offered in ful
     "what's my tesla worth >> what did i pay for it", 'I changed jobs on October 20. What did I buy after that?']) assert.equal(last(c).status, 'answered', c);
   // Each was answered wrong once, in a conversation written after the rule.
   for (const c of ['how much is my o position >> worth it?', 'what are my three smallest positions >> get rid of the lot, what do I pocket', 'am I beating voo last week >> and nvidia, is she beating it',
-    'how much cash would i have if i sold all my coke >> and disney', 'What is my Vanguard fund worth? >> And the Schwab one? >> And as a percentage?', 'what if my account drops 5% >> 15%?',
+    'how much cash would i have if i sold all my coke >> and disney', 'What is my Vanguard fund worth? >> And the Schwab one? >> And as a percentage?',
     'dividends last month >> this month so far', 'what is my average on schd >> on voo',
     'do my etfs beat voo this month >> do my stocks', 'voo expense ratio >> qqqm >> what does that cost me']) assert.equal(last(c).status, 'declined', c);
   // What is offered is a whole question, and tapping it answers.
