@@ -357,7 +357,7 @@ export function readQuestion(text, book, memory = null) {
   for (const w of words) {
     if (!/^[a-z]/.test(w.low) || VOCAB.has(w.low) || known.has(w.low) || symbolFor(w)) continue;
     const fixed = correct(w.low, ownWords);
-    if (fixed) { corrections.push([w.raw, fixed]); w.low = fixed; w.raw = fixed; }
+    if (fixed) { corrections.push([w.raw, fixed]); w.typed = w.raw; w.low = fixed; w.raw = fixed; }
   }
 
   const lows = words.map((w) => w.low);
@@ -400,13 +400,13 @@ export function readQuestion(text, book, memory = null) {
     if (n && /^(1099|529|1040)$/.test(w.low) && /^(my|a|the|form)$/.test(lows[i - 1] ?? '')) best = { len: 1, token: { tag: 'UNKNOWN' } };
     else if (n && n.len >= (best?.len ?? 0)) { const { len, ...num } = n; best = { len, token: { tag: 'NUM', num, sign: w.sign } }; }
     if (!best) best = { len: 1, token: { tag: FILLER.has(w.low) ? 'FILL' : w.low in SOMETIMES ? 'MAYBE' : POINTERS.has(w.low) ? 'POINTER' : 'UNKNOWN' } };
-    tokens.push({ ...best.token, low: lows.slice(i, i + best.len).join(' '), text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), stop: words[i + best.len - 1].stop });
+    tokens.push({ ...best.token, low: lows.slice(i, i + best.len).join(' '), text: words.slice(i, i + best.len).map((x) => x.raw).join(' '), typed: words.slice(i, i + best.len).map((x) => x.typed ?? x.raw).join(' '), stop: words[i + best.len - 1].stop });
     i += best.len;
   }
-  const raw = tokens.map((t) => ({ ...t })); // for calc-suppose.js, which reads the words in its own way
+  const raw = tokens.map((t) => ({ ...t })); // for calc-suppose.js and reader-slots.js, which read the words in its own way
   // "If it grows 7% a year for 10 years": a kind of sentence of its own.
   const plan = readGrowth(tokens, memory?.sym);
-  if (plan) return finish({ text: String(text), lower: s, tokens: [{ tag: 'GROWTH', plan, low: s, text: String(text) }, ...(plan.sym ? [plan.sym] : [])], corrections }, memory);
+  if (plan) return finish({ text: String(text), lower: s, tokens: [{ tag: 'GROWTH', plan, low: s, text: String(text) }, ...(plan.sym ? [plan.sym] : [])], corrections, raw }, memory);
   return finish({ text: String(text), lower: s, tokens: inContext(tokens, s, book), corrections, raw }, memory);
 }
 

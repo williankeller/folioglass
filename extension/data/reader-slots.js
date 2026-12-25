@@ -1,0 +1,118 @@
+// The first step of reading a question reader.js's way: takes the holdings,
+// numbers and periods out of it, and leaves the wording. "How much did nividia
+// make me in october?" -> "how much did {SYM} make me {TIME}?" with SYM = NVDA
+// and TIME = "in october". The reading itself is calc-read.js's; this only puts
+// it together, is not put off by words it doesn't know, and tries harder on a
+// misspelled company you hold. Pure functions, no browser APIs.
+
+import { readQuestion, edits } from './calc-read.js';
+import { NAMES } from './calc-words.js';
+
+/** Words that point back at the question before. */
+const POINTS = /\b(?:it|its|that|this|those|them|these|they|there|then|same|ones?|both|either)\b/;
+
+/** How a word sounds, roughly: "dizney" and "disney", "nvidea" and "nvidia" come out alike. */
+const sound = (w) => w[0].replace(/[ck]/, 'k') + w.slice(1).replace(/ph/g, 'f').replace(/[ckq]+/g, 'k').replace(/[sz]+/g, 's').replace(/[aeiouyh]+/g, '').replace(/(.)\1+/g, '$1');
+
+/** One-word names of what you hold, and what they stand for. */
+function namesOf(book) {
+  const out = new Map();
+  const put = (name, sym) => { if (name.length >= 4 && /^[a-z]+$/.test(name)) out.set(name, out.has(name) && out.get(name) !== sym ? null : sym); };
+  for (const [syms, text] of Object.entries(NAMES)) {
+    const mine = syms.split(' ').filter((s) => book.held(s));
+    if (mine.length === 1) for (const p of text.split('|')) put(p.replace(/[ '-]/g, ''), mine[0]);
+  }
+  for (const [sym, n] of Object.entries(book.names ?? {})) if (book.held(sym) && n?.clean) put(n.clean.toLowerCase().replace(/[^a-z]/g, ''), sym);
+  return out;
+}
+
+/**
+ * The holding a misspelled word must mean, or null. isWord says whether a word is
+ * plain English, which a misspelling isn't.
+ */
+export function nearName(word, names, isWord) {
+  const w = word.toLowerCase().replace(/'s$|[^a-z]/g, '');
+  if (w.length < 4 || isWord(w)) return null;
+  const near = [];
+  for (const [name, sym] of names) {
+    if (!sym) continue;
+    if (w === name) return sym;
+    if (w.length < 5) continue;
+    const n = edits(w, name);
+    const most = name.length <= 5 ? 1 : 2;
+    const alike = w[0] === name[0] || n === 1;
+    if ((n <= most && alike) || (n <= 2 && sound(w) === sound(name) && sound(name).length >= 3)) near.push([n, sym]);
+  }
+  if (!near.length) return null;
+  const least = Math.min(...near.map(([n]) => n));
+  const syms = new Set(near.filter(([n]) => n === least).map(([, s]) => s));
+  return syms.size === 1 ? [...syms][0] : null;
+}
+
+/** What kind of number it is: a slot name. Dollars and prices look the same; the question says which. */
+const kindOf = (num) => ({ usd: 'USD', pct: 'PCT', shares: 'SHARES' }[num.unit] ?? 'N');
+
+/**
+ * { text, slots, points, guessed, odd, blocked }.
+ *   text     the wording in small letters, with {SYM}, {SYM2}, {TIME}, {DAY}, {USD}, {PCT}, {N} and {SHARES} in it
+ *   slots    [{ kind: 'SYM' | 'GROUP' | 'TIME' | 'NUM', name, value, fill }] in the order they were said;
+ *            value identifies it, fill is how to write it in a question
+ *   points   whether a word points back at the question before
+ *   guessed  misspelled names that were taken for a holding: [[as typed, symbol]]
+ *   odd      tokens that look like a ticker or a number but couldn't be read
+ *   blocked  why the question can't be answered, when that's certain whatever the wording
+ */
+export function slotsOf(text, book, isWord = () => false) {
+  const q = readQuestion(text, book);
+  const raw = q.raw ?? q.tokens;
+  const letters = String(text).replace(/[^A-Za-z]/g, '');
+  const shouting = letters.length > 6 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7;
+  const out = { text: '', slots: [], points: false, guessed: [], odd: [], blocked: null };
+  const words = [];
+  const count = {};
+  const names = namesOf(book);
+  const say = (w, t) => words.push(w + (/[?.,!;:]/.test(t.stop ?? '') ? t.stop.replace(/[;:]/, ',') : ''));
+  /** Notes a slot and says it. The same holding or period said twice is one slot. */
+  const slot = (kind, name, value, fill, t, more = {}) => {
+    const before = kind === 'NUM' ? null : out.slots.find((s) => s.kind === kind && s.value === value);
+    if (before) { say(before.shown, t); return; }
+    count[name] = (count[name] ?? 0) + 1;
+    const { shown = (x) => x, ...rest } = more;
+    const s = { kind, name, value, fill, ...rest, shown: shown(`{${name}${count[name] > 1 ? count[name] : ''}}`) };
+    out.slots.push(s);
+    say(s.shown, t);
+  };
+  for (let i = 0; i < raw.length; i++) {
+    const t = raw[i];
+    if (t.tag === 'SYM') {
+      if (t.also?.length) out.blocked = 'shared-name';
+      slot('SYM', 'SYM', t.symbol, /^\$/.test(t.text) && !t.held ? `$${t.symbol}` : t.symbol, t, { held: !!t.held });
+    } else if (t.tag === 'TIME') {
+      const { time } = t;
+      const lead = t.low.match(/^(since|before|after|until|till|by|between|next|every)\b/)?.[1]?.replace('till', 'until');
+      // "Today" says so much about what is asked that the network sees it.
+      slot('TIME', time.kind === 'point' ? 'DAY' : 'TIME', time.event ? `event:${t.low}` : `${time.from}-${time.to}`, t.text, t, { time, shown: (x) => (time.today ? 'today' : lead ? `${lead} ${x}` : x) });
+    } else if (t.tag === 'NUM') slot('NUM', kindOf(t.num), t.num.v, t.text, t, { num: t.num });
+    else if (t.tag === 'GROUP') slot('GROUP', 'GROUP', t.group, t.low, t, { loose: /^(?:stocks?|funds?|equit(?:y|ies))$/.test(t.low), shown: () => t.low });
+    else if (t.tag === 'UNCLEAR') {
+      if (t.sure) out.blocked = 'not-here'; else out.odd.push(t.text);
+      say(t.low, t);
+    } else if (t.tag === 'UNKNOWN') {
+      const next = raw[i + 1];
+      const typed = t.typed ?? t.text;
+      const one = nearName(typed, names, isWord);
+      const pair = one || next?.tag !== 'UNKNOWN' || t.stop ? null : nearName(`${t.text}${next.text}`, names, isWord);
+      if (one || pair) {
+        out.guessed.push([pair ? `${typed} ${next.typed ?? next.text}` : typed, one ?? pair]);
+        slot('SYM', 'SYM', one ?? pair, one ?? pair, pair ? next : t, { held: true });
+        if (pair) i++;
+        continue;
+      }
+      if (/\d/.test(t.text) || (!shouting && /^\$?[A-Z][A-Z.]{1,4}$/.test(t.text) && !isWord(t.low))) out.odd.push(t.text);
+      say(t.low, t);
+    } else say(t.low, t);
+  }
+  out.text = words.join(' ').replace(/\s+/g, ' ').trim();
+  out.points = POINTS.test(out.text);
+  return out;
+}

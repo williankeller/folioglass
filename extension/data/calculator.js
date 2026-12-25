@@ -32,6 +32,7 @@ import { compareTwo, day } from './calc-kit.js';
 import { withoutAsides } from './calc-aside.js';
 import { suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
+import { matchQuestion } from './reader.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -77,7 +78,7 @@ const declined = (q, code, reason, extra = {}) => ({ status: 'declined', code, r
 /** Why nothing fit, as specifically as the words allow. */
 function explain(q) {
   if (/^\W*should (?:i|my)\b/i.test(q.text)) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
-  if (q.unknown.length) return declined(q, 'unknown-words', `I don’t know what to do with ${joinAnd([...new Set(q.unknown)].map((w) => `“${w}”`))}, so I’d rather not guess.`);
+  if (q.unknown.length) return declined(q, 'unknown-words', `I don’t know what to do with ${joinAnd([...new Set(q.unknown)].map((w) => `“${w}”`))}, so I’d rather not guess.`, q.has('SHOULD', 'NEWS', 'TAX') ? {} : { open: true });
   if (q.note) return declined(q, 'unclear', q.note);
   if (q.has('SHOULD')) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
   if (q.has('NEWS')) return declined(q, 'not-in-data', 'That needs the news, which I don’t calculate from.');
@@ -89,8 +90,8 @@ function explain(q) {
   if (q.has('LOTS', 'LONGTERM', 'REALIZED')) return declined(q, ...(/\ba lot\b/i.test(q.text) ? ['advice', 'Whether something is a lot is for you to judge. I can give the amount, or its share of your account.'] : ['not-in-data', 'I can’t see your tax lots, only the average cost of each holding.']));
   if (q.has('TAX')) return declined(q, 'not-in-data', 'I can’t work out your taxes: they depend on your tax lots and the rest of your income.');
   if (q.has('CLOSE')) return declined(q, 'not-in-data', 'I don’t have official closing prices. Robinhood shows me the price now, and I can give the one I saved on a past day: try “Apple’s price yesterday”.');
-  if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.');
-  return declined(q, 'unclear', 'I’m not sure what to work out here. Try naming the holding, the number and the period.');
+  if (q.has('IT')) return declined(q, 'unclear', 'I’m not sure which holding you mean. Name it and I’ll work it out.', { open: true });
+  return declined(q, 'unclear', 'I’m not sure what to work out here. Try naming the holding, the number and the period.', { open: true });
 }
 
 const key = (a) => JSON.stringify((a.values ?? []).map((v) => `${v.unit}:${Math.abs(v.v).toFixed(2)}`).sort());
@@ -553,6 +554,9 @@ function listed(text, book, memory) {
  * When it can't be answered as it stands, side remarks ("for college") are left
  * out and said so. A part that is still declined has `suggestions`: at most
  * three questions that do have an answer, for the person to choose from.
+ * A wording the rules don't know is then matched to a plain question, if
+ * loadReader() (reader.js) has finished: the rules answer that one, and the
+ * answer's `readAs` and first note say which it was.
  */
 export function calculate(question, book, memory = null) {
   const r = work(question, book, memory);
@@ -567,10 +571,21 @@ export function calculate(question, book, memory = null) {
   if (aside && !aside.maybe && !again.parts.some((p) => p.code === 'unknown-words') && r.parts.some((p) => p.code === 'unknown-words') && again.parts.some((p) => p.id || p.need || p.status === 'answered')) {
     return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
   }
+  const match = r.parts.every((p) => p.open) ? matchQuestion(question, book, memory) : null;
+  if (match?.status === 'sure') {
+    const readAs = match.list[0].question;
+    const known = work(readAs, book, null);
+    // Answered, or declined for a reason of its own: a page that must be read first.
+    if (known.status === 'answered' || (known.need && !known.parts.some((p) => p.open))) {
+      return { ...known, question: r.question, readAs, parts: known.parts.map((p, i) => (i ? p : { ...p, question: known.parts.length > 1 ? p.question : r.question, readAs, ...(p.status === 'answered' ? { notes: [`I read this as: “${readAs}”`, ...p.notes] } : { reason: `I read this as: “${readAs}” ${p.reason}` }) })) };
+    }
+  }
   const quiet = book.uncounted ?? book;
   const ask = (q) => work(q, quiet, null);
-  const parts = r.parts.map((p) => {
+  const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];
+  const parts = r.parts.map(({ open, ...p }) => {
     if (p.status !== 'declined') return p;
+    if (meant.length) return { ...p, suggestions: meant };
     const list = suggestionsFor(p, plain(p.question), quiet, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
     return list.length ? { ...p, suggestions: list } : p;
   });
