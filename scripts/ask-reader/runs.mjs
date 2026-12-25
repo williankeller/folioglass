@@ -18,7 +18,7 @@ export const saysOf = (r) => (r && r.status !== 'declined' ? JSON.stringify(r.pa
  */
 export function runAll(weightsFile, held) {
   const weights = openWeights(bytesOf(weightsFile));
-  const open = makeMatcher({ ...weights, meta: { ...weights.meta, sure: 0, maybe: 0, doubt: { other: 0 } } });
+  const open = makeMatcher({ ...weights, meta: { ...weights.meta, sure: 0, maybe: 0, doubt: { other: 0 }, talk: { judge: weights.meta.judge, sure: 0, doubt: { other: 2 } } } });
   const by = new Map(open.intents.map((x) => [x.id, x]));
   const said = new Map();
   const plainAnswer = (q) => { if (!said.has(q)) said.set(q, calculate(q, book)); return said.get(q); };
@@ -29,7 +29,7 @@ export function runAll(weightsFile, held) {
     const places = plain ? [...plain.matchAll(/\{([A-Z]+\d?)\}/g)].map((m) => m[1]) : [];
     // A follow-up leaves a place open, so there's no plain question to compare its answer with.
     const truth = plain && places.every((k) => x.place[k] != null) ? plain.replace(/\{([A-Z]+\d?)\}/g, (_, k) => x.place[k]) : null;
-    const wanted = truth ? plainAnswer(truth) : null;
+    const wanted = x.plain ? plainAnswer(x.plain) : truth ? plainAnswer(truth) : null;
     const want = wanted ? saysOf(wanted) : null;
     const frame = x.about ? calculate(x.about, book).memory ?? { text: x.about } : null;
     const alone = calculate(x.text, book, frame);
@@ -42,7 +42,7 @@ export function runAll(weightsFile, held) {
       useMatcher(null);
       const [best] = m?.list ?? [];
       // What a second look would have to go on: what the matcher takes it for, and whether that comes to the same.
-      const look = m && !x.about && alone.status === 'answered' ? { plain: open.isPlain(x.text, book), none: m.none, ...(best ? { id: best.id, no: best.no, question: best.question, features: best.features, same: sameAnswer(alone, plainAnswer(best.question)) } : {}) } : null;
+      const look = m && alone.status === 'answered' && (!x.about || x.plain) ? { plain: open.isPlain(x.text, book), none: m.none, ...(best ? { id: best.id, no: best.no, question: best.question, features: best.features, same: sameAnswer(alone, plainAnswer(best.question)) } : {}) } : null;
       return { x, stage: 'rules', look, exact: want !== null && saysOf(alone) === want, right: !!x.id && want !== null && (saysOf(alone) === want || sameAnswer(alone, wanted)), unknown: !!x.id && want === null, says: alone.parts.find((p) => p.status === 'answered').headline };
     }
     useMatcher(null);

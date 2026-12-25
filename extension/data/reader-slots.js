@@ -156,3 +156,30 @@ export function slotsOf(text, book, isWord = () => false) {
   out.points = POINTS.test(out.text);
   return out;
 }
+
+/**
+ * A follow-up and the question before it with one set of names: what both are
+ * about has the same placeholder in both, and what is new in the follow-up gets
+ * the next number. "And Tesla?" after "How much is my NVDA worth?" is "and
+ * {SYM2}?" after "how much is my {SYM} worth?". past, read: from slotsOf().
+ * Returns { text, about, slots, before }, the slots with their new names.
+ */
+export function inOne(past, read) {
+  const count = {};
+  const known = new Map();
+  const rename = ({ text, slots }) => {
+    const names = new Map();
+    const own = slots.map((s) => {
+      const old = s.shown?.match(/\{[A-Z]+\d?\}/)?.[0];
+      if (!old) return s;
+      const base = old.replace(/[{}\d]/g, '');
+      const key = `${base}:${s.value}`;
+      if (!known.has(key)) { count[base] = (count[base] ?? 0) + 1; known.set(key, `{${base}${count[base] > 1 ? count[base] : ''}}`); }
+      names.set(old, known.get(key));
+      return { ...s, shown: s.shown.replace(old, known.get(key)) };
+    });
+    return { text: text.replace(/\{[A-Z]+\d?\}/g, (w) => names.get(w) ?? w), slots: own };
+  };
+  const [a, b] = [rename(past), rename(read)];
+  return { text: b.text, about: a.text, slots: b.slots, before: a.slots };
+}

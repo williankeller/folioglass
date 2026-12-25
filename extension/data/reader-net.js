@@ -41,6 +41,7 @@ export function openWeights(buffer) {
     for (let r = 0, i = 0; r < shape[0]; r++) for (const s = scale[r], end = i + cols; i < end; i++) w[i] = q[i] * s;
     net[name] = w;
   }
+  net.parts ??= new Float32Array(2 * meta.width);
   return { meta, vocab: new Map(vocab.map((w, i) => [w, i])), net };
 }
 
@@ -52,9 +53,9 @@ export const normal = (text) => String(text).split(/(\{[A-Z]+2?\})/).map((s, i) 
 /** Longest wording the network reads, in tokens. A longer one is cut, and then never taken as sure. */
 export const MOST = 36;
 
-/** Token numbers for a wording, longest known piece first, as BERT does it: { ids, cut }. */
-export function wordPieces(text, vocab) {
-  const ids = [vocab.get('[CLS]')];
+/** The pieces of a wording, longest known piece first, as BERT does it. */
+function pieces(text, vocab) {
+  const ids = [];
   for (const [word] of normal(text).matchAll(PIECE)) {
     if (vocab.has(word)) { ids.push(vocab.get(word)); continue; }
     const at = ids.length;
@@ -67,17 +68,28 @@ export function wordPieces(text, vocab) {
       from = to;
     }
   }
-  const cut = ids.length > MOST - 1;
-  if (cut) ids.length = MOST - 1;
-  ids.push(vocab.get('[SEP]'));
-  return { ids, cut };
+  return ids;
+}
+
+/**
+ * Token numbers for a wording and, in a conversation, the question before it:
+ * { ids, second, cut }. second: where the question before starts.
+ */
+export function wordPieces(text, vocab, about = '') {
+  const [start, end] = [vocab.get('[CLS]'), vocab.get('[SEP]')];
+  const own = pieces(text, vocab);
+  const cut = own.length > MOST - 2;
+  const ids = [start, ...own.slice(0, MOST - 2), end];
+  const second = ids.length;
+  if (about) ids.push(...pieces(about, vocab).slice(0, 18), end);
+  return { ids, second, cut };
 }
 
 /** A number for a string, the same everywhere (FNV-1a). */
 const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h ^ (h >>> 15)) >>> 0; };
 
 /** The letter groups, words and pairs of words in a wording, as rows of the second opinion's table. */
-export function gramsOf(text, size) {
+export function gramsOf(text, size, about = '') {
   const words = [...normal(text).matchAll(PIECE)].map((m) => m[0]).filter((w) => !/^[?.,!]$/.test(w));
   const out = [];
   words.forEach((w, i) => {
@@ -85,6 +97,8 @@ export function gramsOf(text, size) {
     if (i === words.length - 1) out.push(`p ${w} $`);
     if (/^[a-z0-9]{3,}$/.test(w)) for (const n of [3, 4]) { const x = `<${w}>`; for (let k = 0; k + n <= x.length; k++) out.push(x.slice(k, k + n)); }
   });
+  // The question before, as words apart from this one's.
+  if (about) for (const [w] of normal(about).matchAll(PIECE)) if (!/^[?.,!]$/.test(w)) out.push(`b ${w}`);
   return out.map((g) => hash(g) % size);
 }
 
@@ -188,14 +202,14 @@ function attention(q, k, v, rows, n, heads) {
   return out;
 }
 
-/** The raw score of every class the network knows, in the order of the header's list. ids: from wordPieces. */
-export function scoresFor(ids, { net, meta }) {
+/** The raw score of every class the network knows, in the order of the header's list. ids, second: from wordPieces. */
+export function scoresFor(ids, second, { net, meta }) {
   const { width: n, heads, layers, inner, outputs } = meta;
   const rows = ids.length;
   let x = new Float32Array(rows * n);
   ids.forEach((id, t) => {
     const s = net.words.scale[id];
-    for (let i = 0; i < n; i++) x[t * n + i] = net.words.q[id * n + i] * s + net.places[t * n + i] ;
+    for (let i = 0; i < n; i++) x[t * n + i] = net.words.q[id * n + i] * s + net.places[t * n + i] + net.parts[(t < second ? 0 : n) + i];
   });
   norm(x, rows, n, net['norm.w'], net['norm.b']);
   for (let l = 0; l < layers; l++) {

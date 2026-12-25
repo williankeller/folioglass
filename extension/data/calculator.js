@@ -35,7 +35,7 @@ import { withoutAsides } from './calc-aside.js';
 import { joined, withoutChat } from './calc-said.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
-import { doubtsOf, isPlain, matchQuestion } from './reader.js';
+import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
 import { asOwner } from './calc-owner.js';
 import { follow, frameOf, LEAD, LEANS, sceneOf } from './calc-frame.js';
 import { onLast } from './calc-last.js';
@@ -589,7 +589,7 @@ export function calculate(question, book, memory = null) {
   const text = memory ? monthOnly(owner?.text ?? asked, book.now) : owner?.text ?? asked;
   // A "Did you mean" that was tapped is a whole question, whatever was asked before it.
   const tapped = !!memory?.offered?.includes(asked);
-  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
+  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : memory && talkDoubtsOf() ? answer(text, book, memory) : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, ...out } = r;
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
@@ -608,7 +608,8 @@ function settled(r, text, memory, book) {
   // Matched to a plain question (reader.js), which may have taken something from the one before.
   // "How much moola do I have in KO" is a question of its own: declined like any other, with what it may mean.
   if (memory && !r.readAs && r.meant?.length && !r.leans && !r.match.leans && !r.match.carried.length) return r;
-  if (memory && (r.readAs || r.meant?.length)) return r.readAs && matchStands(text, r.readAs, r.match, memory, quiet) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
+  const limits = memory ? talkDoubtsOf() : null;
+  if (memory && (r.readAs || r.meant?.length)) return r.readAs && (limits || matchStands(text, r.readAs, r.match, memory, quiet)) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
   if (r.twice) return r;
   if (r.status === 'declined') {
     // What can be made of the follow-up alone isn't what was asked.
@@ -616,8 +617,19 @@ function settled(r, text, memory, book) {
     return { ...r, suggestions: [], parts: r.parts.map(({ suggestions, ...p }) => p) };
   }
   const { answer: sure, kind, questions } = decide(text, r, memory, quiet, (q) => work(q, quiet, null));
-  if (sure) return { ...r, kind };
-  return offer(questions, kind);
+  // What the matcher takes it for, after the question before: it can settle a follow-up the rules aren't sure of, and doubt one they are.
+  const m = limits ? matchQuestion(text, quiet, memory) : null;
+  const ask = (q) => work(q, quiet, null);
+  const [best] = m?.list ?? [];
+  if (sure) {
+    const other = best && !best.no && best.sure >= limits.other ? ask(best.question) : null;
+    if (!other || sameAnswer(r, other) || (other.status === 'declined' && !other.need)) return { ...r, kind };
+    return offer([...new Set([best.question, spelled(r.how?.text ?? plainer(text, r, quiet, ask))])], 'twice');
+  }
+  const known = m?.status === 'sure' ? matched(m, r, book, [best.question]) : null;
+  if (known) return { ...known, kind: 'matched' };
+  const more = (m?.list ?? []).slice(0, 4).map((x) => x.question).filter((q) => { const x = ask(q); return (x.status === 'answered' || !!x.need) && !questions.some((y) => sameAnswer(ask(y), x)); });
+  return offer([...questions, ...more].slice(0, 3), kind);
 }
 
 const figures = (r) => r.parts.flatMap((p) => p.values ?? []);
