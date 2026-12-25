@@ -32,10 +32,9 @@ test('a past or a "could" is not the present', () => {
     'how much cash did i have', 'what was my account worth', 'what was the price of NVDA', 'how much was my apple', 'what was my biggest position',
     'how much could i lose', 'how much can i withdraw', 'how much would i have', 'how much might NVDA be worth',
     'if i had 100 shares of NVDA how much would that be', "if i'd sold NVDA last month how much would i have made", 'what would i have made on NVDA',
-    'if NVDA fell 30% would i still be up',
   ]);
   // The same words where they change nothing. 10 x 186.50 and 30% of 9,698.
-  answers([['what were my dividends', 544.75], ['how much would i get if i sold 10 shares of NVDA', 1865], ['how much would i lose if NVDA fell 30%', -2909.4], ['can you tell me how much cash i have', 1318.55], ['can i see my cash', 1318.55], ["I'd like to know how much cash I have", 1318.55]]);
+  answers([['what were my dividends', 544.75], ['how much would i get if i sold 10 shares of NVDA', 1865], ['how much would i lose if NVDA fell 30%', -2909.4], ['if NVDA fell 30% would i still be up', 3084.12], ['can you tell me how much cash i have', 1318.55], ['can i see my cash', 1318.55], ["I'd like to know how much cash I have", 1318.55]]);
 });
 
 test('small words that change the question are not skipped', () => {

@@ -26,6 +26,7 @@ import { PLAN } from './calc-plan.js';
 import { MORE } from './calc-more.js';
 import { plain } from './calc-phrase.js';
 import { compareTwo, day } from './calc-kit.js';
+import { orSuppose } from './calc-suppose.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -414,7 +415,8 @@ export function calculate(question, book, memory = null) {
   const text = supposed(plain(asked), book);
   const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
-  const shown = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
+  const first = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
+  const shown = orSuppose(first, text, book, memory, readQuestion);
   // What a period's saved part says goes right after why the whole of it can't be answered.
   const parts = shown.flatMap(({ covered: some, ...p }) => (some ? [p, { ...some, memory: { sym: null, group: null, text } }] : [p]));
   // What's shown or passed on is the question as it was written.

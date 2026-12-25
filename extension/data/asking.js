@@ -70,7 +70,7 @@ export async function workOut(question, { memory = null, numbers, reads, charts 
     const details = currentDetails(n.details, n.snap);
     const used = new Set();
     const plain = makeBook({ ...n, details, charts: { ...charts, canRead: true }, now: now() });
-    const book = new Proxy(plain, { get: (b, k) => { used.add(k); return b[k]; } });
+    const book = new Proxy(plain, { get: (b, k) => { if (k === 'quiet') return b; used.add(k); return b[k]; } });
     const result = calculate(question, book, memory);
     return { result, n, details, used, book: plain };
   };
