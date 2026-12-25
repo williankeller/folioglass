@@ -42,12 +42,22 @@ function answered(p) {
   return box;
 }
 
-function declined(p, reasons, several) {
+/** Questions that do have an answer, to pick from: nothing is answered until one is tapped. */
+function didYouMean(p, ask) {
+  const row = el('div', 'chips calc-mean');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Did you mean');
+  row.append(el('p', 'calc-read', 'Did you mean:'), ...p.suggestions.map((q) => button({ label: q, run: () => ask(q) }, 'chip small calc-do')));
+  return row;
+}
+
+function declined(p, reasons, several, ask) {
   const box = el('div', 'calc-part');
   if (several) box.append(el('p', 'calc-read', `“${p.question}”`));
   const known = p.need?.home ? reasons.home : null;
   const more = p.need?.details ? reasons.details : null;
   box.append(el('p', 'calc-reason', known ?? [p.reason, more].filter(Boolean).join(' ')));
+  if (ask && !known && p.suggestions?.length) box.append(didYouMean(p, ask));
   return box;
 }
 
@@ -55,13 +65,14 @@ function declined(p, reasons, several) {
  * out: the chat bubble. r: workOut()'s result.
  * skip: declined parts the model takes. warnings: shown above the answer.
  * reasons: { home, details }: why a part still lacks its numbers after a read.
+ * ask(q): asks a suggested question; without it none are shown.
  * asOf: when the numbers were read. actions: [{ label, run }]. aside: { text, action? }.
  */
-export function renderAnswer(out, r, { skip = [], warnings = [], reasons = {}, asOf = null, actions = [], aside = null }) {
+export function renderAnswer(out, r, { skip = [], warnings = [], reasons = {}, asOf = null, actions = [], aside = null, ask = null }) {
   const parts = r.parts.filter((p) => !skip.includes(p));
   out.replaceChildren(
     ...warnings.map((w) => el('p', 'calc-warn', w)),
-    ...parts.map((p) => (p.status === 'answered' ? answered(p) : declined(p, reasons, r.parts.length > 1))),
+    ...parts.map((p) => (p.status === 'answered' ? answered(p) : declined(p, reasons, r.parts.length > 1, ask))),
   );
   if (asOf) out.append(el('p', 'calc-asof', asOf));
   if (actions.length) {

@@ -123,7 +123,7 @@ export function makeBook({ snap = null, records = [], details = null, targets = 
     ...a, symbol: a.symbol ?? symbolByName.get(sameName(a.name)) ?? symbolByName.get(sameName(cleanName(a.name))) ?? null,
   })) ?? null;
 
-  return {
+  const book = {
     now, snap, analysis, records, details, holdings, returns, targets, charts, activity, names,
     held: (sym) => bySymbol.get(sym)?.[0] ?? null,
     /** Every holding with that ticker: two when a stock and a coin share it. */
@@ -136,4 +136,7 @@ export function makeBook({ snap = null, records = [], details = null, targets = 
     activitySince: details?.income?.reachedStart ? BEFORE_ANY_ACCOUNT : details?.income?.coversSince ?? null,
     nameOf: (sym) => names[sym]?.clean ?? null,
   };
+  // What is only offered isn't part of an answer: asking.js counts what an answer reads (see calculate()).
+  book.uncounted = book;
+  return book;
 }

@@ -58,7 +58,146 @@ const QUICK = [
   [/\bam i having\b/gi, 'do i have'], [/\bi(?:'m| am) having\b/gi, 'i have'],
   [/\bgimme\b/gi, 'give me'], [/\blemme\b/gi, 'let me'], [/\btryna\b/gi, 'trying to'], [/\balot\b/gi, 'a lot'], [/\bhowmuch\b/gi, 'how much'], [/\bhowmany\b/gi, 'how many'],
   [/^(\W*)(?:wut|wht|wat)(s?)\b/i, '$1what$2'], [/\bshw\b/gi, 'show'], [/\bspnd\b/gi, 'spend'], [/\b(do|go)in\b/g, '$1ing'], [/\b(?:2day|tdy|2dy)\b/gi, 'today'], [/\bacc(?:n?t)\b/gi, 'account'], [/\bamt\b/gi, 'amount'], [/\b(?:txns|trxns)\b/gi, 'transactions'],
-  [/\b(how|what|where|which|who|when) r\b/g, '$1 are'], [/\b(can|could|would|will|do|did|have) u\b/g, '$1 you'], [/ rn(?=\s*[?.!]*$)/g, ' right now'], [/\b(how much|how many|what)(?: do)? (?:u|you) think (?=(?:i|we|my)\b)/gi, '$1 '],
+  [/\b(how|what|where|which|who|when) r\b/g, '$1 are'], [/\b(can|could|would|will|do|did|have) u\b/g, '$1 you'], [/ rn(?=\s*[?.!]*$)/g, ' right now'], [/\btill?\b/g, 'until'], [/\b(how much|how many|what)(?: do)? (?:u|you) think (?=(?:i|we|my)\b)/gi, '$1 '],
+];
+
+/** What people throw in while typing: no question needs it. In capitals it may be a ticker. */
+const NOISE = '(?:lol|lmao|lmfao|rofl|haha(?:ha)*|hehe|omg|tbh|ngl|smh|bruh|bro|dude|yo|homie|ugh+|damn|dang|wow|whoa|umm*|hmm+|uh+|well|man|geez|jeez|sheesh|oof|welp|honestly|serious question|real question|dumb question|stupid question|noob question|random question|just curious|out of curiosity|no rush)';
+const NOISE_FIRST = new RegExp(`^\\W*${NOISE}\\b(?:[\\s,!.:;-]+but\\b)?[\\s,!.:;-]+(?=${ASKING}|\\$?[a-z.]+\\b)`);
+const NOISE_LAST = new RegExp(`(?<=\\S \\S.*)[\\s,]+(?:lol|lmao|lmfao|rofl|haha(?:ha)*|hehe|omg|tbh|ngl|smh|bruh|bro|dude|fam|yo|homie|ugh+|tho|though|btw|fyi|man)(?=\\W*$)`);
+/** Only where a question word or two more words follow, so that "bro price" stays a question about BRO. */
+const noise = (s) => {
+  let out = s;
+  for (let was; was !== out;) {
+    was = out;
+    const m = out.match(NOISE_FIRST);
+    const rest = m ? out.slice(m[0].length) : '';
+    if (m && (new RegExp(`^${ASKING}`, 'i').test(rest) || (/[,!.:;-]/.test(m[0]) && /\S/.test(rest)) || rest.split(' ').length >= 3 || !/\b(?:bro|yo|man|dude|well)\b/.test(m[0]))) out = rest;
+    out = out.replace(NOISE_LAST, '');
+  }
+  return out;
+};
+
+/** Two people with one account: "are we up", "our balance". WE is a company. */
+const HOUSEHOLD = [[/\b[Aa]re we\b/g, 'am i'], [/\b[Ww]ere we\b/g, 'was i'], [/\b[Ww]e are\b|\b[Ww]e're\b/g, 'i am'], [/\b[Ww]e were\b/g, 'i was'], [/\b(?:[Ww]e|(?<=\b(?:do|did|have|can|would|should|will|had) )us)\b/g, 'i'], [/\b[Oo]ur\b/g, 'my']];
+
+/** "1w", "3mo", "30d" in full. "1m" stays: a month, or a million? */
+const SHORT_UNIT = { d: 'day', w: 'week', wk: 'week', mo: 'month', mth: 'month', yr: 'year', y: 'year' };
+const spans = (s) => s.replace(/(?<![\d$.,])(\d{1,3}) ?(d|w|wks?|mos?|mths?|yrs?|y)\b(?! ?[/.'])/gi, (_, n, u) => { const unit = SHORT_UNIT[u.toLowerCase().replace(/(?<=..)s$/, '')] ?? SHORT_UNIT[u.toLowerCase()]; return `${n} ${unit}${n === '1' ? '' : 's'}`; });
+/** "NVDA 1 week", "2 week p&l": the last week. Only next to a name or a word for a change. */
+const SPAN = /(?<!\d )\b(\d{1,3}|one|two|three|four|five|six|twelve) (day|week|month|quarter|year)s?\b/i;
+const CHANGES = /^(?:my|the|total|overall|account|portfolio|port|stocks?|etfs?|crypto|holdings?|price|return|returns|performance|gains?|loss|losses|change|moves?|p&l|pnl|p\/l|pl|on|in|of|for|dividends|and|or)$/i;
+function lastSpan(s) {
+  const m = s.match(SPAN);
+  if (!m) return s;
+  const rest = `${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?.!]+\s*$/, '').replace(/\s+/g, ' ').trim();
+  const words = rest.replace(/^(?:what's|whats|what is|show) (?=(?:my|the)\b)/i, '').split(' ').filter(Boolean);
+  if (!words.length || words.length > 6 || /[\d,;?]|\b(?:last|past|next|previous|first|every|each|this)\b/i.test(rest) || words.filter((w) => !CHANGES.test(w)).length > 1) return s;
+  return `${rest} last ${m[1]} ${m[2]}${/^(?:1|one)$/i.test(m[1]) ? '' : 's'}`;
+}
+
+const DAYS_PL = '(p&l|p/l|pnl|pl|gains?|loss(?:es)?|returns?|change|move|performance)';
+const OTHER_TIME = '(?!.*\\b(?:yesterday|today|last|this|past|since|ago|per|by|each|every|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\b)';
+/** What isn't a holding in "how much X do I have left". */
+const NOT_LEFT = '(?!(?:money|cash|time|room|space|more|income|dividends?|interest|days?|weeks?|months?|do|will|would|is|of|profit|buying|have|did|am|can|could|was|had)\\b)';
+const COUNTED = '(?:holding|position|stock|etf|fund|investment|company|coin|asset)';
+/** Whole questions people type, before anything is taken off the front. */
+const EVERYDAY = [
+  // ---- What do I own ----
+  [/^\W*(?:(?:list|show|display|see|view|give|pull up)(?: me| us)? )?(?:(?:all|all of) )?my (?:stuff|things)\s*[?.!]*$/i, 'what do i own'],
+  [/^\W*(?:list|show|display|view)(?: me| us)? (?:everything|it all|all of it|all of them|them all|all|the lot|the whole thing)(?: (?:that )?i(?: own|'ve got| have| hold| got))?\s*[?.!]*$/i, 'what do i own'],
+  [/^\W*what(?:'s| is|s)? (?:all )?(?:in|inside) (?:here|there|this account)\s*[?.!]*$/i, 'what do i own'],
+  [/^(\W*what(?: stocks| things| all)? do i) (?:actually|really|even) (own|have|hold)(?=\s*[?.!]*$)/i, '$1 $2'],
+  // ---- Each one ----
+  [new RegExp(`\\b(?:how much|what)(?: money)?(?: is| are|'s|s)? (?:each|every)(?: single)?(?: one)?(?: of)?(?: my)? ?(${COUNTED})?s?(?: i (?:own|have|hold))?(?: is| are)? (?:worth|valued at)\\s*[?.!]*$`, 'i'), (_, x) => `value of each ${x ?? 'holding'}`],
+  [new RegExp(`\\bhow much(?: money| cash)?(?: do i have| i have| have i got| is)? in (?:each|every)(?: one)?(?: of)?(?: my)? ?(${COUNTED})?s?\\s*[?.!]*$`, 'i'), (_, x) => `value of each ${x ?? 'holding'}`],
+  [new RegExp(`\\bhow much of (?:each|every)(?: one)?(?: of)?(?: my)? ?(${COUNTED})?s? (?:do i|i) (?:own|have|hold)\\s*[?.!]*$`, 'i'), (_, x) => `value of each ${x ?? 'holding'}`],
+  [new RegExp(`\\b(?:value|worth) (?:per|by|for each|of every) (${COUNTED})s?\\s*[?.!]*$`, 'i'), 'value of each $1'],
+  [new RegExp(`\\b(?:how much|what) are (?:all )?(?:of )?my (${COUNTED})s worth (?:individually|separately|each|one by one)\\s*[?.!]*$`, 'i'), 'value of each $1'],
+  [/^\W*(?:break down|breakdown(?: of)?) (?:what|how much) (?:each|every)(?: one)? is worth\s*[?.!]*$/i, 'value of each holding'],
+  // "How many shares of each".
+  [new RegExp(`\\bhow (?:many|much)(?: shares)? of (?:each|every)(?: one)?(?: of)?(?: my)? ?(${COUNTED})?s?(?: do i (?:have|own|hold)| i (?:have|own|hold))?\\s*[?.!]*$`, 'i'), (_, x) => `list shares of each ${x ?? 'holding'} i have`],
+  // ---- Counting shares ----
+  [/\b(?:total |the )*(?:number|count|sum|total)(?: number)? of (?:all )?(?:of )?(?:my |the |stock )?shares(?= (?:i |of |in |across |do )|\s*[?.!]*$)/i, 'how many shares'],
+  [/\bhow many shares (?:in|across|over) (?:all )?(?:of )?my\b/i, 'how many shares of my'],
+  [/^\W*how many shares\s*[?.!]*$/i, 'how many shares do i have'],
+  [/^\W*(?:how many|total(?: number of)?|number of) (etf|stock|fund) shares(?: do i (?:have|own))?\s*[?.!]*$/i, 'how many shares of $1s do i have'],
+  // ---- What's left of a holding: what you have, unless a sale is supposed ----
+  [new RegExp(`^(?!.*\\b(?:if|after|sell|selling|sold|buy|buying|of my|until|till)\\b)(\\W*how (?:much|many)(?: shares of)? ${NOT_LEFT}.+?) (?:do i (?:still )?have|do i (?:still )?own|i(?:'ve| have)? got|i have|have i got|is|are|remains?)(?: still)? left(?: over)?(?: (?:in|on) my (?:account|portfolio))?\\s*[?.!]*$`, 'i'), '$1 do i have'],
+  [new RegExp(`^(?!.*\\b(?:if|after|sell|selling|sold|buy|buying|of|until|till)\\b)(\\W*how (?:much|many) ${NOT_LEFT}\\S+(?: \\S+)?) (?:left|remains?|remaining)(?: over)?\\s*[?.!]*$`, 'i'), '$1 do i have'],
+  [/^(\W*how much(?: money)? do i have) left in (?!(?:my )?(?:account|robinhood|portfolio|cash|buying|the bank|total|all)\b)(\S+(?: \S+)?)\s*[?.!]*$/i, '$1 in $2'],
+  [/^\W*(?:do i have|is there) (?:any|some) (?!(?:money|cash|room|time|dividends?|buying)\b)(\S+(?: \S+)?) left\s*[?.!]*$/i, 'do i have any $1'],
+  [/^\W*(?:what's|whats|what is|how much is) left of my (?!(?:money|cash|deposits?|dividends?|account|income|budget|profits?|gains?)\b)(\S+(?: \S+)?)\s*[?.!]*$/i, 'how much $1 do i have'],
+  [/^\W*(?:my )?(?:remaining (\S+)(?: shares)?|(\S+) shares (?:left|remaining))\s*[?.!]*$/i, (m, a, b) => (/^(?:cash|money|buying|dividends?|income|my|days?|months?|balance|the|etf|stock)$/i.test(a ?? b) ? m : `how much ${a ?? b} do i have`)],
+  // ---- Today ----
+  [new RegExp(`^(?!.*\\b(?:avg|average|best|worst|biggest|largest|single|one|good|bad|\\d+) (?:day|daily))${OTHER_TIME}(.*?)\\b(?:day'?s?|daily|intraday)(?:'s)? (?:total )?${DAYS_PL}\\b`, 'i'), "$1today's $2"],
+  [new RegExp(`^${OTHER_TIME}(.*\\b${DAYS_PL}\\b.*) (?:for|on) the day(?=\\s*[?.!]*$)`, 'i'), '$1 today'],
+  // ---- Your own list of winners: "in my portfolio" says nothing more ----
+  [/\b((?:gainer|loser|winner|mover|performer)s?|(?:best|worst)(?: performing)? (?:stock|holding|position|etf|one|investment)|(?:best|worst) performing) (?:in|of|from|on) (?:my |the )?(?:whole |entire )?(?:portfolio|port|account|acct|folio)\b/gi, '$1'],
+  [/\b(best|worst)( performing| performer)? thing\b(?: (?:in|of) my (?:portfolio|port|account))?/gi, '$1$2 holding'],
+  [/\bwhich (stock|etf|holding|position|coin|fund) in my (?:portfolio|port|account)\b/gi, 'which of my $1s'],
+  [/^\W*how(?:'s|s| is| are) (?:my|the) (?:portfolio|port|folio|account|acct)\s*[?.!]*$/i, 'how is my portfolio doing'],
+  // ---- What you have in an index ----
+  [/\b(?:that |which )?(?:tracks?|follows?|mirrors?) (?=(?:the )?(?:s&p|sp ?500|nasdaq))/gi, 'is in '],
+  [/^\W*(?:what(?:'s| is)|whats)? ?(?:my )?(?:total )?(?:stock )?market exposure\s*[?.!]*$|^\W*(?:what(?:'s| is) )?my exposure to the (?:stock )?market\s*[?.!]*$/i, 'how much do i have invested'],
+  // ---- Two indexes or holdings measured against each other ----
+  [/\bhow many (?:x|times) (?:is|are) (.+?) (?:compared to|compared with|vs\.?|versus|bigger than|larger than|the size of) (.+?)(?=\s*[?.!]*$)/i, 'how many times bigger is $1 than $2'],
+  // ---- How far to an amount ----
+  [/\bhow (?:much|far)(?: more| further| longer)? (?:till?|until|before|to go (?:to|until|till)|to|further to)(?: i(?:'m| am)?)?(?: hit| get to| reach| have| at)? (?=\$?\d)(?!\S+ ?%)(?!\S+ (?:shares|coins|percent))/i, 'how far am i from '],
+  [/\bhow close (is|are) (?!(?:my|the) (?:account|portfolio|balance|port|total|net worth)\b)(.+?) (?:to|from)(?: hitting| reaching| getting to)? (?=\$?\d)/i, 'how far $1 $2 from '],
+  [/\bhow (?:close|far along) (?:am i|is (?:my|the) (?:account|portfolio|balance|port|total|net worth))(?: right now)? (?:to|from|toward|towards)(?: having| reaching| hitting| getting to| being at| a)* (?=\$?\d)/i, 'how close to '],
+  [/\bwhat (?:percent|percentage|%) of (\$?[\d,.]+ ?(?:k|m|thousand|million|mil)?) (?:do i have|have i got|am i at|is my (?:account|portfolio|balance))\b/i, 'percent of the way to $1'],
+  [/^\W*am i (?:at|over|past|above) (\$?\d[\d,.]*(?:k|m| thousand| grand)?)(?: yet| already| now)\s*[?.!]*$/i, 'is my account over $1'],
+  [/^(\W*(?:have|did) i (?:hit|reached?|passe?d?|crosse?d?|gotten to|got to) \$?\d[\d,.]*(?:k|m| thousand| grand)?) (?:yet|already|now)\s*[?.!]*$/i, '$1'],
+  // ---- What you paid and what it is now ----
+  [/\b(and|vs\.?|versus) (?:what(?:'s| is)|how much is) (?:it|that)(?: at| worth)?(?: right)? now(?=\s*[?.!]*$)/i, '$1 what is it worth'],
+  [/\bwhat its worth\b/gi, "what it's worth"],
+  // ---- The account, in a few words ----
+  [/^\W*(?:(?:so )?where (?:do i stand|am i at|are things at|do things stand|does my (?:portfolio|account|money) stand)|(?:how|hows|how's) (?:things|everything)(?: is| are)? (?:look|looking|going|doing)?|(?:what's|whats|what is) (?:my|the) (?:situation|overall picture|big picture|financial picture))(?: with my (?:money|portfolio|account|investments))?(?: overall| right now)?\s*[?.!]*$/i, 'my portfolio summary'],
+  [/^\W*(?:(?:a|an|the|my|quick|short|brief|full|simple) )*(?:version|picture|snapshot|gist|tl;?dr|lowdown|skinny|recap|breakdown and summary|big picture|health check|check[- ]?up|look) (?:of|on|at|for) (?:my|the) (?:whole )?(?:portfolio|account|money|investments|holdings)\s*[?.!]*$/i, 'my portfolio summary'],
+  [/\b(?:what's|whats|what is|how bad is|how's|hows) the (?:damage|carnage|bleeding)\b/i, 'how much am i down'],
+  [/\b(?:did|have|has|are|is|was) ((?:my )?[a-z.&' ]+?) (?:have|had|having) (?:an? )?(?:good|bad|rough|great|nice|decent|terrible|solid|tough|ok|okay)(?: or (?:good|bad))? (day|week|month|year)(?: today)?(?=\s*[?.!]*$)/i, (_, x, u) => `how did ${x} do ${u.toLowerCase() === 'day' ? 'today' : `this ${u}`}`],
+  [/\b(?:who|what)(?:'s|s| is| are)? (?:carrying|holding up|propping up|doing (?:all )?the heavy lifting (?:in|for)|pulling (?:its|their) weight in) (?:my |the )?(?:portfolio|port|account)\b/i, 'what made me the most'],
+  // ---- How a holding has worked out ----
+  [/\b(?:how )?(?:has|have|did|is) ((?:my )?[a-z.&']+(?: stock| shares)?) (?:been (?:good|bad|kind|worth it)(?: (?:to|for) (?:me|us))?|(?:treat|treated|treating|been treating) (?:me|us)(?: well| right| good| ok| okay| badly)?|(?:work|worked|working|pan|panned|panning) out(?: (?:for|okay|ok|well) ?(?:me)?)?|pa(?:y|id|ying) off(?: for me)?)(?=\s*[?.!]*$)/i, 'how much am i up on $1'],
+  [/\bhow much (?:did|does|has|have) (.+?) (?:add(?:ed)?|contributed?|bring|brought) to my (?:total |overall |all time )?(gains?|profits?|returns?)(?=\s*[?.!]*$)/i, 'how much of my $2 is from $1'],
+  [/[- ](percent|percentage|%)[- ]?wise\b/gi, ' in percent'], [/[- ](?:dollar|dollars|money)[- ]?wise\b/gi, ' in dollars'],
+  [/(?<!\b(?:the|mr|ms|dark|light) )\bgreen\b(?! (?:days?|energy|etf|fund|stock|candles?|thumb|card))/gi, 'in the green'],
+  [/^\W*(?:what(?:'s|s| is| are)?|who(?:'s| is)) (?:all )?(?:in the (green|red)|(red|down|losing|losing money))(?=(?: today| yesterday| this (?:week|month)| right now| rn)?\s*[?.!]*$)/i, (_, a) => `which of my holdings are ${a?.toLowerCase() === 'green' ? 'up' : 'down'}`],
+  [/\bmy (?:own )?(?:stock )?picks\b/gi, 'my stocks'],
+  [/\b(?:my )?(stocks|etfs|crypto|funds) only,? (?:no|not|without) (?:my )?(?:stocks|etfs|crypto|cash|funds)(?: or (?:stocks|etfs|crypto|cash))?[, ]+(?:what(?:'s| is)|whats|how much is) (?:the |my )?(?:total|value|balance)\b/i, (_, g) => `how much are my ${/^stocks$/i.test(g) ? 'individual stocks' : g} worth`],
+  // ---- Toward a goal the question gives: arithmetic, not advice ----
+  [/\b(how (?:much|many)\b.*?) should i (sell|buy|trim|add|cut)\b(?=.* to (?:get|reach|hit|be|bring|match|meet|stay)\b.*(?:\d ?%|\d percent|\btargets?\b))/i, '$1 do i need to $2'],
+  [/\bhow many (?=(?:etfs|stocks|crypto|funds) do i need to (?:buy|sell) to (?:hit|reach|meet|get))/i, 'how much '],
+  [/\bhow much (?:more )?(?:do i need to|should i|do i have to|would i need to) (?:put|add|invest)(?: more)?(?: money)? (?:in|into|to) (?:my )?(etfs|stocks|crypto|funds) to (?=(?:hit|reach|meet|match|get to|be at|be on|get back to) (?:my )?(?:target|goal))/i, 'how much $1 do i need to buy to '],
+  [/\b(rebalanc)(?:e|ing) (?:numbers|plan|trades|amounts|math|moves|figures|calculation)\b/gi, '$1e'],
+  [/\bwash sales? (?:problems?|issues?|trouble|violations?)\b/gi, 'wash sales'],
+  [/\b(diversified|concentrated|spread out) enough\b/gi, '$1'],
+  // ---- In order, with their sizes ----
+  [new RegExp(`^\\W*(?:(?:put|arrange|order|sort|line up|list) )(?:all )?(?:of )?my (${COUNTED}s?)(?: in order)?,? (?:(?:of|by|from) )(?:value|size|worth|weight|how big (?:they are|each is)|(?:biggest|largest|highest) to (?:smallest|lowest))\\s*[?.!]*$`, 'i'), 'rank my $1 by value'],
+  [new RegExp(`^\\W*(?:are|is|do i have|have i got|did any)(?: there)? any(?: of my| single| one| my)? (${COUNTED})s?(?: that(?:'s| is| are)| which is| worth)? ((?:over|above|more than|bigger than|larger than|under|below|less than|smaller than|at least) \\$?\\d.*)$`, 'i'), 'which of my $1s are $2'],
+  [/\b(?:with|and|plus) their (?=(?:values?|prices?|percentages?|percents|weights?|sizes?|shares|worth)\b)/gi, 'and '],
+  // ---- How a day or a week went ----
+  [/\bhow (?:did|does|was|is) (today|yesterday|this week|last week|this month|last month|the (?:day|week|month)) (?:go|going|turn out|end up|treat me)(?: for me)?(?=\s*[?.!]*$)/i, (_, t) => `how did i do ${t.toLowerCase() === 'the day' ? 'today' : t.replace(/^the /i, 'this ')}`],
+  [/^\W*what (?:did|has) (my (?:account|portfolio|stocks|etfs|crypto|holdings)|(?!i\b|my\b)[a-z.&']+) (?:do|done|been doing)\b/i, 'how did $1 do'],
+  [/^\W*(?:how(?:'s|s| is| has) )?(?:my|the|this) (day|week|month|year)(?: been)?(?: (?:so far|going|looking|shaping up|been))+\s*[?.!]*$/i, (_, u) => `how did i do ${u.toLowerCase() === 'day' ? 'today' : `this ${u}`}`],
+  [/^\W*(?:show )?my (?:portfolio|account|holdings|money) broken down(?: (?:by|into) (?:asset )?(?:type|kind|category|class|types|classes|categories))?\s*[?.!]*$/i, 'what is my allocation'],
+  [/\b(split|breakdown|broken down|break down|divided|mix|allocation|spread)( up)? (?:by|across) (?:asset )?(?:type|kind|category|class|types|kinds|categories|classes)(?: of (?:asset|holding|investment))?s?\b/gi, '$1'],
+  [/^(\W*how much more) (?:in )?(etfs?|stocks?|crypto|funds?) do i need\s*[?.!]*$/i, (_, a, g) => `how much ${/s$|^crypto$/i.test(g) ? g : `${g}s`} do i need to buy to hit my target`],
+  [/\bhow much (?:money )?(?:have|did|do) i (?:put|have) in (?:vs\.?|versus|against|compared (?:to|with)|and) (?:what|how much) (?:it's|its|it is|i have|they're|they are)(?: all)? worth(?: now)?(?=\s*[?.!]*$)/i, 'how much do i have invested'],
+  [/\b(dividends?|payouts?) (?:(?:date|day) and (?:amount|how much)|amount and (?:date|when))\b/gi, '$1'],
+  // ---- Returns, however they were come by ----
+  [/\bwhat(?:'s the| is the)?( %| percent| percentage)? (returns?|gains?|profits?)(?: in percent)? (?:have|did) i (?:gotten|got|get|had|have|made|make|see|seen)(?: so far)? (on|from|with|in) /i, (_, p, w) => `what is my${p ? ' percent' : ''} ${w} on `],
+  [/\b(?:gave|given|got|gotten|made|has given|earned) me the (best|biggest|highest|largest|worst|lowest)( percentage| percent| %)? (gain|return|profit|loss)\b/gi, 'has the $1$2 $3'],
+  [/\b(best|worst|biggest|top)( performing)? (stock|investment|holding|position|performer|loser|winner|pick|etf|coin) (?:ever|of all[- ]time|all[- ]time)\b/gi, '$1$2 $3'],
+  [/\bhow much am i out (?:on|with|from)\b/i, 'how much have i lost on'],
+  [/\bdiff\b/gi, 'difference'], [/\btlh\b/gi, 'tax loss harvest'], [/\b(tax[- ]loss harvest)(?:ing)? (?:opportunit(?:y|ies)|candidates?|ideas?|potential|possibilities)\b/gi, '$1'],
+  [/\bmy next pay ?day\b/gi, 'my next dividend'],
+  [/^(\W*(?:(?:what(?:'s| is)|whats|how much is|calculate|show(?: me)?) )?)(?:a|one) (quarter|fifth|tenth) of (?=my\b)/i, (_, a, w) => `${a}${{ quarter: 25, fifth: 20, tenth: 10 }[w.toLowerCase()]}% of `],
+  [/^\W*(?:if i )?(?:risk|risking|only risk) (\d[\d.]* ?%|\d[\d.]* percent) of (?:my |the )?(account|portfolio)(?:,? (?:how much|what) is that)?\s*[?.!]*$/i, 'how much is $1 of my $2'],
+  // ---- Put another way ----
+  [/^\W*(?:retrieve|search(?: for| through)?|fetch|find|look for|i want to search(?: for| through)?|let me search(?: for)?) (?=(?:me )?(?:my|the|all)\b)/i, ''],
+  [/\bwhat (?:has|have) (my (?:income|dividends?|returns?|gains?|spending)) been like\b/i, 'how much is $1'],
 ];
 
 const DROP = '(?:loss|drop|fall|decline|dip|crash|decrease)';
@@ -233,7 +372,10 @@ const EASY = [
 export function plain(text) {
   let s = String(text ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
   for (let before; before !== s;) { before = s; s = s.replace(TAILS, ''); }
-  for (const [re, to] of QUICK) s = s.replace(re, to);
+  s = noise(s);
+  for (const [re, to] of [...QUICK, ...HOUSEHOLD]) s = s.replace(re, to);
+  s = spans(s);
+  for (const [re, to] of EVERYDAY) s = s.replace(re, to);
   let whether = false;
   for (let n = 0; n < 8; n++) {
     const before = s;
@@ -248,6 +390,9 @@ export function plain(text) {
     if (s === before) break;
   }
   if (whether) s = asked(s);
+  // Again, now that nothing stands before the question.
+  for (const [re, to] of EVERYDAY) s = s.replace(re, to);
+  s = lastSpan(s);
   for (const [re, to] of EASY) s = s.replace(re, to);
   s = s.replace(/\s+/g, ' ').trim();
   return s || String(text ?? '').trim();

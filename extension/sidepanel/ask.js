@@ -480,6 +480,8 @@ export function initAsk({ browser, views, getSession, onTabsChanged, showView })
         r.parts.some((p) => p.need?.targets) ? { label: 'Set your targets', run: () => { showView('settings'); $('target-ETFs').scrollIntoView({ block: 'center' }); $('target-ETFs').focus(); } } : null,
       ].filter(Boolean),
       aside: modelReady() ? null : aiHint(r, memory),
+      // A tapped suggestion takes the place of the question it was offered for.
+      ask: (q) => { if (box.value.trim() === question) box.value = ''; submit(q); },
     });
 
     const held = views.heldSymbols?.() ?? [];

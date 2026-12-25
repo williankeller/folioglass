@@ -224,6 +224,15 @@ export const MORE_CONCEPTS = [
   ['WHEN', 'days until|days till|how many days until|how many days till|how long till|weeks until'],
   ['WASH', 'wash sale violation|wash sale violations|triggered a wash sale|triggered any wash sales|trigger a wash sale'],
   ['HARVEST', 'tax loss harvest candidates|tax loss harvesting candidates|harvesting candidates'],
+  ['GAIN', 'pl|p & l'],
+  ['SHARES', 'qty|quantity|quantities'],
+  ['NASDAQ', 'nasdaq|the nasdaq|nasdaq 100|the nasdaq 100|nasdaq-100|nasdaq index'],
+  ['MULT', 'how many x|what x|what multiple|multiple|multiple on cost|how many times my money|how many times my cost|how many x my cost|how many x my money'],
+  ['WAY', 'how close|percent of the way to|percentage of the way to|percent of the way|% of the way to|how close to|of the way to|of the way|halfway to|halfway|half way to|half way|how far along'],
+  ['THROUGH', 'including through|including what is in|including the ones in|including inside|even through|including in'],
+  ['FALL', 'tanking|crashing|bleeding|cratering|getting crushed|getting killed|getting hammered|getting destroyed|getting smoked|nosediving'],
+  ['RISE', 'mooning|ripping|pumping|flying|soaring|popping off|taking off'],
+  ['SINCEBUY', 'since i purchased|since i purchased it|since i purchased them|since i picked it up|since i picked them up|since i got it|since i got them|since i got in|since getting it|since getting in|since buying it|since purchasing|since purchasing it|since i\'ve owned it|since i\'ve had it|since i own it|since owning it'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 

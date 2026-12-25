@@ -33,9 +33,10 @@ test('the account, cash and what is invested', () => {
     ['how much cash is not invested', /\$1,318\.55 in cash/], // not the holdings
     ['how much do i have not counting cash', /holdings are worth \$57,633\.35/, 57633.35],
     ['how much of my portfolio is invested', /97\.8%/], // 57,633.35 / 58,951.90
+    ['how is my portfolio', /up \$16,682\.02 .* Today: −\$331\.74/, 16682.02], // how it is doing, not its size
     ['how much do i have invested', /\$57,633\.35\. You paid \$40,951\.33/],
   ]);
-  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how is my portfolio', 'how much of my own money is in here', 'how much cash is in etfs']);
+  declines(['cash value of my account', 'how much is my portfolio worth in cash', 'how much of my own money is in here', 'how much cash is in etfs']);
 });
 
 test('a price, and what you have, are told apart', () => {

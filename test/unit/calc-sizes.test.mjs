@@ -61,8 +61,8 @@ test('one against the other: times, minus, percent more', () => {
     ['difference in value between VOO and NVDA', /\$4,999\.60/, 4999.6],
     ['cash plus crypto', /together \$5,025\.05/, 5025.05],
   ]);
-  answers([['how many times did i buy nvda', /2 buys/]]);
-  declines(['ratio of gains to losses', 'nvda minus 10%', 'nvda minus 5 shares', 'how many times my money did i make on nvda']);
+  answers([['how many times did i buy nvda', /2 buys/], ['how many times my money did i make on nvda', /2\.62 times what you paid/, 9698 / 3704.48]]);
+  declines(['ratio of gains to losses', 'nvda minus 10%', 'nvda minus 5 shares']);
 });
 
 test('shares of what is left when something is taken out', () => {

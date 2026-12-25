@@ -24,8 +24,11 @@ import { INCOME } from './calc-income.js';
 import { HISTORY } from './calc-history.js';
 import { PLAN } from './calc-plan.js';
 import { MORE } from './calc-more.js';
+import { FACTS } from './calc-facts.js';
 import { plain } from './calc-phrase.js';
 import { compareTwo, day } from './calc-kit.js';
+import { withoutAsides } from './calc-aside.js';
+import { suggestionsFor } from './calc-suggest.js';
 
 export { makeBook } from './calc-book.js';
 
@@ -42,7 +45,7 @@ const prepare = (c) => {
   const range = (v, tag) => (v == null ? [count(tag), count(tag)] : Array.isArray(v) ? v : [v, v]);
   return { rank: 0, ...c, need, allowed: new Set([...need.flat(), ...(c.may ?? '').split(' ').filter((t) => !SENSITIVE.has(t)), ...(c.uses ?? '').split(' ')]), syms: range(c.syms, 'SYM'), groups: range(c.groups, 'GROUP'), nums: range(c.nums, 'NUM') };
 };
-export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE].map(prepare);
+export const CALCULATIONS = [...HOLDINGS, ...RETURNS, ...INCOME, ...HISTORY, ...PLAN, ...MORE, ...FACTS].map(prepare);
 
 const within = (n, [lo, hi]) => n >= lo && n <= hi;
 
@@ -67,6 +70,7 @@ const declined = (q, code, reason, extra = {}) => ({ status: 'declined', code, r
 
 /** Why nothing fit, as specifically as the words allow. */
 function explain(q) {
+  if (/^\W*should (?:i|my)\b/i.test(q.text)) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
   if (q.unknown.length) return declined(q, 'unknown-words', `I don’t know what to do with ${joinAnd([...new Set(q.unknown)].map((w) => `“${w}”`))}, so I’d rather not guess.`);
   if (q.note) return declined(q, 'unclear', q.note);
   if (q.has('SHOULD')) return declined(q, 'advice', 'That’s a decision, not a calculation, so I leave it to you. I can work out the numbers behind it.');
@@ -403,13 +407,42 @@ function twoPeriods(text, book, memory) {
   return both && { status: 'answered', id: 'two-periods', reading: alone.map((r) => r.reading).join(', against '), notes: [...new Set(alone.flatMap((r) => r.notes))], steps: alone.flatMap((r) => r.steps.slice(-2)), ...both, source: alone[0].source, question: text, corrections: q.corrections, memory: alone[0].memory };
 }
 
+/** Why the answer shown isn't to every word of the question. */
+const leftOut = (list) => `I left out ${joinAnd(list.map((x) => `“${x}”`))}.`;
+
 /**
  * Answers a question: { status: 'answered' | 'partial' | 'declined', parts: [...] }.
  * Each part has headline, values, steps, notes, reading, or a decline reason.
  * memory: the previous answer's `memory`, so "it" can refer to its holding, and
  * "what about Apple" to its question.
+ * When it can't be answered as it stands, side remarks ("for college") are left
+ * out and said so. A part that is still declined has `suggestions`: at most
+ * three questions that do have an answer, for the person to choose from.
  */
 export function calculate(question, book, memory = null) {
+  const r = work(question, book, memory);
+  if (r.status === 'answered') return r;
+  const aside = withoutAsides(plain(question));
+  const again = aside && work(aside.text, book, memory);
+  if (again?.status === 'answered' && !aside.maybe) {
+    const [first, ...rest] = again.parts;
+    return { ...again, question: r.question, parts: [{ ...first, question: again.parts.length > 1 ? first.question : r.question, leftOut: aside.left, notes: [leftOut(aside.left), ...first.notes] }, ...rest] };
+  }
+  // Still no answer, but now for the question's own reason.
+  if (aside && !aside.maybe && !again.parts.some((p) => p.code === 'unknown-words') && r.parts.some((p) => p.code === 'unknown-words') && again.parts.some((p) => p.id || p.need || p.status === 'answered')) {
+    return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
+  }
+  const quiet = book.uncounted ?? book;
+  const ask = (q) => work(q, quiet, null);
+  const parts = r.parts.map((p) => {
+    if (p.status !== 'declined') return p;
+    const list = suggestionsFor(p, plain(p.question), quiet, ask, again?.status === 'answered' && r.parts.length === 1 ? aside.text : null);
+    return list.length ? { ...p, suggestions: list } : p;
+  });
+  return { ...r, parts, suggestions: [...new Set(parts.flatMap((p) => p.suggestions ?? []))].slice(0, 3) };
+}
+
+function work(question, book, memory) {
   const asked = String(question ?? '').trim();
   const text = supposed(plain(asked), book);
   const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
