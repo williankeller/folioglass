@@ -34,6 +34,7 @@ function rowsOf(dir, by, skip) {
     return { x, want: q ? plain(q) : null, memory: plain(x.about).memory ?? { text: x.about } };
   });
 }
+const OTHER = Number(arg('other') ?? 0.6); // how sure it has to be to speak against the rules
 const LEVELS = (arg('levels') ?? '0.8,0.88,0.94,0.97').split(',').map(Number);
 
 function score(weights, rows, talk) {
@@ -74,7 +75,7 @@ if (arg('folds')) {
   let pick = null;
   for (const sure of LEVELS) {
     for (const carries of [0.5]) {
-      const got = add(folds.map((f) => score(f.weights, f.rows, { judge: f.judge, sure, other: Math.max(0.8, sure), carries })));
+      const got = add(folds.map((f) => score(f.weights, f.rows, { judge: f.judge, sure, other: OTHER, carries })));
       console.log(`sure ${sure}, carries ${carries}: ${line(got)}`);
       const wrong = ((got.follow.wrong ?? 0) + (got.none?.wrong ?? 0)) / (got.follow.n + (got.none?.n ?? 0));
       const value = (got.follow.right ?? 0) / got.follow.n + got.own.same / got.own.alone;
@@ -83,7 +84,7 @@ if (arg('folds')) {
   }
   if (!pick) throw new Error(`No level keeps wrong answers under ${goal}`);
   console.log('Chosen:', pick);
-  if (arg('into')) writeHead(arg('into'), { talk: { judge: judge.map((x) => Number(x.toFixed(5))), sure: pick.sure, other: Math.max(0.8, pick.sure), carries: pick.carries } });
+  if (arg('into')) writeHead(arg('into'), { talk: { judge: judge.map((x) => Number(x.toFixed(5))), sure: pick.sure, other: OTHER, carries: pick.carries } });
 }
 
 if (arg('score')) {

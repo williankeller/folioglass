@@ -145,9 +145,6 @@ export function written(intent, { fill }) {
   return s[0].toUpperCase() + s.slice(1);
 }
 
-/** The plain question with its places as the network sees them in the wording: "If I sell all my {SYM2} how much do I get?" */
-const shownAs = (intent, { fill }) => formOf(intent, !!fill.TIME).replace(/\{([A-Z]+\d?)\}/g, (_, key) => (fill[key].kind === 'GROUP' ? fill[key].fill : fill[key].shown ?? `{${key}}`));
-
 const odds = (p) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4));
 /** What a match's sureness is made of, for the weights in the file's `judge` (calibrate.mjs sets them). */
 export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed, hard, noCue, theirs, first, among }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1),
@@ -155,6 +152,7 @@ export const featuresOf = ({ p, next, none, other, agree, strange, said, carried
 
 /** "Worst week" and "best week": whether a word is missing that people use for this one, and whether there is one they use for its opposite. */
 const pointsOf = ({ cues }, text) => { if (!cues) return {}; const words = new Set(text.match(/[a-z]+/g) ?? []); return { noCue: !cues.mine.some((w) => words.has(w)), theirs: cues.theirs.some((w) => words.has(w)) }; };
+const NOW = /\b(?:now|so far|ever|all time|altogether|all told|at the moment|currently)\b/;
 /** A question's form, whatever its holdings, numbers and periods are. */
 const shapeOf = (text) => text.toLowerCase().replace(/\{[A-Z]+\d?\}|\btoday\b/gi, '#').replace(/\b(?:since|before|after|until|by|between|next|every|in|on|over|for) #/g, '#').replace(/[^a-z#% ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -203,7 +201,7 @@ export function makeMatcher(weights) {
   /** How sure a match is: how often one like it was right, on wordings the network never saw. */
   const sureness = (x, judge) => { const z = judge ? judge.reduce((sum, w, i) => sum + w * x[i], 0) : x[1]; return 1 / (1 + Math.exp(-z)); };
 
-  function match(question, book, frame = null, most = 6) {
+  function match(question, book, frame = null) {
     const read = slotsOf(question, book, isWord);
     if (read.blocked || !read.text) return null;
     const past = frame?.text ? slotsOf(frame.text, book, isWord) : null;
@@ -214,6 +212,7 @@ export function makeMatcher(weights) {
     // "And the Disney?", "how much was it": says less than a question of its own.
     const said = read.text.replace(/\{\w+\}/g, '').split(/\s+/).filter(Boolean).length;
     const leans = read.points || /^(?:and|what about|how about|same|or)\b/.test(read.text) || said <= 3;
+    const back = read.points || /^(?:and|what about|how about|same|or|then|so)\b/.test(read.text);
     const ranked = rank(text, about);
     const none = ranked.find((x) => x.i < 0)?.p ?? 0;
     const favourite = [...ranked].sort((a, b) => b.other - a.other)[0].i;
@@ -221,13 +220,16 @@ export function makeMatcher(weights) {
     const limits = about && meta.talk ? meta.talk : meta;
     const list = [];
     // Those its holdings, numbers and periods have a place in; the rest can't be what was asked.
-    const able = ranked.slice(0, 2 * most).filter((x) => x.i >= 0 && (x.p >= 0.004 || most > 6)).flatMap((x) => {
+    const able = ranked.slice(0, 12).filter((x) => x.i >= 0 && x.p >= 0.004).flatMap((x) => {
       // In a conversation the period of the question before may go on, or not: both are looked at.
-      const fits = (before.some((s) => s.kind === 'TIME') && intents[x.i].timed ? [leans, !leans] : [leans]).map((l) => fitSlots(intents[x.i], slots, { before, swapped: x.swap > x.p / 2, leans: l, now: book.now }));
-      return fits.filter((fit, k) => fit && (!k || !fits[0] || written(intents[x.i], fits[0]) !== written(intents[x.i], fit))).map((fit) => ({ ...x, fit }));
-    }).slice(0, most);
+      const either = intents[x.i].timed && before.some((s) => s.kind === 'TIME') && !slots.some((s) => s.kind === 'TIME');
+      // A price or a balance is as of now, unless the question points back.
+      const goesOn = either && !NOW.test(read.text) && (back || said <= 1 || (said <= 3 && intents[x.i].time !== 'day'));
+      const fits = (either ? [goesOn, !goesOn] : [leans]).map((l) => fitSlots(intents[x.i], slots, { before, swapped: x.swap > x.p / 2, leans: l, now: book.now }));
+      return fits.filter((fit, k) => fit && (!k || !fits[0] || written(intents[x.i], fits[0]) !== written(intents[x.i], fit))).map((fit, _, all) => ({ ...x, fit, open: all.length > 1 && goesOn && !back && said > 1 }));
+    }).slice(0, 6);
     const ableShare = able.reduce((sum, x, k) => sum + (able.findIndex((y) => y.i === x.i) === k ? x.p : 0), none);
-    for (const { i, p, other, swap, fit } of able) {
+    for (const { i, p, other, swap, fit, open } of able) {
       const intent = intents[i];
       const strange = turns.filter((w) => !intent.turns.has(w));
       const points = pointsOf(intent, read.text);
@@ -235,9 +237,9 @@ export function makeMatcher(weights) {
       const next = Math.max(...ranked.filter((x) => x.i !== i).map((x) => x.p));
       const x = featuresOf({ p, next, none, other, agree: favourite === i, strange: strange.length, said, carried: fit.carried.length, guessed: read.guessed.length, hard: strange.some((w) => HARD.has(w)), ...points, first: ranked[0].i === i, among: Math.min(p / ableShare, 1) });
       list.push({
-        id: intent.id, p, sure: sureness(x, limits.judge), features: x, question: written(intent, larger ?? fit), shown: shownAs(intent, fit), carried: fit.carried, leans, timed: !!intent.timed,
+        id: intent.id, p, sure: sureness(x, limits.judge), features: x, question: written(intent, larger ?? fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
-        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
           : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
       });
     }

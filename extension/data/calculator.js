@@ -796,11 +796,15 @@ function inTalk(own, after, text, memory, book) {
   const m = matchQuestion(text, quiet, memory);
   const [best] = m?.list ?? [];
   const says = best ? ask(best.question) : null;
-  const agrees = (r) => !!says && r.status !== 'declined' && says.status !== 'declined' && sameAnswer(r, says);
+  const main = (r) => { const [v] = figures(r); return v ? `${v.unit} ${typeof v.v === 'number' ? Math.abs(v.v).toFixed(2) : v.v}` : r.parts[0].headline; };
+  // By the very figure asked for, and not only one somewhere in a list.
+  const agrees = (r) => !!says && r.status !== 'declined' && says.status !== 'declined' && main(r) === main(says);
   // "Thanks", "go on": the last question again is no answer to those.
-  const echo = !!says && says.status !== 'declined' && has(memory.values) && sameAnswer(says, { parts: [{ values: memory.values }] });
+  const echo = !!says && says.status !== 'declined' && says.parts[0].id === memory.intent && has(memory.values) && main(says) === main({ parts: [{ values: memory.values }] });
   const sure = best && !best.no && !echo && best.sure >= limits.sure;
   const whole = own.status === 'answered';
+  // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
+  if (whole && best && !echo && !best.carried.length && agrees(own)) return { ...own, kind: 'own' };
   if (sure) {
     if (whole && agrees(own)) return { ...own, kind: 'own' };
     if (after.status === 'answered' && agrees(after)) return after;
