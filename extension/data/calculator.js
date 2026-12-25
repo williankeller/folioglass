@@ -875,7 +875,7 @@ function inTalk(own, after, last, text, memory, book) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;
     return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
   }
-  const same = whole && agrees(own) && !(leaning && best.sure >= limits.sure); // what was just found not to stand by itself
+  const same = whole && agrees(own) && !(leaning && m.said > 0 && best.sure >= limits.sure); // what was just found not to stand by itself
   if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !(same && sameAnswer(own, after))) return tell(after);
   if (sure && !same) {
     const known = matched(m, own, book, [best.question]);
@@ -884,7 +884,7 @@ function inTalk(own, after, last, text, memory, book) {
   const buttons = (first) => {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
-    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put);
+    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (whole && leaning) put(spelled(plainer(text, own, quiet, ask)));
     return list;
   };
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
