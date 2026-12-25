@@ -27,6 +27,8 @@ export const paysMe = (q) => lows(q, 'COST').every((w) => /^(pay|paid)$/.test(w)
 export const PAYS = /^(pay|paid|pays|paying|paid out|pay out|payout|payouts|gave|give|gives|gave me|paid me|pay me|pays me)$/;
 export const holdingPays = (q) => q.syms.length === 1 && paysMe(q) && (/\bpaid (?:out )?(?:to me )?by\b/i.test(q.text) || q.tokens.some((t, i) => t.tag === 'SYM' && ['COST', 'RECEIVED'].includes(q.tokens[i + 1]?.tag) && PAYS.test(q.tokens[i + 1].low)) || (!/\b(?:i|we|my|to|for)\b/i.test(q.text) && q.tokens.some((t, i) => t.tag === 'COST' && t.low === 'pay' && q.tokens[i + 1]?.tag === 'SYM')));
 export const YES_NO = /^\W*(?:(?:and|so|but|ok) )*(?:am|is|are|did|do|does|has|have|was|were|will)\b/i;
+/** "NVDA average price this month": the market's price, not what you paid. */
+export const marketAverage = (q) => q.syms.length === 1 && lows(q, 'AVGCOST').every((w) => /^(?:average|avg) price$/.test(w)) && lows(q, 'AVGCOST').length > 0 && !/\b(?:i|my|we|our|me|paid|pay|bought|buy|purchase[sd]?|cost)\b/i.test(q.text);
 /** "Total return with dividends": a return, not the dividends. */
 export const withDividends = (q) => /\b(with|including|plus|counting|include)\b[^?]*\b(dividends?|divs?)\b/i.test(q.text) && q.has('GAIN');
 

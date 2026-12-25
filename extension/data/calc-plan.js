@@ -7,7 +7,7 @@ import { KNOWN_ETFS } from './portfolio.js';
 import { dividendCalendar } from './dividends.js';
 import { FUND_FEES, FEES_AS_OF } from './fund-fees.js';
 import { classesOf, insideFund, viaFunds } from './calc-holdings.js';
-import { money, signed, pct, qty, joinAnd, plural, usd, per, num, date, day, DAY_MS, needHome, needWhole, needAllReturns, needDetails, needActivity, costOf, heldOrSay, notHeld, unreadNote, Decline } from './calc-kit.js';
+import { money, signed, pct, qty, joinAnd, plural, usd, per, num, date, day, DAY_MS, needHome, needWhole, needAllReturns, needDetails, needActivity, costOf, heldOrSay, notHeld, unreadNote, Decline, periodText } from './calc-kit.js';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const startOf = (t) => new Date(t).setHours(0, 0, 0, 0);
@@ -326,7 +326,7 @@ function earningsList(q, book) {
   const undated = a.positions.filter((p) => p.kind === 'stock' && !known.some((e) => e.s === p.symbol)).map((p) => p.symbol);
   const notes = ['Companies can move these dates.', ...(undated.length ? [`Robinhood showed no coming date for ${joinAnd(undated)}.`] : [])];
   const all = known.filter((e) => e.date <= to && e.date >= from);
-  const label = t ? `${/^(the|[A-Z])/.test(t.label) ? 'in ' : ''}${t.label}` : '';
+  const label = t ? periodText(t) : '';
   if (!all.length) return { headline: `None of your holdings are expected to report ${label || 'soon'}${undated.length ? `, though Robinhood showed no date for ${joinAnd(undated)}` : ''}.`, values: [num('Reporting', 0)], steps: ['From each holding’s Robinhood page'], notes };
   const rows = all.map((e) => ({ ...e, p: book.held(e.s) }));
   const share = rows.reduce((n, e) => n + e.p.pct, 0);

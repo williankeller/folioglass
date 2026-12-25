@@ -12,14 +12,14 @@ import { yearly, everPaid } from './calc-dividends.js';
 // ---- Yield -------------------------------------------------------------------------------
 
 /** Every holding's yield, only when every holding was read: a partial total would look complete. */
-function allYields(book) {
+export function allYields(book) {
   const a = needHome(book);
   needDetails(book, 'your dividend yields');
   const unread = a.positions.filter((p) => p.kind !== 'crypto' && !book.holdings[p.symbol]).map((p) => p.symbol);
   if (unread.length) throw new Decline('missing', `I haven’t read the dividend yield of ${joinAnd(unread)} yet, so a total would be wrong.`, { need: { details: true } });
   return a.positions.filter((p) => book.holdings[p.symbol]?.dividendYield).map((p) => ({ s: p.symbol, y: book.holdings[p.symbol].dividendYield, value: p.value, v: yearly(book, p.symbol) }));
 }
-const yieldSource = (book) => `Yields from each holding’s Robinhood page, read ${day(book.details.readAt)}`;
+export const yieldSource = (book) => `Yields from each holding’s Robinhood page, read ${day(book.details.readAt)}`;
 
 export function yieldCard(q, book) {
   const d = needDetails(book, 'your dividend yields');
@@ -118,13 +118,13 @@ export function incomeIfSold(q, book) {
 }
 
 /** A held fund or stock's yield today, and its price: { p, y }. */
-function yieldNow(book, s) {
+export function yieldNow(book, s) {
   const p = heldOrSay(book, s);
   if (!p) throw new Decline('not-in-data', `You don’t hold ${s.symbol}, so I don’t have its dividend yield.`);
   if (!needDetails(book, 'your dividend yields').holdings[s.symbol]) throw new Decline('missing', `I haven’t read ${s.symbol}’s dividend yield yet.`, { need: { details: true } });
   return { p, y: book.holdings[s.symbol].dividendYield ?? 0 };
 }
-const HOLDS = 'An estimate: it assumes today’s price and yield hold for a year.';
+export const HOLDS = 'An estimate: it assumes today’s price and yield hold for a year.';
 
 /** "How many shares of SCHD for $100 a month": what it takes, and how much of it you have. */
 export function incomeGoal(q, book) {

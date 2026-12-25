@@ -8,6 +8,7 @@ import {
   ofGroup, groupName, tradeText, saysOf,
 } from './calc-ledger.js';
 import { reachesStart } from './calc-flows.js';
+import { madeOnSym, buysRanked } from './calc-basis.js';
 
 // ---- Trades --------------------------------------------------------------------------------
 
@@ -85,6 +86,14 @@ function beforeRecord(q, book, side, sym, time) {
   };
 }
 
+/** "Best purchase" and "worst trade" are about how it turned out, never its size. Null when the size was asked for. */
+function byResult(q, book, time) {
+  const end = [...lows(q, 'BIGGEST'), ...lows(q, 'SMALLEST')].map((w) => w.match(/\b(best|worst)\b/)?.[1]).find(Boolean);
+  if (!end) return null;
+  if (sideOf(q) === 'buy') return buysRanked({ worst: end === 'worst', sym: q.syms[0]?.symbol, time }, book);
+  throw new Decline('unclear', `Do you mean the ${end === 'best' ? 'biggest' : 'smallest'}, or how it turned out? Ask “which of my purchases did ${end}”, or “how much did I make on everything I sold”.`);
+}
+
 /** Everything bought or sold in a period: amounts, shares, average price, count, or the largest. */
 export function tradesIn(q, book) {
   const side = sideOf(q);
@@ -116,6 +125,8 @@ export function tradesIn(q, book) {
     return { headline: `You ${side === 'sell' ? 'sold' : 'bought'} ${qty(p.shares)} ${sym} ${time.when} at an average of ${money(p.total / p.shares)} a share.`, values: [usd('Average price', p.total / p.shares), num('Shares', p.shares), usd('In all', p.total)], ...base, steps: [...base.steps, `${money(p.total)} ÷ ${qty(p.shares)} shares = ${money(p.total / p.shares)}`] };
   }
   if (q.has('BIGGEST', 'SMALLEST')) {
+    const how = byResult(q, book, time);
+    if (how) return how;
     if (!items.length) return { headline: `You ${said} ${time.when}.`, values: [num('Trades', 0)], ...base };
     const small = q.has('SMALLEST');
     const t = items.reduce((a, b) => ((small ? b.amount < a.amount : b.amount > a.amount) ? b : a));
@@ -181,6 +192,7 @@ export function topTrades(q, book) {
   const sym = q.syms[0]?.symbol;
   const time = q.time ? periodOf(q, book) : onAll(book);
   const small = q.has('SMALLEST');
+  if (/\b(?:best|worst)\b/.test([...lows(q, 'BIGGEST'), ...lows(q, 'SMALLEST')].join(' '))) throw new Decline('unclear', `Do you mean by size, or by how they turned out? Ask for the ${small ? 'smallest' : 'biggest'}, or “which of my purchases did ${small ? 'worst' : 'best'}”.`);
   const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort((a, b) => (small ? a.amount - b.amount : b.amount - a.amount));
   if (!items.length) return { headline: `You made no ${wordFor(side)}${sym ? ` of ${sym}` : ''} ${time.when}.`, values: [num('Trades', 0)], steps: [] };
   const top = items.slice(0, q.nums[0].v);
@@ -322,8 +334,13 @@ export function monthlyBuys(q, book) {
   return { headline: `You put ${money(inside / m.n)} a month into buys on average ${time.when}: ${money(inside)} over ${plural(m.n, 'month')}.`, values: [usd('Per month', inside / m.n), usd('In all', inside)], steps: [...list(items, tradeLine), `${money(inside)} ÷ ${m.n} = ${money(inside / m.n)}`], notes: ['I can only see what you spend on investments here.', ...readNote(book, time)], source: historySource(book) };
 }
 
-/** What you made on something you sold: only when all of it was bought and sold on record. */
+/** What you made on something you sold: exactly when all of it was bought and sold on record, against the average cost at the time otherwise. */
 export function realized(q, book) {
+  const sym = q.syms[0].symbol;
+  try { return exactly(q, book); } catch (e) { if (!(e instanceof Decline) || e.need) throw e; return madeOnSym(sym, book); }
+}
+/** The same only when the lots can't be anything else. */
+function exactly(q, book) {
   const sym = q.syms[0].symbol;
   const time = { from: calendar(book.activitySince ?? 0, 'day')[0], to: book.now, when: 'on record' };
   const items = onRecord(book, time, `your ${sym} trades`).filter((a) => isTrade(null)(a) && a.symbol === sym).sort(newest);
@@ -351,7 +368,7 @@ export function atTheTop(q, book) {
 
 /** "What did I pay for the Tesla I sold": only when every buy is on record and nothing is left. */
 export function costOfSold(q, book) {
-  const r = realized(q, book); // declines when the lots can't be told apart
+  const r = exactly(q, book); // declines when the lots can't be told apart
   const paid = r.values.find((v) => v.label === 'Bought').v;
   return { ...r, headline: `You paid ${money(paid)} for the ${q.syms[0].symbol} you sold.`, values: [usd('Paid', paid), ...r.values.filter((v) => v.label !== 'Bought')] };
 }

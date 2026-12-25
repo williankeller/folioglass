@@ -3,7 +3,7 @@
 
 import { money, qty, joinAnd, day, periodText } from './calc-kit.js';
 import {
-  past, lows, earned, forever, foreverOnly, paysMe, PAYS, holdingPays, YES_NO, withDividends, onAll, periodOf, groupName, FLOWS, incomeWord,
+  past, lows, earned, forever, foreverOnly, paysMe, PAYS, holdingPays, YES_NO, withDividends, onAll, periodOf, groupName, FLOWS, incomeWord, marketAverage,
 } from './calc-ledger.js';
 import { flow, comesIn, makesRegularly, income, moneyIn, inAndOut, depositMonths, ofAmount, netDeposits, lifetimeGain, firstFlow } from './calc-flows.js';
 import {
@@ -48,7 +48,7 @@ const justAdded = (q) => !q.has('SELL', 'TRADE') && !q.syms.length && !q.groups.
 const putIn = (q) => lows(q, 'COST').every((w) => w === 'put in') && !q.syms.length && !q.groups.length && !q.has('HOLDINGS', 'INVESTED');
 
 const TRADES = { id: 'trades-in', need: 'BUY|SELL|TRADE|COST|INVESTED|AVGCOST', may: 'TIME GAIN SYM SHARES HOWMUCH HOLDINGS GROUP TOTAL RECEIVED WHICH ALL COST HAVE WORTH INVESTED EVER SINCEBUY PRICE', uses: 'BUY SELL HOWMANY LIST BIGGEST SMALLEST AVG AVGCOST LAST LOTS CASH', syms: [0, 1], groups: [0, 1], time: past, read: (q, b) => `${{ buy: 'buys', sell: 'sales' }[sideOf(q)] ?? 'trades'}${q.syms[0] ? ` of ${q.syms[0].symbol}` : ''} ${q.time ? periodText(q.time) : onAll(b).when}`, run: tradesIn,
-    if: (q) => !allActivity(q) && (happened(q) || (q.has('AVG', 'AVGCOST') && !!q.time)) && (!!q.time || (q.has('LAST') && spent(q)) || withCash(q) || (q.has('BUY', 'SELL', 'TRADE') && (/\b(i|my|we|our)\b/i.test(q.text) || q.tokens.length <= 2 || NOUNS.test(q.text) || LISTED.test(q.text) || q.has('BIGGEST', 'SMALLEST')))) && (!q.has('CASH') || withCash(q)) && !(proceeds(q) && /\bselling\b/i.test(q.text)) && (!q.has('LOTS') || /\blots\b/i.test(q.text)) && !(q.has('SELL') && q.has('COST') && !/\b(?:spent|spend)\b/i.test(q.text)) && !AT_TOP.test(q.lower) && (!q.has('LAST') || spent(q)) && (!q.has('GAIN') || (earned(q) && q.has('HOWMANY'))) && foreverOnly(q) && !(q.has('BIGGEST') && q.has('SMALLEST')) && (!q.has('AVG', 'AVGCOST') || q.syms.length === 1) && (!q.has('PRICE') || q.syms.length === 1)
+    if: (q) => !allActivity(q) && !(q.time && marketAverage(q)) && (happened(q) || (q.has('AVG', 'AVGCOST') && !!q.time)) && (!!q.time || (q.has('LAST') && spent(q)) || withCash(q) || (q.has('BUY', 'SELL', 'TRADE') && (/\b(i|my|we|our)\b/i.test(q.text) || q.tokens.length <= 2 || NOUNS.test(q.text) || LISTED.test(q.text) || q.has('BIGGEST', 'SMALLEST')))) && (!q.has('CASH') || withCash(q)) && !(proceeds(q) && /\bselling\b/i.test(q.text)) && (!q.has('LOTS') || /\blots\b/i.test(q.text)) && !(q.has('SELL') && q.has('COST') && !/\b(?:spent|spend)\b/i.test(q.text)) && !AT_TOP.test(q.lower) && (!q.has('LAST') || spent(q)) && (!q.has('GAIN') || (earned(q) && q.has('HOWMANY'))) && foreverOnly(q) && !(q.has('BIGGEST') && q.has('SMALLEST')) && (!q.has('AVG', 'AVGCOST') || q.syms.length === 1) && (!q.has('PRICE') || q.syms.length === 1)
       && ((q.has('BUY', 'SELL', 'TRADE') && !justAdded(q)) || withCash(q) || q.has('AVGCOST') || (lows(q, 'COST').some((w) => SPENT.test(w)) && q.has('SYM', 'GROUP', 'HOLDINGS') && /\b(i|we)\b/i.test(q.text)) || spent(q) || (q.has('INVESTED') && !q.has('COST') && (q.has('HOWMUCH') || (q.has('TOTAL') && !!q.time && /\bi\b/.test(q.lower))))) };
 export const INCOME = [
   { id: 'dividend-status', need: 'DIVIDEND|RECEIVED|COST', may: 'SYM DIVIDEND RECEIVED COST HAVE ALL HOLDINGS', syms: [0, 1], rank: 8, read: (q) => `whether ${q.syms[0] ? `${q.syms[0].symbol}’s` : 'your'} dividend has come`, run: dividendStatus,

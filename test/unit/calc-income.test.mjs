@@ -195,8 +195,8 @@ test('transactions are everything, trades are buys and sells', () => {
 test('a first buy or a realized gain needs both ends on record', () => {
   // 20 AAA held, 10 bought on record.
   declines(['when did I first buy AAA', 'when was my first trade'], book, /older than I can see/);
-  declines(['how much did I make on the ZIP I sold'], book, /which lots/);
-  answers([['how much did I make on the QRS I sold', 60]]); // 360 - 300
+  // 5 of 15 ZIP sold: which ones isn't known, so it is measured with the $25 average cost, and says so. 150 - 125.
+  answers([['how much did I make on the ZIP I sold', [25, 150, 125], /against your average cost at the time/], ['how much did I make on the QRS I sold', 60]]); // 360 - 300
 });
 
 test('an old read of History is not an empty period', () => {

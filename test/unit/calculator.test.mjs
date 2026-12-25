@@ -101,11 +101,12 @@ test('a second part is about what the first one was about', () => {
   parts('two more shares of VOO, what’s my average', [467.2]); // (24 x 455.10 + 2 x 612.40) / 26
   parts('5 shares of nvda, what’s that worth', [932.5]);
   // What a sale made isn't what everything you hold made.
-  for (const q of ['what did i sell last month and did i make money', 'what did i buy last month and how much am i up', 'when did i sell disney and did i make money']) {
+  for (const q of ['what did i sell last month and did i make money', 'what did i buy last month and how much am i up']) {
     const r = calculate(q, book);
     assert.equal(r.status, 'partial', q);
     assert.ok(!/16,682/.test(say(r)), say(r));
   }
+  assert.match(say(calculate('when did i sell disney and did i make money', book)), /You lost \$116\.85/); // 3 x (109.25 - 148.20), on the average cost
 });
 
 test('a period older than the snapshots: why, and the part that was saved', () => {
