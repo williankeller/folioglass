@@ -17,7 +17,7 @@ const every = (q, tag, re) => lows(q, tag).every((w) => re.test(w));
 
 /** "Doing well", "going up", "up or down": a direction with no period, so today and since you bought both count. */
 const DOING = /^(doing|doing [a-z]+|perform|performing|performing [a-z]+|performance|up|down|up or down|gone up or down|go up or down|goes up or down|went up or down|gain or loss|in the green|in the red|gone up|gone down|red|negative)$/;
-const MOVING = /^(going up|goes up|go up|went up|rising|rise|rises|rose|risen|increasing|increase|increased|increases|climbing|growing|falling|fall|fell|dropping|drop|dropped|declining|decline|declined|decreasing|decrease|decreased|sinking|slipping|sliding|goes down|go down|went down|dip|dipped|jump|jumped)$/;
+const MOVING = /^(going up|goes up|go up|went up|rising|rise|rises|rose|risen|increasing|increase|increased|increases|climbing|growing|falling|fall|fell|dropping|drop|dropped|declining|decline|declined|decreasing|decrease|decreased|sinking|slipping|sliding|goes down|go down|went down|dip|dipped|jump|jumped|tanking|crashing|bleeding|cratering|nosediving|getting [a-z]+|mooning|ripping|pumping|flying|soaring|popping off|taking off)$/;
 /** Your own result ("how much am I up on NVDA") is since you bought; calc-returns.js answers it. */
 const about = (q) => !/\b(i|we|me|us)\b/.test(q.lower);
 

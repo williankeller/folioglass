@@ -35,7 +35,7 @@ export function isAside(piece) {
     const owner = w.match(/^([a-z]+)'s$/)?.[1];
     if (owner && PEOPLE.has(owner)) { if (!PURPOSES.has(ws[i + 1] ?? '')) return false; kind = true; continue; }
     if (PEOPLE.has(w) || PURPOSES.has(w) || FEELINGS.has(w)) { kind = true; continue; }
-    if (/^(?:fund|expenses|costs|savings)$/.test(w) && PURPOSES.has(ws[i - 1] ?? '')) continue;
+    if (/^(?:fund|expenses|costs|savings|purposes|reasons|planning)$/.test(w) && PURPOSES.has(ws[i - 1] ?? '')) continue;
     if (w === 'down' && ws[i + 1] === 'payment') { kind = true; continue; }
     if (w === 'payment' && ws[i - 1] === 'down') continue;
     if (w === 'rainy' && ws[i + 1] === 'day') { kind = true; continue; }

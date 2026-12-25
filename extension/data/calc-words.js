@@ -229,6 +229,9 @@ export const MORE_CONCEPTS = [
   ['NASDAQ', 'nasdaq|the nasdaq|nasdaq 100|the nasdaq 100|nasdaq-100|nasdaq index'],
   ['MULT', 'how many x|what x|what multiple|multiple|multiple on cost|how many times my money|how many times my cost|how many x my cost|how many x my money'],
   ['WAY', 'how close|percent of the way to|percentage of the way to|percent of the way|% of the way to|how close to|of the way to|of the way|halfway to|halfway|half way to|half way|how far along'],
+  ['THROUGH', 'including through|including what is in|including the ones in|including inside|even through|including in'],
+  ['FALL', 'tanking|crashing|bleeding|cratering|getting crushed|getting killed|getting hammered|getting destroyed|getting smoked|nosediving'],
+  ['RISE', 'mooning|ripping|pumping|flying|soaring|popping off|taking off'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 

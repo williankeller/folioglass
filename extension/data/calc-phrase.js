@@ -151,6 +151,27 @@ const EVERYDAY = [
   // ---- What you paid and what it is now ----
   [/\b(and|vs\.?|versus) (?:what(?:'s| is)|how much is) (?:it|that)(?: at| worth)?(?: right)? now(?=\s*[?.!]*$)/i, '$1 what is it worth'],
   [/\bwhat its worth\b/gi, "what it's worth"],
+  // ---- The account, in a few words ----
+  [/^\W*(?:(?:so )?where (?:do i stand|am i at|are things at|do things stand|does my (?:portfolio|account|money) stand)|(?:how|hows|how's) (?:things|everything)(?: is| are)? (?:look|looking|going|doing)?|(?:what's|whats|what is) (?:my|the) (?:situation|overall picture|big picture|financial picture))(?: with my (?:money|portfolio|account|investments))?(?: overall| right now)?\s*[?.!]*$/i, 'my portfolio summary'],
+  [/^\W*(?:(?:a|an|the|my|quick|short|brief|full|simple) )*(?:version|picture|snapshot|gist|tl;?dr|lowdown|skinny|recap|breakdown and summary|big picture|health check|check[- ]?up|look) (?:of|on|at|for) (?:my|the) (?:whole )?(?:portfolio|account|money|investments|holdings)\s*[?.!]*$/i, 'my portfolio summary'],
+  [/\b(?:what's|whats|what is|how bad is|how's|hows) the (?:damage|carnage|bleeding)\b/i, 'how much am i down'],
+  [/\b(?:did|have|has|are|is|was) ((?:my )?[a-z.&' ]+?) (?:have|had|having) (?:an? )?(?:good|bad|rough|great|nice|decent|terrible|solid|tough|ok|okay)(?: or (?:good|bad))? (day|week|month|year)(?: today)?(?=\s*[?.!]*$)/i, (_, x, u) => `how did ${x} do ${u.toLowerCase() === 'day' ? 'today' : `this ${u}`}`],
+  [/\b(?:who|what)(?:'s|s| is| are)? (?:carrying|holding up|propping up|doing (?:all )?the heavy lifting (?:in|for)|pulling (?:its|their) weight in) (?:my |the )?(?:portfolio|port|account)\b/i, 'what made me the most'],
+  // ---- How a holding has worked out ----
+  [/\b(?:how )?(?:has|have|did|is) ((?:my )?[a-z.&']+(?: stock| shares)?) (?:been (?:good|bad|kind|worth it)(?: (?:to|for) (?:me|us))?|(?:treat|treated|treating|been treating) (?:me|us)(?: well| right| good| ok| okay| badly)?|(?:work|worked|working|pan|panned|panning) out(?: (?:for|okay|ok|well) ?(?:me)?)?|pa(?:y|id|ying) off(?: for me)?)(?=\s*[?.!]*$)/i, 'how much am i up on $1'],
+  [/\bhow much (?:did|does|has|have) (.+?) (?:add(?:ed)?|contributed?|bring|brought) to my (?:total |overall |all time )?(gains?|profits?|returns?)(?=\s*[?.!]*$)/i, 'how much of my $2 is from $1'],
+  [/[- ](percent|percentage|%)[- ]?wise\b/gi, ' in percent'], [/[- ](?:dollar|dollars|money)[- ]?wise\b/gi, ' in dollars'],
+  [/(?<!\b(?:the|mr|ms|dark|light) )\bgreen\b(?! (?:days?|energy|etf|fund|stock|candles?|thumb|card))/gi, 'in the green'],
+  [/^\W*(?:what(?:'s|s| is| are)?|who(?:'s| is)) (?:all )?(?:in the (green|red)|(red|down|losing|losing money))(?=(?: today| yesterday| this (?:week|month)| right now| rn)?\s*[?.!]*$)/i, (_, a) => `which of my holdings are ${a?.toLowerCase() === 'green' ? 'up' : 'down'}`],
+  [/\bmy (?:own )?(?:stock )?picks\b/gi, 'my stocks'],
+  [/\b(?:my )?(stocks|etfs|crypto|funds) only,? (?:no|not|without) (?:my )?(?:stocks|etfs|crypto|cash|funds)(?: or (?:stocks|etfs|crypto|cash))?[, ]+(?:what(?:'s| is)|whats|how much is) (?:the |my )?(?:total|value|balance)\b/i, (_, g) => `how much are my ${/^stocks$/i.test(g) ? 'individual stocks' : g} worth`],
+  // ---- Toward a goal the question gives: arithmetic, not advice ----
+  [/\b(how (?:much|many)\b.*?) should i (sell|buy|trim|add|cut)\b(?=.* to (?:get|reach|hit|be|bring|match|meet|stay)\b.*(?:\d ?%|\d percent|\btargets?\b))/i, '$1 do i need to $2'],
+  [/\bhow many (?=(?:etfs|stocks|crypto|funds) do i need to (?:buy|sell) to (?:hit|reach|meet|get))/i, 'how much '],
+  [/\bhow much (?:more )?(?:do i need to|should i|do i have to|would i need to) (?:put|add|invest)(?: more)?(?: money)? (?:in|into|to) (?:my )?(etfs|stocks|crypto|funds) to (?=(?:hit|reach|meet|match|get to|be at|be on|get back to) (?:my )?(?:target|goal))/i, 'how much $1 do i need to buy to '],
+  [/\b(rebalanc)(?:e|ing) (?:numbers|plan|trades|amounts|math|moves|figures|calculation)\b/gi, '$1e'],
+  [/\bwash sales? (?:problems?|issues?|trouble|violations?)\b/gi, 'wash sales'],
+  [/\b(diversified|concentrated|spread out) enough\b/gi, '$1'],
   // ---- Put another way ----
   [/^\W*(?:retrieve|search(?: for| through)?|fetch|find|look for|i want to search(?: for| through)?|let me search(?: for)?) (?=(?:me )?(?:my|the|all)\b)/i, ''],
   [/\bwhat (?:has|have) (my (?:income|dividends?|returns?|gains?|spending)) been like\b/i, 'how much is $1'],

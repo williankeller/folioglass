@@ -68,6 +68,13 @@ function tries(part, text, q) {
   return out;
 }
 
+/** The plainest way to ask for what a calculation answers, used when it gives the very same answer. */
+const PLAINEST = {
+  summary: () => 'how is my account doing', 'account-value': () => 'how much is my account worth', cash: () => 'how much cash do i have', list: (q) => (q.groups.length ? null : 'what do i own'), mix: () => 'what is my allocation',
+  holding: (q) => `how much ${q.syms[0].symbol} do i have`, 'just-the-name': (q) => `how much is ${q.syms[0].symbol}`, 'holding-return': (q) => (q.syms.length === 1 ? `how much am i up on ${q.syms[0].symbol}` : null), 'total-return': (q) => (q.groups.length || q.syms.length ? null : 'how much am i up'),
+  doing: (q) => (q.syms.length === 1 ? `how is ${q.syms[0].symbol} doing` : null), today: (q) => (q.syms.length === 1 ? `how much is ${q.syms[0].symbol} up today` : q.groups.length ? null : 'how much am i up today'), 'target-gap': () => 'how far am i from my targets', group: (q) => `how much do i have in ${q.groups[0]}`,
+};
+
 /**
  * part: a declined part. text: the question in plain words. ask(q): calculate()
  * without suggestions, with nothing remembered. maybe: a shorter question that
@@ -80,9 +87,13 @@ export function suggestionsFor(part, text, book, ask, maybe = null) {
   const seen = new Set();
   for (const t of [...(maybe ? [maybe] : []), ...tries(part, text, q)]) {
     if (!t || t.toLowerCase() === text.toLowerCase()) continue;
-    const said = written(t, readQuestion(t, book));
+    const about = readQuestion(t, book);
+    let said = written(t, about);
     const r = ask(said);
-    if (r.status !== 'answered' || seen.has(said)) continue;
+    if (r.status !== 'answered') continue;
+    const plainer = r.parts.length === 1 && PLAINEST[r.parts[0].id]?.(about);
+    if (plainer) { const [w, same] = [written(plainer, readQuestion(plainer, book)), ask(plainer)]; if (same.parts.length === 1 && same.parts[0].headline === r.parts[0].headline) said = w; }
+    if (seen.has(said)) continue;
     seen.add(said); out.push(said);
     if (out.length === 3) break;
   }
