@@ -38,6 +38,7 @@ import { asksFor, misses, repaired } from './calc-guard.js';
 import { isMeant, notOurs, SAYS, wants } from './calc-refuse.js';
 import { because } from './calc-reason.js';
 import { changed } from './calc-altered.js';
+import { slotsOf } from './reader-slots.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
@@ -643,7 +644,8 @@ function looked(question, book, memory, buttons) {
   const last = (x, before) => saysSo(withLimit(guarded(bothParts(x, text, before, book), text, before, book), asked), text, book);
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
-  const r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
+  let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
+  r = unrepeated(r, text, asked, book, () => (!memory || standsAlone(text, memory, quietly(book)) || !/^\W*(?:so far|this|last|and|on|in|worth)\b/i.test(text) ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (!talkDoubtsOf()?.tell) for (const k of ['signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
@@ -716,7 +718,10 @@ function lookedAtTwice(r, text, book) {
   if (whole) return whole;
   // Only worth asking when the other reading can be worked out.
   if (other.status === 'declined' && !other.need) return r;
-  const questions = [...new Set([best.question, spelled(plainer(text, r, quiet, ask))])];
+  // The rules' reading in plain words; never the question back as it was asked.
+  const mine = spelled(plainer(text, r, quiet, ask));
+  const known = repeats(mine, text, quiet) ? m.list.slice(0, 12).find((x) => sameAnswer(r, ask(x.question)))?.question ?? null : mine;
+  const questions = [...new Set([best.question, known].filter(Boolean))];
   return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', TWO_WAYS), suggestions: questions, offered: true }], suggestions: questions, offered: true, twice: true, question: r.question, need: null, memory: null, leans: true };
 }
 
@@ -833,6 +838,21 @@ function altered(after, last, text, memory, book) {
 const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:and|or|in|by|with|without|minus|plus|now|just|only|since|of|half of|more than|less than|same|i mean|what about|how about|everything except|instead)\b/i;
 /** 1 for the best, the highest, the most; -1 for the worst, the lowest, the least; 0 for neither, or both. */
 const sideOf = (text) => { const up = /\b(?:best|highest|top|biggest|winners?|gained the most)\b/i.test(text ?? ''); const down = /\b(?:worst|lowest|smallest|losers?|lost me the most|least)\b/i.test(text ?? ''); return up === down ? 0 : up ? 1 : -1; };
+/** Whether a plain question is the one that was asked, word for word but for capitals, stops and names. */
+function repeats(q, text, book) {
+  const of = (t) => { const x = slotsOf(t.replace(/[’‘]/g, "'"), book); return `${x.text.replace(/[^a-z0-9{}%$ ]+/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase()} | ${x.slots.map((s) => s.value).join(' ')}`; };
+  return of(q) === of(text);
+}
+/** A button that only asks the same again is no help. Where the rules can answer that question it is answered, with what else it may be as buttons. */
+function unrepeated(r, text, asked, book, alone) {
+  if (r.status !== 'declined' || !r.suggestions?.length) return r;
+  const quiet = quietly(book);
+  const list = r.suggestions.filter((q) => !repeats(q, text, quiet) && !repeats(q, asked, quiet));
+  if (list.length === r.suggestions.length) return r;
+  const x = alone();
+  if (x?.status === 'answered') return list.length ? { ...x, suggestions: list, parts: x.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })) } : x;
+  return { ...r, suggestions: list, ...(r.offered ? { offered: list.length > 0 } : {}), parts: r.parts.map((p) => { if (!p.suggestions) return p; const { suggestions, offered, ...rest } = p; return list.length ? { ...p, suggestions: list } : { ...rest, ...(rest.reason === WHY_OFFERED ? { reason: LEANS } : {}) }; }) };
+}
 /** What tells a question of its own from one that goes on from the last. */
 function ownSigns({ text, m, best, agrees, other, alone, own, says, after, unsure, echo }) {
   const odds = (p) => Math.log(Math.max(p, 0.005) / Math.max(1 - p, 0.005));
@@ -896,15 +916,18 @@ function inTalk(own, after, last, text, memory, book) {
     const known = matched(m, own, book, [best.question]);
     if (known) { const r = last(known, memory); return tell(r.guard ? r : { ...r, kind: 'matched' }); }
   }
+  // What it asks by itself, in plain words and not in its own again.
+  const mine = () => { const q = spelled(plainer(text, own, quiet, ask)); return repeats(q, text, quiet) ? [...(m?.list ?? []), ...(matchQuestion(text, quiet)?.list ?? [])].find((x) => sameAnswer(own, ask(x.question)))?.question ?? null : q; };
   const buttons = (first) => {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
-    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (whole && leaning) put(spelled(plainer(text, own, quiet, ask)));
+    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (whole && leaning) put(mine());
+    for (let i = list.length; i--;) if (repeats(list[i], text, quiet)) list.splice(i, 1);
     return list;
   };
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
   if (own.status === 'declined' && (own.suggestions?.length || !['unclear', 'unknown-words'].includes(own.parts[0].code)) && !leaning && !best?.carried.length) return tell(own);
-  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
+  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? tell(after) : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
   return tell({ status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
 }

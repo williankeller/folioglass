@@ -15,12 +15,16 @@ import { makeAccount } from '../../test/fixtures/ask-account.mjs';
 import { dice, blur } from './noise.mjs';
 import { valuesFor, filled } from './fill.mjs';
 import { cuesOf } from './opposites.mjs';
+import { sessionsOf } from './sessions.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const here = new URL('.', import.meta.url).pathname;
 const [data, base, out] = ['data', 'base', 'out'].map((n) => arg(n) ?? (() => { throw new Error(`--${n} is needed`); })());
 const hold = new Set((arg('hold', '') || '').split(',').filter(Boolean));
 const copies = Number(arg('copies', 3));
+// Real questions count for more than those written from the list: more noisy copies of each, and fewer of the others.
+const real = Number(arg('real', 8));
+const listed = arg('listed', '1');
 const COMMON = Number(arg('words', 5000));
 const [fold, folds] = (arg('fold', '0/1')).split('/').map(Number);
 const GRAMS = 16384;
@@ -81,6 +85,7 @@ const lines = [];
 const wrong = {};
 for (const f of existsSync(data) ? readdirSync(data).filter((x) => x.endsWith('.jsonl')).sort() : []) {
   const who = basename(f, '.jsonl');
+  if (listed === '0' && who !== 'none' && who !== 'new') continue; // to see what the wordings written from the list add
   let n = 0;
   for (const l of readFileSync(join(data, f), 'utf8').split('\n')) {
     if (!l.trim()) continue;
@@ -110,7 +115,7 @@ for (const [i, by] of Object.entries(loose)) intents[i].said = [...new Set([...i
 const talks = [];
 const folder = join(data, 'talk');
 const lost = { 'has no plain question': 0, 'says something of its own': 0, 'can be answered after all': 0 };
-for (const f of existsSync(folder) ? readdirSync(folder).filter((x) => x.endsWith('.jsonl')).sort() : []) {
+for (const f of listed !== '0' && existsSync(folder) ? readdirSync(folder).filter((x) => x.endsWith('.jsonl')).sort() : []) {
   const who = `talk-${basename(f, '.jsonl')}`;
   for (const l of readFileSync(join(folder, f), 'utf8').split('\n').filter(Boolean)) {
     const { turns } = JSON.parse(l);
@@ -226,6 +231,39 @@ if (others.length) {
   }
 }
 
+// Whole sessions of people who asked first and were labelled afterwards. A question of its own is
+// read alone and after the one before it; a follow-up only after it. `missing` ones teach nothing.
+const nature = join(data, 'natural');
+const natural = { rows: 0, held: 0, misfits: 0 };
+for (const f of real && existsSync(nature) ? readdirSync(nature).filter((x) => x.endsWith('.jsonl')).sort() : []) {
+  const who = `natural-${basename(f, '.jsonl')}`;
+  if (hold.has(who)) { natural.held++; continue; } // scored as whole sessions, by natural.mjs
+  for (const turns of sessionsOf(join(nature, f))) {
+    let past = null;
+    for (const t of turns) {
+      const i = t.i === 'none' ? -1 : number.get(t.i);
+      const about = past; if (t.plain.length) [past] = t.plain;
+      if (t.i === 'missing' || i === undefined || (i >= 0 && !t.plain.length)) continue;
+      const want = i < 0 ? null : slotsOf(t.plain[0], book, isWord).slots.map((s) => `${s.kind}:${s.value}`);
+      for (const before of t.kind === 'follow' ? [about].filter(Boolean) : [null, about].slice(0, about ? 2 : 1)) {
+        for (let k = 0; k < (before && t.kind !== 'follow' ? Math.ceil(real / 3) : real); k++) {
+          const text = k ? blur(t.q, d) : t.q;
+          const got = slotsOf(text, book, isWord);
+          if (!got.text || got.blocked) continue;
+          const both = before ? inOne(slotsOf(before, book, isWord), got) : { text: got.text, about: '', slots: got.slots, before: [] };
+          let swapped = false;
+          if (i >= 0) {
+            const ok = (swap) => [true, false].some((leans) => { const fit = fitSlots(intents[i], both.slots, { before: both.before, swapped: swap, leans, now: NOW }); return fit && Object.values(fit.fill).every((s) => want.includes(`${s.kind}:${s.value}`)) && written(intents[i], fit) === t.plain[0]; });
+            if (!ok(false)) { if (ok(true)) swapped = true; else if (k) continue; else natural.misfits++; }
+          }
+          rows.train.push({ text, read: both.text, past: both.about, about: before ?? '', slots: got.slots, i, swapped, fits: true, who, f: true, place: {} });
+          natural.rows++;
+        }
+      }
+    }
+  }
+}
+
 const swaps = {};
 for (const r of rows.train) if (r.swapped) swaps[r.i] = (swaps[r.i] ?? 0) + 1;
 const classes = [[-1, 0]];
@@ -275,6 +313,7 @@ writeFileSync(join(out, 'missed.txt'), slotsRight.missed.join('\n'));
 console.log(`${intents.length} plain questions, ${classes.length} classes, ${vocab.length} word pieces`);
 console.log(`${lines.length} wordings: ${rows.train.length} rows to train on, ${rows.held.length} held out (${[...hold].join(', ') || 'none'})`);
 if (talks.length) console.log(`${talks.length} follow-ups in conversations, ${misfits} of them without a place for everything; left out:`, lost);
+console.log('Natural sessions:', natural);
 console.log(`Slots read right in ${slotsRight.right} of ${slotsRight.n} wordings as written; the rest are in missed.txt`);
 if (Object.keys(wrong).length) console.log('Skipped lines:', wrong);
 if (trouble.length) console.log(`${trouble.length} plain questions to look at:\n  ${trouble.join('\n  ')}`);

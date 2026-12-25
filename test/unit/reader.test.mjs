@@ -145,8 +145,8 @@ test('a second look: what the rules answered is only offered when something else
   says('How much is my NVDA worth?', 0.99);
   const r = calculate(q, book);
   assert.equal(r.status, 'declined');
-  assert.equal(r.suggestions.length, 2);
-  assert.equal(calculate(r.suggestions[1], book, r.memory).status, 'answered', 'a tapped one is answered');
+  assert.deepEqual(r.suggestions, ['How much is my NVDA worth?'], 'never the question itself');
+  assert.equal(calculate(r.suggestions[0], book, r.memory).status, 'answered', 'a tapped one is answered');
   says('How much is my NVDA worth?', 0.9);
   assert.equal(calculate(q, book).status, 'answered', 'not sure enough');
   says('What percent of my account is cash?', 0.99);

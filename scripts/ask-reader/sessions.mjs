@@ -10,8 +10,9 @@ import { openWeights } from '../../extension/data/reader-net.js';
 import { book, bytesOf } from './runs.mjs';
 
 const here = new URL('.', import.meta.url).pathname;
-// As the weights hold them: with what each question says without a place for it ("today").
-const intents = new Map(openWeights(bytesOf(process.env.READER ?? `${here}../../extension/data/reader.bin`)).meta.intents.map((x) => [x.id, x]));
+// With what each question says without a place for it ("today", "the 30 day rule"), as the shipped weights hold that.
+const shipped = new Map(openWeights(bytesOf(`${here}../../extension/data/reader.bin`)).meta.intents.map((x) => [x.id, x]));
+const intents = new Map(JSON.parse(readFileSync(`${here}intents.json`, 'utf8')).map((x) => [x.id, { ...x, timed: x.with?.TIME ?? null, today: /\btoday\b/.test(x.canonical), said: shipped.get(x.id)?.said ?? [] }]));
 const ORDERS = /\b(?:open|pending) orders?\b|\bstop[ -]?loss\b|\blimit orders?\b|\b(?:last )?(?:updated|refreshed)\b|\bhow (?:old|fresh|recent) (?:is|are) (?:this|these|the)\b/i;
 
 const known = new Map();
