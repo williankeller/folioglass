@@ -10,6 +10,7 @@
 
 import { readQuestion } from './calc-read.js';
 import { ABOUT_IT, LEAD, REFS, RIGHTED, TOPIC_OF, byId, modelOf, say, slotsOf } from './calc-frame.js';
+import { moreKind } from './calc-kinds.js';
 
 /**
  * The kinds that are answered. Each had 25 or more uses in practice conversations
@@ -171,12 +172,16 @@ const ASK = 'I’d rather check than guess what that goes on from.';
  */
 export function decide(text, r, before, book, ask) {
   const now = r.how?.text ?? null;
+  // A sum on the last answer's own figure (calc-last.js).
+  if (r.how?.via === 'last') return { answer: true, kind: 'last' };
   if (r.how?.via === 'scene') return RELIABLE.scene && r.how.clear ? { answer: true, kind: 'scene' } : offer(now, 'scene-other');
   if (!before) return { answer: true, kind: 'first' };
   if (now) {
     const kind = kindOf(text, now, before, book, { id: r.parts[0]?.id ?? null, shape: r.how.shape });
     if (kind === 'swap' && !sameFigure(r, before, book)) return offer(now, 'other');
-    return kind in RELIABLE ? { answer: true, kind } : offer(now, kind);
+    if (kind in RELIABLE) return { answer: true, kind };
+    const more = moreKind(text, now, before, book, { id: r.parts[0]?.id ?? null, shape: r.how.shape ?? null, ask });
+    return more ? { answer: true, kind: more } : offer(now, kind);
   }
   // "What's its dividend yield": the reader put the holding in by itself.
   const it = before.sym && pointers(text).length === 1 ? text.replace(POINTER, (w) => (/^its$/i.test(w) ? `${before.sym}'s` : before.sym)) : null;

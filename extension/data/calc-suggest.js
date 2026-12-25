@@ -7,7 +7,22 @@
 import { readQuestion } from './calc-read.js';
 
 /** Words that aren't known, but turn a question around: taking one out would ask the opposite. */
-const TURNS = /^(?:since|unless|without|hardly|barely|neither|nor|nobody|nothing|lack|instead|before|after|until|otherwise|excluding|avoid|stop|prevent|opposite|versus|only|just)$/i;
+const TURNS = /^(?:since|unless|without|hardly|barely|neither|nor|nobody|nothing|lack|instead|before|after|until|till|otherwise|excluding|excludes?|excepting|including|includes?|included|incl|besides|beside|avoid|stop|prevent|opposite|versus|only|just|solely|merely|part|portion|piece|half|open|pending|unfilled|limit|both|either|other|others|rest|more|less|than|like|same|similar|between|among|during|while|when|whenever|if|when|might|may|must|wrong|missing|missed|undo|reverse|cancel|cancell?ed|commission|oldest|newest|earliest|best|worst|disappointment|average|per|each|every|plus|minus|times|divided|multiplied|added|removed|against|moon|toward|within|outside|inside)$/i;
+/** Words that say nothing about what is asked, wherever they stand: a question is the same without them. */
+const IDLE = new Set(`nonsense crap bloody freaking frickin damn darn stupid silly dumb crazy insane weird beloved precious dear honey sir maam madam folks guys pal mate buddy cheers regards hopefully apparently supposedly obviously simply quite
+  honestly basically literally kinda sorta somewhat anyhow anyway anyways btw maybe perhaps probably whatsoever regarding concerning kindly thanks thx ty ur
+  something somehow somewhere again alright okay tho tbh ngl haha pls plz plse pleas curiosity darling lovely gosh gee oops oh ah er erm fella dude bruh yall y'all exactly precisely approx ish`.split(/\s+/));
+/** Whether the unknown words of a question can be left out of it for certain. */
+export const idle = (words) => words.length > 0 && words.length <= 4 && words.every((w) => IDLE.has(w.toLowerCase()));
+/** The question without some of its words, or null when that leaves no sentence, or would change what is asked. */
+export function cutOut(text, words) {
+  if (!words.length || words.some((w) => TURNS.test(w))) return null;
+  // "How much is lol worth", "the biggest disappointment", "invested in actions": what is asked about, not a word on the side.
+  if (words.some((w) => new RegExp(`\\b(?:is|are|was|were|does|did|of|in|on|at|for|from|with|by|to|which|biggest|largest|best|worst|top|most|least|smallest|highest|lowest)(?: (?:the|my|a|an|all))* ${esc(w)}(?=\\W*$|[?.!,]| (?:is|are|was|were|worth|cost|price|doing|do|does|did|up|down|pay|paid|and|or|vs|than|today|this|last|now)\\b)`, 'i').test(text))) return null;
+  const t = without(text, words);
+  return t && t.toLowerCase() !== text.toLowerCase() && reads(t) ? t : null;
+}
+
 const NOTHING = new Set(['TIME', 'IT', 'POINTER', 'HOWMUCH', 'HOWMANY', 'WHICH', 'WHEN', 'HOWTO', 'UNKNOWN', 'UNCLEAR', 'ALL', 'IF', 'NUM', 'WHERE', 'TOTAL']);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -41,7 +56,13 @@ function tries(part, text, q) {
   if (part.code === 'unknown-words' || q.unknown.length) {
     const words = [...new Set(q.unknown)];
     const known = q.tokens.filter((t) => !NOTHING.has(t.tag) && t.tag !== 'NOT');
-    if (words.length <= 2 && known.length >= 1 && known.length + 1 >= words.length && !words.some((w) => TURNS.test(w)) && !q.has('NOT', 'EXCEPT', 'SHOULD', 'HOWTO')) { const t = without(text, words); if (reads(t) || known.every((x) => x.tag === 'SYM')) out.push(t); }
+    // A word that isn't known could be the very thing that is asked. When it isn't
+    // one that says nothing, the shorter question has to be one of the plainest there are.
+    if (known.length >= 1 && known.length + 1 >= words.length && !q.has('NOT', 'EXCEPT', 'SHOULD', 'HOWTO')) {
+      const t = cutOut(text, words);
+      if (t && idle(words)) out.push(t);
+      else if (t && words.length <= 2) out.push({ t, plainest: true });
+    }
     return out;
   }
   // "Buy TSLA with 200": dollars or shares.
@@ -89,14 +110,15 @@ export function suggestionsFor(part, text, book, ask, maybe = null) {
   const q = readQuestion(text, book);
   const out = [];
   const seen = new Set();
-  for (const t of [...(maybe ? [maybe] : []), ...tries(part, text, q)]) {
+  for (const x of [...(maybe ? [maybe] : []), ...tries(part, text, q)]) {
+    const t = x?.t ?? x;
     if (!t || t.toLowerCase() === text.toLowerCase()) continue;
     const about = readQuestion(t, book);
     let said = written(t, about);
     const r = ask(said);
     if (r.status !== 'answered') continue;
     const plainer = r.parts.length === 1 && PLAINEST[r.parts[0].id]?.(about);
-    if (plainer) { const [w, same] = [written(plainer, readQuestion(plainer, book)), ask(plainer)]; if (same.parts.length === 1 && same.parts[0].headline === r.parts[0].headline) said = w; }
+    if (plainer) { const [w, same] = [written(plainer, readQuestion(plainer, book)), ask(plainer)]; if (same.parts.length === 1 && same.parts[0].headline === r.parts[0].headline) said = w; else if (x.plainest) continue; } else if (x.plainest) continue;
     if (seen.has(said)) continue;
     seen.add(said); out.push(said);
     if (out.length === 3) break;
