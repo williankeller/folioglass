@@ -200,8 +200,8 @@ export function loadReader(read) {
   loading ??= read().then((buffer) => { matcher = makeMatcher(openWeights(buffer)); return true; }).catch(() => { loading = null; return false; });
   return loading;
 }
-/** Forgets the weights: for tests of what happens without them. */
-export const unloadReader = () => { matcher = null; loading = null; };
+/** Puts one matcher in place, or none: for tests and evaluate.mjs. */
+export const useMatcher = (m = null) => { matcher = m; loading = null; };
 
 /**
  * The plain question a wording stands for: { status: 'sure' | 'maybe' | 'none',

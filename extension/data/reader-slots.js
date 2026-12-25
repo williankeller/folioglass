@@ -74,7 +74,7 @@ export function dated(text, now) {
       const at = new Date(year, m, d).getTime();
       return at >= now && at - now < 100 * 86400e3 ? `by ${write(at)}` : whole;
     })
-    .replace(/\b(?:this morning|this afternoon|this evening|tonight)\b/gi, 'today').replace(/\blast night\b/gi, 'yesterday')
+    .replace(/\b(?:this morning|this afternoon|this evening|tonight|(?:in|on) this day|since yesterday(?:['’]?s)? clos(?:e|ing)|(?:in |over )?(?:the )?(?:last |past )?24 ?(?:h|hrs?|hours))\b/gi, 'today').replace(/\blast night\b/gi, 'yesterday')
     .replace(/\b(\d+|two|three|five|ten|fifteen|twenty|thirty) yrs?\b/gi, '$1 years').replace(/\b(in|after) a year\b(?! ago)/gi, (w, p) => (grows ? `${p} 1 year` : w)).replace(/\ba year from now\b/gi, 'in 1 year');
 }
 
