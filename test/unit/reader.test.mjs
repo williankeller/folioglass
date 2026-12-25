@@ -65,10 +65,11 @@ test('the weights compute here what they did in training', () => {
   const rows = JSON.parse(readFileSync(new URL('../fixtures/reader-check.json', import.meta.url)));
   assert.ok(rows.length >= 20);
   for (const r of rows) {
-    assert.deepEqual(wordPieces(r.text, weights.vocab).ids, r.ids, r.text);
-    const got = scoresFor(r.ids, weights);
+    const { ids, second } = wordPieces(r.text, weights.vocab, r.about);
+    assert.deepEqual([ids, second], [r.ids, r.second], r.text);
+    const got = scoresFor(r.ids, r.second, weights);
     r.scores.forEach((v, i) => assert.ok(Math.abs(v - got[i]) < 0.03, `${r.text}: ${v} and ${got[i]}`));
-    const other = secondOpinion(gramsOf(r.text, weights.meta.bag.size), weights);
+    const other = secondOpinion(gramsOf(r.text, weights.meta.bag.size, r.about), weights);
     r.other.forEach((v, i) => assert.ok(Math.abs(v - other[i]) < 0.01, `second opinion, ${r.text}`));
   }
 });
