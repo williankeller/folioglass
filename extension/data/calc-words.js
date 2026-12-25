@@ -224,6 +224,7 @@ export const MORE_CONCEPTS = [
   ['WHEN', 'days until|days till|how many days until|how many days till|how long till|weeks until'],
   ['WASH', 'wash sale violation|wash sale violations|triggered a wash sale|triggered any wash sales|trigger a wash sale'],
   ['HARVEST', 'tax loss harvest candidates|tax loss harvesting candidates|harvesting candidates'],
+  ['RISE', 'climb'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];
 

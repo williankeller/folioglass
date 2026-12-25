@@ -159,5 +159,6 @@ export const AMOUNTS = [
   { id: 'times-shares', need: 'SYM NUM PERSHARE', may: `${ASK} DIVIDEND RECEIVED COST GAIN LOSS RISE FALL RAISE CUT CHANGE`, uses: 'IF PERYEAR MORE DIFF EXPECTED', read: (q) => `${money(q.nums[0].v)} a share times your ${q.syms[0].symbol}`, run: timesShares,
     if: (q) => ['usd', 'plain'].includes(q.nums[0].unit) && !/\b(did|was|bought|sold|i paid)\b/.test(q.lower) && onlyWill(q) && !/\b(to|at)$/.test(words(q).find((t) => t.tag === 'NUM').gap) },
   { id: 'dividend-change', need: 'SYM DIVIDEND CUT|RAISE|FALL|RISE|HALVE|DOUBLE|TRIPLE|TOZERO', may: `${ASK} NUM RECEIVED GAIN LOSS CHANGE FALL RISE`, uses: 'IF HALF HALVE DOUBLE TRIPLE TOZERO LESS MORE DIFF PERYEAR EXPECTED', nums: [0, 1], rank: 2, read: (q) => `${q.syms[0].symbol}’s dividend changing by ${spct(dividendMove(q))}`, run: dividendChange,
-    if: (q) => isIf(q) && onlyWill(q) && dividendMove(q) != null },
+    // "If VOO drops 10% what will my dividends be": its price moves, not its dividend.
+    if: (q) => isIf(q) && onlyWill(q) && dividendMove(q) != null && (q.has('CUT', 'RAISE') || words(q).findIndex((t) => t.tag === 'DIVIDEND') < words(q).findIndex((t) => /^(FALL|RISE|HALVE|DOUBLE|TRIPLE|TOZERO)$/.test(t.tag)) || /\b(?:in|to|on|of) \S+(?: \S+)? (?:dividends?|payout)/.test(q.lower)) },
 ];

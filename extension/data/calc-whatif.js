@@ -457,7 +457,7 @@ function whatIfMove(q, book) {
     const share = (focus.then / after) * 100;
     values.push(per('Share after', share), usd('Value after', focus.then));
     steps.push(`${money(focus.then)} ÷ ${money(after)} = ${pct(share, 2)}`);
-    return { headline: `${focus.name} would be ${pct(share)} of your portfolio with ${withText} (now ${pct((focus.now / total) * 100)}). ${goes}`, values, steps, notes };
+    return { headline: `${focus.name} would be ${pct(share)} of your portfolio, worth ${money(focus.then)}, with ${withText} (now ${pct((focus.now / total) * 100)}). ${goes}`, values, steps, notes };
   }
   if (focus && (has('PRICE') || !wantsMove)) {
     values.push(usd('Value after', focus.then));
@@ -1011,7 +1011,7 @@ export const WHATIFS = [
   { id: 'what-if-move', need: 'FALL|RISE|HALVE|DOUBLE|TRIPLE|TOZERO|REACH|GAIN|LOSS|IF|NUM', may: `${ASK} NUM SYM GROUP BENCH CHANGE FALL RISE GAIN LOSS SINCEBUY UNREALIZED COST REACH STAY EXCEPT INVESTED COMPANY ENOUGH`,
     uses: 'IF NOT OTHER HALF CASH BIGGEST SMALLEST LIST PCT DOUBLE TRIPLE HALVE TOZERO EXPECTED WHEN', syms: [0, 12], groups: [0, 3], nums: [0, 8], time: nowOrTomorrow, rank: 1,
     read: (q) => `a what-if: ${scenario(q).clauses.map((c) => clauseText(c, joinAnd([...c.s.syms, ...c.s.groups, ...(c.s.size ? ['your biggest or smallest holding'] : []), ...(c.s.bench ? ['the market'] : []), ...(c.s.all ? ['everything'] : []), ...(c.s.cash ? ['cash'] : [])]))).join(', ')}`,
-    run: whatIfMove, if: (q) => !!scenario(q) },
+    run: whatIfMove, if: (q) => !/^(is|are) (?!i\b)\S+ (going to|gonna)\b/.test(q.lower) && !/\b(position|holding|stake) (hits|reaches|gets to|goes to|climbs to|falls to|drops to)\b/.test(q.lower) && !!scenario(q) }, // all of it reaching a sum: calc-suppose.js
   // "Two more shares of VOO, what's my average": nothing says buy, but "more" does.
   { id: 'what-if-more', need: 'SYM NUM AVGCOST|AVG', may: 'SHARES HOWMUCH PRICE COST', uses: 'MORE OTHER AVG IF EXPECTED', read: (q) => `buying more ${q.syms[0].symbol}`, run: (q, book) => { const r = whatIfBuy(q, book); return { ...r, headline: r.headline.replace(/ \(now [^)]*\)/, '') }; },
     if: (q) => /\b(more|another|extra)\b/.test(q.lower) && ahead(q) && onlyWill(q) && every(q, 'OTHER', /^another$/) && amounts(q)?.every((u) => u !== 'pct') && !buyParts(q).target.length && !buyParts(q).price.length },
