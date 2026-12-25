@@ -236,6 +236,8 @@ test('ends of a period named by a weekday, a week or an event', () => {
     ['when did i last have a red day', 32, /Dec 15/],
     ['longest stretch of green days', 3],
     ['day p&l AAA', 2.13],
+    ['was yesterday a red day', 32],
+    ['how many up days in the last 7', 5],
   ]);
 });
 

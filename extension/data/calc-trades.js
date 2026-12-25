@@ -158,8 +158,7 @@ export function tradesOver(q, book) {
 export function spentOver(q, book) {
   const n = q.nums[0].v;
   const side = sideOf(q) ?? 'buy';
-  const { nums, ...rest } = q;
-  const r = tradesIn({ ...rest, nums: [] }, book);
+  const r = tradesIn({ ...q, nums: [] }, book);
   const v = r.values.find((x) => x.label === (side === 'sell' ? 'Sold' : 'Bought'))?.v ?? 0;
   const ok = q.has('OVER') ? v > n : v < n;
   return { ...r, headline: `${ok ? 'Yes' : 'No'}: ${r.headline[0].toLowerCase()}${r.headline.slice(1, -1)}, ${v > n ? 'more' : 'less'} than ${money(n)}.` };
@@ -208,6 +207,17 @@ export function tradesOfSeveral(q, book) {
   const side = sideOf(q);
   const total = (label) => each.reduce((n, r) => n + (r.values.find((v) => v.label === label)?.v ?? 0), 0);
   const labels = [...(side !== 'sell' ? ['Bought'] : []), ...(side !== 'buy' ? ['Sold'] : [])];
+  if (each.length === 2 && labels.length === 1 && (q.has('MORE', 'LESS', 'THAN', 'WHICH') || /\bmore\b|\bless\b/i.test(q.text))) {
+    const of = (r, label) => r.values.find((v) => v.label === label)?.v ?? 0;
+    const [x, y] = each.map((r) => of(r, labels[0]));
+    const [m, n] = each.map((r) => of(r, 'Shares'));
+    // More dollars but fewer shares: which one is meant isn't clear, so only the figures.
+    const agree = lows(q, 'COST').some((w) => /^sp/.test(w)) || Math.sign(m - n) === Math.sign(x - y);
+    const dir = /\bless\b/i.test(q.text) ? -1 : 1;
+    const yes = agree && YES_NO.test(q.text) && !/\bor\b/i.test(q.text) ? ((x - y) * dir > 0 ? 'Yes. ' : 'No. ') : '';
+    const [a, b] = q.syms.map((s) => s.symbol);
+    return { ...each[0], headline: `${yes}${each.map((r) => r.headline).join(' ')} ${x === y ? 'The same in dollars' : `${x > y ? a : b} is ${money(Math.abs(x - y))} more in dollars`}${agree ? '' : `, but ${m > n ? a : b} is more in shares`}.`, values: [usd('Difference', x - y), ...each.flatMap((r) => r.values)], steps: each.flatMap((r) => r.steps) };
+  }
   return { ...each[0], headline: `${each.map((r) => r.headline).join(' ')} Together ${joinAnd(labels.map((l) => `${money(total(l))} ${l.toLowerCase()}`))}.`, values: [...labels.map((l) => usd(`${l} together`, total(l))), ...each.flatMap((r) => r.values)], steps: each.flatMap((r) => r.steps) };
 }
 

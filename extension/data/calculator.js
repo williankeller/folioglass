@@ -306,6 +306,11 @@ const OF_TRADE = /^\W*(?:and |so |ok )?(?:(?:at|for) )?(?:what|which|how much|ho
 function moreOf(text, memory, book) {
   if (!memory?.text) return null;
   const q = readQuestion(text, book, memory);
+  const old = readQuestion(memory.text, book);
+  // "How much in total", after deposits or trades: the answer said so.
+  if (/^\W*(?:and )?(?:(?:how much|what)(?: is| was|'s)? )?(?:that )?(?:in total|altogether|all together|in all|the total|total)\W*$/i.test(text) && old.has(...FLOWS)) return memory.text;
+  // "How much did it lose", after the worst stock this month: this month.
+  if (memory.sym && old.time && old.times.length === 1 && !old.has(...FLOWS) && !q.time && q.has('GAIN', 'LOSS', 'CHANGE', 'RISE', 'FALL') && !q.has('SINCEBUY', 'TOTAL', 'IF', 'EXPECTED') && !q.nums.length && /\b(?:it|that)\b/i.test(text)) return `${bareText(text)} ${old.tokens.find((t) => t.tag === 'TIME').text}`;
   // "And before that", after the last buy: the last two.
   if (/^\W*(?:and |what about |how about )?(?:the )?(?:one |ones )?before (?:that|it)?(?: one)?\W*$/i.test(text) && /\b(?:last|latest) (?!\d)/i.test(memory.text)) return memory.text.replace(/\b(?:last|latest) (?!\d)/i, 'last 2 ');
   if (q.unknown.length || !q.tokens.length) return null;
@@ -500,6 +505,9 @@ const TOGETHER = /\b(?:if|between|both|sum|combined|together|ratio|vs|versus|tha
 const ONGOING = ['PRICEGAIN', 'DIVIDEND', 'INCOME', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDRAW', 'TRADE', 'BUY', 'SELL', 'GAIN', 'LOSS', 'CHANGE'];
 /** "Balance, cash and dividends this year": each on its own. Only when every one of them can be answered; null otherwise. */
 function listed(text, book, memory) {
+  // "NVDA and Tesla today".
+  const every = readQuestion(text, book, memory);
+  if (every.syms.length > 1 && every.time?.today && every.tokens.length === every.syms.length + 1) return every.syms.map((s) => ({ ...answerOne(`how did ${s.symbol} do today`, book, memory), question: s.text }));
   if (TOGETHER.test(text)) return null;
   const pieces = text.split(/\s*,\s*(?:and\s+)?|\s+(?:\+|&|and)\s+/i).map((s) => bareText(s.trim())).filter(Boolean);
   if (pieces.length < 2 || pieces.length > 5 || pieces.slice(1).some((p) => ASKS.test(p) || /^(?:at|for|of|in|on|from|to|by)\b/i.test(p))) return null;

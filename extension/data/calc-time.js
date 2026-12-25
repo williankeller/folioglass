@@ -100,7 +100,7 @@ const RULES = [
   [`${PRE}(?:so far )?(?:this|current) ${UNIT}(?: so far)?`, (m, now) => thisSoFar(unitOf(m[1]), now)],
   [`(?:for|in|over|during) the (week|month|quarter|year)(?: so far)?`, (m, now) => thisSoFar(m[1], now)],
   // "On the 10th", "the 1st of last month". "The 10th biggest" isn't a date.
-  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of ))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
+  [`(?:(?:on|from|for|of|by|as of|since) )*(?:the )?(?:date (?:of )?)?(?:the )?(?:${NTH}|first(?= of |$| (?:and|to|how|what)\\b))(?: day)?(?: of (?:the )?(this month|last month|month|next month))?(?= (?:and|to|until|till|what|how|did|do|does|is|was|were|for|in|on|by|with|at)\\b|$)`, (m, now) => theNth(m[0], m[1], m[2], now)],
   [`(?:from|between) the ${NTH} (?:to|and|until|till|through|thru) (?:the )?${NTH}(?: of (?:the )?(this month|last month))?`, (m, now) => {
     const [a, b] = [theNth('on', m[1], m[3], now), theNth('on', m[2], m[3], now)];
     if (a?.unclear || b?.unclear) return a?.unclear ? a : b;
@@ -194,6 +194,7 @@ const RULES = [
     return from > now ? null : span(from, Math.min(to, now), `${dateLabel(from)} to ${dateLabel(Math.min(to, now))}`);
   }],
   [`after (${ANYDAY})`, (m, now) => { const d = named2(m[1], now) ?? day(m[1], now); return !d || d.unclear || d.future || (d.calendarTo ?? d.to) >= startOfDay(now) ? null : span((d.calendarTo ?? d.to) + 1, now, `after ${d.kind === 'point' ? dateLabel(d.from) : d.label}`, { since: true }); }],
+  [`${PRE}(?:the )?(?:week of )?(${HOLIDAY})(?: day)?(?: week)?`, (m, now) => { if (!/\bweek\b/.test(m[0])) return null; const [a, b] = calendar(holiday(m[1], now), 'week'); return span(a, Math.min(b, now), `${dateLabel(a)} to ${dateLabel(Math.min(b, now))}`); }],
   // Measured from something on record: resolveEvents() puts the date in.
   [`since (?:my |the )?(${EVENT})(?: (?:it|that|them))?`, (m, now) => eventOf(m[1], now, 'since')],
   [`before (?:my |the )?(${EVENT})`, (m, now) => eventOf(m[1], now, 'before')],

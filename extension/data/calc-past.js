@@ -50,7 +50,7 @@ const RULES = [
   [/\bwhen (?:the )?((?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*) (started|began|ended|finished)\b/gi, (_, p, v) => `at the ${/^(?:start|beg)/i.test(v) ? 'start' : 'end'} of ${/^(?:week|month|quarter|year)$/i.test(p) ? 'the ' : ''}${p}`],
 
   // "Was last week a good week": how it went; whether that is good isn't said.
-  [/^(\W*)(?:was|is|has) (yesterday|today|(?:this|last) (?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(?: been)? (?:an? )?(?:good|bad|great|rough|decent|ok|okay|terrible|positive|negative)(?: (?:day|week|month|quarter|year|one))?(?: for (?:me|us|my (?:account|portfolio)))?(?=\W*$)/i, '$1how did i do $2'],
+  [/^(\W*)(?:was|is|has) (yesterday|today|(?:this|last) (?:week|month|quarter|year)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(?: been)? (?:an? )?(?:good|bad|great|rough|decent|ok|okay|terrible|positive|negative|red|green|up|down|losing|winning)(?: (?:day|week|month|quarter|year|one))?(?: for (?:me|us|my (?:account|portfolio)))?(?=\W*$)/i, '$1how did i do $2'],
   [/\b(?:ahead of|above|better than|over|past) where (?:i|we|my account) (?:was|were|am|started|began)(?: at)?(?= )/gi, 'up compared to'],
   [/\b(?:behind|below|under|worse than) where (?:i|we|my account) (?:was|were|started|began)(?: at)?(?= )/gi, 'down compared to'],
   [/\bwhere (?:was|were) (?:i|we|my (?:account|balance|portfolio))(?: at)?(?= (?!in\b(?! (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))))/gi, 'how much was my account worth'],
@@ -78,7 +78,12 @@ const RULES = [
   // "Biggest gainer in my port today": all of them are in it.
   [/\b(gainers?|losers?|winners?|movers?|performers?)(?: (?:in|of|from|on) (?:my |the )?(?:port|portfolio|account|holdings))\b/gi, '$1'],
 
+  [/^(\W*)how did ((?:the |my |this |last )?(?:(?:first|second|third|last) )?(?:day|week|month|quarter|year)(?: of [a-z]+)?|yesterday|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|[a-z]+ week) go\b/i, '$1how did i do $2'],
+
   // ---- Highs, days ----
+  [/(?<!\b(?:days|weeks|long|time)(?: has it been| is it| it's been)? )\bsince (its|my|the|their) (high|peak|top|ath|all[- ]time high|highest)\b/gi, 'from $1 $2'],
+  [/\bat my (best|worst)\b(?! (?:day|week|month))/gi, (_, x) => `at my ${/best/i.test(x) ? 'peak' : 'low'}`],
+  [/\b(up|down|green|red|good|bad|winning|losing) days in the (last|past) (\d+)(?=\W*$)/gi, '$1 days in the $2 $3 days'],
   [/\b(longest|biggest|best|worst) (?:stretch|run|string) of (green|up|winning|positive|good|red|down|losing|negative|bad)(?: days?)?\b/gi, (_, x, side) => `longest ${/green|up|win|pos|good/i.test(side) ? 'winning' : 'losing'} streak`],
   [/\b(which (?:stocks?|holdings?|etfs?|one)|what|who) (?:saved|carried|rescued) (?:me|my (?:account|portfolio|week|month|day))\b/gi, '$1 helped me the most'],
   [/\b(?:graph|chart|plot|timeline|log) of (?:my )?(account|portfolio|balance|account balance|account value|[a-z.]+(?='s price| price))(?:'s)?(?: price)?\b/gi, (w, x) => (/^(?:account|portfolio|balance|account balance|account value)$/i.test(x) ? 'my balance history' : `${x} price history`)],
@@ -107,6 +112,9 @@ const RULES = [
   [/\bnext pay ?(?:day|date|check|cheque)\b/gi, 'next dividend'],
   [/\b(?:what|how much) do (?:i|we) (?:get|make|earn|receive) from (?!(?:my )?(?:dividends?|interest|income|lending)\b)([a-z.]+) (a|per|every|each) (day|week|month|quarter|year)\b/gi, 'how much dividends do i get from $1 per $3'],
   [/\b(?:what|how much)(?: interest)? do (?:i|we) (?:get|make|earn|receive)(?: from| in| of)? interest (?:a|per|every|each) year\b/gi, 'how much interest did i get in the last 12 months'],
+
+  [/\b(biggest|largest|most|smallest|least)(?: amount| sum)?(?: of money| money)? (?:that )?(?:i|we)(?:'ve| have)?(?: ever)? (deposited|put in|added|withdrawn|withdrew|taken out|took out|pulled out)\b/gi, (_, x, v) => `${/small|least/i.test(x) ? 'smallest' : 'biggest'} ${/^(?:depo|put|add)/i.test(v) ? 'deposit' : 'withdrawal'}`],
+  [/\bwhen did (?:any )?(?:money|cash) last (?:come|go) in\b/gi, 'when was my last deposit'],
 
   // ---- Money in and out ----
   [/\b(deposit|trade|buy|purchase|sale|dividend|withdrawal|order|payment) size\b/gi, '$1'],
@@ -168,6 +176,8 @@ const RULES = [
   [/\bhow much do (?:i|we) (?:usually|normally|typically|generally) (buy|sell|spend|invest|put in|deposit)(?: (?:at a time|at once|each time|every time|per (?:trade|buy|purchase)|on a (?:trade|buy|purchase)))\b/gi, (_, v) => `what is my average ${{ sell: 'sale', 'put in': 'deposit', deposit: 'deposit' }[v.toLowerCase()] ?? 'buy'}`],
 
   [/\b(?:the )?price (?:that )?(i|we) (?:got|received|get) for (?:my |the )?([a-z.]+)/gi, 'price $1 sold $2 at'],
+
+  [/\bhow much was my (last|latest|biggest|largest|smallest) (sale|buy|purchase|trade) worth\b/gi, 'how much was my $1 $2'],
 
   // ---- Trades ----
   [/\b(?:did|do|have|am) (i|we) (buy|bought|sell|sold|buying|selling) or (?:sell|sold|buy|bought|selling|buying) more\b/gi, (_, who, v) => (/^b/i.test(v) ? `how much more did ${who} buy than sell` : `how much more did ${who} sell than buy`)],
