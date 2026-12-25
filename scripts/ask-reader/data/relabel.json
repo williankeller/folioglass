@@ -125,5 +125,16 @@
  "writer5:89:3": "first-over-usd",
  "writer5:8:5": "outside-top",
  "writer5:92:4": "better-with-div",
- "writer5:92:7": "yield-over"
+ "writer5:92:7": "yield-over",
+ "attack3:76:0": "div-count-sym",
+ "attack3:140:2": "div-goal-year",
+ "attack3:155:1": "nonpayers-worth",
+ "attack4:63:1": "deposit-average",
+ "attack4:124:0": "share-price-lowest",
+ "attack5:80:0": "deposit-average",
+ "attack6:39:3": "weight-then-sym",
+ "attack6:69:3": "deposit-average",
+ "attack6:72:2": "share-price-lowest",
+ "attack6:105:3": "under-usd",
+ "attack6:18:3": "buys-count-sym"
 }

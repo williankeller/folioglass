@@ -43,7 +43,7 @@ export function sessionsOf(file) {
       // Writers differ on these: a fair question, with no plain one for it yet.
       const t = x.i === 'none' && ORDERS.test(x.q) ? { ...x, i: 'missing' } : x;
       const ids = ['none', 'missing'].includes(t.i) ? [] : [t.i, ...(t.or ?? []).filter((i) => intents.has(i))];
-      const plains = [...new Set(ids.map((id) => (id === t.i && t.key ? t.means : plainOf(id, t, before))).filter(Boolean))];
+      const plains = [...new Set(ids.map((id) => (id === t.i && t.key && !relabel[`${set}:${n}:${k}`] ? t.means : plainOf(id, t, before))).filter(Boolean))];
       const out = { ...t, plain: plains, ...(t.i !== 'none' && t.i !== 'missing' && !plains.length ? { unread: true } : {}) };
       if (plains.length) [before] = plains;
       return out;
