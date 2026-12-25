@@ -61,6 +61,28 @@ function lost(text, as) {
   return out;
 }
 
+/** [the answers, the words they went past, what is missing]. */
+const PAST_IT = [
+  [['last-trade', 'last-n'], /\b(?:oldest|earliest|first)\b/i, 'the oldest'],
+  [['buy-against-average'], /\bfirst\b/i, 'the first'],
+  [['first-trade'], /\b(?:holdings|stocks|etfs|companies)\b.*\bfor the first time\b/i, 'what is new'],
+  [['trades-in', 'trade-list'], /\b(?:completely|entirely|sold out of|all of my|worth now|each of)\b/i, 'the whole of it'],
+  [['trades-in', 'trade-list'], /\bhow much (?:money|cash) (?:do )?i have\b|\badded (?:the )?most\b|\bvalue of (?:the |my )?(?:holdings|stocks|etfs)\b/i, 'something else'],
+  [['dividends-received'], /\bin (?:my )?dividend (?:stocks|payers|funds|companies|holdings)\b/i, 'the value'],
+  [['holding-return'], /\bis (?!my\b)[^?]*\bprofitable\b/i, 'the company'],
+  [['top-yield'], /\bper share\b|\bon cost\b/i, 'the measure'],
+  [['target-gap'], /\b(?:since when|how long|when did)\b/i, 'since when'],
+  [['dividend-next'], /\bafter the next\b|\bafter that\b/i, 'the one after'],
+  [['deposits'], /\bhow many times (?:my|the|bigger|larger|more|as)\b/i, 'how many times'],
+  [['who-pays-most'], /\bmonth with\b/i, 'the month'],
+  [['ranked'], /\bgains?\b.*\btop\b|\btop\b.*\bgains?\b/i, 'the gain'],
+  [['what-if-money'], /\bdeposit(?:ed)?\b.*\b(?:is|was) left\b|\bgo(?:ne)? to\b/i, 'what is left'],
+  [['not-bought'], /\bno longer\b|\banymore\b/i, 'what is gone'],
+];
+
+/** Whether an answer is about a holding: the one before, or another that was named. */
+const readsOne = (r, before) => [before.sym, ...(before.syms ?? [])].some((s) => s && new RegExp(`\\b${s.replace('.', '\\.')}\\b`).test(`${r.readAs} ${r.parts[0].restated ?? ''}`)) || /\b[A-Z]{2,5}\b/.test(r.readAs);
+
 /**
  * Why an answer isn't given: the name of what is missing, or null when it's
  * fine. r: calculate()'s result before it is shown. before: the frame.
@@ -72,7 +94,13 @@ export function misses(asked, r, before, book) {
   const wanted = asksFor(text);
   const now = r.readAs ?? (r.leans ? r.how?.text ?? r.parts[0]?.restated : null) ?? null;
   for (const k of wanted) if (!GIVES[k](said, r)) return k;
+  // "The day with the highest amount" is not the day with the biggest gain.
+  if (r.parts[0].id === 'best-day' && /\b(?:highest|lowest|most|least|biggest|largest|smallest) (?:amount|balance|value|total|money|worth)\b/i.test(text)) return 'the amount';
   if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
+  // One word that changes what is asked, and an answer that went past it.
+  for (const [ids, re, name] of PAST_IT) if (ids.includes(r.parts[0].id) && re.test(text) && r.parts.length === 1) return name;
+  // "How many shares of it did I buy", after VOO, and "how much must it go up", after Disney: of that one, not of everything.
+  if (before?.sym && r.readAs && !readsOne(r, before) && /\b(?:it|its|them|those|that one)\b|\b(?:must|has to|have to|needs? to) (?:go up|rise|climb|recover|come back)\b/i.test(text)) return 'the holding';
   if (!before?.answered || !now) return null;
   // ---- A follow-up without a word for what it asks: the same thing as before, of the same kind ----
   const mine = modelOf(text, book);

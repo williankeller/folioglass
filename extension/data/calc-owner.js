@@ -5,7 +5,7 @@
 // Pure functions, no browser APIs.
 
 const KIN = 'dad|daddy|father|mom|mum|mommy|mummy|mother|grandpa|grandma|grandfather|grandmother|gramps|granny|nana|papa|husband|wife|son|daughter|brother|sister|uncle|aunt|father-in-law|mother-in-law|partner|parents|folks';
-const FRIENDS = 'friend|roommate|neighbou?r|colleague|coworker|boss|cousin|nephew|niece|buddy';
+const FRIENDS = 'grandson|granddaughter|friend|roommate|neighbou?r|colleague|coworker|boss|cousin|nephew|niece|buddy';
 const WHO = `(?:(?:my |our |the )?(?:${KIN}))`;
 const SAYS = '(?:wants? (?:me )?to (?:know|see|check|find out|ask)|wanted to (?:know|see)|would like to (?:know|see)|\'d like to (?:know|see)|is (?:asking|wondering)|\'s (?:asking|wondering)|are (?:asking|wondering)|asks|asked|wonders|was wondering|is curious|needs to know)(?: me)?(?: about)?';
 const LEAD = new RegExp(`^\\W*(?:(?:so|ok|okay|and|hi|hello),? )?(?:${WHO}|he|she|they) ${SAYS}[,:]? (?=\\S)`, 'i');
@@ -42,6 +42,8 @@ export function asOwner(text) {
   const named = s.match(kin);
   const third = THIRD.test(s) || (THEY.test(s) && (!!m || new RegExp(`\\b(?:${KIN})\\b`, 'i').test(text)));
   if (!named && !third) return null;
+  // "What did my brother make": his account, not this one. A partner or a parent may well be who it belongs to.
+  if (named && !m && new RegExp(`\\b(?:my |our |the )(?:son|daughter|brother|sister|uncle|aunt|${FRIENDS})\\b`, 'i').test(named[0])) return { other: true };
   if (named && !third && /\b(?:in|into|to|on) this account\b/i.test(s)) return null;
   const rest = s.replace(new RegExp(WHO, 'gi'), ' ');
   // "He" next to "I": two people, and the account is the one who asks's.

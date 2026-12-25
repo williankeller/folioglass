@@ -42,7 +42,7 @@ test('one holding, several together, and compared', () => {
     ['is nvda above what i paid', 115.26, /above/],
     ['how much is my apple stock up today and overall', [63.28, 2483.6]],
   ]);
-  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'what is my return with dividends', 'how much am i up today and overall']);
+  declines(['how much does KO pay per share', 'how much am i up on nvda after taxes', 'how much am i up today and overall']);
 });
 
 test('a loss that isn’t one is said plainly, with what is down', () => {
@@ -116,7 +116,7 @@ test('shares of the gains, and averages', () => {
     ['average return of my etfs', [1545.77, 26.3086]], // 4,637.30 / 3; over 17,626.60 paid
     ['weighted return of my etfs', 26.3086],
   ]);
-  declines(['what percent of my portfolio is up', 'nvda gain as a percent of my portfolio', 'whats my annualized return', 'realized gains', 'return my money']);
+  declines(['what percent of my portfolio is up', 'nvda gain as a percent of my portfolio', 'realized gains', 'return my money']);
 });
 
 test('incomplete or odd accounts', () => {

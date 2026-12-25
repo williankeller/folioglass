@@ -783,6 +783,9 @@ function whatIfSell(q, book) {
   if (!one) steps.push(`Added up: ${money(got)}${gain != null ? `, ${signed(gain)} against what you paid` : ''}`);
   const gainText = gain == null ? '' : gain === 0 ? ', the same as your average cost' : `, a ${gain < 0 ? 'loss' : 'gain'} of ${money(Math.abs(gain))} against your average cost`;
   let headline = `Selling ${what} ${when} brings in ${money(got)}${gainText}.`;
+  // Everything sold: what there would be is that and the cash.
+  const all = !one && rows.length === needHome(book).positions.length && rows.every((r) => r.left < 1e-9) ? account(book).cash : null;
+  if (all != null && all > 0 && !q.has('CASH')) { headline += ` With the ${money(all)} you have in cash, that’s ${money(r2(got + all))}.`; values.push(usd('With your cash', got + all)); steps.push(`${money(got)} + ${money(all)} in cash = ${money(r2(got + all))}`); }
   if (one && q.has('ENOUGH')) headline = x.left < 1e-9 ? `You’d have no ${x.p.symbol} left. ${headline}` : `You’d have ${qty(Number(x.left.toFixed(6)))} ${x.p.symbol} left, worth ${money(x.left * x.at)}. ${headline}`;
   if (q.has('CASH')) {
     const cash = needCash(book);

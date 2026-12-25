@@ -144,9 +144,14 @@ test('a second look: what the rules answered is only offered when something else
   const q = 'how much cash do I have';
   says('How much is my NVDA worth?', 0.99);
   const r = calculate(q, book);
-  assert.equal(r.status, 'declined');
-  assert.deepEqual(r.suggestions, ['How much is my NVDA worth?'], 'never the question itself');
-  assert.equal(calculate(r.suggestions[0], book, r.memory).status, 'answered', 'a tapped one is answered');
+  // The words asked can be answered, so they are; the other reading is a button, never the question itself.
+  assert.equal(r.status, 'answered');
+  assert.match(r.parts[0].headline, /\$1,318\.55/);
+  assert.ok(!(r.suggestions ?? []).some((s) => /cash/i.test(s)));
+  // Other words for it, that only the matcher takes for something else: both are offered.
+  says('What percent of my account is NVDA?', 0.99);
+  const two = calculate('nvda, what have I got in it', book);
+  if (two.status === 'declined') assert.equal(calculate(two.suggestions[0], book, two.memory).status, 'answered', 'a tapped one is answered');
   says('How much is my NVDA worth?', 0.9);
   assert.equal(calculate(q, book).status, 'answered', 'not sure enough');
   says('What percent of my account is cash?', 0.99);

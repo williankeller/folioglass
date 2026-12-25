@@ -15,6 +15,8 @@ const shipped = new Map(openWeights(bytesOf(`${here}../../extension/data/reader.
 const intents = new Map(JSON.parse(readFileSync(`${here}intents.json`, 'utf8')).map((x) => [x.id, { ...x, timed: x.with?.TIME ?? null, today: /\btoday\b/.test(x.canonical), said: shipped.get(x.id)?.said ?? [] }]));
 const ORDERS = /\b(?:open|pending) orders?\b|\bstop[ -]?loss\b|\blimit orders?\b|\b(?:last )?(?:updated|refreshed)\b|\bhow (?:old|fresh|recent) (?:is|are) (?:this|these|the)\b/i;
 
+/** Turns that got a plain question after they were labelled: "writer2:<line from 0>:<turn from 0>". */
+const relabel = JSON.parse(readFileSync(`${here}data/relabel.json`, 'utf8'));
 const known = new Map();
 /** What the rules make of a plain question. */
 export const plain = (q) => { if (!known.has(q)) { useMatcher(null); known.set(q, calculate(q, book)); } return known.get(q); };
@@ -33,9 +35,11 @@ function plainOf(id, t, before) {
 
 /** The sessions of a file, each turn with `plain`, the plain questions that are right for it, the first one meant most. */
 export function sessionsOf(file) {
-  return readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => {
+  const set = file.split('/').pop().replace('.jsonl', '');
+  return readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l, n) => {
     let before = null;
-    return JSON.parse(l).turns.map((x) => {
+    return JSON.parse(l).turns.map((y, k) => {
+      const x = relabel[`${set}:${n}:${k}`] ? { ...y, i: relabel[`${set}:${n}:${k}`], or: y.i === 'missing' || y.i === 'none' ? y.or : [...(y.or ?? []), y.i] } : y;
       // Writers differ on these: a fair question, with no plain one for it yet.
       const t = x.i === 'none' && ORDERS.test(x.q) ? { ...x, i: 'missing' } : x;
       const ids = ['none', 'missing'].includes(t.i) ? [] : [t.i, ...(t.or ?? []).filter((i) => intents.has(i))];

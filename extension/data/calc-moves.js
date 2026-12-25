@@ -19,7 +19,7 @@ const sinceThen = (q) => q.time.kind === 'point' && (q.time.ago || q.has('THAN')
 /** "Lower than on Monday": from Monday's own value, not from the evening before it. */
 const thatDay = (q) => (!q.time.ago && !q.time.yesterday && !q.time.edge && q.times.length === 1 ? { from: calendar(q.time.from, 'day')[1] + 1 } : {});
 export const spanOf = (q, book) => forChange(sinceThen(q) ? { ...q.time, ...thatDay(q), to: book.now, label: `since ${q.time.label}`, ...(q.time.yesterday ? { close: true } : {}) } : q.time);
-export const when = (q) => (sinceThen(q) ? `since ${q.time.label}` : changeText(q.time));
+export const when = (q) => (sinceThen(q) && !q.time.ago ? `since ${q.time.label}` : changeText(q.time));
 
 /** "Is up this month", but "was up last week". */
 export const is = (c, many = false) => (c.now ? (many ? 'are' : 'is') : many ? 'were' : 'was');

@@ -156,7 +156,7 @@ function saleGain(q, book) {
 }
 
 /** Every sale in a period. One that can't be worked out means no total, but what is known is said. */
-function salesGain(q, book) {
+export function salesGain(q, book) {
   const time = q.time ? periodOf(q, book) : onAll(book);
   const sales = onRecord(book, time, `your sales ${time.when}`).filter((a) => a.kind === 'sell').sort(newest);
   if (!sales.length) return { headline: `You sold nothing ${time.when}.`, values: [num('Sales', 0)], steps: [], notes: periodNotes(book, time), source: historySource(book) };
@@ -177,7 +177,7 @@ function salesGain(q, book) {
   const [got, cost] = [sum(rows.map((m) => m.t)), sum(rows.map((m) => ({ amount: m.cost })))];
   return {
     headline: `You ${verb(gain)} ${money(Math.abs(gain))} (${spct((gain / cost) * 100)}) on ${rows.length > 1 ? `your ${plural(rows.length, 'sale')}` : 'the one sale you made'} ${time.when}, against your average cost at the time${by.length > 1 ? `: ${each}` : ` (${by[0][0]})`}.`,
-    values: [usd('Gain', gain), per('Gain', (gain / cost) * 100), usd('Sold', got), usd('Average cost of those shares', cost), ...by.map(([s, v]) => usd(s, v)), num('Sales', rows.length)],
+    values: [usd('Gain', gain), per('Gain', (gain / cost) * 100), usd('Sold', got), usd('Average cost of those shares', cost), ...by.map(([s, v]) => usd(s, v)), num('Sales', rows.length)], sales: rows,
     steps: [...rows.map(madeStep), `${money(got)} − ${money(cost)} = ${signed(gain)}`], notes: [AVERAGE, ...splitNote(used), ...periodNotes(book, time), 'Dividends aren’t in this.'], source: historySource(book), assumed: !!time.assumed,
   };
 }

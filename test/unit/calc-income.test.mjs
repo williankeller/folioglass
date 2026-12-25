@@ -90,7 +90,7 @@ test('this year holds what came and what is still expected', () => {
   ]);
   // $126 a year at today's yields, three times: said as an estimate that assumes nothing changes.
   answers([['dividends in the next 3 years', [378, 126], /if nothing changes/], ['dividends over 10 years if they stay the same', 1260]]);
-  declines(['dividends in 3 years', 'dividend growth', 'dividends after tax', 'total return with dividends', 'how much have I made with dividends']);
+  declines(['dividends in 3 years', 'dividend growth', 'dividends after tax', 'how much have I made with dividends']);
 });
 
 test('a forecast is only given when every payer was read', () => {

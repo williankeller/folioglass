@@ -248,10 +248,10 @@ test('a question of its own starts fresh', () => {
   ]);
   // On the holding, or on everything: both are offered.
   assert.deepEqual(talk('how much nvda do i have >> how much am i up').offered, ['How much am I up on NVDA?', 'How much am I up overall?']);
-  // The question itself is no button: it is answered, with the other reading to tap.
-  const divs = talk('if i sell all my disney how much do i get >> dividends this year');
-  assert.equal(divs.status, 'answered');
-  assert.deepEqual(divs.suggestions, ['Dividends from DIS this year?']);
+  // The very words can be answered: they are, and the other reading is a button.
+  const own = talk('if i sell all my disney how much do i get >> dividends this year');
+  assert.match(own.parts[0].headline, /\$544\.75/);
+  assert.deepEqual(own.suggestions, ['Dividends from DIS this year?']);
   for (const c of ['if nvidia drops 20% how much do i lose >> how much cash do i have', 'dividends this month >> how much is my account worth']) assert.equal(talk(c).parts[0].carried, undefined, c);
 });
 

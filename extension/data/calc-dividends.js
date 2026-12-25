@@ -58,7 +58,16 @@ function calendarFor(book, to) {
   const start = calendar(book.now, 'day')[0];
   const days = Math.max(1, Math.ceil((to - book.now) / DAY));
   const entries = dividendCalendar(mine, d.income?.pending ?? [], book.now, days).entries.map((e) => ({ ...e, symbol: e.symbol ?? book.symbols.find((s) => book.names[s] && [book.names[s].raw, book.names[s].clean].some((n) => n.toLowerCase() === String(e.name).toLowerCase())) ?? null }));
-  return entries.filter((e) => e.date >= start && e.date <= to);
+  const all = entries.filter((e) => e.date >= start && e.date <= to);
+  // A year holds four payments of a quarterly payer, also when a confirmed one is off its usual schedule.
+  const drop = new Set();
+  if (days >= 300) for (const s of new Set(all.map((e) => e.symbol))) {
+    const mineOf = all.filter((e) => e.symbol === s);
+    const freq = frequencyOf((d.holdings[s]?.dividends ?? []).filter((x) => x.status === 'done').map((x) => x.date));
+    const over = freq ? mineOf.length - Math.max(1, Math.round(days / freq.days)) : 0;
+    if (over > 0) mineOf.filter((e) => e.status !== 'confirmed').slice(-over).forEach((e) => drop.add(e));
+  }
+  return all.filter((e) => !drop.has(e));
 }
 /** Holdings whose next dividends can't be worked out: { unread, short }. short: they pay, but too few payments were read to know when. */
 function blind(book, sym = null) {
