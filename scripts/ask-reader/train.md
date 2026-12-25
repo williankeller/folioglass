@@ -11,11 +11,16 @@
 | `opposites.mjs` | Pairs like best week and worst week, and the words that tell them apart |
 | `runs.mjs` | Puts held-out wordings through the whole calculator, for the next two |
 | `calibrate.mjs` | Learns how sure a match must be, from writers each left out in turn |
+| `talk.mjs` | Replays whole conversations: learns when a question stands by itself, and how sure a match must be in one |
 | `evaluate.mjs` | Scores the shipped file on a writer that had no part in it |
 
 ## The data
 
 One `.jsonl` file per writer in `data/`, one wording a line: `{"i": "<intent id or none>", "q": "wording with {places}", "f": true}`. `f` marks a follow-up that leans on the question before; `kind` in `none.jsonl` says why there is no answer. writer1 is never trained on.
+
+`data/talk/` has whole conversations by writers 2 to 4, one a line: `{"turns": [{"q": "as typed", "means": "the plain question it stands for", "i": "<intent id or none>"}]}`. writer1's conversations are kept out of the repo's training data, for scoring only. `data/new.jsonl` has wordings of the 56 questions added last.
+
+The network reads two things: the wording and, in a conversation, the plain question before it. Names in both share their places (`{SYM}` is the same holding in each). One in five standalone wordings is also trained with a random question before it, so that it learns to leave that one alone.
 
 ## Building it
 
@@ -27,13 +32,14 @@ fold() { # name, writers held out, sixth of the lines without an answer held out
   node $S/prepare.mjs --data $S/data --base <bge> --out <work>/$1 --hold $2 --fold $3
   python -I $S/train.py --data <work>/$1 --base <bge> --out <work>/$1/reader.bin --epochs 5 --minutes 30
 }
-# Every writer but the first left out once (about 10 minutes each on 3 threads)
-fold a writer1,writer2,writer7 0/6; fold b writer1,writer3,writer8 1/6; fold c writer1,writer4,writer9 2/6
-fold d writer1,writer5,writer10 3/6; fold e writer1,writer6 4/6
+# Six writers left out once, two at a time, with each writer of conversations in one of them (about 18 minutes each on 3 threads)
+fold a writer1,writer2,writer7,talk-writer2 0/6; fold b writer1,writer3,writer8,talk-writer3 1/6; fold c writer1,writer4,writer9,talk-writer4 2/6
 # The one that ships
 node $S/prepare.mjs --data $S/data --base <bge> --out <work>/final --hold writer1 --fold 5/6
-python -I $S/train.py --data <work>/final --base <bge> --out extension/data/reader.bin --epochs 5 --minutes 30 --check test/fixtures/reader-check.json
-node $S/calibrate.mjs --folds <work>/a,<work>/b,<work>/c,<work>/d,<work>/e --without writer1 --goal 0.004 --into extension/data/reader.bin
+python -I $S/train.py --data <work>/final --base <bge> --out extension/data/reader.bin --epochs 5 --minutes 40 --check test/fixtures/reader-check.json
+# The levels for first questions, in each fold's file too, then those for conversations
+for f in <work>/a <work>/b <work>/c extension/data; do node $S/calibrate.mjs --folds <work>/a,<work>/b,<work>/c --goal 0.004 --into $f/reader.bin; done
+node $S/talk.mjs --folds <work>/a,<work>/b,<work>/c --stands 0.8,0.9 --sure 0.95,0.96 --goal 0.01 --same 0.95 --into extension/data/reader.bin
 node $S/evaluate.mjs --held <work>/final/held.json --show
 node $S/evaluate.mjs --judged test/fixtures/ask-60.mjs,test/fixtures/ask-cases.json
 node --test test/unit/reader.test.mjs
@@ -48,14 +54,15 @@ node --test test/unit/reader.test.mjs
 
 ## The build that ships now
 
-Trained on writers 2 to 10, 365 plain questions. On writer1 (2,920 wordings with an answer) and 484 without one:
+Trained on writers 2 to 10 and the conversations of writers 2 to 4, 421 plain questions. "Right" is the same main figure as the plain question gives, "offered" is the right question as a button.
 
-| | |
-|---|---|
-| First questions read right by the rules alone | 17.4% |
-| With the matcher | 73.2% |
-| Wrong answers from the matcher, of all wordings | 0.6% (20 of 3,404) |
+| | Writers left out in turn | writer1 |
+|---|---|---|
+| First questions in conversations: right / wrong | 82.6% / 2.0% of 1,685 | 73.0% / 1.6% of 371 |
+| Follow-ups: right / offered / wrong | 27.0% / 46.9% / 0.95% of 4,091 | 23.7% / 50.2% / 1.5% of 1,003 |
+| A question of its own after an unrelated one gets what it gets alone | 95.2% of 1,241 | not measured |
+| First questions on their own: right / wrong | | 65.9% / 1.7% of 3,021 |
 
-"Right" is the right plain question, or one with the same main figure. Writer1's mistakes were read while the checks and the goal for wrong answers (0.4% on the writers left out, after 0.5% gave 0.9% here) were chosen, so expect a new writer to do a little worse.
+The levels were chosen on the first column, so that one flatters. writer1 was scored on two builds: the first gave 39.3% right and 3.4% wrong on follow-ups, because its levels came from clean plain questions as the ones before. Real conversations carry on from misread turns too, which `talk.mjs` now replays. Expect a new writer to look like the second column.
 
-Tried without gain: a 12-layer teacher (bge-small-en-v1.5) for the small network to learn from, and doubting the rules when the matcher sees no question at all.
+Tried without gain: a 12-layer teacher, doubting the rules when the matcher sees no question at all, a second network that picks among the first few questions (3 and 6 layers), and a level of its own for each kind of question.
