@@ -124,7 +124,7 @@ const SUBJECTS = [
 ];
 /** What Robinhood keeps but the pages Folioglass opens don't show. [the words, why, what to ask instead] */
 const NOT_READ = [
-  [/\b(?:un)?settled\b|\bsettlement\b|\bhave settled\b/, 'I can’t see which part of your cash has settled, only your cash as a whole. Robinhood shows it under Transfer, before you withdraw.', ['How much cash do I have?']],
+  [/\b(?:cash|funds?|money|trades?|sales?|proceeds|buying power)\b.*\b(?:un)?settled\b|\b(?:un)?settled\b.*\b(?:cash|funds?|money|trades?|sales?|proceeds)\b|^\W*unsettled\W*$/, 'I can’t see which part of your cash has settled, only your cash as a whole. Robinhood shows it under Transfer, before you withdraw.', ['How much cash do I have?']],
   [/\bday[- ]?trad(?:es?|ed|ing)\b/, 'I don’t count day trades: History gives the day of a trade, not the time or how Robinhood counts it. The app shows the count in the account’s settings.', ['What were my last 5 trades?']],
   [/\b(?:do i have|have i|is there|did i|is my|are my|what are|what is|any)\b.*\bstop[- ]?(?:loss(?:es)?|limits?|orders?)\b|^\W*(?:my )?stop[- ]?loss(?:es)? (?:on|for|set)\b/, 'I don’t see stop orders, or any order that hasn’t gone through. Robinhood lists open ones under your account’s History.'],
   [/^(?!.*\b(?:funds?|etfs?|expense)\b).*(?:\b(?:fees?|commissions?)\b.*\b(?:charged?|paid|pay|account|robinhood|trades?|gold)\b|\bcharged?\b.*\bfees?\b)/, 'I don’t see fees Robinhood charged, only trades, transfers and income. I do know what your funds charge a year.', ['How much do my funds cost me a year?']],
@@ -183,7 +183,7 @@ export function because(text, r, { since = null, likely = false, named = 0, unde
   const person = s.match(/\b(?:does|did|is|has|was|can|could|my (?:buddy|friend|pal|boss|cousin)) ([a-z]+)(?:'s)? (?:have|own|make|made|earn|hold|invest|got|worth|doing|see|do)\b/)?.[1];
   if (person && !named && p.reason.includes(`“`) && new RegExp(`“${person}”`, 'i').test(p.reason) || /\b(?:elon|musk|bezos|buffett?|zuckerberg|pelosi|bill gates|cathie)\b/.test(s)) return { reason: SAY.people, code: 'not-in-data', suggest: [] };
   // Nothing in it is about an account at all.
-  if (/^(?:I don’t know what to do with|I’d rather check|This leans on)/.test(p.reason) && understood && !understood.length && !named && !likely && !follows && !MONEY.test(s)) return { reason: SAY.nothing, code: 'unclear', suggest: [] };
+  if (/^(?:I don’t know what to do with|I’d rather check|This leans on)/.test(p.reason) && understood && !understood.length && !named && !likely && !follows && !r.suggestions?.length && !MONEY.test(s)) return { reason: SAY.nothing, code: 'unclear', suggest: [] };
   // A list of four words it can't place tells nobody anything.
   if (/^I don’t know what to do with/.test(p.reason) && (p.reason.match(/“/g) ?? []).length >= 4 && !(r.suggestions?.length)) return { reason: SAY.noQuestion, code: 'unclear', suggest: null };
   // What to try, when there is nothing to tap.

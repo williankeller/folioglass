@@ -161,6 +161,7 @@ export const WAYS = [
   [re(`(?:at|with) my (?:usual|normal|average|regular) deposits?,? (?:when|how long|how many months)(?: (?:do|will|would|does it take|until|till|to))?(?: (?:i|to))? ?(?:reach|hit|get to|have)? ?${USD}`), (m) => `at my usual deposits when do i reach ${m[1]}`],
 
   // ---- Said another way ----
+  [re(`how (?:does|do|did) ${X} (?:compare|stack up|do) (?:to|with|against|versus|vs) ${X}(?: for me)?,? (?:percentage[- ]wise|percent[- ]wise|in percent(?:age)?|by percent(?:age)?)`), (m) => `which did better for me ${m[1]} or ${m[2]}`],
   [re(`(?:which |what |list |show me )?(?:of )?(?:my )?${THING}${HOLD} ?(?:that )?(?:are |is |trading )?(?:under ?water|below (?:my |their |the )?(?:cost|purchase price|buy price|average(?: cost)?|what i paid(?: for (?:it|them))?))`), (m, s) => `which ${many(s.match(/etf|funds?/i)?.[0] ? 'etf' : '')} are down`],
   [re(`(?:the )?(?:biggest )?dip${WHEN}`), (m) => (m[1].trim() ? `what was my biggest drawdown${m[1]}` : null)],
   [re(`(?:what |how much )?do i pay for (voo|vti|spy|qqqm|qqq|schd|ivv|vym|vxus|[a-z]{3,4}) (?:a year|each year|yearly|in fees)`), (m) => `how much does ${m[1]} cost me a year`],
