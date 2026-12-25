@@ -3,6 +3,8 @@
 // whatever it doesn't expect leaves the question as it was typed.
 // Pure functions, no browser APIs.
 
+import { WAYS } from './calc-ways.js';
+
 const X = "((?:[a-z][a-z0-9.&'-]*|[A-Z]+)(?: (?!and\\b|or\\b|for\\b|today\\b|this\\b|last\\b|since\\b|a\\b|each\\b|every\\b|when\\b|at\\b|in\\b|on\\b|pay|to\\b|instead\\b)[a-z][a-z0-9.&'-]*)?)";
 const USD = '(\\$?\\d[\\d,.]*(?: ?(?:k|m|grand|thousand|million|dollars|bucks))?)';
 const THING = '(?:holdings?|stocks?|positions?|investments?|ones?|things?|funds?|companies|company|names?|shares)';
@@ -21,7 +23,7 @@ const PLAINLY = [
   [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:twrr?|time[- ]weighted(?: rate of)?(?: returns?)?)(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?${WHEN}`), (m) => `what is my time-weighted return ${m[1].trim()}`.trim()],
   [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:mwrr?|x?irr|internal rate of return|(?:money|dollar)[- ]weighted(?: rate of)?(?: returns?)?)(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?${WHEN}`), (m) => `what is my money-weighted return ${m[1].trim()}`.trim()],
   [re(`(?:what(?:'?s| is) |show |calculate |give me )?(?:my |the )?(?:portfolio |account )?(?:cagr|compound annual growth rate|(?:annuali[sz]ed|average annual|average yearly|yearly|annual) (?:rate of )?returns?|(?:total )?returns? (?:annuali[sz]ed|per year|a year|p\\.a\\.))(?: (?:of|on|for) (?:my |this |the )?(?:account|portfolio))?`), () => 'what is my yearly return'],
-  [re(`(?:do i (?:have|own|hold)|have i got|am i (?:holding|in)|is there|are there|got|how much (?:do i have |is |have i got )?in|any)(?: any| some)?(?: money in)? ?(bonds?|bond funds?|bond etfs?|fixed income|treasuries|gold)(?: (?:in|at all|here|in here|in my account|in my portfolio))?`), (m) => `do i own any ${/gold/i.test(m[1]) ? 'gold' : 'bonds'}`],
+  [re(`(?:do i (?:have|own|hold)|have i got|am i (?:holding|in)|is there|are there|got|how much (?:do i have |is |have i got )?in|any)(?: any| some)?(?: money in)? ?(bonds?|bond funds?|bond etfs?|fixed income|treasuries|gold)(?: (?:in|at all|here|there|already|right now|in here|in there|in my account|in my portfolio))*`), (m) => `do i own any ${/gold/i.test(m[1]) ? 'gold' : 'bonds'}`],
   [re(`what (?:was|is) (?:the|my) (smallest|lowest) (?:single )?(?:dividend payment|dividend|payout)(?: i (?:ever )?(?:got|received))?${WHEN}`), (m) => `what was the smallest dividend payment ${m[2].trim()}`.trim()],
   [re(`what (?:were|are) my (\\d+|two|three|four|five|ten) (?:oldest|earliest|first) (?:purchases|buys)`), (m) => `what were my first ${m[1]} buys`],
   [re(`how much did (?:my |the )?(holdings|stocks|etfs|ones) that (?:went|are|were|fell) (down|up)${WHEN} (?:lose|make|gain|cost me)(?: altogether| together| in total| in all)?`), (m) => (m[3].trim() ? `how much have my holdings that are ${m[2]} ${m[3].trim()} made together` : null)],
@@ -121,8 +123,9 @@ const PLAINLY = [
 ];
 
 /** The plain sentence for a question that is one of these; else the question itself. */
+const ALL = [...WAYS, ...PLAINLY];
 export function plainly(text) {
   const s = String(text).replace(/\s+/g, ' ').trim();
-  for (const [r, to] of PLAINLY) { const m = s.match(r); const t = m && to(m, s); if (t) return t; }
+  for (const [r, to] of ALL) { const m = s.match(r); const t = m && to(m, s); if (t) return t; }
   return text;
 }

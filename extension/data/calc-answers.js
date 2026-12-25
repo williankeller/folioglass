@@ -7,6 +7,7 @@ import { KNOWN_ETFS } from './portfolio.js';
 import { lookThrough, HOLDINGS_AS_OF } from './etfs.js';
 import { THAT_ANSWERS } from './calc-that.js';
 import { WHOLE_ANSWERS } from './calc-whole.js';
+import { MANY, RANK_ANSWERS } from './calc-rank.js';
 import { NAMES } from './calc-words.js';
 import {
   money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, needWhole, needDetails, costOf, heldOrSay, notHeld, Decline, periodText, daysApart, recordOn, recordSince, wholeRecord, r2, unreadNote,
@@ -389,6 +390,7 @@ const ANSWERS = {
   ...WIDER,
   ...THAT_ANSWERS,
   ...WHOLE_ANSWERS,
+  ...RANK_ANSWERS,
   'bill-dividends': [() => 'how many months of a bill your dividends cover', billDividends],
   'bill-cash': [() => 'how many months of a bill your cash covers', billCash],
   'size-for-dividends': [(q) => `the size it takes for ${money(q.nums[0].v)} a ${q.ask.unit} in dividends`, sizeForDividends],
@@ -424,6 +426,6 @@ const ANSWERS = {
 
 /** The sentences of calc-asked.js, each a calculation. They are read whole, so nothing else in the question is left to answer. */
 export const ASKED = Object.entries(ANSWERS).map(([id, [read, run]]) => ({
-  id, need: 'ASKED', may: 'SYM GROUP NUM TIME', syms: [0, 2], groups: [0, 2], nums: [0, 2], maxTimes: 2, time: () => true,
+  id, need: 'ASKED', may: 'SYM GROUP NUM TIME', syms: [0, MANY.has(id) ? 4 : 2], groups: [0, 2], nums: [0, 2], maxTimes: 2, time: () => true,
   if: (q) => q.ask.id === id, read, run: (q, book) => ({ ...run(q, book), whole: true }),
 }));

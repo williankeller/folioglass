@@ -43,7 +43,7 @@ import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
 import { asOwner } from './calc-owner.js';
 import { follow, frameOf, LEAD, LEANS, sceneOf } from './calc-frame.js';
 import { onLast } from './calc-last.js';
-import { asks, complete, terse } from './calc-terse.js';
+import { asks, complete, pointsBack, terse } from './calc-terse.js';
 import { decide, matchStands, plainer, spelled, standsAlone, WHY_OFFERED } from './calc-sure.js';
 
 export { frameOf, applyFrame } from './calc-frame.js';
@@ -630,6 +630,8 @@ function byItself(r, text, book, memory) {
   // One of the buttons says what these words were taken for, or there is nothing else: only then is the reading sure enough.
   const agreed = echoed || rest.some((q) => { const x = work(q, quiet, null); return x.status === 'answered' && sameAnswer(own, x); });
   if (others.length && !(whole ? agreed : echoed)) return r;
+  // "Which stock helped the most", after a question about this year: not the best of today.
+  if (['what-moved', 'movers', 'movers-today', 'extremes'].includes(own.parts[0].id) && memory?.period && !memory.period.today && !readQuestion(text, quiet).time && /\btoday\b/.test(own.parts[0].headline) && !/\bcost you|up or down\b/.test(text)) return echoed ? without() : r;
   if (own.readAs && twice) return r;
   const x = saysSo(withLimit(answer(asOwner(text)?.text ?? text, book, null), text), text, book);
   const known = frameOf(x, text, quiet, memory);
@@ -639,6 +641,27 @@ function byItself(r, text, book, memory) {
 
 /** What was understood of a question, to say back. */
 const TOPICS = { DIVIDEND: 'dividends', INTEREST: 'interest', DEPOSIT: 'deposits', WITHDRAW: 'withdrawals', CASH: 'cash', EARNINGS: 'earnings', SELL: 'a sale', BUY: 'a buy' };
+/** What is asked most about the things in a question: one holding first, then what it was about. */
+function likeliest(q) {
+  const s = q.syms[0]?.symbol; const g = q.groups[0] ? groupName(q.groups[0]) : null; const when = q.time && !q.time.future ? ` ${q.time.label}` : '';
+  const [a, b] = q.syms.map((x) => x.symbol);
+  const usd = q.nums.find((n) => n.unit === 'usd')?.v;
+  if (b) return [`Which did better for me, ${a} or ${b}?`, `How much are my ${a} and ${b} worth together?`, `Is my ${a} worth more than my ${b}?`];
+  const by = {
+    SELL: s ? [`What ${s} did I sell?`, `How much have I made on ${s} including the shares I sold?`, `If I sell all my ${s} how much do I get?`] : ['How much did I make on everything I sold?', 'Which of my sales did best?', 'What was my last sale?'],
+    BUY: s ? [`What ${s} did I buy?`, `Is my last ${s} buy up?`, `When did I last buy ${s}?`] : ['What did I buy?', 'What was my last buy?', 'Which of my purchases did best?'],
+    DIVIDEND: s ? [`How much has ${s} paid me in dividends?`, `When is my next ${s} dividend?`, `What is the dividend yield of ${s}?`] : ['How much did I get in dividends?', 'When is my next dividend?', 'How much do I get in dividends a year?'],
+    DEPOSIT: ['How much did I deposit?', 'When was my last deposit?', 'What did I do with my last deposit?'], WITHDRAW: ['How much did I withdraw?', 'When was my last withdrawal?'],
+    INTEREST: ['How much interest did I get?', 'Show my interest by month'], EARNINGS: s ? [`When does ${s} report earnings?`] : ['Which of my holdings reports earnings next?'],
+    CASH: ['How much cash do I have?', 'What percent of my account is cash?'],
+  };
+  const topic = Object.keys(by).find((t) => q.has(t));
+  if (topic) return by[topic];
+  if (s) return [`How much have I made on ${s}?`, `How much is my ${s} worth?`, `How much did ${s} change${when || ' today'}?`];
+  if (g) return [`How much are my ${g} worth?`, `How much have I made on my ${g}?`, `Which of my ${g} did best?`];
+  if (when) return [`How much did my account change${when}?`, `What happened in my account${when}?`];
+  return usd ? [`Is my account over ${money(usd)}?`, `If I deposit ${money(usd)} what is my account worth?`] : [];
+}
 /** A declined question with the reason that fits its subject (calc-reason.js), instead of the word that stopped the reading. */
 function withReason(r, text, book, follows) {
   if (r.status !== 'declined') return r;
@@ -650,8 +673,11 @@ function withReason(r, text, book, follows) {
   const why = because(text, r, { since: first ? day(first) : null, likely, named: q.syms.length, understood, follows });
   if (!why) return r;
   const { suggestions, offered, ...part } = r.parts[0];
-  const suggest = why.suggest ?? r.suggestions ?? [];
-  return { ...r, parts: [{ ...part, code: why.code, reason: why.reason, ...(suggest.length ? { suggestions: suggest } : {}) }], suggestions: suggest, ...('offered' in r ? { offered: !!r.offered && suggest.length > 0 } : {}) };
+  let suggest = why.suggest ?? r.suggestions ?? [];
+  // The words were known, and nothing said what to do with them: the likeliest questions about them. Not for a number
+  // that none of those would use, or for words that go on from something.
+  if (!suggest.length && !pointsBack(text) && !q.nums.some((n) => n.unit !== 'usd') && /^I picked out /.test(why.reason)) suggest = likeliest(q).slice(0, 3);
+  return { ...r, parts: [{ ...part, code: why.code, reason: why.reason, ...(suggest.length ? { suggestions: suggest } : {}) }], suggestions: suggest, ...('offered' in r || suggest.length ? { offered: (!!r.offered || /^I picked out /.test(why.reason)) && suggest.length > 0 } : {}) };
 }
 
 const LIMIT = 'I can’t see how much of it Robinhood lets you withdraw today: money from recent deposits and sales can take a few days. Look under Transfers in Robinhood.';
