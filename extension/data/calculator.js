@@ -612,7 +612,7 @@ function byItself(r, text, book, memory) {
     const list = [...new Set([spelled(plainer(`what is my break even on ${memory.sym}`, r, quiet, (q) => work(q, quiet, null))), r.readAs])].filter((q) => work(q, quiet, null).status !== 'declined' && flat(q) !== flat(text));
     return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', NOT_IT), suggestions: list, offered: true }], suggestions: list, offered: true, question: text, need: null, memory: { ...(r.memory ?? memory), missed: true, offered: list } };
   }
-  if (r.status !== 'declined' || !r.offered) return r;
+  if (r.status !== 'declined' || !r.offered || r.both) return r;
   const advice = wants(text) === 'advice' && readQuestion(text, quiet).syms.length > 0;
   const whole = advice || complete(plain(text), (t) => readQuestion(t, quiet), !!memory, text);
   const echoed = r.suggestions.some((q) => flat(q) === flat(text));
@@ -985,7 +985,10 @@ function inTalk(own, after, last, text, memory, book) {
   const drops1 = !!ofIt && !(best?.sure >= limits.sure && named(best.question));
   // After a question without an answer, "it" and "that" are of nobody knows what.
   const adrift = unsure && !!m?.goesBack && POINTERS.test(text) && said <= 9 && !readQuestion(text, quiet).syms.length;
-  const whole = own.status === 'answered' && !edits && !(about && said < 12) && !drops1 && !adrift;
+  // "What did I buy after", "total since": since when is in the question before.
+  const dangling = /\b(?:since|after|afterwards|before)\W*$/i.test(text) && !best?.carried.includes('TIME');
+  const whole = own.status === 'answered' && !edits && !(about && said < 12) && !drops1 && !adrift && !dangling;
+  const kept = drops1 || adrift || dangling || (about && !named(best?.question ?? '')) || (!!best?.carried.length && best.sure >= 0.5);
   const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));
   // Does it stand by itself? Weighed from all of this, by weights learned from conversations (scripts/ask-reader/talk.mjs).
   // A bare name, a word that points back, a start in the middle: never by itself, whatever the matcher makes of it.
@@ -994,13 +997,14 @@ function inTalk(own, after, last, text, memory, book) {
   const signs = whole && !leaning && ownSigns({ text, m, best, agrees: agrees(own), other, alone: matchQuestion(text, quiet)?.list?.[0], own, says: (q) => { const x = ask(q); return x.status !== 'declined' && main(x) === main(own); }, after: after.status !== 'answered' ? 0 : sameAnswer(own, after) ? 1 : -1, unsure, echo });
   const stands = signs ? sureOf(limits.own, signs) : 0;
   const tell = (r) => (limits.tell ? { ...r, signs, stands, ruled: after, best, leaning } : r);
-  if (whole && stands >= limits.stands) {
+  const wary = (x) => (unsure ? x + (1 - x) * (limits.wary ?? 0) : x); // surer still after a question without an answer
+  if (whole && stands >= wary(limits.stands)) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;
     return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
   }
   const same = whole && agrees(own) && !(best.sure >= limits.sure); // what was just found not to stand by itself
   if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !(same && sameAnswer(own, after))) return tell(after);
-  if (sure && !same) {
+  if (sure && !same && !dangling && best.sure >= wary(limits.sure)) {
     const known = matched(m, own, book, [best.question]);
     if (known) {
       const r = last(known, memory);
@@ -1023,7 +1027,7 @@ function inTalk(own, after, last, text, memory, book) {
   if (own.status === 'declined' && (own.suggestions?.length || !['unclear', 'unknown-words'].includes(own.parts[0].code)) && !leaning && !best?.carried.length) return tell(own);
   const list = buttons([drops1 ? ofIt : null, after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? tell(after) : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
-  return tell({ status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
+  return tell({ status: 'declined', kind: 'talk', ...(kept ? { both: true } : {}), parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
 }
 
 /** The book without counting what is looked at: remembering a question isn't answering it. */

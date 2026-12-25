@@ -70,13 +70,13 @@ if (!isMainThread) {
     if (arg('learned')) writeFileSync(arg('learned'), JSON.stringify({ set, learned }));
   }
   const list = (name, or) => (arg(name) ?? or).split(',').map(Number);
-  const metaOf = (x, l) => ({ judge: x.first, sure: l.first, doubt: { other: l.doubt }, talk: { judge: x.judge, own: x.own, sure: l.sure, stands: l.stands, other: 0.6 } });
+  const metaOf = (x, l) => ({ judge: x.first, sure: l.first, doubt: { other: l.doubt }, talk: { judge: x.judge, own: x.own, sure: l.sure, stands: l.stands, wary: l.wary, other: 0.6 } });
   let pick = null;
-  for (const first of list('first', '0.9')) for (const stands of list('stands', '0.85')) for (const sure of list('sure', '0.93')) for (const doubt of list('doubt', String(shipped.doubt?.other ?? 0.95))) {
-    const l = { first, stands, sure, doubt };
+  for (const first of list('first', '0.9')) for (const stands of list('stands', '0.85')) for (const sure of list('sure', '0.93')) for (const wary of list('wary', '0')) for (const doubt of list('doubt', String(shipped.doubt?.other ?? 0.95))) {
+    const l = { first, stands, sure, wary, doubt };
     const rows = (await Promise.all(folds.map((f, i) => { const meta = metaOf(set[i], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flat();
     const share = (kind, what, of = kind) => { const x = rows.filter((r) => groupOf(r) === of); return (count(x)[what] ?? 0) / x.length; };
-    console.log(`first ${first}, stands ${stands}, sure ${sure}, doubt ${doubt}\n${table(rows)}`);
+    console.log(`first ${first}, stands ${stands}, sure ${sure}, wary ${wary}, doubt ${doubt}\n${table(rows)}`);
     const firsts = rows.filter((r) => groupOf(r) === 'new'); for (const [name, x] of [['first in a session', firsts.filter((r) => !r.k)], ['later', firsts.filter((r) => r.k)]]) { const c = count(x); console.log(`    new, ${name} ${x.length}: right ${((((c.right ?? 0) + (c.told ?? 0) + (c.fair ?? 0)) / x.length) * 100).toFixed(1)}%, wrong ${c.wrong ?? 0} (${(((c.wrong ?? 0) / x.length) * 100).toFixed(1)}%)`); }
     if (arg('dump')) writeFileSync(arg('dump'), JSON.stringify(rows));
     for (const x of rows) if ((arg('show') ?? '').split(',').includes(x.mark)) print(x);
