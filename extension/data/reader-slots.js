@@ -60,6 +60,13 @@ export function dated(text, now) {
   // "In a year" is how long money grows, or how much comes in each year.
   const grows = /%|percent|\b(?:grow\w*|add|adding|put|putting|save|saving|invest\w*)\b/i.test(text);
   return String(text).replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ').replace(/\bgrand (?=(?:totals?|sums?)\b)/gi, '')
+    // "Since summer": from its end until today, as the rules take it.
+    .replace(/\bsince (?:the |this |last |this past )?(?:end of (?:the )?)?(spring|summer|autumn|fall|winter)\b/gi, (_, name) => {
+      const [m, d, m2, d2] = SEASONS[name.toLowerCase()];
+      const y = new Date(year, m, d).getTime() > now ? year - 1 : year;
+      const after = new Date(m2 < m ? y + 1 : y, m2, d2 + 1).getTime();
+      return `since ${write(after < now ? after : new Date(y, m, d))}`;
+    })
     .replace(/\b(?:(?:in|over|during|for|all|through) )?(?:the |this |last |this past |all )?(?:whole )?(spring|summer|autumn|fall|winter)\b(?= *(?:[?.!,]|$|how|what|did|i\b|my\b))/gi, (whole, name) => {
       // "If NVDA should fall": the verb.
       if (/^fall$/i.test(name) && !/\b(?:the|this|last|in|past) fall$/i.test(whole)) return whole;
