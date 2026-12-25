@@ -2,7 +2,7 @@
 // Ask's calculations over time share. Pure functions; see calculator.js.
 
 import { contributions } from './moves.js';
-import { forChange, timeAt } from './calc-time.js';
+import { calendar, forChange, timeAt } from './calc-time.js';
 import {
   money, signed, spct, joinAnd, usd, per, day, needHome, heldOrSay, Decline, changeOver, changeText, spanText, daysApart, addsUp, r2,
 } from './calc-kit.js';
@@ -15,7 +15,9 @@ export const source = (c) => `${saved} (${spanText(c)})`;
 export const lows = (q, tag) => q.tokens.filter((t) => t.tag === tag).map((t) => t.low);
 /** "A week ago" and "vs Dec 1" mean from then to now. A day on its own is that day. */
 const sinceThen = (q) => q.time.kind === 'point' && (q.time.ago || q.has('THAN'));
-export const spanOf = (q, book) => forChange(sinceThen(q) ? { ...q.time, to: book.now, label: `since ${q.time.label}`, ...(q.time.yesterday ? { close: true } : {}) } : q.time);
+/** "Lower than on Monday": from Monday's own value, not from the evening before it. */
+const thatDay = (q) => (!q.time.ago && !q.time.yesterday && !q.time.edge && q.times.length === 1 ? { from: calendar(q.time.from, 'day')[1] + 1 } : {});
+export const spanOf = (q, book) => forChange(sinceThen(q) ? { ...q.time, ...thatDay(q), to: book.now, label: `since ${q.time.label}`, ...(q.time.yesterday ? { close: true } : {}) } : q.time);
 export const when = (q) => (sinceThen(q) ? `since ${q.time.label}` : changeText(q.time));
 
 /** "Is up this month", but "was up last week". */

@@ -26,6 +26,16 @@ const RULES = [
   [/\bhow many (money|cash|dollars)\b/gi, 'how much $1'],
 
   [/\bhow many (?:percent|%)(?= )/gi, 'what percent'],
+  [/\bhow'?d (?=(?:i|we|my|the|it|[a-z.]+) (?:do|go|perform|end|finish|close)\b)/gi, 'how did '],
+  [/\bnet (?=(?:change|gain|gains|loss|losses|return|returns|move|result|p&l|pnl)\b)/gi, ''],
+  [/\b(week|month|quarter|year) (?:over|on) \1\b(?: (change|growth|gains?|returns?|performance))?/gi, (_, u, what) => `${what ? `${what} ` : ''}this ${u} vs last ${u}`],
+  [/\b(?:what|anything) happened (?=(?:on|in|last|this|yesterday|today|over|during|since) )(?!in my\b)(?!.*\b(?:to|with)\b)/gi, 'how did my account do '],
+  [/^(\W*(?:so )?what)(?: all| else)? (?:did|have) (?:i|we) (?:do|done)(?= (?:on|last|this|yesterday|in|over|during|since)\b)(?!.*\b(?:account|portfolio)\b)/i, '$1 activity'],
+  [/^(\W*)(?:everything|anything|all|whatever)(?: i (?:own|have|hold))?(?: that| which)? (went|goes|is|was|are|were|has gone|has been) (up|down)\b/i, '$1which holdings $2 $3'],
+  // "How much lower am I than on Monday": down since then.
+  [/\bhow much (lower|less|higher|more|further down|further up) (am i|are we|is (?:my )?[a-z.]+(?: account| portfolio| balance)?) than (?:(?:it|i|we) (?:was|were) )?(?:on |in |at )?(?=(?:the )?(?:last|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|start|beginning|end|\d|an?\b))/gi, (_, w, who) => `how much ${who} ${/lower|less|down/i.test(w) ? 'down' : 'up'} compared to `],
+  [/\b(is|are|am) (.+?) (higher|worth more|lower|worth less|better off|worse off) than (?:(?:it|they|i|we) (?:was|were) )?(?:on |at )?(?=(?:the )?(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|start of|beginning of|end of|last (?:mon|tue|wed|thu|fri|sat|sun))[a-z]*\b)/gi, (w, v, who, x) => (/off$/i.test(x) ? w : `${v} ${who} ${/lower|less/i.test(x) ? 'down' : 'up'} compared to `)],
+  [/\b(what|which (?:stocks?|holdings?|etfs?|funds?|one|positions?)|who) (?:has |have )?contributed (?:the )?most to my (gains?|growth|profits?|returns?|loss|losses|drop)\b/gi, (_, w, g) => `${w} ${/^(?:loss|drop)/i.test(g) ? 'hurt' : 'helped'} me the most`],
   [/\bhow far back (?:do|does|did|is|are|can) .*\b(?:go|goes|going|have|start|starts|reach|see|know)\b.*$/gi, 'how far back'],
   [/\bhow much (was|is) in there\b/gi, 'how much $1 in my account'],
 
@@ -75,7 +85,13 @@ const RULES = [
   [/\bwhat (?:has|have) my (income|dividends?) been(?: like)?\b/gi, 'how much $1 did i get'],
   [/\bover last year\b(?! (?:to|than|vs))/gi, 'over the last year'],
 
+  [/\b(put in|deposited|added) (?:minus|less) (?:what |how much )?(?:i |we )?(?:'?ve |have )?(?:took|taken|taking|pulled|withdrew|withdrawn)(?: out)?\b/gi, 'deposited minus withdrawn'],
+  [/\b(deposited|withdrawn|withdrew|contributed|added|received|made|earned|bought|sold|spent)\b(.*?) (?:yet|already)(?= (?:this|so far|in|since|today)\b)/gi, '$1$2'],
+  [/\bhow much(?: money)? (?:did|have) (i|we) (?:add|added)(?= (?:in|on|this|last|since|yesterday|today|over|so far)\b| *[?.!]*$)/gi, 'how much were my deposits and buys'],
+
   // ---- Trades ----
+  [/^(\W*)(?:the |my )?(?:total |amount |total amount |money )?spent on(?= )/i, '$1how much did i spend on'],
+  [/\b(trades?|purchases?|buys?|sales?|orders?|transactions?|deposits?|withdrawals?) (?:that |which )?(?:i|we)(?: have|'ve)? (?:ever )?(?:made|placed|done|did)\b/gi, '$1'],
   [/\bon (?:the )?(last|latest|most recent) (?:thing|stock|one|shares?|holding) (?:i|we)(?: have|'ve)? (?:bought|purchased|got)\b/gi, 'on my $1 buy'],
   [/\b(?:what|which) price did (i|we) (?:get|pay for) ([a-z.]+) (?:at |for )?(?:the )?last time\b/gi, 'at what price did $1 last buy $2'],
   [/(?<!\b(?:last|latest|first|recent|average|avg) )\bmy ([a-z.]+) (?:buy|buying) price\b/gi, 'my $1 average cost'],

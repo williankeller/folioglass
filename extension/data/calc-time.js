@@ -79,6 +79,7 @@ function theNth(said, n, month, now) {
   return point(at, dateLabel(at), { exact: true, ...(at > now ? { future: true } : {}), ...(at === startOfDay(now) ? { today: true } : {}), ...(ahead ? { ahead: point(ahead, dateLabel(ahead), { exact: true, future: true }) } : {}) });
 }
 
+const HOLIDAY = "christmas eve|christmas|xmas|halloween|new year's|new years|new year|valentines|valentine's|independence|fourth of july|4th of july|thanksgiving|black friday|labor";
 /** Something on record a period can be measured from. */
 const EVENT = '(?:last|latest|most recent|previous|first) (?:buy|purchase|trade|sale|sell|deposit|withdrawal)';
 /** Folioglass's own first snapshot: "since you started tracking". */
@@ -181,7 +182,22 @@ const RULES = [
   [`before (?:my |the )?(${EVENT})`, (m, now) => eventOf(m[1], now, 'before')],
   [`${PRE}(?:${FIRST_SAVED}|${ALL_SAVED})`, (_, now) => ({ ...span(0, now, 'since my first snapshot', { since: true }), event: { what: 'snapshot' } })],
   [`${PRE}(?:the |your )?(?:very )?first (?:saved )?(?:snapshot|(?:saved )?day)(?: (?:that )?(?:you|i|we|folioglass) (?:first )?(?:saved|save|have|took|recorded|tracked)| of (?:the |your )?(?:history|records?|snapshots?|data))`, (_, now) => ({ ...point(now, 'the day of my first snapshot'), event: { what: 'snapshot', on: true } })],
+  [`(since |${PRE})(?:last )?(${HOLIDAY})(?: day)?`, (m, now) => {
+    const t = holiday(m[2], now);
+    return /since/.test(m[1]) ? span(t, now, `since ${dateLabel(t)}`, { since: true }) : point(t, dateLabel(t), { exact: true });
+  }],
 ].map(([re, fn]) => [new RegExp(`^(?:${re})(?= |$)`), fn]);
+
+/** The latest one of a holiday that has come, in the United States, where Robinhood is. */
+function holiday(name, now) {
+  const nth = (y, month, weekday, n) => { const first = new Date(y, month, 1).getDay(); return ymd(y, month, 1 + ((weekday - first + 7) % 7) + 7 * (n - 1)); };
+  const on = {
+    christmas: (y) => ymd(y, 11, 25), xmas: (y) => ymd(y, 11, 25), 'christmas eve': (y) => ymd(y, 11, 24), halloween: (y) => ymd(y, 9, 31), 'new year': (y) => ymd(y, 0, 1), 'new years': (y) => ymd(y, 0, 1), 'new year\'s': (y) => ymd(y, 0, 1), 'valentines': (y) => ymd(y, 1, 14), 'valentine\'s': (y) => ymd(y, 1, 14),
+    'independence': (y) => ymd(y, 6, 4), 'fourth of july': (y) => ymd(y, 6, 4), '4th of july': (y) => ymd(y, 6, 4), thanksgiving: (y) => nth(y, 10, 4, 4), 'black friday': (y) => shift(nth(y, 10, 4, 4), 1, 'day'), 'labor': (y) => nth(y, 8, 1, 1),
+  }[name];
+  const y = new Date(now).getFullYear();
+  return on(y) <= now ? on(y) : on(y - 1);
+}
 
 /** The first or last day of a named month, quarter or year. */
 function edgeOf(name, now, first) {
@@ -344,5 +360,5 @@ export function timeAt(words, i, now) {
 }
 
 /** Every word the rules know, so the spelling fixer can use them. */
-export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'first', 'second', 'third', 'fourth', 'hours', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd', 'ttm', 'eoy', 'eom', 'eoq', 'todays', 'yesterdays'];
+export const TIME_WORDS = [...Object.keys(MONTHS), ...Object.keys(WEEKDAYS), 'today', 'yesterday', 'tomorrow', 'week', 'weeks', 'month', 'months', 'quarter', 'quarters', 'year', 'years', 'since', 'past', 'ago', 'between', 'until', 'during', 'over', 'start', 'first', 'second', 'third', 'fourth', 'hours', 'beginning', 'end', 'before', 'ytd', 'mtd', 'qtd', 'wtd', 'ttm', 'eoy', 'eom', 'eoq', 'todays', 'yesterdays', 'thanksgiving', 'christmas', 'halloween'];
 export const DAY_MS = DAY;

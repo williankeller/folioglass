@@ -227,8 +227,8 @@ function moneyKinds(q, book, time, rows) {
   const total = sum(each.map((r) => ({ amount: r.v })));
   const allIn = each.every((r) => r.sign > 0);
   const [a, b] = each;
-  const more = each.length === 2 && q.has('MORE', 'LESS', 'THAN', 'DIFF');
-  const yes = more && YES_NO.test(q.text) && q.has('MORE', 'LESS') ? ((a.v - b.v) * (q.has('MORE') ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
+  const more = each.length === 2 && q.has('MORE', 'LESS', 'OVER', 'UNDER', 'THAN', 'DIFF');
+  const yes = more && YES_NO.test(q.text) && q.has('MORE', 'LESS', 'OVER', 'UNDER') ? ((a.v - b.v) * (q.has('MORE', 'OVER') ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
   const or = /\bor\b/i.test(q.text) ? '' : yes;
   return { headline: `${or}${cap(time.when)}: ${said}.${more ? ` ${cap(a.v >= b.v ? a.name : b.name)} ${/s$/.test(a.v >= b.v ? a.name : b.name) ? 'were' : 'was'} ${money(Math.abs(a.v - b.v))} more.` : allIn ? ` That’s ${money(total)} together.` : ''}`, values: [...(allIn ? [usd('Together', total)] : []), ...each.map((r) => usd(cap(r.name), r.v)), ...(more ? [usd('Difference', a.v - b.v)] : [])], steps: each.map((r) => `${cap(r.name)}: ${r.items.length}, ${money(r.v)}`), ...pastBase(book, time) };
 }

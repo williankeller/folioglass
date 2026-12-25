@@ -4,7 +4,7 @@
 import { calendar, shift } from './calc-time.js';
 import { money, signed, qty, joinAnd, plural, usd, num, date, day, needActivity, needAllReturns, heldOrSay, Decline, daysApart } from './calc-kit.js';
 import {
-  KIND, sum, list, newest, nameOf, lows, cap, historySource, onRecord, readNote, sinceText, onAll, readBack, periodOf, periodNotes, wholeMonths, kindOf,
+  KIND, sum, list, newest, nameOf, lows, cap, historySource, YES_NO, onRecord, readNote, sinceText, onAll, readBack, periodOf, periodNotes, wholeMonths, kindOf,
   ofGroup, groupName, tradeText, saysOf,
 } from './calc-ledger.js';
 import { reachesStart } from './calc-flows.js';
@@ -44,6 +44,7 @@ export function lastTrade(q, book) {
   const ago = daysApart(t.date, book.now);
   if (g && all[0] !== t) notes.push(`Your last ${word} of anything was on ${day(all[0].date)}: ${tradeText(all[0])}.`);
   return {
+    about: t.symbol,
     headline: `Your last ${word}${sym ? ` of ${sym}` : g} was on ${day(t.date)}, ${ago ? `${plural(ago, 'day')} ago` : 'today'}: ${tradeText(t)}.`,
     values: [usd('Amount', t.amount), date('Date', t.date), num('Days ago', ago), ...(t.shares != null ? [num('Shares', t.shares), usd('Price', t.price)] : [])],
     steps: [tradeLine(t)], notes, source,
@@ -118,7 +119,7 @@ export function tradesIn(q, book) {
     if (!items.length) return { headline: `You ${said} ${time.when}.`, values: [num('Trades', 0)], ...base };
     const small = q.has('SMALLEST');
     const t = items.reduce((a, b) => ((small ? b.amount < a.amount : b.amount > a.amount) ? b : a));
-    return { headline: `Your ${small ? 'smallest' : 'biggest'} ${word}${sym ? ` of ${sym}` : ''} ${time.when} was on ${day(t.date)}: ${tradeText(t)}.`, values: [usd('Amount', t.amount), date('Date', t.date)], ...base };
+    return { about: t.symbol, headline: `Your ${small ? 'smallest' : 'biggest'} ${word}${sym ? ` of ${sym}` : ''} ${time.when} was on ${day(t.date)}: ${tradeText(t)}.`, values: [usd('Amount', t.amount), date('Date', t.date)], ...base };
   }
   // "Stocks" may mean the funds too: name what else there was.
   const others = group === 'Stocks' && !/individual|single/.test(q.text) ? all.filter((a) => kindOf(book, a.symbol) === 'etf') : [];
@@ -136,6 +137,43 @@ export function tradesIn(q, book) {
     values: [...(side !== 'sell' ? [usd('Bought', part('buy').total)] : []), ...(side !== 'buy' ? [usd('Sold', part('sell').total)] : []), num('Trades', items.length), ...(sym && side && part(side).shares != null ? [num('Shares', part(side).shares)] : []), ...(others.length ? [usd('ETFs', sum(others))] : [])],
     ...base,
   };
+}
+
+/** "Purchases over $1,000": each of them. */
+export function tradesOver(q, book) {
+  const side = sideOf(q);
+  const sym = q.syms[0]?.symbol;
+  const n = q.nums[0].v;
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const all = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (!sym || a.symbol === sym)).sort(newest);
+  const hits = all.filter((a) => (q.has('OVER') ? a.amount > n : a.amount < n));
+  return { headline: `${hits.length} of your ${plural(all.length, wordFor(side))}${sym ? ` of ${sym}` : ''} ${time.when} ${hits.length === 1 ? 'was' : 'were'} ${q.has('OVER') ? 'over' : 'under'} ${money(n)}${hits.length ? `: ${list(hits, tradeLine, 10).join('; ')}` : ''}.`, values: [num('Trades', hits.length), usd('Added up', sum(hits)), ...hits.slice(0, 10).map((a) => usd(nameOf(a), a.amount))], steps: hits.map(tradeLine), notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "Did I buy more than I sold this year". */
+export function boughtSold(q, book) {
+  const sym = q.syms[0]?.symbol;
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => !sym || a.symbol === sym);
+  const [b, s] = [sum(items.filter((a) => a.kind === 'buy')), sum(items.filter((a) => a.kind === 'sell'))];
+  const order = q.tokens.findIndex((t) => t.tag === 'BUY') < q.tokens.findIndex((t) => t.tag === 'SELL') ? 1 : -1;
+  const yes = YES_NO.test(q.text) && q.has('MORE', 'LESS', 'OVER', 'UNDER') ? ((b - s) * order * (q.has('MORE', 'OVER') ? 1 : -1) > 0 ? 'Yes. ' : 'No. ') : '';
+  return { headline: `${yes}You bought ${money(b)} and sold ${money(s)}${sym ? ` of ${sym}` : ''} ${time.when}: ${b === s ? 'the same' : `${money(Math.abs(b - s))} more ${b > s ? 'bought than sold' : 'sold than bought'}`}.`, values: [usd('Difference', b - s), usd('Bought', b), usd('Sold', s)], steps: [`${money(b)} − ${money(s)} = ${signed(b - s)}`], notes: periodNotes(book, time), source: historySource(book) };
+}
+
+/** "Which stock have I bought the most times". */
+export function mostTraded(q, book) {
+  const said = lows(q, 'OFTEN').join(' ');
+  const side = sideOf(q) ?? (/bought/.test(said) ? 'buy' : /sold/.test(said) ? 'sell' : null);
+  const time = q.time ? periodOf(q, book) : onAll(book);
+  const items = onRecord(book, time, `your trades ${time.when}`).filter((a) => isTrade(side)(a) && (q.groups[0] === 'Stocks' && !/individual|single/i.test(q.text) ? true : onlyKind(q, book)(a)));
+  if (!items.length) return { headline: `You made no ${wordFor(side)} ${time.when}.`, values: [num('Trades', 0)], steps: [] };
+  const by = new Map();
+  for (const a of items) by.set(nameOf(a), [...(by.get(nameOf(a)) ?? []), a]);
+  const rows = [...by].map(([name, xs]) => ({ name, n: xs.length, total: sum(xs) })).sort((a, b) => b.n - a.n || b.total - a.total);
+  const top = rows.filter((r) => r.n === rows[0].n);
+  const did = side === 'sell' ? 'sold' : side ? 'bought' : 'traded';
+  return { headline: `You ${did} ${joinAnd(top.slice(0, 5).map((r) => `${r.name} (${money(r.total)})`))} the most often ${time.when}: ${plural(top[0].n, 'time')}${top.length > 1 ? ' each' : ''}.`, values: [num('Times', top[0].n), ...top.slice(0, 5).map((r) => usd(r.name, r.total))], steps: rows.map((r) => `${r.name}: ${plural(r.n, 'time')}, ${money(r.total)}`), notes: periodNotes(book, time), source: historySource(book) };
 }
 
 /** "Did I sell Tesla above 400": the price of each of those trades against it. */
@@ -217,7 +255,7 @@ export function realized(q, book) {
   const part = (k) => items.filter((a) => a.kind === k);
   const shares = (k) => part(k).reduce((n, a) => n + (a.shares ?? NaN), 0);
   if (!part('sell').length) throw new Decline('not-in-data', `I don’t see a sale of ${sym} in your History, ${readBack(book)}.`);
-  if (heldOrSay(book, sym) || !(Math.abs(shares('buy') - shares('sell')) < 1e-4)) throw new Decline('not-in-data', `You sold ${qty(shares('sell'))} ${sym} for ${money(sum(part('sell')))}, but I can’t tell what those exact shares cost you${heldOrSay(book, sym) ? ': that depends on which lots were sold' : ', because not every buy is in the History I read'}.`);
+  if (heldOrSay(book, sym) || !(Math.abs(shares('buy') - shares('sell')) < 1e-4)) throw new Decline('not-in-data', `You sold ${qty(shares('sell'))} ${sym} for ${money(sum(part('sell')))}, but I can’t tell what those exact shares cost you${heldOrSay(book, sym) ? `: that depends on which lots were sold${book.returnOf(sym)?.averageCost && part('sell')[0].price ? `. Your average cost for ${sym} is ${money(book.returnOf(sym).averageCost)}, and you sold at ${money(part('sell')[0].price)}` : ''}` : ', because not every buy is in the History I read'}.`);
   const gain = sum(part('sell')) - sum(part('buy'));
   return { headline: `You ${gain < 0 ? 'lost' : 'made'} ${money(Math.abs(gain))} on ${sym}: bought for ${money(sum(part('buy')))} and sold for ${money(sum(part('sell')))}.`, values: [usd('Gain', gain), usd('Bought', sum(part('buy'))), usd('Sold', sum(part('sell')))], steps: [...items.map(tradeLine), `${money(sum(part('sell')))} − ${money(sum(part('buy')))} = ${signed(gain)}`], notes: ['Its dividends aren’t in this.'], source: historySource(book) };
 }

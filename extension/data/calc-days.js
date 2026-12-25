@@ -235,6 +235,10 @@ export function bestDay(q, book) {
   const sym = q.syms[0]?.symbol;
   const end = endOf(q);
   const who = sym ? `for ${sym}` : 'in my saved snapshots';
+  if (end === 'most') {
+    const r = rows.reduce((x, y) => (Math.abs(y.dollars) > Math.abs(x.dollars) ? y : x));
+    return { headline: `The biggest move in one day ${who}${q.time && !oneDay(q) ? ` ${periodText(q.time)}` : ''} was on ${day(r.at)}: ${signed(r.dollars)} (${spct(r.pct)}).`, values: [usd('Day’s price moves', r.dollars), per('Day’s price moves', r.pct), date('Date', r.at)], steps: rows.map((x) => `${day(x.at)}: ${signed(x.dollars)} (${spct(x.pct)})`), notes: [note], source: saved };
+  }
   const one = (worst) => {
     const by = (k) => rows.reduce((x, r) => ((worst ? r[k] < x[k] : r[k] > x[k]) ? r : x));
     const [d, p] = [by('dollars'), by('pct')];
@@ -249,6 +253,14 @@ export function bestDay(q, book) {
 export function countDays(q, book) {
   const { rows, note } = dayMoves(q, book);
   const sym = q.syms[0]?.symbol;
+  const [limit] = q.nums;
+  if (limit) {
+    // "How many days did I lose more than $500".
+    const s = q.has('LOSS', 'FALL', 'BADDAYS') ? -1 : 1;
+    const hits = rows.filter((r) => { const v = s * (limit.unit === 'pct' ? r.pct : r.dollars); return q.has('OVER') ? v > limit.v : v > 0 && v < limit.v; });
+    const size = `${s < 0 ? 'down' : 'up'} ${q.has('OVER') ? 'more' : 'less'} than ${limit.unit === 'pct' ? `${limit.v}%` : money(limit.v)}`;
+    return { headline: `${sym ?? 'Your account'} was ${size} on ${hits.length} of the ${rows.length} days I can compare${q.time ? ` ${periodText(q.time)}` : ''}${hits.length ? `: ${joinAnd(hits.slice(-10).map((r) => `${day(r.at)} (${signed(r.dollars)}, ${spct(r.pct)})`))}` : ''}.`, values: [num('Days', hits.length), num('Days compared', rows.length)], steps: rows.map((r) => `${day(r.at)}: ${signed(r.dollars)}`), notes: [note], source: saved };
+  }
   const n = (s) => rows.filter((r) => Math.sign(r2(r.dollars)) === s).length;
   const [ups, downs] = [n(1), n(-1)];
   const lows1 = q.has('BADDAYS', 'LOSS', 'FALL') && !q.has('GOODDAYS', 'GAIN', 'RISE');
@@ -372,6 +384,14 @@ export function daysAbove(q, book) {
   const span = q.time ? periodText(q.time) : `since ${day(rows[0].at)}, when my snapshots start`;
   const ends = rows.reduce((x, r) => ((under ? r.v < x.v : r.v > x.v) ? r : x));
   if (!hits.length) return { ...base, headline: `${YES_NO.test(q.text) ? 'No: ' : ''}${YES_NO.test(q.text) ? who : cap(who)} ${q.time && q.time.to < book.now ? 'wasn’t' : 'hasn’t been'} ${side} ${span}. Its ${under ? 'lowest' : 'highest'} was ${money(ends.v)}, on ${day(ends.at)}.`, values: [num('Days', 0), usd(under ? 'Lowest' : 'Highest', ends.v)] };
+  if (q.has('HOWLONG')) {
+    const last = rows.at(-1);
+    if (!hits.includes(last)) return { ...base, headline: `${cap(who)} isn’t ${side} now: it’s at ${money(last.v)}. The last day it was: ${day(hits.at(-1).at)}.`, values: [num('Days', 0), date('Last day', hits.at(-1).at)] };
+    let i = rows.length - 1;
+    while (i > 0 && hits.includes(rows[i - 1])) i -= 1;
+    const days = daysApart(rows[i].at, book.now);
+    return { ...base, headline: `${cap(who)} has been ${side} since ${day(rows[i].at)}${i === 0 ? ', when my snapshots start' : ''}: ${plural(days, 'day')}.`, values: [num('Days', days), date('Since', rows[i].at)] };
+  }
   if (q.has('HOWMANY')) return { ...base, headline: `${cap(who)} was ${side} on ${hits.length} of the ${rows.length} days I saved ${span}.`, values: [num('Days', hits.length), num('Days saved', rows.length)] };
   if (q.has('LAST')) {
     const r = hits.at(-1);

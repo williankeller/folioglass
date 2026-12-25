@@ -221,7 +221,11 @@ export function ofAmount(q, book) {
   const all = onRecord(book, time, `your ${FLOWS[kind].what} ${time.when}`).filter((a) => a.kind === kind).sort(newest);
   const hits = all.filter((a) => Math.abs(a.amount - n) < 0.005 || (Number.isInteger(n) && Math.trunc(a.amount) === n));
   const about = { notes: periodNotes(book, time), source: historySource(book) };
+  const total = sum(all);
+  // "Have I deposited 10k this year": the total, when no single one was that.
+  if (!hits.length && YES_NO.test(q.text) && q.time) return { headline: `${total >= n ? 'Yes' : 'No'}: ${all.length ? `${FLOWS[kind].said(money(total))[0].toLowerCase()}${FLOWS[kind].said(money(total)).slice(1)} ${time.when}${all.length > 1 ? `, in ${plural(all.length, one)}` : ''}, ${total > n ? 'more' : total < n ? 'less' : 'exactly'} than ${money(n)}`.replace('exactly than', 'exactly') : `${FLOWS[kind].none()} ${time.when}`.replace(/^Y/, 'y')}.`, values: [usd(FLOWS[kind].label, total)], steps: all.map(itemLine(kind)), ...about };
   const others = all.length ? ` What I do see: ${list(all, itemLine(kind), 5).join('; ')}.` : '';
+  if (hits.length > 1 && q.has('LAST')) hits.length = 1;
   if (!hits.length) return { headline: `${YES_NO.test(q.text) ? 'No: ' : ''}I don’t see a ${one} of ${money(n)} ${time.when}.${others}`, values: [num('Found', 0)], steps: all.map(itemLine(kind)), ...about };
   return { headline: `${YES_NO.test(q.text) ? 'Yes: ' : ''}${hits.length === 1 ? `Your ${money(hits[0].amount)} ${one}${kind === 'dividend' ? ` from ${nameOf(hits[0])}` : ''} was on ${day(hits[0].date)}, ${daysApart(hits[0].date, book.now) ? `${plural(daysApart(hits[0].date, book.now), 'day')} ago` : 'today'}.` : `${plural(hits.length, one)} of ${money(n)} ${time.when}: ${joinAnd(hits.map((h) => day(h.date)))}.`}`, values: hits.flatMap((h) => [date(cap(one), h.date), usd(cap(one), h.amount)]), steps: hits.map(itemLine(kind)), ...about };
 }

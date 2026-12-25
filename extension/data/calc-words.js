@@ -232,6 +232,8 @@ export const MORE_CONCEPTS = [
   ['INOUT', 'money in and out|money in and money out|money in vs money out|money in versus money out|cash in and out|in and out|ins and outs|cash flow|cash flows|cashflow'],
   ['MISS', 'miss|missed|skip|skipped'],
   ['REACHES', 'how far back'],
+  ['OFTEN', 'most often|most times|the most times|most frequently|most traded|most bought|most sold'],
+  ['GAIN', 'green|in the black'],
   ['AVG', 'typical|typically'],
   ['RULE', 'rule|withdrawal rate|safe withdrawal rate'],
 ];

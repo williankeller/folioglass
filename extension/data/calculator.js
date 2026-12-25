@@ -202,7 +202,7 @@ function sameAbout(text, before, book) {
     const noun = Object.entries(ONE_OF).find(([t]) => was.has(t))?.[1];
     return noun && Object.keys(ONE_OF).filter((t) => was.has(t)).length === 1 ? `${text.replace(/\bone\b/i, noun)}${was.syms.length === 1 ? `${/buy|sale/.test(noun) ? ' of' : ' from'} ${was.syms[0].symbol}` : ''}` : null;
   }
-  const lead = text.match(/^\W*(?:(?:and|so|ok|but|then)\s+)*(?:(?:what|how) about|and)\s+(?:(?:on|for|from|in|with|the)\s+)?/i);
+  const lead = text.match(/^\W*(?:(?:and|so|ok|but|then)\s+)*(?:(?:what|how) about|and)\s+(?:(?:on|for|from|in|with|the)\s+)?/i) ?? text.match(/^\W*(?:just |only )?(?:from|for|on|in)\s+(?=\S+(?: \S+){0,2}\W*$)/i);
   const rest = bareText(text.slice(lead?.[0].length ?? 0));
   const [q, old] = [readQuestion(rest, book), readQuestion(before, book)];
   if (!q.tokens.length || q.tokens.length > 3 || q.unknown.length || q.note) return null;
@@ -289,12 +289,19 @@ const OF_TRADE = /^\W*(?:and |so |ok )?(?:(?:at|for) )?(?:what|which|how much|ho
 function moreOf(text, memory, book) {
   if (!memory?.text) return null;
   const q = readQuestion(text, book, memory);
-  if (q.unknown.length || !q.tokens.length || POINTS.test(text)) return null;
+  if (q.unknown.length || !q.tokens.length) return null;
+  // "Did I make money on it", after a sale: on what was sold.
+  if (q.has('GAIN', 'LOSS') && !readQuestion(text, book).syms.length && !q.time && /\b(?:it|that|them|those)\b/i.test(text) && readQuestion(memory.text, book).has('SELL')) {
+    const r = answerOne(memory.text, book, memory);
+    const sold = afterTrade(r.status === 'answered' ? { ...r, id: r.id === 'trade-list' ? 'trades-in' : r.id } : null, readQuestion(text, book), r.memory);
+    if (sold && sold !== MANY_BUYS && sold !== MANY_SALES) return sold;
+  }
   // "At what price", "how much did I pay", after a trade: the answer to that has them all.
   if (OF_TRADE.test(text) && !q.syms.length && !q.groups.length && !q.time) {
     const r = answerOne(memory.text, book, memory);
     if (/^(?:trades-in|trade-list|last-trade|trade-dates|first-trade|last-paid|activity)$/.test(r.id)) return memory.text;
   }
+  if (POINTS.test(text)) return null;
   const about = memory.sym ?? memory.syms?.join(' and ') ?? (memory.group ? `my ${memory.group}` : null);
   if (/^\W*and\b/i.test(text) && about && noSubject(q)) return `${bareText(text).replace(/^\W*and\s+/i, '')} on ${about}`;
   if (!bare(q) || q.tokens.length > 2 || !/^\W*(?:and )?(?:by )?(?:how (?:much|many)|when)\W*$/i.test(text)) return null;
@@ -456,14 +463,18 @@ const ONGOING = ['DIVIDEND', 'INCOME', 'INTEREST', 'LENDING', 'DEPOSIT', 'WITHDR
 function listed(text, book, memory) {
   if (TOGETHER.test(text)) return null;
   const pieces = text.split(/\s*,\s*(?:and\s+)?|\s+(?:\+|&|and)\s+/i).map((s) => bareText(s.trim())).filter(Boolean);
-  if (pieces.length < 2 || pieces.length > 5) return null;
+  if (pieces.length < 2 || pieces.length > 5 || pieces.slice(1).some((p) => ASKS.test(p) || /^(?:at|for|of|in|on|from|to|by)\b/i.test(p))) return null;
   const qs = pieces.map((p) => readQuestion(p, book, memory));
   if (qs.some((q) => q.unknown.length || q.note || !q.tokens.length || q.tokens.length > 6 || !q.has(...LISTED) || q.nums.length || q.has('IF', 'NOT', 'EXPECTED', 'PCT', 'BIGGEST', 'SMALLEST', 'WHY'))) return null;
+  if (qs.some((q) => q.groups.length) && qs.some((q) => !q.groups.length && !q.has('PORTFOLIO', 'CASH', ...FLOWS))) return null;
+  if (qs.every((q) => q.has('GAIN', 'LOSS') && !q.has(...FLOWS) && !q.syms.length)) return null; // "my gains and losses"
   // What the list shares: "NVDA price and shares", "dividends and trades this month".
   const syms = qs.filter((q) => q.syms.length);
   const sym = syms.length === 1 && [qs[0], qs.at(-1)].includes(syms[0]) && syms[0].syms.length === 1 ? syms[0].syms[0].symbol : null;
   const times = qs.filter((q) => q.time);
   const time = times.length === 1 && times[0] === qs.at(-1) ? times[0].tokens.find((t) => t.tag === 'TIME').text : null;
+  // "Earned in November from dividends and interest": the month is for both, not only the first.
+  if (times.length === 1 && times[0] === qs[0] && qs[0].has(...FLOWS) && qs.slice(1).some((q) => q.has(...FLOWS))) return null;
   const parts = pieces.map((p, i) => {
     const q = qs[i];
     const more = `${sym && !q.syms.length && !q.groups.length && !q.has('PORTFOLIO', 'CASH', ...FLOWS) ? ` ${sym}` : ''}${time && !q.time && q.has(...ONGOING) ? ` ${time}` : ''}`;
@@ -486,7 +497,9 @@ export function calculate(question, book, memory = null) {
   const again = sameAbout(text, memory?.text, book) ?? partOf(text, memory?.text, book) ?? moreOf(text, memory, book);
   const whole = few(text, book, memory) ?? twoPeriods(text, book, memory);
   const one = whole ? [whole] : split(text, answerOne(again ?? text, book, memory), book, memory);
-  const shown = (one.every((p) => p.status !== 'answered' && !p.need && p.code !== 'advice' && !p.covered) && listed(text, book, memory)) || one;
+  const all = one.length === 1 && one[0].status === 'answered' && !whole && !again ? listed(text, book, memory) : null;
+  // "VOO price, shares and cost", answered with only the cost: each of them instead.
+  const shown = (all?.length > 1 && all.some((p) => p.status === 'answered' && !covers(one[0], p)) && all) || (one.every((p) => p.status !== 'answered' && !p.need && p.code !== 'advice' && !p.covered) && listed(text, book, memory)) || one;
   // What a period's saved part says goes right after why the whole of it can't be answered.
   const parts = shown.flatMap(({ covered: some, ...p }) => (some ? [p, { ...some, memory: { sym: null, group: null, text } }] : [p]));
   // What's shown or passed on is the question as it was written.
