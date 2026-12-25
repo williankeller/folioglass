@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { calculate, makeBook } from '../../extension/data/calculator.js';
 import { readQuestion, correct, edits } from '../../extension/data/calc-read.js';
 import { FILLER, FIXABLE, TYPOS } from '../../extension/data/calc-words.js';
+import { tapping } from '../fixtures/tap.mjs';
 import { makeAccount } from '../fixtures/ask-account.mjs';
 
 const NOW = new Date(2026, 11, 16, 15).getTime();
@@ -15,7 +16,7 @@ const tags = (q, memory, b) => read(q, memory, b).tags;
 const syms = (q, memory, b) => read(q, memory, b).syms.map((s) => s.symbol);
 const nums = (q) => read(q).nums.map((n) => [n.v, n.unit]);
 const declines = (list, memory = null, b = book) => { for (const q of list) assert.equal(calculate(q, b, memory).status, 'declined', `${q} -> ${calculate(q, b, memory).parts.map((p) => p.headline).join(' | ')}`); };
-const answers = (list, memory = null, b = book) => { for (const [q, value] of list) { const r = calculate(q, b, memory); assert.equal(r.status, 'answered', q); assert.ok(r.parts.some((p) => p.values.some((v) => Math.abs(v.v - value) < 0.006)), `${q}: ${JSON.stringify(r.parts.map((p) => p.values))}`); } };
+const answers = (list, memory = null, b = book) => { for (const [q, value] of list) { const r = tapping(q, b, memory); assert.equal(r.status, 'answered', q); assert.ok(r.parts.some((p) => p.values.some((v) => Math.abs(v.v - value) < 0.006)), `${q}: ${JSON.stringify(r.parts.map((p) => p.values))}`); } };
 
 /** The made-up account with more holdings: symbol -> [company, price], 10 shares each. */
 function withHoldings(extra) {

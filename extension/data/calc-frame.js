@@ -43,7 +43,7 @@ const ABOUT = {
   cost: 'cost-rank', avgcost: 'from-cost', dividend: 'dividends-received payout group-payout who-pays-most payers income-parts income received-by', nextdiv: 'dividend-next payout-expected dividends-expected', lastdiv: 'last-payout', yield: 'yield top-yield',
   deposit: 'deposits deposit-months net-deposits', withdraw: 'withdrawals', interest: 'interest', lending: 'lending', trade: 'last-trade trades-in trade-list trade-dates activity', earnings: 'earnings-for earnings-list', target: 'target-gap', fees: 'fund-fees fund-cost', breakeven: 'break-even', through: 'through-funds', high: 'high-low price-high-low back-to-peak', streak: 'streak',
 };
-const TOPIC_OF = Object.fromEntries(Object.entries(ABOUT).flatMap(([t, ids]) => ids.split(' ').map((id) => [id, t])));
+export const TOPIC_OF = Object.fromEntries(Object.entries(ABOUT).flatMap(([t, ids]) => ids.split(' ').map((id) => [id, t])));
 /** Topics that add up over time, topics that are how something stands, and topics that need a holding. */
 const FLOW = new Set(['dividend', 'deposit', 'withdraw', 'interest', 'lending', 'buy', 'sell', 'trade']);
 const STATE = new Set(['value', 'price', 'shares']);
@@ -70,7 +70,7 @@ function topicOf(q, moving) {
   if (has('DEPOSIT') && !moving && !(has('NOT') && has('GAIN', 'CHANGE', 'LOSS'))) return 'deposit';
   if (has('WITHDRAW') && !moving) return 'withdraw';
   if (has('THROUGH', 'DIRECT')) return 'through';
-  if (has('TARGET')) return 'target';
+  if (has('TARGET') || (has('OFF') && /\btargets?\b/.test(q.lower))) return 'target';
   if (has('AVGCOST') || (has('AVG') && has('COST', 'PRICE') && !has('TIME'))) return 'avgcost';
   if (!moving && has('SELL')) return has('GAIN', 'LOSS') ? null : 'sell';
   if (!moving && has('BUY')) return 'buy';
@@ -137,12 +137,12 @@ function moveOf(q, sym = null) {
   if (n && !named && q.has('WITHDRAW') && n.unit !== 'pct') return { kind: 'take', num: { v: n.v, unit: 'usd' }, syms: [] };
   const all = !named && q.has('PORTFOLIO', 'ALL', 'HOLDINGS', 'BENCH');
   const pct = q.has('HALVE') ? -50 : q.has('TOZERO') ? -100 : q.has('DOUBLE') ? 100 : q.has('TRIPLE') ? 200 : n?.unit === 'pct' && q.has('FALL', 'LOSS') ? -n.v : n?.unit === 'pct' && q.has('RISE', 'GAIN') ? n.v : null;
-  if (pct != null && (named || all)) return { kind: 'move', ...who, pct, ...(q.has('BENCH') ? { market: true } : {}) };
+  if (pct != null && (named || all)) return { kind: 'move', ...who, pct, ...(q.has('BENCH') ? { market: true } : q.has('PORTFOLIO') && /\b(?:account|portfolio)\b/.test(s) ? { account: true } : {}) };
   if (n && syms.length === 1 && n.unit !== 'pct' && (q.has('REACH', 'PRICE', 'FALL', 'RISE') || /\bat \$?\d/.test(s))) return { kind: 'reach', syms, num: { v: n.v, unit: 'usd' } };
   return unknown;
 }
 
-const NAMES = { ETFs: 'ETFs', Stocks: 'individual stocks', Crypto: 'crypto' };
+export const NAMES = { ETFs: 'ETFs', Stocks: 'individual stocks', Crypto: 'crypto' };
 const whoIs = (m) => (m.syms?.length ? joinAnd(m.syms).replace(/, /g, ' and ') : m.group ? `my ${NAMES[m.group] ?? m.group}` : null);
 const plainNumber = (v) => String(Number(v.toFixed(6)));
 const amount = (n) => (n.unit === 'usd' ? `$${plainNumber(n.v)}` : `${plainNumber(n.v)} ${n.v === 1 ? 'share' : 'shares'}`);
@@ -157,14 +157,14 @@ function ifClause(x) {
     case 'swap': return `if i sell all my ${x.from} and buy ${x.to}`;
     case 'add': return `if i add ${amount(x.num)} cash`;
     case 'take': return `if i withdraw ${amount(x.num)}`;
-    case 'move': return `if ${who ?? (x.market ? 'the market' : 'everything')} ${x.pct < 0 ? 'drops' : 'rises'} ${plainNumber(Math.abs(x.pct))}%`;
+    case 'move': return `if ${who ?? (x.market ? 'the market' : x.account ? 'my account' : 'everything')} ${x.pct < 0 ? 'drops' : 'rises'} ${plainNumber(Math.abs(x.pct))}%`;
     case 'reach': return `if ${who} goes to ${amount(x.num)}`;
     default: return null;
   }
 }
 /** The same for the person: "with your $2,800.00 added". */
 function ifSaid(x) {
-  const who = x.syms?.length ? joinAnd(x.syms) : x.group ? `your ${NAMES[x.group]}` : x.market ? 'the market' : 'everything';
+  const who = x.syms?.length ? joinAnd(x.syms) : x.group ? `your ${NAMES[x.group]}` : x.market ? 'the market' : x.account ? 'your account' : 'everything';
   const n = x.num && (x.num.unit === 'usd' ? money(x.num.v) : qty(x.num.v));
   return { sell: `with ${x.num ? `${n} ` : x.half ? 'half your ' : 'your '}${who.replace(/^your /, '')} sold`, buy: `with ${x.num?.unit === 'usd' ? `your ${n} in ${who}` : `${n} more ${who}`}`, swap: `with your ${x.from} swapped for ${x.to}`, add: `with your ${n} added`, take: `with your ${n} taken out`, move: `with ${who} ${x.pct > 0 ? 'up' : 'down'} ${plainNumber(Math.abs(x.pct ?? 0))}%`, reach: `with ${who} at ${n}` }[x.kind] ?? 'the what-if';
 }
@@ -210,7 +210,7 @@ const ONE_OF = { ETFs: 'ETF', Stocks: 'stock', Crypto: 'coin' };
 export function say(m) {
   const who = whoIs(m);
   const many = (m.syms?.length ?? 0) > 1 || (!m.syms?.length && !!m.group);
-  const [is, was, does] = many ? ['are', 'were', 'do'] : ['is', 'was', 'does'];
+  const [is, was, does] = many && m.group !== 'Crypto' ? ['are', 'were', 'do'] : ['is', 'was', 'does'];
   const when = m.when ? ` ${m.when}` : '';
   const future = !!m.time?.future;
   const past = m.time && m.time.kind === 'point' && !m.time.today && !future;
@@ -257,7 +257,7 @@ export function say(m) {
       if (!who) return m.noCash ? 'what are my investments worth without cash' : m.figure === 'pct' ? null : 'how much is my account worth';
       return m.figure === 'pct' ? `what percent of my portfolio ${is} ${who}` : `how much ${is} ${who} worth${m.syms.length > 1 ? ' together' : ''}`;
     case 'shares': return m.syms?.length && !future && (!m.time || past || m.time.today) ? (past ? (many ? null : `how many shares of ${who} did i have${when}`) : `how many shares of ${who} do i have`) : null;
-    case 'price': return m.syms?.length && !future && (!m.time || past || m.time.today) && !(past && many) ? `what ${is} the share price of ${who}${past ? when : ''}` : null;
+    case 'price': return m.syms?.length && !future && (!m.time || past || m.time.today) && !(past && many) ? `what ${is} the share price${many ? 's' : ''} of ${who}${past ? when : ''}` : null;
     case 'gain':
       if (future) return null;
       if (m.side && !m.syms?.length) return without ? null : `which ${m.group ? `of my ${m.group === 'Stocks' ? 'stocks' : NAMES[m.group]}` : 'holdings'} are ${m.side}${when}`;
@@ -310,7 +310,7 @@ export function say(m) {
 
 const SLOTS = ['topic', 'syms', 'group', 'cash', 'without', 'when', 'figure', 'end', 'side', 'each', 'byMonth', 'monthly', 'last', 'unsure', 'netOfDeposits', 'income', 'payers', 'byDay', 'lastN', 'noCash', 'whole', 'lostTime'];
 /** Slots a calculation's id says more about than the words. */
-function byId(m, id) {
+export function byId(m, id) {
   const out = { ...m };
   const s = m.q.lower;
   if (id === 'payers' || id === 'who-pays-most') out.payers = true;
@@ -338,7 +338,7 @@ function namedIn(part, book) {
 }
 
 /** The memory from before there were frames, as slots; and a frame's own slots. What a declined question with words nobody knew asked for isn't certain, so it isn't gone on with. */
-function slotsOf(f, book) {
+export function slotsOf(f, book) {
   if (f.v) return { ...Object.fromEntries(SLOTS.map((k) => [k, f[k]])), syms: f.syms ?? (f.sym && !f.last ? [f.sym] : []), time: f.period, move: f.whatIf, ...(!f.answered && f.amounts?.length ? { side: null } : {}), ...(f.unsure && !f.answered ? { topic: NAMED_BY.has(f.topic) ? f.topic : null, end: null } : {}) };
   const m = f.text ? byId(modelOf(f.text, book), null) : { topic: null, syms: [], group: null };
   delete m.q;
@@ -391,10 +391,10 @@ export function frameOf(result, question, book = null, before = null) {
 
 // ---- Reading a follow-up ---------------------------------------------------------------
 
-const LEAD = /^(?:(?:and|but|so|then|ok|okay|also|oh|well|right|alright|cool|hang on|actually|yeah|yes|now(?= (?:what|how|do|the|for|just))|next(?=,)|hm+|erm?|uh)\b[\s,.:;-]*)+(?=\S)/i;
+export const LEAD = /^(?:(?:and|but|so|then|ok|okay|also|oh|well|right|alright|cool|hang on|actually|yeah|yes|now(?= (?:what|how|do|the|for|just))|next(?=,)|hm+|erm?|uh)\b[\s,.:;-]*)+(?=\S)/i;
 /** "No, I meant November", "sorry, the other one": the last question, put right. */
-const RIGHTED = /^(?:(?:no|nah|nope|sorry|wait|oops|not that(?: one)?|i mean|hang on)\b[\s,.:;-]*)*(?:(?:i (?:meant|mean|ment|was (?:asking|talking) about)|make (?:it|that)|rather|let's say|it'?s|no|nah|sorry|not that(?: one)?)\b[\s,.:;-]*)+(?:to (?:say|ask) )?(?=\S)/i;
-const ABOUT_IT = /^(?:what about|how about|what of|(?:the )?same(?: thing| question| one| q| again)?(?: for| with| but| on| about)?|(?:do|try|show|give)(?: me)?(?: the same| that| it)?(?: for| with)|now(?: do| for)?|just|only|for|on|with|from|in|of|about)\s+(?=\S)/i;
+export const RIGHTED = /^(?:(?:no|nah|nope|sorry|wait|oops|not that(?: one)?|i mean|hang on)\b[\s,.:;-]*)*(?:(?:i (?:meant|mean|ment|was (?:asking|talking) about)|make (?:it|that)|rather|let's say|it'?s|no|nah|sorry|not that(?: one)?)\b[\s,.:;-]*)+(?:to (?:say|ask) )?(?=\S)/i;
+export const ABOUT_IT = /^(?:what about|how about|what of|(?:the )?same(?: thing| question| one| q| again)?(?: for| with| but| on| about)?|(?:do|try|show|give)(?: me)?(?: the same| that| it)?(?: for| with)|now(?: do| for)?|just|only|for|on|with|from|in|of|about)\s+(?=\S)/i;
 const ADDS = /^(?:plus|(?:add|adding|including|together with|with)|as well as|along with)\s+/i;
 const TAIL = /[\s,]+(?:then|too|as well|also|though|tho|instead|again|on top(?: of that)?|please|pls|lol|right|huh|alone|only|exactly|actually|by itself|altogether|for me|if you can)(?=\s*$)/i;
 const TINY = /\b(?:actually|really|exactly|still|just|only|even|now then|anyway|roughly|about|please)\b/gi;
@@ -410,7 +410,7 @@ const SAME_AS = [
 
 const NUMBERS = { two: 2, both: 2, three: 3, four: 4, five: 5, 2: 2, 3: 3, 4: 4, 5: 5 };
 /** What a follow-up points at with. The longest ones first. */
-const REFS = [
+export const REFS = [
   ['other', /\b(?:the |my )?other (?:one|stock|holding|fund|etf|company)\b|\bthe other\b(?= *$)/i],
   ['first', /\b(?:the )?(?:first|former)(?: one| of (?:them|those|the two))?\b(?! (?:buy|trade|deposit|purchase|time|half|quarter|week|day|of))/i],
   ['second', /\bthe (?:second|latter)(?: one| of (?:them|those|the two))?\b(?! (?:biggest|largest|half|quarter|best|worst|week))/i],
@@ -496,7 +496,7 @@ function usedOf(m, d) {
   return out;
 }
 
-const LEANS = 'This leans on the question before it, and I can’t put the two together. Ask it in full.';
+export const LEANS = 'This leans on the question before it, and I can’t put the two together. Ask it in full.';
 const whyNot = (b) => (b.move?.kind === 'unknown' ? 'Your last question had a “what if” that I couldn’t work out, so I can’t go on from it. Ask the whole of it again, with the amount in numbers.' : b.move ? `I kept “${ifSaid(b.move)}” from your last question, and I can’t work this out with it. Ask it in full, without the “what if” if you don’t mean it.` : b.time && b.when ? `I kept “${b.when}” from your last question, and I can’t work this out for that time. Ask it in full.` : LEANS);
 
 const NUM_ONLY = /^(?:(?:just|only|say|make (?:it|that)|what if (?:it'?s|it (?:drops|falls|rises|goes (?:up|down|to))|i (?:sell|buy|put|add)(?: in)?)|at|to|by|with)\s+)*(\$)?(\d[\d,]*(?:\.\d+)?)\s*(k|m|mil|million|thousand|grand|%|percent|shares?|dollars|bucks)?(?: (?:of (?:it|them)|more|instead))?$/i;
@@ -529,12 +529,13 @@ export function follow(text, frame, book, works = null) {
   // "No, I mean my biggest company": a question of its own, put right.
   if (righted && works && !frame.topic && !THIN.test(s) && works(s)) return { text: s, used: [] };
   const own = special(ctx);
+  const shape = own ? ctx.shape : 'general';
   const out = own ?? general(ctx);
   if (!out) return null;
   if (out.why) return { why: out.why === true ? whyNot(b) : out.why, sure: !!own };
   const asked = out.text ?? say(out.m);
   if (!asked) return { why: whyNot(b) };
-  return { text: asked, sure: !!own || !!out.sure, used: [...new Set(out.used ?? usedOf(out.m, out.d ?? {}))].filter(Boolean) };
+  return { text: asked, shape, sure: !!own || !!out.sure, used: [...new Set(out.used ?? usedOf(out.m, out.d ?? {}))].filter(Boolean) };
 }
 
 /** The same, for whoever only wants the question: { text, used } or null. */
@@ -558,13 +559,15 @@ const mainUsd = (f) => f.values.find((v) => v.unit === 'usd')?.v ?? null;
 const reads = (m, book) => (m.when ? { ...m, time: readQuestion(`dividends ${m.when}`, book).time } : m);
 
 /** Follow-ups with a shape of their own. Null: none of these. */
-function special({ s, b, f, book, lead, righted, works }) {
+function special(ctx) {
+  const { s, b, f, book, lead, righted, works } = ctx;
   let m;
   const low = s.toLowerCase().replace(/\b(?:actually|really|still|just|even|exactly|roughly|about|though|tho|please)\b/g, ' ').replace(/\s+/g, ' ').trim();
   // A time that wasn't understood is never swapped for the usual one.
   const again = (over, used) => (b.lostTime && !b.time && !f.answered && !over.when && !['nextdiv', 'lastdiv'].includes(over.topic) ? { why: true } : { m: only(b, over), d: over, used });
 
   // ---- A number for the what-if: "20", "what about 50%", "make it 200" ----
+  ctx.shape = 'number-if';
   const number = low.replace(/^(?:what|how) about /, '').replace(/\b(?:[a-z]+)\b(?=(?: percent| shares?| of (?:it|them)| more| instead)?$)/, (w) => SMALL[w] ?? w);
   if ((m = number.match(NUM_ONLY)) && b.move && b.move.kind !== 'unknown' && (b.move.num || b.move.pct != null)) {
     const scale = { k: 1e3, thousand: 1e3, grand: 1e3, m: 1e6, mil: 1e6, million: 1e6 }[m[3]] ?? 1;
@@ -589,6 +592,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- The figure: "in percent?", "as a percentage", "$ wise" ----
+  ctx.shape = 'figure';
   if ((m = low.match(/^(?:(?:how much|what)(?:'s| is| was| would)? (?:that|it|this)(?: be)? )?(?:in|as)(?: an?| the)? (percent(?:age)?s?|%|dollars?(?: terms| amount)?|\$|usd|money|actual dollars)$/)) || (m = low.match(/^(percent(?:age)?|%|dollars?)$/)) || (m = low.match(/^(\$|%|dollars?|percent)[ -]?wise(?:,? not (?:%|\$|percent|dollars))?$/))) {
     const figure = /^(?:p|%)/.test(m[1]) ? 'pct' : 'usd';
     if (!b.topic) return { why: true };
@@ -598,8 +602,10 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Yield, on what was paid ----
+  ctx.shape = 'yield-on-paid';
   if (/^(?:on|against|over|vs|versus) (?:what i (?:have )?paid(?: for (?:it|them))?|(?:my |the )?cost(?: basis)?|my average(?: cost)?)$/.test(low)) return b.topic === 'yield' && !b.unsure ? again({ topic: 'oncost' }) : b.topic === 'gain' && !b.time ? { text: f.text, used: [] } : { why: true };
   // ---- Higher or lower than it was then ----
+  ctx.shape = 'higher-lower-than';
   if (/^(?:(?:is|was) (?:it|that) |(?:it|that)(?:'s| is| was) )?(?:(?:more|less|higher|lower|up|down|better|worse) now(?: or (?:less|more|higher|lower|up|down|not))?|now (?:more|less|higher|lower|up|down)(?: or (?:less|more|higher|lower|up|down))?|(?:higher|lower|up|down|more|less) or (?:lower|higher|down|up|less|more) (?:now|since(?: then)?))$/.test(low)) {
     const from = dayOf(b, f);
     if (from == null || b.group || b.cash || b.syms?.length > 1) return { why: true };
@@ -607,9 +613,11 @@ function special({ s, b, f, book, lead, righted, works }) {
     return { text: one ? `how much did ${one} change ${sinceDay(from)}` : `how did my account do ${sinceDay(from)}`, used: [one ?? 'your account', sinceDay(from)] };
   }
   // ---- More than half ----
+  ctx.shape = 'more-than-half';
   if ((m = low.match(/^(?:is|are) (?:that|it|those|they|these)(?: (?:all )?together)? (more|less|over|under|above|below)(?: than)? (half|a (?:quarter|third)|\d+ ?%|\d+ percent)(?: of (?:it|everything|my (?:account|portfolio|money)|the (?:account|portfolio|whole(?: thing)?)))?$/)) && b.topic === 'value' && (has(b.syms) || b.group) && !b.time && !b.move) return again({ figure: 'pct' });
 
   // ---- Overall, in total ----
+  ctx.shape = 'overall-total';
   if (/^(?:overall|in total|all time|all together|altogether|in all|total|(?:the )?total|since i (?:bought|got|started|opened)(?: (?:it|them))?|ever|lifetime|from the (?:start|beginning))$/.test(low) || (righted && /^over ?all$/.test(low))) {
     if (!b.topic) return b.time || has(b.syms) ? { why: true } : null;
     if (b.topic === 'gain' && b.time) return again({ time: null, when: null }, [...(has(b.syms) ? [joinAnd(b.syms)] : [])]);
@@ -618,6 +626,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Sums: "sum of the two", "total for those three", "both together" ----
+  ctx.shape = 'sums';
   if ((m = low.match(/^(?:(?:what(?:'s| is)|how much (?:is|are)|give me) )?(?:the )?(?:(?:sum|total|combined)(?: (?:value|cost|amount|worth))?(?: (?:of|for|on|from))? ?)?((?:those |these |all |the )*(?:two|three|four|five|[2-5]|both|them|those|these|them all|everything)?(?: of them)?)(?: (?:together|combined|in total|summed|added up|added together))?$/)) && /sum|total|together|combined|added/.test(low) && m[1].trim()) {
     const who = pointed(/\b(?:two|both|three|four|five|[2-5])\b/.test(m[1]) ? 'count' : 'many', m[1], b, f, book);
     if (!who || !b.topic) return { why: true };
@@ -636,6 +645,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- One by one, by month, a month ----
+  ctx.shape = 'by-by-month';
   if (/^(?:(?:can you )?(?:split|break)(?: (?:it|that|them))? (?:out|down|up)? ?)?(?:by month|month by month|per month each|each month|(?:it |that )?out by month|which months?)$/.test(low) && FLOW.has(b.topic)) return again({ byMonth: true, monthly: false, each: false, end: null, last: false });
   if (/^(?:(?:as|on|what(?:'s| is)|how much(?: is)?)(?: (?:that|it))? ?)?(?:an? )?(?:(?:on |the )?average(?: then)?,? ?)?(?:monthly(?: figure| amount| average| number)?|per month|a month|each month(?: on average)?|by the month)(?: on average|,? average)?$/.test(low) && ['dividend', 'deposit', 'yield', 'interest', 'withdraw'].includes(b.topic)) return b.topic === 'yield' ? (has(b.syms) || b.unsure ? { why: true } : { text: 'how much do i get in dividends a month', used: ['your dividends'] }) : again({ monthly: true, byMonth: false, each: false, end: null, last: false });
   if (/^(?:(?:list|show|itemi[sz]e|give me|name) (?:them|it|those|each|all)(?: (?:one by one|out|separately|individually))?(?: with (?:the |their )?dates?)?|(?:list(?:ed)? )?with (?:the |their )?dates?|one by one|each(?: one)?|itemi[sz]ed|individually|separately|by (?:holding|stock|company)|broken down|list|a list|(?:which|what) (?:dates|days))$/.test(low)) {
@@ -648,14 +658,17 @@ function special({ s, b, f, book, lead, righted, works }) {
   if (/^(?:broken down |split |divided )?by (?:group|type|class|stocks?,? (?:etfs?|funds?),?(?: and)? crypto)$/.test(low) && b.topic === 'value' && !has(b.syms) && !b.move && !b.time) return { text: 'split of my portfolio', used: [] };
 
   // ---- "And the ones that are down?" ----
+  ctx.shape = 'ones-are-down';
   if ((m = low.match(/^(?:what about )?(?:the |those |which )?(?:ones|others|holdings|stocks|losers|winners)(?: (?:that|which))?(?:'s|'re| are| is| went| have gone)? ?(up|down|green|red|in the (?:green|red)|losing|winning)?(?: ones)?$/)) && (m[1] || /losers|winners/.test(low)) && b.topic === 'gain' && !has(b.syms) && !b.move) return again({ side: /down|red|los/.test(m[1] ?? low) ? 'down' : 'up', end: null, each: false });
 
   // ---- All of it, half of it, after selling part ----
+  ctx.shape = 'all-half-after';
   if (b.move?.kind === 'sell' && (m = low.match(/^(?:what if i sell )?(?:(all|everything|the lot|the whole thing|the whole lot)|(half))(?: of (?:it|them|that))?$/))) return { m: only(b, { move: { ...b.move, num: null, half: !!m[2] }, topic: b.topic ?? 'get' }), d: {}, used: [has(b.move.syms) ? joinAnd(b.move.syms) : null] };
   // "How much would I get for it": if it were sold.
   if (!b.move && f.sym && /^(?:(?:how much|what) would (?:i|that|it) (?:get|fetch|bring(?: in)?|make)(?: (?:for|from) (?:it|them|that|those|all of (?:it|them)))?|if i sold (?:it|them)(?: all)?)$/.test(low)) return { text: `if i sell all my ${f.sym} how much do i get`, used: [f.sym] };
 
   // ---- "Which companies", "from who" ----
+  ctx.shape = 'which-companies-from';
   if (/^(?:from |by |of )?(?:who|whom|which|what)(?: (?:ones?|stocks?|company|companies|holdings?|funds?|etfs?|names))?(?: (?:were|was|are|is) (?:they|it|that|those))?$/.test(low) && !/^(?:what|which)$/.test(low)) {
     if (b.lostTime) return { why: true };
     if (b.topic === 'dividend' && !has(b.syms) && !b.group && !b.time?.future) return again({ payers: true, end: null, monthly: false, byMonth: false });
@@ -664,17 +677,21 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- "By how much together", "how much more": the answer said so ----
+  ctx.shape = 'answer-said-so';
   if (/^(?:by )?how much(?: (?:more|less|better|worse|higher|lower))?(?: (?:together|in total|in all|combined|altogether))?(?: is (?:that|it))?$/.test(low) && /^by|more|less|better|worse|higher|lower/.test(low) && f.answered && b.topic !== null) return { text: b.side && b.topic === 'gain' ? say(b) ?? f.text : f.text, used: [b.when] };
 
   // ---- The highest or lowest it has been ----
+  ctx.shape = 'highest-lowest-has';
   if ((m = low.match(/^(?:what(?:'s| is| was) )?(?:the |its |my )?(lowest|highest|high|low|peak)(?: (?:it|that|its|it's|i|i've)(?:'s| has| is| have)?(?: ever)?(?: been)?| ever| point| price)?$/)) && (f.sym || !has(b.syms)) && !b.group && !b.move && ['value', 'price', 'gain', 'high', 'low', 'avgcost', 'shares'].includes(b.topic) && !b.end && !b.side) return { m: { topic: /low/.test(m[1]) ? 'low' : 'high', syms: f.sym ? [f.sym] : [], time: periodFor('high', b) ? b.time : null, when: periodFor('high', b) ? b.when : null }, d: {} };
 
   // ---- How often, how much a year, when last ----
+  ctx.shape = 'often-much-year';
   if (/^(?:does|do|is|are) (?:it|they|that)(?: (?:pay|paid|paying|pays))?(?: me)? (?:(?:every|each|per|a|once a) (?:month|quarter|year)|monthly|quarterly|yearly)$|^how often(?: (?:is that|does it|do they)(?: pay)?(?: me)?)?$/.test(low)) return f.sym ? { text: `how often does ${f.sym} pay dividends`, used: [f.sym] } : { why: true };
   if (/^(?:(?:and |so )?how much(?: is (?:that|it)| does (?:it|that) (?:pay|come to|make))?(?: me)? )?(?:a|per|each|every) year$|^(?:yearly|annually)$/.test(low) && ['dividend', 'nextdiv', 'lastdiv', 'yield'].includes(b.topic)) return f.sym ? { m: { topic: 'yield', syms: [f.sym] }, d: {} } : { why: true };
   if (/^when (?:was|were|is|did i(?: do (?:it|that))?)? ?(?:the |my |it )?(?:last|latest|most recent)(?: (?:time|one|payment|payout|dividend|deposit))?$/.test(low) && ['deposit', 'withdraw', 'buy', 'sell', 'trade', 'dividend', 'lastdiv'].includes(b.topic)) return b.topic === 'dividend' ? again({ topic: 'lastdiv', time: null, when: null, end: null, payers: false }) : again({ last: true, lastN: null, time: null, when: null, end: null, each: false, monthly: false, byMonth: false });
 
   // ---- The day, week or month before it ----
+  ctx.shape = 'day-week-month';
   if ((m = low.match(/^(?:what about |how about )?(?:in |on )?(?:the )?(day|week|month|quarter|year) before(?: (?:that|it))?$/)) && b.time && b.topic && !b.time.event) {
     const unit = b.time.kind === 'point' ? 'day' : b.time.unit;
     if (unit !== m[1] || b.time.future || b.time.rolling) return { why: true };
@@ -685,21 +702,27 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- With what cash there is ----
+  ctx.shape = 'with-cash-there';
   if ((m = low.match(/^(?:can|could|would) i (?:buy|get|afford) (.+?) (?:with|for|out of|using) (?:it|that|this|them)$/)) && b.cash && !b.time) return { text: `can i afford ${m[1]}`, used: ['your cash'] };
 
   // ---- A gain with the dividends in it ----
+  ctx.shape = 'gain-with-dividends';
   if (/^with (?:the |my |its )?(?:dividends?|payments|payouts)(?: (?:it|they) (?:has |have )?paid(?: me)?| included| too)?$/.test(low) && b.topic === 'gain') return { why: 'I don’t add dividends into your return. Ask for each on its own.' };
 
   // ---- After trades or money moved: its price, its total ----
+  ctx.shape = 'after-trades-money';
   if (f.answered && ['buy', 'sell', 'trade'].includes(b.topic) && /^(?:(?:at|for) )?(?:what |which |the )?prices?$/.test(low)) return b.last ? { text: f.text, used: [] } : again({ each: true, end: null });
   if (f.answered && FLOW.has(b.topic) && /^(?:(?:the )?(?:total|amount)|how much (?:was|is|were|are) (?:it|that|they|those)(?: (?:in total|altogether|for))?)$/.test(low)) return { text: f.text, used: [b.when] };
   if (/^(?:so )?net$/.test(low) && ['deposit', 'withdraw'].includes(b.topic)) return { text: `net deposits${b.when ? ` ${b.when}` : ' this year'}`, used: [b.when] };
   if (f.sym && /^when did i (?:buy|get|sell)(?: (?:it|them|that|those))?$/.test(low)) return { text: `when did i ${/sell/.test(low) ? 'sell' : 'buy'} ${f.sym}`, used: [f.sym] };
   // ---- "How's that done lately" ----
+  ctx.shape = 's-done-lately';
   if (/^how(?:'s|s| is| has| have| are| did| do| does)? (?:it|that|they|those|this|that one) (?:been )?(?:done|doing|do|performed|performing|perform|fared|going|held up)(?: (?:lately|recently|so far|for me))*$/.test(low) && !(b.time && b.topic === 'gain') && !b.move) { const who = has(b.syms) ? b.syms : f.sym ? [f.sym] : null; return who ? { text: who.length === 1 ? `how is ${who[0]} doing` : `how much am i up on ${joinAnd(who)}`, used: [joinAnd(who)] } : b.group ? { text: `how are my ${NAMES[b.group]} doing`, used: [`your ${NAMES[b.group]}`] } : { why: true }; }
   // ---- Selling it ----
+  ctx.shape = 'selling';
   if (f.sym && !b.move && /^(?:sell|dump|get rid of|unload|liquidate|cash out) (?:it|them|that|those|all of it|all of them|it all|them all|the lot|everything)(?:,? (?:how much|what)(?: (?:do|would|will|does) (?:i|that) (?:get|make|have|bring in))?(?: is that)?)?$/.test(low)) return { text: `if i sell all my ${f.sym} how much do i get`, used: [f.sym] };
   // ---- What it is of the stocks, or of all of it ----
+  ctx.shape = 'stocks-all';
   if ((m = low.match(/^(?:(?:as |and )?(?:a |the )?|(?:what|how big a) )(?:share|percent(?:age)?|part|%|portion|proportion|slice)(?: (?:is (?:it|that)))? of (?:my |the |all my )?(?:whole |entire |total )?(stocks|etfs|funds|crypto|account|portfolio|total|money|everything)$/)) && !b.move && !b.time) {
     const who = has(b.syms) ? b.syms : f.sym ? [f.sym] : null;
     const all = /account|portfolio|total|money|everything/.test(m[1]);
@@ -713,6 +736,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   if ((m = low.match(/^(?:is (?:that|it) )?enough (?:for|to buy) (.+)$/)) && b.cash && !b.time && !b.move && !/^(?:it|that|this|them)$/.test(m[1])) return { text: `can i afford ${m[1]}`, used: ['your cash'] };
   if (/^(?:how much )?(?:profit|gain|loss|up|down|made)(?: (?:is that|do i make|have i made|am i))? (?:per|a|for each|each) (?:share|unit|coin)$/.test(low) && f.sym && !b.move && !(b.time && b.topic === 'gain')) return { text: `gain per share on ${f.sym}`, used: [f.sym] };
   // ---- Another name, for a share of the gains or a comparison ----
+  ctx.shape = 'another-name-share';
   if (low.split(' ').length <= 4 && ['gain-share', 'versus'].includes(f.intent)) {
     const one = modelOf(low.replace(/^(?:what about|how about|and) /, ''), book);
     if (f.intent === 'gain-share' && has(one.syms) && !one.topic && !one.time) return { text: `what percent of my gains is from ${joinAnd(one.syms)}`, used: ['your gains'] };
@@ -725,11 +749,14 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Which one did that ----
+  ctx.shape = 'which-did';
   if (!b.byDay && /^(?:which|what)(?: (?:one|ones|stock|stocks|holding|holdings))? (?:did|caused|drove|is behind|was behind) (?:that|it|this|most of (?:it|that))$/.test(low)) return b.topic === 'gain' && !has(b.syms) && !b.cash ? { text: `what moved my account${b.when ? ` ${b.when}` : ' today'}`, used: [b.when] } : { why: true };
   // ---- So many of them ----
+  ctx.shape = 'so-many-them';
   if (f.sym && !b.move && (m = number.match(/^(\d[\d,]*(?:\.\d+)?) (?:of (?:those|them|these|it)|shares(?: of (?:it|them))?)$/)) && ['price', 'value', 'shares', 'gain', 'avgcost'].includes(b.topic) && !b.time) return { text: `how much is ${m[1]} shares of ${f.sym}`, used: [f.sym] };
   if (/^how many(?: shares| units| coins)? (?:did|does|would|will) (?:that|it) (?:get|buy|make|come to|give)(?: me)?$/.test(low)) return ['buy', 'trade'].includes(b.topic) && f.answered ? { text: f.text, used: [b.when] } : { why: true };
   // ---- How much of a holding an amount buys: "how much SCHD is that" ----
+  ctx.shape = 'much-holding-amount';
   if ((m = low.match(/^(?:so )?how (?:much|many)(?: shares| units)?(?: of)? (.+?) (?:is|would|does|will|for|(?:can|could|would) i (?:buy|get|have) (?:with|for)) (?:that|it|this)(?: (?:buy|get|be|make)(?: me)?)?$/)) || (m = low.match(/^how much (?:can|could|would) i (?:put|get) (?:in|into|of) (.+?) with (?:that|it|this)$/))) {
     const one = modelOf(m[1], book);
     if (one.syms.length === 1 && !one.unsure) {
@@ -740,6 +767,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
   if (f.intent && /^(?:what|how much) (?:would|will|do|could) i (?:get|make|have) (?:for|from|by|if i) (?:selling|sell|sold) (?:it|them|those|that|these)(?: all)?$/.test(low) && !b.move) { const who = pointed(/\b(?:it|that)\b/.test(low) ? 'one' : 'many', 'them', b, f, book); return who?.syms ? { m: { topic: 'get', move: { kind: 'sell', syms: who.syms, num: null } }, d: {}, used: [joinAnd(who.syms)] } : { why: true }; }
   // ---- The next day, week or month ----
+  ctx.shape = 'next-day-week';
   if ((m = low.match(/^(?:what about |how about )?(?:in |on )?(?:the )?(?:(?:next|following) (day|week|month)|(day|week|month) after(?: (?:that|it))?)$/)) && b.time && b.topic && !b.time.event && !b.time.future && f.answered) {
     const unit = b.time.kind === 'point' ? 'day' : b.time.unit;
     const [from, to] = unit ? calendar((b.time.calendarTo ?? b.time.to) + 1, unit) : [];
@@ -748,42 +776,56 @@ function special({ s, b, f, book, lead, righted, works }) {
     return { m: reads(only(b, { when }), book), d: { when }, used: [has(b.syms) ? joinAnd(b.syms) : null, when] };
   }
   // ---- The other way: "down 15%" after "up 15%" ----
+  ctx.shape = 'other-way-after';
   if (b.move?.pct != null && (m = low.match(/^(?:what if )?(?:it )?(?:(?:goes|is|went|go) )?(up|down|drops?|falls?|rises?|gains?|loses?)(?: by)? (\d+(?:\.\d+)?) ?(?:%|percent)$/))) return done({ ...b.move, pct: (/^(?:up|ris|gain)/.test(m[1]) ? 1 : -1) * Number(m[2]) });
   // ---- For another number of years ----
+  ctx.shape = 'another-number-years';
   if (f.intent === 'what-if-growth' && (m = number.match(/^(?:over |in |for |after )?(\d{1,2}) years?$/)) && /\b\d{1,2} years?\b/i.test(f.text)) return { text: f.text.replace(/\b\d{1,2} years?\b/i, `${m[1]} years`), used: ['the rate'] };
   // ---- The last one, the first one ----
+  ctx.shape = 'last-first';
   if (/^(?:the |my )?(?:last|latest|most recent)(?: one)?$/.test(low) && ['deposit', 'withdraw', 'buy', 'sell', 'trade', 'dividend'].includes(b.topic)) return b.topic === 'dividend' ? again({ topic: 'lastdiv', time: null, when: null, end: null, payers: false, monthly: false }) : again({ last: true, lastN: null, time: null, when: null, end: null, each: false, monthly: false, byMonth: false });
   // ---- The difference of the last two things asked of a holding ----
+  ctx.shape = 'difference-last-two';
   if (/^(?:(?:what(?:'s| is) )?the )?(?:difference|gap)$/.test(low)) return f.sym && !b.time && !b.move && ['price', 'avgcost'].includes(b.topic) ? { text: `how far is ${f.sym} from my cost`, used: [f.sym] } : { why: true };
   // ---- All but one of them ----
+  ctx.shape = 'all-but-them';
   if (b.syms?.length > 1 && !b.move && (m = low.match(/^(?:minus|without|excluding|except(?: for)?|not counting|less|but not|leaving out) (.+)$/))) { const out = modelOf(m[1], book); const rest = b.syms.filter((x) => !out.syms.includes(x)); return has(out.syms) && !out.unsure && rest.length && rest.length < b.syms.length ? { m: only(b, { syms: rest }), d: {} } : { why: true }; }
   // ---- What the answer already said ----
+  ctx.shape = 'answer-already-said';
   if (f.answered && ((b.topic === 'nextdiv' && /^how much (?:will|would|is|does) (?:it|that)(?: (?:be|pay))?$/.test(low)) || (b.topic === 'target' && /^(?:by )?how (?:many|much)(?: dollars| money| points| percent)? (?:over|under|above|below|off)(?: (?:am i|is (?:it|that)))?$/.test(low)) || (b.side && /^(?:the )?(?:sum|total|in total|together|added up)$/.test(low)) || (FLOW.has(b.topic) && /^(?:the )?total (?:spent|paid|received|deposited|cost)$/.test(low)))) return { text: f.text, used: [b.when] };
   if (b.move?.kind === 'buy' && /^(?:how much|by how much)(?: (?:cash|money))? (?:am i )?short(?: am i)?$|^how much(?: cash| money)? short am i$/.test(low)) return { m: only(b, { topic: 'afford' }), d: {}, used: [ifSaid(b.move)] };
   if (/^(?:both |in total |all )?(?:in total |together )?(?:with|including|plus|counting) (?:my own|what i (?:hold|own)(?: directly| myself)?|the ones i own)$/.test(low) && b.topic === 'through' && f.sym) return { m: { topic: 'through', syms: [f.sym] }, d: {} };
   if (/^(?:so )?(?:that'?s |that is |which is )?(?:what|how (?:much|big)(?: a)?|as a) ?(?:percent(?:age)?|part|share|%)(?: of (?:the |my )?(?:total|account|portfolio|whole|everything|money))?(?: is (?:that|it))?$/.test(low) && b.topic === 'value' && !b.move && !b.time && (b.cash || b.group || has(b.syms))) return again({ figure: 'pct' });
 
   // ---- What it is above or below what was paid ----
+  ctx.shape = 'above-below-paid';
   if (['avgcost', 'cost'].includes(b.topic) && f.sym && !b.time && /^(?:how (?:far|much)|what) (?:above|below|over|under|off)(?: (?:that|it))?(?: (?:is (?:it|that)|am i|are we))?(?: now)?$/.test(low)) return { text: `how far is ${f.sym} from my cost`, used: [f.sym] };
   // ---- What was behind the best or worst day ----
+  ctx.shape = 'behind-best-worst';
   if (b.byDay && /^(?:what|who) (?:caused|moved|drove|was behind|did) (?:it|that|this)$|^what(?:'s| was| is) behind (?:it|that)$|^what happened$/.test(low)) { const at = dayOf({ time: null }, f); return at == null ? { why: true } : { text: `what moved my account ${onDay(at)}`, used: [onDay(at)] }; }
   // ---- Where they are now ----
+  ctx.shape = 'where-they-are';
   if (/^(?:where|what) are (?:they|those|these|both)(?: (?:at|trading at))?(?: (?:now|today))?$/.test(low) && !b.move) { const two = b.syms?.length > 1 ? b.syms : f.seen.length > 1 ? f.seen : null; return two ? { text: `what are the share prices of ${joinAnd(two).replace(/, /g, ' and ')}`, used: [joinAnd(two)] } : { why: true }; }
   // ---- The same company in another fund ----
+  ctx.shape = 'same-company-another';
   if (f.intent === 'inside-fund' && b.syms?.length === 2 && (m = low.match(/^(?:and |what about )?(?:in |of )?(.+)$/))) { const one = modelOf(m[1], book); if (one.syms.length === 1 && !one.topic && !one.time) return { text: `how much ${b.syms.find((x) => book.held(x)?.kind !== 'etf') ?? b.syms[0]} is in ${one.syms[0]}`, used: [b.syms[0]] }; }
   // ---- All the cash into one ----
+  ctx.shape = 'all-cash-into';
   if (b.cash && !b.time && !b.move && (m = low.match(/^(?:and |so )?(?:what )?if i (?:put|invest|invested|threw|stick) (?:it|that|all of it|it all|all that)(?: all)? (?:in|into) (.+)$/))) return { text: `if i put $${plainNumber(mainUsd(f) ?? 0)} into ${m[1]}`, used: ['your cash'] };
 
   // ---- "How much from Microsoft", after dividends ----
+  ctx.shape = 'after-dividends';
   if ((m = low.match(/^how much (?:from|via) (?:my )?(.+)$/)) && ['dividend', 'nextdiv'].includes(b.topic) && !b.lostTime) {
     const one = modelOf(m[1], book);
     if ((has(one.syms) || one.group) && !one.topic && !one.time && !one.unsure) return again({ syms: one.syms, group: one.group, end: null, payers: false, figure: null, monthly: false, byMonth: false }, [b.when]);
   }
 
   // ---- What it is at ----
+  ctx.shape = 'at';
   if (/^(?:what|where|how much)(?:'s|s| is| are)? (?:it|that|they|this)(?: (?:trading|selling|going))? (?:at|for)(?: (?:now|today|right now))?$|^where(?:'s|s| is) (?:it|that)(?: at)?(?: (?:now|today|right now))?$/.test(low) && f.sym) return { m: { topic: 'price', syms: [f.sym] }, d: {} };
 
   // ---- The next one, the one before ----
+  ctx.shape = 'next-before';
   if (/^(?:(?:when|what)(?:'s|s| is| will)?(?: the| my| its)? )?(?:the )?next(?: one| payment| dividend| check| payout)?(?: be| due| is| (?:gonna |going to )?(?:arrive|come|pay|land)| coming)*$|^(?:the )?next(?: one)?,? when$|^when(?:'s|s| is| does| will)? (?:it|they|that one)(?: pay)? next$|^when (?:does|will) it pay(?: again| next)?$/.test(low)) {
     if (['dividend', 'nextdiv', 'lastdiv', 'yield', 'oncost'].includes(b.topic)) return again({ topic: 'nextdiv', time: null, when: null, end: null, payers: false, monthly: false, figure: null, group: null });
     if (b.topic === 'earnings') return again({ time: null, when: null });
@@ -793,6 +835,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   if (/^(?:the )?(?:one|ones) before(?: (?:that|those|it))?$|^before that(?: one)?$|^previous one$|^the previous(?: one)?$/.test(low) && b.last && ['buy', 'sell', 'trade', 'deposit', 'withdraw'].includes(b.topic)) return again({ lastN: (b.lastN ?? 1) + 1 });
 
   // ---- After it, before it, since then: a period from a day ----
+  ctx.shape = 'after-before-since';
   const day = dayOf(b, f);
   const span = day == null && b.time?.kind === 'span' && !b.time.future && !b.time.event;
   if ((day != null || span) && (m = low.match(/^(?:(.*?)[\s,]+)?(since(?: then| that(?: day| date)?| it)?|from there|after(?: that(?: day| date)?| it| then)?|from then(?: on)?|before(?: that(?: day| date)?| it| then)|(?:up )?(?:un)?til then)(?:[\s,]+(?:this year|then))?$/)) && !/^(?:how long|how many days)/.test(low)) {
@@ -813,9 +856,11 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Now, after a day that has passed ----
+  ctx.shape = 'now-after-day';
   if (/^(?:(?:how much|what) (?:is it|about) )?(?:right )?(?:now|today|currently|at the moment)(?:,? (?:less|more|higher|lower|up|down),?(?: or (?:less|more|higher|lower|up|down))?)?$/.test(low) && STATE.has(b.topic) && b.time?.kind === 'point' && !b.time.today && !b.time.future) return again({ time: null, when: null }, [has(b.syms) ? joinAnd(b.syms) : b.cash ? 'your cash' : 'your account']);
 
   // ---- Enough for it ----
+  ctx.shape = 'enough';
   if (/^(?:(?:do|would|will) i (?:even )?have enough(?: cash| money| buying power| in there)?(?: (?:for|to (?:buy|do|cover|pay for)) (?:that|it|this|them|those|all that))?|(?:can|could) i (?:even )?afford (?:that|it|this|them|those)|(?:does|would|will) (?:my )?cash cover (?:that|it|this|them)|(?:is|do i have) (?:the |enough )?cash (?:enough )?(?:for (?:that|it|this|them))?|got enough(?: cash)?(?: for (?:that|it))?)$/.test(low)) {
     if (b.move?.kind === 'buy') return { m: only(b, { topic: 'afford' }), d: {}, used: [ifSaid(b.move).replace(/^with /, '')] };
     if (b.topic === 'price' && b.syms?.length === 1 && !b.time) return { m: { topic: 'afford', move: { kind: 'buy', syms: b.syms, num: { v: 1, unit: 'shares' } } }, d: {}, used: [`one share of ${b.syms[0]}`] };
@@ -823,6 +868,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- "There", "to that", "at that price": the amount in the last question or its answer ----
+  ctx.shape = 'amount-last-question';
   if (/\b(?:back )?(?:up |down )?(?:there|to that(?: price)?|at that price|to it)\b/.test(low) && /\b(?:if|goes|gets|go|get|drops|falls|rises|climbs|back|put|buy|at)\b/.test(low) && f.sym && (f.amounts?.length === 1 || ['high', 'low', 'price', 'avgcost', 'breakeven'].includes(b.topic))) {
     const v = ['high', 'low', 'price', 'avgcost', 'breakeven'].includes(b.topic) && f.answered ? (b.topic === 'breakeven' ? null : mainUsd(f)) : ['usd', 'plain'].includes(f.amounts[0]?.unit) ? f.amounts[0].v : null;
     if (v > 0 && /\b(?:goes|gets|go|get|drops|falls|rises|climbs)\b/.test(low)) return { text: `if ${f.sym} goes to $${plainNumber(v)} how much ${/\b(?:make|gain|up|profit)\b/.test(low) ? `would i be up on ${f.sym}` : /\b(?:lose|loss|down)\b/.test(low) ? 'do i lose' : 'is my account worth'}`, used: [f.sym, money(v)] };
@@ -830,21 +876,25 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- "The Disney one, when was that" ----
+  ctx.shape = 'disney-when';
   if ((m = low.match(/^(?:the |and the )?(?:one (?:of|for|in) )?([a-z.&' ]+?)(?: one)?,? when(?: (?:was|is) (?:that|it))?$/)) && ['buy', 'sell'].includes(b.topic)) {
     const one = modelOf(m[1], book);
     if (one.syms.length === 1 && !one.unsure) return { m: { topic: b.topic, syms: one.syms }, d: { syms: one.syms } };
   }
 
   // ---- "What about October", after which month paid the most: that month's dividends ----
+  ctx.shape = 'after-which-month';
   if (f.intent === 'best-income-month') {
     const at = modelOf(low.replace(/^(?:what|how) about /, ''), book);
     if (at.time && !at.topic && !at.unsure) return { m: { topic: 'dividend', syms: b.syms, time: at.time, when: at.when }, d: { when: at.when }, used: ['dividends', b.syms?.[0]] };
   }
 
   // ---- "Which month was best", after dividends ----
+  ctx.shape = 'after-dividends2';
   if ((m = low.match(/^(?:which|what|best|biggest|worst) month(?: (?:was|is|paid))?(?: (?:me )?(?:the )?(best|most|biggest|highest|worst|least|lowest))?$/)) && b.topic === 'dividend' && !b.group && !(b.syms?.length > 1)) return { text: `which month paid the ${/worst|least|lowest/.test(low) ? 'least' : 'most'} dividends${b.syms?.length ? ` from ${b.syms[0]}` : ''} this year`, used: ['dividends', b.syms?.[0]] };
 
   // ---- "Bottom 5", after the top 5 ----
+  ctx.shape = 'after-top';
   if ((m = low.match(/^(?:the )?(top|bottom|best|worst|biggest|largest|smallest) (\d{1,2}|two|three|four|five|ten)(?: (?:stocks|holdings|ones))?$/)) && ['value', 'gain'].includes(b.topic) && !has(b.syms) && !b.move && !b.group) {
     const n = SMALL[m[2]] ?? m[2];
     const low5 = /bottom|worst|smallest/.test(m[1]);
@@ -853,19 +903,24 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- The second one, after the largest ----
+  ctx.shape = 'second-after-largest';
   if ((m = low.match(/^(?:the )?(?:(second|third|fourth|fifth|2nd|3rd|4th|5th)(?: (?:one|biggest|largest|place))?|runner[- ]?up|next (?:biggest|largest))$/)) && b.end === 'best' && b.topic === 'value' && !b.group) return { text: `${m[1] ?? 'second'} biggest holding`, used: ['your largest holdings'] };
 
   // ---- How far below it ----
+  ctx.shape = 'far-below';
   if (['high', 'low'].includes(b.topic) && f.answered && /^(?:(?:how (?:far|much)|what|by how much)(?: am i| is it| are we| is that)? ?)?(?:%|percent)? ?(?:off|below|down|under|away|above|up|far)(?: from)?(?: (?:that|it|the high|there|then))?(?: (?:am i|are we|is it|is that))?(?: now)?$/.test(low)) return { text: f.text, used: ['the ' + (b.topic === 'high' ? 'high' : 'low')] };
 
   // ---- Part of it: "how much of that is profit", "how much came from deposits", "what % of that is NVDA" ----
+  ctx.shape = 'part';
   if ((m = low.match(/^(how much|what (?:percent|percentage|%|part|share|portion)|%)(?: of (?:it|that))? (?:is|was|come|comes|came)(?: just| only)? (?:from|because of|due to) (?:my |the )?(.+)$/)) && !/^(?:it|that|this|them|those)$/.test(m[2])) return partOf(m[2], !/^how/.test(m[1]), { b, f, book, s });
   if ((m = low.match(/^(how much|what (?:percent|percentage|%|part|share|portion)|%) of (?:that|it|those|them|this|the total|the money) (?:is|are|was|were|come|comes|came|did|has|have)(?: (?:come|been))?(?: (?:just|only|really|from|my|in|the|to|due|because|of|own|through))* ?(.*)$/))) return partOf(m[2], !/^how/.test(m[1]), { b, f, book, s });
 
   // ---- The best or worst day of that time ----
+  ctx.shape = 'best-worst-day';
   if ((m = low.match(/^(?:(?:what|which) (?:is|was) )?(?:my |the )?(best|worst) day$/)) && b.topic === 'gain' && b.when && !has(b.syms) && !b.group) return { text: `${m[1]} day ${b.when}`, used: [b.when] };
 
   // ---- Which of the two ----
+  ctx.shape = 'which-two';
   if (/^which(?: one| of (?:them|those|the two|these))?(?: is| are| has| have| did| does| was| pays?| paid| gives?| made| costs?| went)?(?: me)? .*\b(?:more|better|higher|bigger|larger|most|best|less|worse|lower|smaller|least|worst|ahead)\b|^which (?:pays|paid|made|is|did|has) (?:me )?(?:more|better|bigger|higher|less|worse|lower)$|^(?:the )?(?:better|best|worse|worst|bigger|biggest|smaller) (?:one )?of (?:the two|both|them|those)$/.test(low) && !b.move) {
     const pair = b.syms?.length === 2 ? b.syms : f.seen.length === 2 && f.answered && !(b.syms?.length > 1) ? f.seen : null;
     const asks = modelOf(low.replace(/^which(?: one| of (?:them|those|the two|these))?/, 'which'), book).topic;
@@ -878,6 +933,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- How many ----
+  ctx.shape = 'many';
   if (/^(?:(?:how many|number)(?: (?:of (?:them|those|units|shares|coins)|is (?:that|it)|are (?:that|those|there|they|these)|units|shares|coins|do i (?:have|own|hold|got)|have i got|did i get)){0,2}|how many shares (?:is|are|was|were) (?:that|it|those|they)|(?:share|unit) count)$/.test(low)) {
     if (['buy', 'sell', 'trade'].includes(b.topic) && /share|unit|coin/.test(low) && f.answered) return { text: f.text, used: [b.when] };
     if (has(b.syms) && !b.end) return b.move ? { why: true } : { m: { topic: 'shares', syms: b.syms, time: STATE.has(b.topic) ? b.time : null, when: STATE.has(b.topic) ? b.when : null }, d: {} };
@@ -888,6 +944,7 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- What cash, or the amount just given, buys ----
+  ctx.shape = 'cash-amount-just';
   if (/^with (?:the |my )?cash(?: i have)?(?: now| right now)?,? how (?:many|much)(?: (?:shares|of (?:it|them|those)))? (?:can|could) i (?:buy|get|afford)(?: with it)?$/.test(low)) { const one = f.sym ?? (b.syms?.length === 1 ? b.syms[0] : null); return one ? { text: `how much ${one} can i buy with my cash`, used: [one] } : { why: true }; }
   if ((m = low.match(/^(?:(?:how (?:many|much)|max)(?: more)?(?: (?:shares|units|of (?:it|them|those)|coins))? ?(?:of )?(.*?) ?(?:can|could|would|will|do|does)? ?(?:i|that|it)? ?(?:buy|get|afford|shares?)?(?: me)?)(?: (?:with|w|for|using) (that|it|this|my cash|the cash(?: i have)?|my buying power|cash))?$/)) && /\b(?:buy|get|afford|max)\b/.test(low) && !b.move) {
     const named = m[1] ? modelOf(`how much ${m[1]} do i have`, book).syms : [];
@@ -900,16 +957,20 @@ function special({ s, b, f, book, lead, righted, works }) {
   }
 
   // ---- Against another time or holding ----
+  ctx.shape = 'against-another-time';
   if ((m = low.match(/^(?:how (?:does|do|did) (?:that|it|this|those|they) )?(?:(?:is|was|are) (?:that|it|this|those) )?(?:(more|less|better|worse|higher|lower|bigger|smaller|larger|up|down)(?: or (?:less|more|worse|better|lower|higher|down|up))? )?(?:than|vs\.?|versus|compared? (?:to|with)|against)(?: (?:in|it was|for|the one))? (.+)$/)) && b.topic && !b.move && !/target/.test(m[2])) return against(m[2], { b, f, book });
 
   // ---- Left out: deposits ----
+  ctx.shape = 'left-out-deposits';
   if (/^(?:(?:minus|without|excluding|exclude|discounting|not counting|net of|ex|less|leaving out|leave out|taking out|take out|ignoring|w\/o|don't count|if (?:you|i) (?:ignore|take out|leave out|don't count))\s+)(?:(?:what|the money|the|my|any|new) )*(?:i )?(?:deposit(?:s|ed)?|deps|put in|added|new money|money|contributions)$/.test(low) && b.topic === 'gain' && b.time && !has(b.syms) && !b.group) return again({ netOfDeposits: true });
   if (/^(?:without|excluding|not counting|minus|ex|w\/o|leaving out) (?:the |my |any )?cash$/.test(low) && b.topic === 'value' && !has(b.syms) && !b.group && !b.move && !b.time) return again({ noCash: true, cash: false, figure: null });
 
   // ---- Through the funds, directly ----
+  ctx.shape = 'through-funds-directly';
   if (/^(?:(?:if|when|once) (?:you|i|we) (?:count|include|add)|counting|including|with)(?: in)? (?:what(?:'s| is) (?:inside|in)(?: of)? )?(?:the|my|those|these)? ?(?:funds|etfs|fund part)(?: too)?$|^(?:through|inside|via) (?:the |my )?(?:funds|etfs)$|^direct(?:ly)?$|^counting (?:the )?(?:inside|insides)$/.test(low) && f.sym && ['value', 'shares', 'through'].includes(b.topic) && !b.move && !b.time) return { m: { topic: 'through', syms: [f.sym] }, d: {} };
 
   // ---- Per share ----
+  ctx.shape = 'per-share';
   if (/^(?:(?:what(?:'s| is)|how much(?: is| was)?)(?: (?:that|it))? )?(?:per|a|for each|each) (?:share|unit|coin|one)$|^each$/.test(low) && has(b.syms) && !b.move) {
     if (b.topic === 'cost' || b.topic === 'avgcost') return again({ topic: 'avgcost', time: null, when: null });
     if (b.topic === 'value' || b.topic === 'shares') return again({ topic: 'price', figure: null });

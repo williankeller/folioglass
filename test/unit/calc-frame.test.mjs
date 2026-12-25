@@ -3,10 +3,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, makeBook, frameOf, applyFrame } from '../../extension/data/calculator.js';
+import { calculate, makeBook, frameOf, applyFrame, kindOf } from '../../extension/data/calculator.js';
 import { sceneOf, say } from '../../extension/data/calc-frame.js';
 import { asOwner } from '../../extension/data/calc-owner.js';
 import { makeAccount } from '../fixtures/ask-account.mjs';
+import { tapping } from '../fixtures/tap.mjs';
 
 const NOW = new Date(2026, 11, 16, 15).getTime();
 const book = makeBook(makeAccount(NOW));
@@ -24,11 +25,11 @@ const ALL = worth(...Object.keys(H)) + CASH;
 const ETFS = ['VOO', 'QQQM', 'SCHD'];
 const pct = (x) => (x / ALL) * 100;
 
-/** Asks the questions one after the other, each with what the one before left. */
+/** Asks the questions one after the other, each with what the one before left, and taps what is offered. */
 export function talk(chain, b = book) {
   let memory = null;
   let r = null;
-  for (const q of chain.split(' >> ')) { r = calculate(q, b, memory); memory = r.memory; }
+  for (const q of chain.split(' >> ')) { r = tapping(q, b, memory); memory = r.memory; }
   return r;
 }
 const said = (r) => r.parts.map((p) => p.headline ?? `(${p.reason})`).join(' | ');
@@ -220,10 +221,11 @@ test('what was understood of a question that was declined still counts', () => {
 test('a part of the last question is never dropped without a word', () => {
   // What is kept is in the reading.
   assert.match(reading('how did i do today >> worst one'), /today/);
-  assert.match(reading('if i put $2,800 in cash how much is my account worth >> how much cash do i have then'), /with your \$2,800\.00 added/);
-  assert.match(reading('how much was my account worth on Nov 30 >> and the cash?'), /on Nov 30 2026/);
+  assert.match(talk('if i put $2,800 in cash how much is my account worth >> how much cash do i have then').offered[0], /^If I add \$2800 cash, how much cash do I have\?$/);
+  assert.match(reading('how much was my account worth on Nov 30 >> and the cash?'), /on Nov 30, 2026/);
   assert.match(reading('how much have i made on nvidia >> avg cost on that?'), /NVDA/);
-  assert.deepEqual(talk('how did i do today >> worst one').parts[0].carried, 'today');
+  assert.deepEqual(talk('how did i do today >> worst one').offered, ['Worst holding today?']);
+  assert.equal(talk('dividends this month >> just ko').parts[0].carried, 'this month');
   // What can't be kept means there is no answer, and not the answer without it.
   declines([
     'If I put 13º salary, 2.800, how much stays the total >> and the cash in percent?',
@@ -241,12 +243,13 @@ test('a question of its own starts fresh', () => {
     ['if nvidia drops 20% how much do i lose >> how much cash do i have', CASH],
     ['how did i do today >> how much am i up on tesla since i bought', gain('TSLA')],
     ['dividends this month >> how much is my account worth', ALL],
-    ['how much nvda do i have >> how much am i up', gain(...Object.keys(H))],
     ['how much was my account worth on Nov 30 >> how much is my tesla worth', worth('TSLA')],
     ['how much did i make on apple this month >> what is my biggest holding', worth('VOO')],
-    ['if i sell all my disney how much do i get >> dividends this year', 544.75],
     ['what did i buy last month >> what did i sell this year', 884.2 + 327.75],
   ]);
+  // On the holding, or on everything: both are offered.
+  assert.deepEqual(talk('how much nvda do i have >> how much am i up').offered, ['How much am I up on NVDA?', 'How much am I up overall?']);
+  assert.deepEqual(talk('if i sell all my disney how much do i get >> dividends this year').offered, ['Dividends from DIS this year?', 'Dividends this year?']);
   for (const c of ['if nvidia drops 20% how much do i lose >> how much cash do i have', 'dividends this month >> how much is my account worth']) assert.equal(talk(c).parts[0].carried, undefined, c);
 });
 
@@ -331,7 +334,10 @@ test('frameOf and applyFrame, for a question read by rules or by a matcher', () 
   // A matcher's result: an id, and the question it was matched to.
   const matched = { status: 'answered', id: 'holding-return', headline: 'You paid $1,562.00 for your TSLA.', values: [{ label: 'TSLA cost', v: 1562, unit: 'usd' }], memory: { sym: 'TSLA', group: null, text: 'how much did i pay for TSLA' } };
   const g = frameOf(matched, 'the tesla purchase set me back how much', book);
-  assert.deepEqual(applyFrame('and disney?', g, book), { text: 'how much did i pay for DIS', sure: false, used: [] });
+  const went = applyFrame('and disney?', g, book);
+  assert.equal(went.text, 'how much did i pay for DIS');
+  assert.equal(kindOf('and disney?', went.text, g, book), 'swap');
+  assert.equal(kindOf('and disney too', went.text, g, book), 'other');
   assert.equal(frameOf(matched, 'x').sym, 'TSLA', 'also without the book');
   assert.deepEqual(applyFrame('avg cost', f, book).used, ['AAPL']);
   assert.equal(applyFrame('how much cash do i have', f, book), null);
@@ -340,7 +346,7 @@ test('frameOf and applyFrame, for a question read by rules or by a matcher', () 
   assert.equal(applyFrame('avg cost', { sym: 'KO', group: null, text: 'how much is KO worth' }, book).text, 'average cost of KO');
   assert.equal(calculate('and tesla?', book, { sym: 'KO', group: null, text: 'how much is KO worth' }).status, 'answered');
   assert.equal(calculate('how much is it worth', book, { sym: 'KO' }).status, 'answered');
-  assert.match(said(calculate('which is best', book, { sym: null, group: 'ETFs', text: 'how are my etfs doing' })), /^VOO/);
+  assert.match(said(tapping('which is best', book, { sym: null, group: 'ETFs', text: 'how are my etfs doing' })), /^VOO/);
 });
 
 test('what a frame says is a question the calculator answers', () => {

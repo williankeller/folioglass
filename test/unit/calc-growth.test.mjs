@@ -4,11 +4,12 @@
 // 1.07 ^ (1/12) − 1 a month, so a lump sum and deposits agree.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { tapping } from '../fixtures/tap.mjs';
 import { calculate, makeBook } from '../../extension/data/calculator.js';
 import { V } from '../fixtures/ask-variants.mjs';
 
 const book = makeBook(V.default());
-const ask = (q, memory = null) => calculate(q, book, memory);
+const ask = (q, memory = null) => tapping(q, book, memory);
 const shown = (r) => r.parts.map((p) => p.headline ?? p.reason).join(' | ');
 const answers = (rows) => {
   for (const [q, values, re] of rows) {

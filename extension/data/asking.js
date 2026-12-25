@@ -31,7 +31,7 @@ export function currentDetails(details, snap) {
 
 /** Whether a declined part is one a model can help with (explaining, not calculating). */
 export function isForModel(part, book, memory = null) {
-  if (part.status === 'answered' || part.id || part.need || part.readings) return false;
+  if (part.status === 'answered' || part.id || part.need || part.readings || part.offered) return false;
   if (['advice', 'unknown-words', 'unclear'].includes(part.code)) return true;
   const q = readQuestion(inPlainWords(part.question), book, memory);
   return q.has('WHY', 'NEWS') || (q.has('STATS') && q.syms.length === 1); // P/E of one stock is on its page

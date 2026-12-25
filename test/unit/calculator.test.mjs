@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate, makeBook, CALCULATIONS, SENSITIVE } from '../../extension/data/calculator.js';
+import { tapping } from '../fixtures/tap.mjs';
 import { makeAccount } from '../fixtures/ask-account.mjs';
 
 const NOW = new Date(2026, 11, 16, 15).getTime();
@@ -11,7 +12,7 @@ const book = makeBook(makeAccount(NOW));
 const say = (r) => r.parts.map((p) => p.headline ?? `(${p.reason})`).join(' | ');
 /** values: one list per part. */
 function parts(q, values, memory = null) {
-  const r = calculate(q, book, memory);
+  const r = tapping(q, book, memory);
   assert.equal(r.status, 'answered', `${q}: ${say(r)}`);
   assert.equal(r.parts.length, values.length, `${q}: ${say(r)}`);
   values.forEach((vs, i) => { for (const v of [vs].flat()) assert.ok(r.parts[i].values.some((x) => Math.abs(x.v - v) < 0.006), `${q}, part ${i + 1}: wanted ${v}, got ${say(r)}`); });
@@ -80,7 +81,8 @@ test('a word that changes the answer is only accepted where it is acted on', () 
   }
 });
 
-const then = (first, q) => calculate(q, book, calculate(first, book).memory);
+/** What a follow-up comes to, tapping what is offered where it isn't answered at once. */
+const then = (first, q) => tapping(q, book, calculate(first, book).memory);
 test('a short follow-up keeps the period, the group and the side', () => {
   for (const [first, q, want] of [
     ['best stock this month', 'and worst', /NVDA lost you the most this month/], ['best stock this month', 'what about last week', /most last week/], ['top 3 stocks this month', 'and the bottom 3', /this month/],
@@ -132,8 +134,8 @@ test('a follow-up that says very little', () => {
     ['how much is my voo worth', 'and cost', /^You paid \$10,922\.40 for your VOO/], ['did i beat the market this month', 'by how much', /0\.4 points behind/],
     ['dividends this year', 'how much from schd', /^SCHD paid you \$111\.82/], ['how is my account doing this month', 'what about without tesla', /\$936\.09/], ['whats my balance', 'today?', /331\.74/],
   ]) assert.match(say(then(first, q)), want, `${first} -> ${q}`);
-  // Not a follow-up: everything you hold, as when it is asked alone.
-  assert.match(say(then('how much nvda do i have', 'how much am i up')), /16,682\.02/);
+  // On NVDA, or on everything you hold: both are offered.
+  assert.deepEqual(then('how much nvda do i have', 'how much am i up').offered, ['How much am I up on NVDA?', 'How much am I up overall?']);
   parts('nvda price a month ago and now', [186.5 - 190.59]);
   assert.match(say(calculate('my etfs vs my stocks this month and today', book)), /this month.*today: individual stocks −0\.39%/);
 });

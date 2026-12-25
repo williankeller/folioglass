@@ -3,6 +3,7 @@
 // expected number was worked out by hand from the table below.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { tapping } from '../fixtures/tap.mjs';
 import { calculate, makeBook } from '../../extension/data/calculator.js';
 import { plainPast } from '../../extension/data/calc-past.js';
 import { timeAt } from '../../extension/data/calc-time.js';
@@ -51,7 +52,7 @@ function answers(rows) {
   for (const [q, want, text] of rows) {
     let memory = null;
     let r;
-    for (const part of q.split(' >> ')) { r = calculate(part, book, memory); memory = r.memory ?? memory; }
+    for (const part of q.split(' >> ')) { r = tapping(part, book, memory); memory = r.memory ?? memory; }
     const parts = r.parts.filter((p) => p.status === 'answered');
     const said = r.parts.map((p) => p.headline ?? p.reason).join(' | ');
     assert.ok(parts.length, `${q}: ${said}`);
