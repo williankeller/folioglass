@@ -213,10 +213,16 @@ for (const t of talks) {
 const others = [...new Set(talks.filter((t) => !t.held).map((t) => t.about))];
 if (others.length) {
   for (const r of rows.train.filter((x) => !x.f && x.who !== 'intents')) {
-    if (!d.chance(0.12)) continue;
+    if (!d.chance(0.2)) continue;
     const past = slotsOf(d.pick(others), book, isWord); const got = slotsOf(r.text, book, isWord);
     const both = inOne(past, got);
     rows.train.push({ ...r, read: both.text, past: both.about });
+  }
+  // The same for some of those held out: asked after something else, they should get what they get alone.
+  for (const r of rows.held.filter((x) => !x.f)) {
+    if (!d.chance(0.2)) continue;
+    const about = d.pick(others); const both = inOne(slotsOf(about, book, isWord), slotsOf(r.text, book, isWord));
+    rows.held.push({ ...r, about, read: both.text, past: both.about, new: true });
   }
 }
 
@@ -263,7 +269,7 @@ writeFileSync(join(out, 'data.json'), JSON.stringify({
   train: rows.train.map((r) => ({ ...code(r), t: r.read, b: r.past ?? '', w: writers.indexOf(r.who) })),
   held: rows.held.map((r) => ({ ...code(r), t: r.read, b: r.past ?? '' })),
 }));
-writeFileSync(join(out, 'held.json'), JSON.stringify(rows.held.map(({ text, about, i, who, kind, f, fits, place, plain }) => ({ text, about, id: i < 0 ? null : intents[i].id, who, kind, f, fits, place, ...(plain ? { plain } : {}) }))));
+writeFileSync(join(out, 'held.json'), JSON.stringify(rows.held.map(({ text, about, i, who, kind, f, fits, place, plain, new: isNew }) => ({ text, about, id: i < 0 ? null : intents[i].id, who, kind, f, fits, place, ...(plain ? { plain } : {}), ...(isNew ? { new: true } : {}) }))));
 writeFileSync(join(out, 'missed.txt'), slotsRight.missed.join('\n'));
 
 console.log(`${intents.length} plain questions, ${classes.length} classes, ${vocab.length} word pieces`);

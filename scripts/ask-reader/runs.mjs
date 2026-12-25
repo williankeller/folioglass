@@ -1,6 +1,6 @@
 // What the matcher makes of held-out wordings, one row each, for calibrate.mjs
 // and evaluate.mjs: through the whole calculator, as a question in Ask goes.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { makeBook, calculate, sameAnswer } from '../../extension/data/calculator.js';
 import { openWeights } from '../../extension/data/reader-net.js';
 import { makeMatcher, matchQuestion, useMatcher } from '../../extension/data/reader.js';
@@ -101,4 +101,32 @@ export function levelFor(rows, sure, goal) {
   let wrong = 0; let level = 1;
   for (const [s, right] of on) { wrong += !right; if (wrong > goal * rows.length) break; level = s; }
   return level;
+}
+
+export const sig = (z) => 1 / (1 + Math.exp(-z));
+export const dot = (w, x) => w.reduce((s, a, i) => s + a * x[i], 0);
+/** Logistic regression, by Newton's method, with a little weight decay. */
+export function learn(rows) {
+  const xs = rows.map((r) => r.features); const n = xs[0].length; let w = Array(n).fill(0);
+  for (let step = 0; step < 30; step++) {
+    const g = w.map((v, i) => (i ? v : 0)); const h = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? (i ? 1 : 1e-6) : 0)));
+    rows.forEach((r, k) => { const x = xs[k]; const p = sig(dot(w, x)); const e = p - (r.right ? 1 : 0); const v = p * (1 - p); for (let i = 0; i < n; i++) { g[i] += e * x[i]; for (let j = 0; j < n; j++) h[i][j] += v * x[i] * x[j]; } });
+    // h · d = g
+    const m = h.map((row, i) => [...row, g[i]]);
+    for (let i = 0; i < n; i++) { let q = i; for (let j = i + 1; j < n; j++) if (Math.abs(m[j][i]) > Math.abs(m[q][i])) q = j; [m[i], m[q]] = [m[q], m[i]]; for (let j = 0; j < n; j++) if (j !== i) { const f = m[j][i] / m[i][i]; for (let k = i; k <= n; k++) m[j][k] -= f * m[i][k]; } }
+    const d = m.map((row, i) => row[n] / row[i]); w = w.map((v, i) => v - d[i]);
+    if (Math.max(...d.map(Math.abs)) < 1e-6) break;
+  }
+  return w;
+}
+
+/** How sure a match with these features is, by these weights. */
+export const sureOf = (judge, features) => sig(dot(judge, features));
+
+/** Puts more into the header of a weights file. */
+export function writeHead(file, more) {
+  const buffer = bytesOf(file); const size = new DataView(buffer).getUint32(4, true);
+  const text = Buffer.from(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size))), ...more }));
+  const lead = Buffer.alloc(8); lead.write('FGR1', 0, 'latin1'); lead.writeUInt32LE(text.length, 4);
+  writeFileSync(file, Buffer.concat([lead, text, Buffer.from(buffer, 8 + size)]));
 }

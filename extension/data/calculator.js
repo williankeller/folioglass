@@ -612,8 +612,9 @@ function looked(question, book, memory, buttons) {
   // Not in the account at all, whatever its words look like.
   const barred = tapped ? null : notOurs(text, (t) => readQuestion(t, quietly(book)), (sym) => book.held(sym)?.kind ?? null);
   if (barred) return { status: 'declined', parts: [{ ...declined({ text: asked, corrections: [] }, barred.code, barred.reason), ...(barred.suggest.length ? { suggestions: barred.suggest.map(spelled) } : {}) }], suggestions: barred.suggest.map(spelled), question: asked, need: null, memory };
-  const first = settled(tapped ? { ...answer(text, book, null), leans: true } : memory && talkDoubtsOf() ? answer(text, book, memory) : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
-  const r = tapped ? first : saysSo(guarded(bothParts(first, text, memory, book), text, memory, book), text, book);
+  const alone = () => saysSo(guarded(bothParts(lookedAtTwice(answer(text, book, null), text, book), text, null, book), text, null, book), text, book);
+  const after = () => saysSo(guarded(bothParts(settled(answer(text, book, memory), text, memory, book), text, memory, book), text, memory, book), text, book);
+  const r = tapped ? settled({ ...answer(text, book, null), leans: true }, text, null, book) : !memory ? alone() : memory.text && talkDoubtsOf() ? inTalk(alone(), after(), text, memory, book) : after();
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (guard) out.guard = guard; // for the tests and to count what it costs
@@ -633,8 +634,7 @@ function settled(r, text, memory, book) {
   // Matched to a plain question (reader.js), which may have taken something from the one before.
   // "How much moola do I have in KO" is a question of its own: declined like any other, with what it may mean.
   if (memory && !r.readAs && r.meant?.length && !r.leans && !r.match.leans && !r.match.carried.length) return r;
-  const limits = memory ? talkDoubtsOf() : null;
-  if (memory && (r.readAs || r.meant?.length)) return r.readAs && (limits || matchStands(text, r.readAs, r.match, memory, quiet)) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
+  if (memory && (r.readAs || r.meant?.length)) return r.readAs && matchStands(text, r.readAs, r.match, memory, quiet) ? { ...r, kind: 'matched' } : offer(r.meant, 'matched');
   if (r.twice) return r;
   if (r.status === 'declined') {
     // What can be made of the follow-up alone isn't what was asked.
@@ -642,19 +642,8 @@ function settled(r, text, memory, book) {
     return { ...r, suggestions: [], parts: r.parts.map(({ suggestions, ...p }) => p) };
   }
   const { answer: sure, kind, questions } = decide(text, r, memory, quiet, (q) => work(q, quiet, null));
-  // What the matcher takes it for, after the question before: it can settle a follow-up the rules aren't sure of, and doubt one they are.
-  const m = limits ? matchQuestion(text, quiet, memory) : null;
-  const ask = (q) => work(q, quiet, null);
-  const [best] = m?.list ?? [];
-  if (sure) {
-    const other = best && !best.no && best.sure >= limits.other ? ask(best.question) : null;
-    if (!other || sameAnswer(r, other) || (other.status === 'declined' && !other.need)) return { ...r, kind };
-    return offer([...new Set([best.question, spelled(r.how?.text ?? plainer(text, r, quiet, ask))])], 'twice');
-  }
-  const known = m?.status === 'sure' ? matched(m, r, book, [best.question]) : null;
-  if (known) return { ...known, kind: 'matched' };
-  const more = (m?.list ?? []).slice(0, 4).map((x) => x.question).filter((q) => { const x = ask(q); return (x.status === 'answered' || !!x.need) && !questions.some((y) => sameAnswer(ask(y), x)); });
-  return offer([...questions, ...more].slice(0, 3), kind);
+  if (sure) return { ...r, kind };
+  return offer(questions, kind);
 }
 
 const figures = (r) => r.parts.flatMap((p) => p.values ?? []);
@@ -791,6 +780,56 @@ function monthOnly(text, now) {
   return `${m[1]}${m[2]} ${at.getFullYear() - (at.getMonth() < (/march/i.test(m[2]) ? 2 : 4) ? 1 : 0)}`;
 }
 
+const has = (xs) => !!xs?.length;
+const ALSO = 'I took this as a question of its own.';
+/**
+ * A question in a conversation: does it go on from the last one, or stand by
+ * itself? own: what it gets when asked alone. after: what it gets as a follow-up.
+ * The matcher (reader.js), which read many conversations, says which is meant and
+ * how sure it is. A whole question about something else is answered as if it was
+ * the first; what it could be as a follow-up is then a button.
+ */
+function inTalk(own, after, text, memory, book) {
+  const quiet = quietly(book);
+  const ask = (q) => work(q, quiet, null);
+  const limits = talkDoubtsOf();
+  const m = matchQuestion(text, quiet, memory);
+  const [best] = m?.list ?? [];
+  const says = best ? ask(best.question) : null;
+  const agrees = (r) => !!says && r.status !== 'declined' && says.status !== 'declined' && sameAnswer(r, says);
+  // "Thanks", "go on": the last question again is no answer to those.
+  const echo = !!says && says.status !== 'declined' && has(memory.values) && sameAnswer(says, { parts: [{ values: memory.values }] });
+  const sure = best && !best.no && !echo && best.sure >= limits.sure;
+  const whole = own.status === 'answered';
+  if (sure) {
+    if (whole && agrees(own)) return { ...own, kind: 'own' };
+    if (after.status === 'answered' && agrees(after)) return after;
+    const known = matched(m, own, book, [best.question]);
+    if (known) { const r = guarded(known, text, memory, book); return r.status === 'declined' && r.guard ? r : { ...r, kind: 'matched' }; }
+  }
+  // Both ways it comes to the same, and nothing speaks against it.
+  const against = !!best && !best.no && !echo && best.sure >= limits.other;
+  if (whole && after.status === 'answered' && sameAnswer(own, after) && (!against || agrees(own))) return { ...own, kind: 'own' };
+  // Not sure that anything is carried over, and a question that needs nothing.
+  const carries = best && best.carried.length > 0 && best.sure >= limits.carries;
+  const buttons = (first) => {
+    const list = [];
+    const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
+    first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put);
+    return list;
+  };
+  if (whole && !carries && !m?.leans && (!against || agrees(own))) {
+    const other = (m?.list ?? []).find((x) => x.carried.length && x.sure >= limits.other) ?? null;
+    const x = other ? ask(other.question) : null;
+    return x && x.status !== 'declined' && !sameAnswer(own, x) ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' };
+  }
+  // The rules' own way of following on, unless the matcher is of another mind.
+  if (after.status === 'answered' && !(against && !agrees(after))) return after;
+  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
+  if (!list.length) return after.status === 'declined' ? after : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
+  return { status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true };
+}
+
 /** The book without counting what is looked at: remembering a question isn't answering it. */
 const quietly = (book) => book.quiet ?? book.uncounted ?? book;
 
@@ -828,7 +867,7 @@ function answerAs(question, book, memory) {
     return { ...again, question: r.question, parts: again.parts.map((p, i) => (i ? p : { ...p, question: again.parts.length > 1 ? p.question : r.question, leftOut: aside.left, ...(p.status === 'answered' ? { notes: [leftOut(aside.left), ...p.notes] } : { reason: `${p.reason} ${leftOut(aside.left)}` }) })) };
   }
   // Declined for its wording, not for what it asks: never advice, how-to or what isn't in the data.
-  const match = r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) ? matchQuestion(question, book, memory) : null;
+  const match = r.parts.every((p) => p.open || (p.code === 'advice' && !ADVICE.test(question)) || (p.code === 'unclear' && !p.id && !p.need)) && !(memory && talkDoubtsOf()) ? matchQuestion(question, book, memory) : null; // in a conversation: inTalk()
   const quiet = quietly(book);
   const ask = (q) => work(q, quiet, null);
   const meant = match && match.status !== 'none' ? match.list.map((x) => x.question).filter((q) => { const x = ask(q); return x.status === 'answered' || !!x.need; }).slice(0, 3) : [];

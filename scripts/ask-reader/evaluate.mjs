@@ -18,7 +18,7 @@ const { judge, sure: level, doubt = { other: 1.01 } } = weights.meta;
 const pct = (a, b) => `${a} (${((a / Math.max(b, 1)) * 100).toFixed(1)}%)`;
 
 if (arg('held')) {
-  const rows = runAll(file, JSON.parse(readFileSync(arg('held'), 'utf8')));
+  const rows = runAll(file, JSON.parse(readFileSync(arg('held'), 'utf8')).filter((x) => !x.new && !x.plain));
   const sure = (r) => 1 / (1 + Math.exp(-judge.reduce((s, w, i) => s + w * r.features[i], 0)));
   console.log(summary(rows)); console.log(table(rows, sure));
   const ask = rows.filter((r) => r.x.id); const none = rows.filter((r) => !r.x.id);

@@ -245,7 +245,7 @@ export function makeMatcher(weights) {
     const seen = list.filter((x, k) => list.findIndex((y) => y.question === x.question) === k);
     const [best] = seen;
     const status = !best ? 'none' : !best.no && best.sure >= limits.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
-    return { status, none, list: seen, read, talk: !!about };
+    return { status, none, list: seen, read, leans, talk: !!about };
   }
   /** Whether a question already is one of the plain ones, word for word. */
   const isPlain = (question, book) => plain.has(shapeOf(slotsOf(question, book, isWord).text));
@@ -271,8 +271,8 @@ export const useMatcher = (m = null) => { matcher = m; loading = null; };
 export const isPlain = (text, book) => !!matcher?.isPlain?.(text, book);
 /** How sure of another reading it has to be to doubt an answer the rules gave: { other }, or null without the weights. */
 export const doubtsOf = () => matcher?.meta?.doubt ?? null;
-/** The same in a conversation, or null when the weights weren't made for one. */
-export const talkDoubtsOf = () => matcher?.meta?.talk?.doubt ?? null;
+/** The levels in a conversation: { sure, other, carries }, or null when the weights weren't made for one. */
+export const talkDoubtsOf = () => matcher?.meta?.talk ?? null;
 
 /**
  * The plain question a wording stands for: { status: 'sure' | 'maybe' | 'none',
