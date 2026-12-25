@@ -36,11 +36,9 @@
   "known": [
     "Most follow-ups get buttons instead of an answer, even simple ones like “what about PLTR”.",
     "It’s sometimes too careful, and shows buttons for a question that was already complete.",
-    "“P&l by ticker today” lists only the holdings that are up and leaves out the ones that are down.",
+    "Many of the new sums only answer some wordings so far: “fourth biggest holding by value” and “did my dividends get reinvested” are still declined.",
+    "Wrong answers are usually a neighbouring sum, such as one part of a gain instead of all of it. Follow-ups sometimes drop the holding or period you were talking about.",
     "Changing the subject works much better, but about 1 in 8 questions still gets a different reply than when asked alone.",
-    "“Highest day of the month” isn’t answered.",
-    "Many of the new sums only answer some wordings so far: “best sale I ever made” and “when is KO ex-dividend” are still declined.",
-    "“Since yesterday” starts from yesterday’s last saved value, while the same words on Snapshot go back a full 24 hours. The two can show different numbers, and Ask doesn’t say so yet.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -59,6 +57,7 @@
     }
   ],
   "log": [
+    "Eleventh version. “P&l by ticker” now lists every holding, not only the ones that are up. “Since yesterday” explains why Snapshot can show another figure. There are 29 more kinds of question, such as “top 3 without ETFs” and week-by-week gains. Its helper asked 195 fresh questions before fixing anything: 10 answers were wrong, all of them now fixed. The scores below are still the ninth version’s.",
     "Tenth version. It works out 57 more kinds of question, such as holdings that fit conditions you give, gains with sold shares counted, and your return since the first saved day. The reasons for not answering fit better, and questions about someone else’s account are declined. A new check compares Ask with Snapshot over 24 hours, 7 days and 30 days, so the same period gives the same number. The scores below are still the ninth version’s: the word matcher is learning the new questions now, and a test on questions it hasn’t seen comes after that.",
     "Ninth version. A change of subject is now usually noticed, follow-ups are read together with the question before, and there are 28 more calculations. Typos and dates like “fortnight” are read better, and the reasons for not answering are clearer. In a new blind test, 5 of 550 answers were clearly wrong (0.9%). That is the first time it’s under 1%, but 74% of new questions right is still short of 87%.",
     "Eighth version. The 16 wrong or doubtful answers from the last blind test are fixed. A new check compares each answer with the kind of thing you asked for. Requests to trade or for advice now say that Folioglass can’t trade, or that the choice is yours. Every “Did you mean” button is tried before it’s shown. A new blind test will show how much this helps.",
