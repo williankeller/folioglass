@@ -40,7 +40,8 @@ export function shapeOf(low, { b, f, book, say, ifSaid, modelOf, set }) {
     if (b.group || b.last || ['interest', 'lending'].includes(b.topic) || has(b.without)) return no('pick');
     if (b.topic === 'dividend' && has(b.syms)) return no('pick');
     const end = /^(?:small|cheap|lowe)/.test(m[1]) ? 'worst' : 'best';
-    const t = b.topic === 'dividend' ? `who paid the ${end === 'best' ? 'most' : 'least'} dividends${when || ' this year'}` : `${end === 'best' ? 'largest' : 'smallest'} ${NOUN[b.topic]}${who}${when}`;
+    // After how many payments there were, it's a payment and not who paid the most over time.
+    const t = b.topic === 'dividend' && /\bhow many\b|\bpayments?\b|\bpayouts?\b|\bchecks?\b/i.test(f.asked ?? f.text ?? '') ? `${end === 'best' ? 'biggest' : 'smallest'} single dividend payment${when || ' this year'}` : b.topic === 'dividend' ? `who paid the ${end === 'best' ? 'most' : 'least'} dividends${when || ' this year'}` : `${end === 'best' ? 'largest' : 'smallest'} ${NOUN[b.topic]}${who}${when}`;
     return to('pick', t, [`your ${NOUN[b.topic]}s`, b.when]);
   }
   if (flow && clean && !b.last && b.topic !== 'dividend' && NOUN[b.topic] && /^(?:(?:which|what|when)(?: one)?(?:'s| is| was) )?(?:the |my )?(?:last|latest|most recent)(?: one| of (?:them|those))?$/.test(low)) return b.group || (b.time && b.time.to < book.now - 86400e3) ? no('pick') : to('pick', `last ${NOUN[b.topic]}${who}`, [`your ${NOUN[b.topic]}s`]);
@@ -96,6 +97,7 @@ export function shapeOf(low, { b, f, book, say, ifSaid, modelOf, set }) {
   }
 
   // ---- The other side of a list of what is up or down ----
+  if (f.answered && !b.move && b.topic === 'gain' && !b.byDay && b.when && (b.end || b.side) && (m = low.match(/^(?:and |but )?(?:which|what)(?: ones?| of (?:them|those|my \w+))? (?:(went down|dropped|fell|lost|are down|is down|went the other way)|(went up|rose|gained|are up|is up))$/))) return to('other-side', `which holdings are ${m[1] ? 'down' : 'up'} ${b.when}`, [b.when]);
   if (f.answered && f.intent === 'count-days' && !b.move && (m = low.match(/^(?:how many |and )?(?:(down|red|bad|losing)|(up|green|good|winning))(?: (?:ones|days))?$/))) return to('other-side', `how many days was i ${m[1] ? 'down' : 'up'}${when}`, [b.when]);
   if (f.intent !== 'count-days' && (b.side || ['side-list', 'side-over', 'winners', 'losers'].includes(f.intent) || /\b(?:winn|los)ers?\b/i.test(f.text ?? '')) && !b.move && (m = low.match(/^(?:and )?(?:which |what |the |my )?(?:(losers|losing ones|ones (?:that are |that're )?(?:down|losing|in the red)|(?:holdings |stocks )?(?:that are )?down)|(winners|winning ones|ones (?:that are |that're )?(?:up|winning|in the green)))$/))) return to('other-side', `which holdings are ${m[1] ? 'down' : 'up'}${b.time ? ` ${b.when}` : ''}`, [b.when]);
 

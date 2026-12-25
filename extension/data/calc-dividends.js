@@ -129,8 +129,9 @@ export function nextDividend(q, book) {
   const n = Math.min(q.nums[0]?.v ?? 1, all.length);
   if (n > 1) return { headline: `Your next ${n} dividends${sym ? ` from ${sym}` : ''}: ${all.slice(0, n).map((e) => `${nameOf(e)} ${money(e.amount)} on ${e.status === 'confirmed' ? '' : 'about '}${day(e.date)}`).join('; ')}.`, values: all.slice(0, n).map((e) => usd(nameOf(e), e.amount)), steps: all.slice(0, n).map(entryLine), notes: [ESTIMATE, ...gaps] };
   const [e] = all;
+  const sure = !sym && e.status !== 'confirmed' ? all.find((x) => x.status === 'confirmed' && x.date - e.date < 14 * 86400e3) : null;
   return {
-    headline: `${sym ? `${sym}’s next dividend` : 'Your next dividend'} is ${sym ? '' : `from ${nameOf(e)}: `}${money(e.amount)}, ${e.status === 'confirmed' ? `due ${day(e.date)} (confirmed by Robinhood)` : `expected around ${day(e.date)} (an estimate)`}.`,
+    headline: `${sym ? `${sym}’s next dividend` : 'Your next dividend'} is ${sym ? '' : `from ${nameOf(e)}: `}${money(e.amount)}, ${e.status === 'confirmed' ? `due ${day(e.date)} (confirmed by Robinhood)` : `expected around ${day(e.date)} (an estimate)`}.${sure ? ` The next one Robinhood has confirmed is ${nameOf(sure)}’s ${money(sure.amount)}, due ${day(sure.date)}.` : ''}`,
     values: [usd('Next dividend', e.amount), date('Next dividend', e.date)], steps: [entryLine(e)], notes: [...(e.status === 'confirmed' ? [] : [ESTIMATE]), ...gaps],
   };
 }

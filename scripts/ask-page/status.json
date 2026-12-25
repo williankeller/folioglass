@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "New blind test of this version: 289 first questions",
+      "name": "Blind test of the version before this one: 289 first questions",
       "right": 204,
       "wrong": 8,
       "declined": 77,
@@ -9,7 +9,7 @@
       "note": "Written by a helper as 64 ordinary people, without seeing the calculator, and run once. “Wrong” counts 2 clearly wrong answers and 6 doubtful ones. “Declined” includes 3 partial answers and questions where it only offered buttons. In 33 of those, one of the buttons was the right question, which would make 82%. The last blind test, on other questions, gave the same share right: 71%."
     },
     {
-      "name": "New blind test of this version: 110 follow-ups",
+      "name": "Blind test of the version before this one: 110 follow-ups",
       "right": 27,
       "wrong": 4,
       "declined": 79,
@@ -17,7 +17,7 @@
       "note": "“Wrong” counts 3 clearly wrong answers and 1 doubtful one. The right question was one of the buttons in 33 more, which would make 55%. The last blind test had 12 of 111 right."
     },
     {
-      "name": "New blind test of this version: 101 questions it should decline",
+      "name": "Blind test of the version before this one: 101 questions it should decline",
       "right": 97,
       "wrong": 4,
       "declined": 0,
@@ -36,10 +36,8 @@
   "known": [
     "Most follow-ups. It often doesn’t connect them to the question before, such as “was that at a loss?”.",
     "Words it doesn’t know. “Fortnight”, “Schwab” or a bad typo can stop an otherwise clear question.",
-    "Some answers are to a slightly different question. “If VOO doubles, how much of my account would it be?” gives the gain, not the share.",
-    "“Since mid November” is read as “in November”.",
-    "“Hold or dump?” and “sell all my Disney” get the sums, without saying that the choice is yours or that it can’t trade.",
-    "A few “Did you mean” buttons lead to another decline.",
+    "“How much did Coke add this week?” is read as shares you bought.",
+    "“Does my husband own Nvidia?” is answered from this account, with a note saying so.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -58,6 +56,7 @@
     }
   ],
   "log": [
+    "Eighth version. The 16 wrong or doubtful answers from the last blind test are fixed. A new check compares each answer with the kind of thing you asked for. Requests to trade or for advice now say that Folioglass can’t trade, or that the choice is yours. Every “Did you mean” button is tried before it’s shown. A new blind test will show how much this helps.",
     "Seventh version. The word matcher learned from nine more writers, reads a question in about half the time, and now double-checks the rules. On a new blind test, first questions did no better than before (71% right), and 7 of all 500 answers were clearly wrong (1.4%), over the 1% limit. So the next step is a new way of choosing between likely readings and of joining follow-ups to what came before.",
     "Sixth version. Many more follow-ups now get an answer, such as “when was that?”, “without Tesla” and “half of that”. Asking what you paid for a holding gives your average cost, not just the purchases it can see. “By quarter” lists every quarter. On 502 fresh first questions, about 80% were right and 7 were wrong (1.4%, over the 1% limit); those seven are now fixed. The helper who made the fixes wrote those questions, so a new blind test comes next.",
     "Fifth version. A small word matcher, 9 MB and shipped inside, now works out which question you mean, and the exact rules still do every sum. It remembers what you were talking about. It also works out 65 more things, such as your gain on shares you’ve sold.",

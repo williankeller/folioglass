@@ -155,11 +155,15 @@ const RULES = [
     const t = lastWeekday(m[1], now); return point(t, dateLabel(t));
   }],
   [`${PRE}between (${ANYDAY}) and (${ANYDAY}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
+  // "From the start of Nov 30 to Dec 6": that day as well, so from the evening before, as for a week.
+  [`(?:from )?the start of (${MON} ${DOM}(?: 20\\d\\d)?) to (${ANYDAY})`.replaceAll(MON, `(?:${alt(MONTHS)})`), (m, now) => { const r = range(m[1], m[2], now); return r?.days ? { ...r, days: false, label: `the start of ${r.label}` } : r; }],
   [`(?:from )?(${ANYDAY}) (?:to|until|till|through|thru) (${ANYDAY}|\\d{1,2}(?:st|nd|rd|th)?|today|yesterday|now)`, (m, now) => range(m[1], m[2], now)],
   [`since (?:the )?(?:(?:start|beginning) of )?(${DATE})`, (m, now) => {
     const d = day(m[1], now);
     if (!d || d.unclear) return d;
-    return d.future ? unclear(`${d.label} hasn’t happened yet, so nothing has changed since then.`) : span(d.from, now, `since ${dateLabel(d.from)}`, { since: true });
+    if (d.future) return unclear(`${d.label} hasn’t happened yet, so nothing has changed since then.`);
+    // "Since December": all of it, so from the evening before, like "this month". "Since Dec 1" is from that day.
+    return span(d.from, now, `since ${d.unit === 'month' ? `the start of ${d.label}` : dateLabel(d.from)}`, { since: true });
   }],
   [`since (?:the )?end of (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || (d.calendarTo ?? d.to) > now ? null : span(startOfDay(d.to), now, `since ${dateLabel(d.to)}`, { since: true }); }],
   [`(${PRE})(${DATE})`, (m, now) => {
@@ -179,6 +183,22 @@ const RULES = [
   [`${PRE}(first|second|1st|2nd) half of (?:(20\\d\\d)|(last|this|the) year)`, (m, now) => {
     const y = m[2] ? Number(m[2]) : new Date(now).getFullYear() - (m[3] === 'last' ? 1 : 0);
     return half(ORDINALS[m[1]], y, now);
+  }],
+  // "Since mid November" starts on the 15th; "since early November" on the 1st, "since late November" on no day in particular.
+  [`since (?:the )?(?:about |around )?(mid|middle|early|late)(?: of|-| in)? (?:the )?(${DATE})`, (m, now) => {
+    const d = day(m[2], now);
+    if (!d || d.unclear || d.unit !== 'month') return null;
+    if (m[1] === 'early') return d.from > now ? null : span(d.from, now, `since the start of ${d.label}`, { since: true });
+    if (!/^mid/.test(m[1])) return unclear(`“${m[1][0].toUpperCase()}${m[1].slice(1)} ${d.label}” could start on different days. Give me the date, like “since ${dateLabel(shift(d.from, 24, 'day'))}”.`);
+    const t = shift(d.from, 14, 'day');
+    return t > now ? unclear(`${dateLabel(t)} hasn’t come yet.`) : span(t, now, `since ${dateLabel(t)}`, { since: true });
+  }],
+  [`(?:(?:in|during|over|around|on|from) )*(?:the )?(mid|middle|early|late)(?: of|-| in)? (?:the )?(${DATE})`, (m, now) => {
+    const d = day(m[2], now);
+    if (!d || d.unclear || d.unit !== 'month') return null;
+    const [a, b] = { m: [10, 20], e: [0, 10], l: [20, 40] }[m[1][0]];
+    const from = shift(d.from, a, 'day'); const to = Math.min(shift(d.from, b, 'day') - 1, calendar(d.from, 'month')[1]);
+    return from > now ? null : span(from, Math.min(to, now), `${dateLabel(from)} to ${dateLabel(Math.min(to, now))}`);
   }],
   // "The start of November", "the end of October".
   [`${PRE}(?:the )?(?:start|beginning|open|opening|first day|1st day|first|1st) of (${DATE})`, (m, now) => edgeOf(m[1], now, true)],
@@ -315,7 +335,7 @@ function range(s1, s2, now) {
   // "Between Jan 18 and Jan 25", for something to come: the next ones, as with a single date.
   const [c, d] = [a.ahead, b.ahead ?? (b.future ? b : null)];
   const coming = c && d ? { ahead: span(c.from, d.calendarTo ?? d.to, `${dateLabel(c.from)} to ${dateLabel(d.calendarTo ?? d.to)}`, { future: true }) } : {};
-  return span(a.from, to, `${dateLabel(a.from)} to ${dateLabel(to)}`, a.from > now ? { future: true } : coming);
+  return span(a.from, to, `${dateLabel(a.from)} to ${dateLabel(to)}`, a.from > now ? { future: true } : { ...coming, ...(a.kind === 'point' ? { days: true } : {}) });
 }
 const fullDay = (name) => { const d = Object.keys(WEEKDAYS).find((k) => k.length > 5 && WEEKDAYS[k] === WEEKDAYS[name]); return d[0].toUpperCase() + d.slice(1); };
 const sameWeekday = (name, now) => new Date(now).getDay() === WEEKDAYS[name];

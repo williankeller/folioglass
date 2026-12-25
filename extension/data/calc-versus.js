@@ -16,6 +16,8 @@ import { accountChange, cashChange, symbolChange } from './calc-change.js';
 
 const benchOf = (q, book) => q.syms.find((s) => BROAD_FUNDS.includes(s.symbol))?.symbol ?? BROAD_FUNDS.find((s) => book.held(s)?.kind === 'etf') ?? null;
 const benchNote = (f) => `I use ${f}, a fund you hold that follows the market, as the yardstick. Its price change leaves out its dividends.`;
+/** Funds that follow the S&P 500: one stands in for another. */
+const SAME_INDEX = ['SPY', 'VOO', 'IVV', 'SPLG', 'SPYM', 'VFIAX', 'FXAIX', 'SWPPX'];
 const NO_FUND = 'I don’t have a market yardstick: you don’t hold a broad fund like VOO or VTI, and I don’t look up index prices.';
 
 /**
@@ -53,9 +55,12 @@ export function versus(q, book) {
   needHome(book);
   const two = sides(q);
   if (!two || two.includes(undefined)) throw new Decline('unclear', two ? 'I’m not sure what to compare. Name a holding or the market.' : 'I can only compare two things at a time.');
-  const fund = benchOf(q, book);
+  // "Am I beating SPY", with only VOO: both follow the S&P 500.
+  const stand = two.find((k) => SAME_INDEX.includes(k) && !book.held(k)) ?? null;
+  const fund = stand ? SAME_INDEX.find((s) => book.held(s)) ?? null : benchOf(q, book);
+  if (stand && !fund) throw new Decline('not-in-data', `You don’t hold ${stand} or another fund that follows the S&P 500, so I don’t have its price change.`);
   if (two.includes('market') && !fund) throw new Decline('not-in-data', NO_FUND);
-  const [a, b] = two.map((k) => (k === 'market' ? fund : k));
+  const [a, b] = two.map((k) => (k === 'market' || k === stand ? fund : k));
   if (a === b) throw new Decline('unclear', `${a} is the fund I’d use as the market, so there’s nothing to compare it with.`);
   const single = (k) => k !== 'me' && k !== 'rest' && !k.startsWith('group:');
   for (const k of [a, b]) if (single(k) && !heldOrSay(book, k)) throw new Decline('not-in-data', `You don’t hold ${k}, so I don’t have its price change.`);
@@ -112,9 +117,9 @@ export function versus(q, book) {
   steps.push(`${spct(x, 2)} − ${spct(y, 2)} = ${gap < 0 ? '−' : '+'}${Math.abs(gap).toFixed(2)} points`);
   const tail = even ? 'so they match' : me ? `so you’re ${Math.abs(gap).toFixed(digits)} points ${mine < 0 ? 'behind' : 'ahead'}` : `so ${label(a)} ${be(a)} ${Math.abs(gap).toFixed(digits)} points ${gap < 0 ? 'behind' : 'ahead'}`;
   return {
-    headline: `${verdict || lead[0].toUpperCase()}${verdict ? lead : lead.slice(1)}, ${tail}.`,
+    headline: `${verdict || lead[0].toUpperCase()}${verdict ? lead : lead.slice(1)}, ${tail}.${stand ? ` (${fund} stands in for ${stand}: both follow the S&P 500.)` : ''}`,
     values: [per(Label(a), x), per(Label(b), y), num('Points', r2(gap))], steps,
-    notes: [...(two.includes('market') ? [benchNote(fund)] : []), ...notes, ...(!today && me ? ['Your cash counts in your total, which holds you back when prices rise.'] : [])], ...(src ? { source: src } : {}),
+    notes: [...(two.includes('market') ? [benchNote(fund)] : stand ? [`You don’t hold ${stand}, so I use ${fund}: both follow the S&P 500. Its price change leaves out its dividends.`] : []), ...notes, ...(!today && me ? ['Your cash counts in your total, which holds you back when prices rise.'] : [])], ...(src ? { source: src } : {}),
   };
 }
 

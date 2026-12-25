@@ -8,6 +8,16 @@ const WHEN = '((?: (?:today|lately|recently|now|this \\w+|last \\w+|so far|since
 
 const RULES = [
   // ---- Around the question ----
+  [/\b(if i|have i|i) got rid of\b/gi, '$1 sold'], [/\b(how much cash would i) (?:end up with|be left with|be sitting on|wind up with)\b/i, '$1 have'],
+  // What was made since the buy never counts dividends.
+  [/^(.*\b(?:gains?|profits?|returns?|made|up)\b.*?),? (?:without|not|excluding|before) (?:counting |including )?(?:the |my |any )?dividends(?=\W*$)/i, '$1'],
+  [/\b(what|how much|how many|when|which|who)'d i (?=(?:get|make|earn|buy|sell|pay|receive|deposit|lose|spend|put|take|do|own|have)\b(?!.*\bif\b))/gi, '$1 did i '],
+  [/\b(mid|early|late)-(?=(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)/gi, '$1 '],
+  [/^\W*(?:so )?what(?:'?s| is) the bottom line[\s,:;?.-]+(?=\S+ \S+)/i, ''],
+  [/\b(am i|are we) (?:ahead or behind|behind or ahead)(?=\W*$)/i, '$1 up or down'],
+  [/\bif (?:you|i|we) (?:just )?(?:forget(?: about)?|ignored?|leave out|left out|take out|took out|exclude|skip|don'?t count|set aside) (?=[a-z]\S*(?: [a-z]\S*)?\W*$)/i, 'without '], [/^(\W*(?:(?:and|but|so) )?)by how much,? (?=(?:without|excluding|except)\b)/i, '$1'],
+  [/^(.*\b(?:if|suppose|assuming|say)\b.*?)\bhow much of (?=(?:my|the) (?:account|portfolio) (?:would|will|is|does)\b)/i, '$1what percent of '], [/\bhow much of (?=(?:my|the) (?:account|portfolio) (?:would|will)\b.*\bif\b)/i, 'what percent of '], [/^(\W*)(?:wots|wats|wot's|wuts)\b/i, '$1whats'],
+  [/\b(last|latest|most recent|past) (few|several|couple(?: of)?) (?=(?:dividends?|payments?|payouts?|trades|buys|purchases|sales|deposits|withdrawals|transactions)\b)/i, (_, a, n) => `last ${/^couple/i.test(n) ? 2 : 5} `],
   [/^\W*dear (?:sir|madam|sirs|team|folio\w*|friend|assistant|robinhood)(?: (?:or|and|\/) (?:madam|sir))?[\s,.:;-]+(?=\S)/i, ''], [/^(\W*)(?:please )?(?:inform|advise|notify|update|enlighten) me (?:of|on|about|as to) (?=\S)/i, '$1'],
   [/\bis it (?:true|right|correct|the case) that (.+?) (is|are|was|were|has|have) (.+?)(?=\W*$)/i, '$2 $1 $3'],
   [/,? (?:didn'?t|haven'?t|don'?t|isn'?t|aren'?t|wasn'?t|hasn'?t|doesn'?t) (?:i|it|we|they)(?=\W*$)/i, ''], [/,? while (?:i|we) (?:was|were) (?:away|gone|out|asleep|sleeping|on (?:holiday|vacation)|at work|travell?ing)\b/i, ''],

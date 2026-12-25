@@ -33,6 +33,8 @@ import { resolveEvent } from './calc-time.js';
 import { compareTwo, day } from './calc-kit.js';
 import { withoutAsides } from './calc-aside.js';
 import { joined, withoutChat } from './calc-said.js';
+import { asksFor, misses, repaired } from './calc-guard.js';
+import { isMeant, notOurs, SAYS, wants } from './calc-refuse.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
 import { doubtsOf, isPlain, matchQuestion, talkDoubtsOf } from './reader.js';
@@ -583,15 +585,38 @@ function listed(text, book, memory) {
  * answer's `readAs` says which it was.
  */
 export function calculate(question, book, memory = null) {
+  // Nothing remembered but the buttons that were shown.
+  const only = memory?.only ? memory.offered : null;
+  return offering(looked(question, book, only ? null : memory, only ?? memory?.offered ?? []), book);
+}
+
+/** Every button leads to an answer, and a tap on one is known for what it is: a whole question. */
+function offering(r, book) {
+  const all = [...new Set([...(r.suggestions ?? []), ...r.parts.flatMap((p) => p.suggestions ?? [])])];
+  if (!all.length) return r;
+  const quiet = quietly(book);
+  const good = new Set(all.filter((q) => { const x = answer(asOwner(q)?.text ?? q, quiet, null); return x.status !== 'declined' || !!x.need; }));
+  const keep = (list) => list?.filter((q) => good.has(q));
+  const parts = r.parts.map((p) => (p.suggestions ? (keep(p.suggestions).length ? { ...p, suggestions: keep(p.suggestions) } : (({ suggestions, offered, ...rest }) => rest)(p)) : p));
+  const offered = !!r.offered && good.size > 0;
+  return { ...r, parts, ...(r.suggestions ? { suggestions: keep(r.suggestions) } : {}), ...('offered' in r ? { offered } : {}), memory: good.size ? { ...(r.memory ?? { v: 1, text: '', answered: false, only: true }), offered: [...good] } : r.memory?.offered ? { ...r.memory, offered: null } : r.memory };
+}
+
+function looked(question, book, memory, buttons) {
   const asked = String(question ?? '').trim();
   const owner = asOwner(asked);
   if (owner?.other) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'not-in-data', 'I can only see the account that’s open here, not someone else’s.')], question: asked, need: null, memory };
   const text = memory ? monthOnly(owner?.text ?? asked, book.now) : owner?.text ?? asked;
   // A "Did you mean" that was tapped is a whole question, whatever was asked before it.
-  const tapped = !!memory?.offered?.includes(asked);
-  const r = settled(tapped ? { ...answer(text, book, null), leans: true } : memory && talkDoubtsOf() ? answer(text, book, memory) : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
+  const tapped = buttons.includes(asked);
+  // Not in the account at all, whatever its words look like.
+  const barred = tapped ? null : notOurs(text, (t) => readQuestion(t, quietly(book)), (sym) => book.held(sym)?.kind ?? null);
+  if (barred) return { status: 'declined', parts: [{ ...declined({ text: asked, corrections: [] }, barred.code, barred.reason), ...(barred.suggest.length ? { suggestions: barred.suggest.map(spelled) } : {}) }], suggestions: barred.suggest.map(spelled), question: asked, need: null, memory };
+  const first = settled(tapped ? { ...answer(text, book, null), leans: true } : memory && talkDoubtsOf() ? answer(text, book, memory) : lookedAtTwice(answer(text, book, memory), text, book), text, tapped ? null : memory, book);
+  const r = tapped ? first : saysSo(guarded(bothParts(first, text, memory, book), text, memory, book), text, book);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
-  const { leans: _, how: __, meant: ___, match, twice, ...out } = r;
+  const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
+  if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
   return { ...out, question: asked, parts: said.length === 1 ? [{ ...said[0], question: asked }] : said, memory: r.offered ? { ...(kept ?? { v: 1, text: '', answered: false }), missed: true, offered: r.suggestions } : tapped && kept ? { ...kept, missed: false, offered: null } : kept?.offered ? { ...kept, offered: null } : kept };
@@ -681,6 +706,81 @@ function supposedly(r, memory, quiet) {
   if (!memory || !r.offered || r.suggestions.length !== 1 || r.kind === 'matched' || r.twice) return null;
   const x = work(r.suggestions[0], quiet, null);
   return x.status === 'answered' ? frameOf(x, r.suggestions[0], quiet, memory) : null;
+}
+
+/** The question itself, not the answer, when what was worked out isn't what was asked (calc-guard.js): offered, with what else it may be. */
+function guarded(r, text, memory, book) {
+  const quiet = quietly(book);
+  const why = misses(text, r, memory, quiet);
+  if (!why) return r;
+  const ask = (q) => work(q, quiet, null);
+  const good = (q) => { const x = ask(q); return x.status !== 'declined' && !misses(text, { ...x, readAs: q }, memory, quiet); };
+  const known = memory ? [] : matchQuestion(text, quiet)?.list?.map((x) => x.question).slice(0, 4) ?? [];
+  const own = r.readAs ?? r.how?.text ?? null;
+  const better = repaired(own, why);
+  if (better && better !== own && good(better)) { const x = work(better, book, null); return { ...r, readAs: r.readAs ? better : r.readAs, parts: x.parts.map((p, i) => ({ ...p, ...(i ? {} : { question: r.question, ...(r.readAs ? { readAs: better } : { restated: better }) }) })) }; }
+  // Not the question they typed, said back to them.
+  const isNew = (q) => bareText(q.toLowerCase().replace(/,/g, '')) !== bareText(text.toLowerCase().replace(/,/g, ''));
+  const list = [...new Set([...known.filter(good), ...(own ? [spelled(own)] : r.parts.length === 1 ? [spelled(plainer(text, r, quiet, ask))] : [])])].filter(isNew).slice(0, 3);
+  return { status: 'declined', guard: why, parts: [{ ...declined({ text, corrections: [] }, 'unclear', NOT_IT), ...(list.length ? { suggestions: list, offered: true } : {}) }], suggestions: list, offered: list.length > 0, question: r.question, need: null, memory: null, leans: true };
+}
+const NOT_IT = 'I’m not sure that what I worked out is what you asked, so I’d rather check first.';
+
+const AND_ASKS = /,?\s+(?:and|but|also|plus)\s+(?=(?:what|whats|what's|when|how|who|which|where|is|are|am|did|do|does|was|were|has|have)\b)/i;
+/** "When did I buy Microsoft and what did I pay": an answer to one half is no answer to both. The other half is added, or said to be missing. */
+function bothParts(r, text, memory, book) {
+  if (memory || r.status === 'declined') return r;
+  // "When did I sell Tesla and how much did I get": what the trade came to is in the line about the trade.
+  const [t, next] = r.parts;
+  if (r.parts.length === 2 && ['trade-dates', 'trades-in', 'last-trade'].includes(t.id) && t.status === 'answered' && (next.status !== 'answered' || ['holding-return', 'got-for', 'trades-in'].includes(next.id)) && /\band (?:for )?(?:what|how much)(?: (?:did|have) i)?(?: (?:pay|paid|spend|spent|get|got|cost|receive))?(?: for (?:it|them|that|those))?\W*$/i.test(text)) return { ...r, status: 'answered', parts: [t] };
+  if (r.status !== 'answered') return r;
+  // "The last thing I bought, and is it up": that buy, not all there is of it.
+  if (r.parts.length === 2 && r.parts[0].id === 'last-trade' && r.parts[1].id !== 'last-buy-return' && /\b(?:and|but)\b(?=.*\b(?:it|that)\b).*\b(?:up|down|ahead|behind|doing|made|make|making|profit|gain|money|green|red)\b/i.test(text)) {
+    const x = work(/\b(?:sold|sell|sale)\b/i.test(text) ? 'how much did I make on my last sale' : 'is my last buy up', quietly(book), null);
+    if (x.status === 'answered') return { ...r, parts: [r.parts[0], ...x.parts] };
+  }
+  if (r.parts.length !== 1) return r;
+  const halves = plain(text).split(AND_ASKS).map((s) => bareText(s.trim())).filter(Boolean);
+  if (halves.length !== 2 || !ASKS.test(halves[0]) || /\b(?:if|between|both)\b/i.test(text)) return r;
+  const quiet = quietly(book);
+  const [whole] = r.parts;
+  const named = readQuestion(halves[0], quiet).syms;
+  const sym = named.length === 1 ? named[0].symbol : null;
+  // What the first half is about is what the second is about, unless it says otherwise: never everything you hold.
+  const [first, second] = halves.map((s) => readQuestion(s, quiet));
+  const who = sym ?? (first.syms.length ? first.syms.map((x) => x.symbol).join(' and ') : first.groups.length === 1 ? `my ${first.tokens.find((t) => t.tag === 'GROUP')?.text ?? ''}` : null);
+  const one = (s) => { const x = work(s, quiet, null); return x.status === 'answered' && x.parts.length === 1 ? x.parts[0] : null; };
+  const own = second.syms.length || second.groups.length || second.has('CASH', 'PORTFOLIO', 'HOLDINGS');
+  if (!who && !own && (POINTS.test(halves[1]) || noSubject(second))) { return r; }
+  const at = (s) => (sym ? s.replace(/\bare (?:they|those|these)\b/i, `is ${sym}`).replace(/\b(?:they|those|these) are\b/i, `${sym} is`) : s).replace(POINTS, who);
+  if (first.has('BUY', 'SELL') && /^(?:and )?(?:what|how much|for how much|at what)\b.*\b(?:pay|paid|spend|cost|get|got|price)\b(?! .*\bnow\b)/i.test(halves[1]) && !own) { const x = one(halves[0]); if (x) return { ...r, readAs: undefined, parts: [x] }; }
+  const b0 = own || !who ? one(halves[1]) : POINTS.test(halves[1]) ? one(at(halves[1])) : one(`${halves[1]} for ${who}`) ?? one(`${halves[1]} on ${who}`);
+  const [a, b] = [one(halves[0]), b0];
+  const covered = (p, s) => (p ? covers(whole, p) || covers(p, whole) : ![...asksFor(s)].length || !misses(s, { status: 'answered', parts: [whole] }, null, quiet));
+  if (covered(a, halves[0]) && covered(b, halves[1])) return r;
+  const parts = a && b ? [a, b] : [whole, ...[[a, halves[0]], [b, halves[1]]].filter(([p, s]) => !covered(p, s)).map(([p, s]) => p ?? { ...declined({ text: s, corrections: [] }, 'unclear', `I didn’t work out “${s}”. Ask it on its own.`) })];
+  return { ...r, readAs: undefined, status: parts.every((p) => p.status === 'answered') ? 'answered' : 'partial', parts };
+}
+
+const RANKED = new Set(['extremes', 'movers', 'movers-today', 'ranked', 'who-pays-most', 'payers', 'what-moved', 'top-yield', 'cost-rank', 'nth-biggest']);
+/** Says what an answer isn't: a trade, a choice made, or a stock when it's a fund. */
+function saysSo(r, text, book) {
+  if (r.status === 'declined' || !r.parts.length) return r;
+  const kind = wants(text);
+  let [p, ...rest] = r.parts;
+  if (p.status === 'answered' && /\b(?:which|what|best|worst|biggest|largest|smallest|top)\b[^?]*\b(?:stock|company|companies)\b/i.test(text) && !/\bindividual\b/i.test(text) && RANKED.has(p.id) && (p.id !== 'payers' || /\bthe (?:most|least)\b/.test(p.headline))) {
+    const sym = p.values?.[0]?.label?.split(' ')[0];
+    if (sym && book.held(sym)?.kind === 'etf' && !/\bfunds?\b|\bETF\b|individual stock/i.test(p.headline)) {
+      const other = work(plain(text).replace(/\b(?:individual )?(?:of my companies|stock|company)\b/i, 'individual stock'), quietly(book), null);
+      const [o] = other.parts;
+      const named = other.status === 'answered' && o.values?.[0]?.label?.split(' ')[0];
+      const more = named && named !== sym && book.held(named)?.kind === 'stock' ? o : null;
+      p = { ...p, ...(more ? { values: [...p.values, ...more.values] } : {}), headline: `${p.headline} ${sym} is a fund.${more ? ` Of your individual stocks: ${more.headline}` : ''}` };
+    }
+  }
+  if (kind === 'order' && !isMeant(text)) p = { ...p, notes: ['I can’t trade for you: this is what it would come to.', ...(p.notes ?? [])] };
+  else if (kind && p.status === 'answered') p = { ...p, headline: `${SAYS[kind]}${p.headline}` };
+  return { ...r, parts: [p, ...rest] };
 }
 
 /** "March?", "and in May?", in a conversation: the month, and not the verb. */

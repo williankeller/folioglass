@@ -1,0 +1,90 @@
+// A last look at an answer before it is shown: is it the kind of thing that was
+// asked for (a share, a date, a count, a name, an amount of cash), and is every
+// condition of the question in it ("since", "without", a number)? If not, it is
+// offered as a question to tap and not given as the answer.
+//
+// It knows nothing about how an answer was found, so it also holds for wordings
+// nobody thought of. Pure functions, no browser APIs.
+
+import { modelOf } from './calc-frame.js';
+
+const clean = (s) => String(s ?? '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+const MONTHS = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+const A_DAY = new RegExp(`\\b(?:${MONTHS})[a-z]* (?:\\d{1,2}(?:, 20\\d\\d)?|20\\d\\d)\\b|\\b(?:today|yesterday|tomorrow|\\d[\\d.,]* (?:day|week|month|year)s?|every (?:month|quarter))\\b`, 'i');
+const NOTHING = /\b(?:no|none|nothing|never|not|don’t|didn’t|haven’t|isn’t|aren’t|already|zero)\b|^yes\b/i;
+const TICKER = /(?<![A-Za-z$])[A-Z]{1,5}(?:\.[A-Z])?(?![A-Za-z])/;
+
+/** What kinds of thing a question asks for: 'share', 'date', 'count', 'name', 'cash'. Only where the words leave no doubt. */
+export function asksFor(text) {
+  const s = clean(text);
+  const out = new Set();
+  if (/\b(?:(?:what|how many) (?:percent|percentage|%)|(?:share|fraction|proportion|portion|part)) of (?:my|the) (?:whole |entire |total )?(?:account|portfolio|money|holdings)\b|\bhow much of (?:my|the) (?:whole |entire |total )?(?:account|portfolio) (?:is|are|would|will|does|do|comes?)\b/.test(s)) out.add('share');
+  else if (/\b(?:what|how many) (?:percent|percentage)\b|\bwhat % (?:of|is|are)\b|\bas an? (?:percent|percentage|share|fraction) of\b/.test(s)) out.add('percent');
+  if (/\bwhen (?:did|do|does|was|were|will|is|are|can)\b(?! (?:i|it|they) (?:bought|sold))|\b(?:what|which|on what|on which) (?:date|day)\b|\bhow long (?:ago|until|till|before)\b/.test(s)) out.add('date');
+  if (/\bhow many (?:times|shares|days|holdings|stocks|dividends?|dividend payments|payments|deposits|withdrawals|trades|buys|purchases|sales|companies|positions|funds|etfs|months|weeks|coins)\b/.test(s)) out.add('count');
+  if (/^(?:(?:and|so|ok) )*(?:who(?!'s| is my)|which (?:stock|company|fund|etf|holding|position|coin|investment)|what (?:stock|company|fund|etf|holding))\b(?! (?:am|do|did|have|should) i)/.test(s)) out.add('name');
+  if (/\bhow much cash (?:would|will|do|could|does|am) (?:i|it|that) (?:\w+ )?(?:have|end up with|left with|leave|be sitting on|sitting on|hold)\b|\bhow much cash (?:would|will) i\b/.test(s)) out.add('cash');
+  if (/\b(?:what|how much)(?:'s|'d| is| would| will| do| does| am)?(?: i| be| it)*(?: have)? (?:left|remain|remains)\b(?! (?:in cash|to|until|till))/.test(s) && /\b(?:if|after|selling|sold)\b/.test(s)) out.add('left');
+  return out;
+}
+
+const GIVES = {
+  percent: (h) => /\d ?%/.test(h) || NOTHING.test(h),
+  // Of the whole, and not how much something moved: "+50%".
+  share: (h) => /(?<![+−\-\d.,])\d[\d.,]* ?%/.test(h) || NOTHING.test(h),
+  date: (h) => A_DAY.test(h) || NOTHING.test(h),
+  count: (h, r) => r.parts.some((p) => (p.values ?? []).some((v) => v.unit === 'count')) || /(?<![$\d.,])\d[\d,.]* (?:[A-Z]{1,5}\b|\w+)/.test(h) || NOTHING.test(h),
+  name: (h) => TICKER.test(h) || NOTHING.test(h) || /\b(?:ETFs|stocks|crypto|cash)\b/i.test(h),
+  cash: (h) => /\bcash\b/i.test(h),
+  left: (h) => /\b(?:left|keep|cash|without|would be worth|would go from|you’d (?:still )?have)\b/i.test(h),
+};
+
+const number = (s) => new Set((clean(s).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?k?/g) ?? []).map((x) => (x.endsWith('k') ? String(Number(x.slice(0, -1)) * 1000) : String(Number(x)))));
+const LEAVES_OUT = /\b(?:without|except|excluding|besides|(?<!\b(?:or|in) )minus (?!(?:my |the |its )?(?:cost|what|price))(?=[a-z])|not counting|not including|leaving out|leave out|apart from|aside from|other than|ignoring|ignore|forget(?:ting)?|take away|taking out|setting aside|if you (?:ignore|forget|leave out|take out))\b/;
+const FROM_THEN = new RegExp(`\\b(?:since|after) (?:the )?(?:(?:start|beginning|middle|end|mid|early|late|last|this) )?(?:of )?(?:\\d|yesterday|week\\b|month\\b|year\\b|(?:${MONTHS})[a-z]*\\b(?! i\\b)|(?:mon|tues|wednes|thurs|fri|satur|sun)day\\b)`);
+
+/** Conditions of the question that the plainer question it was read as has lost: 'without', 'since', 'part of a month', 'a number', 'half'. */
+function lost(text, as) {
+  const [s, t] = [clean(text), clean(as)];
+  const out = [];
+  if (LEAVES_OUT.test(s) && !LEAVES_OUT.test(t)) out.push('without');
+  if (FROM_THEN.test(s) && !/\b(?:since|after|last|past|this|ytd|from|to|made in total|bought|all|overall|total|ever)\b/.test(t)) out.push('since');
+  if (new RegExp(`\\b(?:mid|middle of|early|late)(?: |-)(?:the )?(?:month|${MONTHS})`).test(s) && !new RegExp(`\\b(?:mid|early|late)\\b|\\b(?:${MONTHS})[a-z]* \\d`).test(t)) out.push('part of a month');
+  if (/\bhalf\b/.test(s) && !/\bhalf\b|\bhalv|\b50\b|\.5\b|\bpercent\b/.test(t)) out.push('half');
+  const have = number(t);
+  const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  for (const [w, n] of Object.entries(words)) if (new RegExp(`\\b${w}\\b`).test(t)) have.add(String(n));
+  const times = /\b(?:doubl|tripl|halv|half|quadrupl)|\b\d+x\b/.test(t);
+  if (!times && [...number(s.replace(/\bs&p ?500\b|\b(?:19|20)\d\d\b|\b401k\b|\b\d+ ?h(?:rs?|ours?)?\b/g, ''))].some((n) => !have.has(n))) out.push('a number');
+  return out;
+}
+
+/**
+ * Why an answer isn't given: the name of what is missing, or null when it's
+ * fine. r: calculate()'s result before it is shown. before: the frame.
+ */
+export function misses(text, r, before, book) {
+  if (r.status !== 'answered') return null;
+  const said = r.parts.map((p) => p.headline).join(' ');
+  const wanted = asksFor(text);
+  const now = r.readAs ?? (r.leans ? r.how?.text ?? r.parts[0]?.restated : null) ?? null;
+  for (const k of wanted) if (!GIVES[k](said, r)) return k;
+  if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
+  if (!before?.answered || !now) return null;
+  // ---- A follow-up without a word for what it asks: the same thing as before, of the same kind ----
+  const mine = modelOf(text, book);
+  if (!mine.topic && (!mine.move || mine.move.kind === 'unknown') && !wanted.size && before.topic && r.kind !== 'last' && r.how?.shape !== 'when') {
+    if (before.asked && r.readAs && !/\b(?:if|suppose|say)\b/i.test(text)) for (const k of asksFor(before.asked)) if (k !== 'name' && !GIVES[k](said, r)) return k;
+    const topic = r.readAs ? modelOf(r.readAs, book).topic : null;
+    if (topic && topic !== before.topic && !['value', 'cost', 'price'].every((t) => [topic, before.topic].includes(t))) return 'the same measure';
+    if (before.asked && asksFor(before.asked).has('count') && !GIVES.count(said, r)) return 'count';
+  }
+  if (!mine.topic && LEAVES_OUT.test(clean(text)) && !LEAVES_OUT.test(clean(now)) && !/\bleaving out|without\b/i.test(said)) return 'without';
+  return null;
+}
+
+/** The same plain question, asked for what was wanted: "how much do I get" when it's the cash there would be. Null when there's no such way. */
+export function repaired(as, why) {
+  if (why === 'cash' && /^if i sell\b/i.test(as ?? '')) return as.replace(/,? (?:how much|what) (?:do|would|will) i (?:get|make)\W*$/i, ', how much cash do I have?');
+  return null;
+}

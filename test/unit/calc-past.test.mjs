@@ -226,7 +226,7 @@ test('averages, ranks and pairs', () => {
 
 test('ends of a period named by a weekday, a week or an event', () => {
   answers([
-    ['how much did i lose between monday and today', 2, /Dec 14, 2026 to Dec 16/], // +26 - 32 + 8
+    ['how much did i lose between monday and today', 24, /Dec 14, 2026 to Dec 16/], // from Monday's own value: -32 + 8
     ['balance two mondays ago', 1620, /Dec 7/],
     ['a week before today what was my balance', 1620],
     ['deposits after dec 10', 200, /after Dec 10, 2026/],
