@@ -11,6 +11,7 @@ import { timeAt, TIME_WORDS } from './calc-time.js';
 import { readGrowth } from './calc-growth.js';
 import { readAsked } from './calc-asked.js';
 import { tidied } from './calc-tidy.js';
+import { datedBack } from './calc-kit.js';
 
 /** A lookup table where "constructor" isn't a key. */
 const table = (o) => Object.assign(Object.create(null), o);
@@ -310,6 +311,12 @@ function shareAt(lows, i, s) {
  * A token tagged UNCLEAR, which no calculation allows, means the question can be read two ways: note says why.
  */
 export function readQuestion(asked, book, memory = null) {
+  const q = readWords(asked, book, memory);
+  // "A week ago", with the day of the snapshot a change since then starts from.
+  if (q.times?.some((t) => t.back || t.rolling)) { q.times = q.times.map((t) => datedBack(book.uncounted ?? book, t)); q.time = q.times[0]; }
+  return q;
+}
+function readWords(asked, book, memory) {
   const text = tidied(asked, book);
   const words = tokenize(text, new Set(['BRK.A', 'BRK.B', 'BF.A', 'BF.B', ...book.symbols.filter((s) => /^[A-Z]+\.[A-Z]$/.test(s))]));
   const letters = String(text).replace(/[^A-Za-z]/g, '');

@@ -42,6 +42,10 @@ export function tidied(text, book) {
   s = s.replace(/\b(\d{1,3}(?:\.\d{3})+),(\d{2})(?!\d)/g, (_, a, b) => `${a.replace(/\./g, ',')}.${b}`).replace(/(?<![\d,.])0,(\d+)(?![\d,])/g, '0.$1');
   s = s.replace(/\bper cent\b/gi, 'percent').replace(/\b(\d+) pieces\b/gi, '$1 shares').replace(/\bpieces (?=of )/gi, 'shares ');
   s = s.replace(/\bcalendar (?=(?:year|month|quarter)\b)/gi, '').replace(/\b(interest\b.*?) on my savings\b(?! acc)/gi, '$1 on my cash');
+  // "Since the summer" is since it ended, however the rest is written.
+  s = s.replace(/\bsince (?:the |this )?summer(?: ended)?\b/gi, 'since Sep 1');
+  // "I sold Tesla a couple of months ago": no day to look up.
+  if (/\b(?:sold|bought)\b/i.test(s)) s = s.replace(/,? (?:about |around |like )?a (?:couple|few)(?: of)? (?:weeks|months) ago\b/gi, '');
   // ---- Names ----
   s = s.replace(/(?<![A-Za-z])(?:[A-Z] ){1,4}[A-Z](?![A-Za-z'])/g, (w) => { if (w.length === 3) return book.held(w.replace(' ', '')) && !/^[AI] /.test(w) ? w.replace(' ', '') : w; const t = w.replace(/ /g, ''); const hit = [t, t.slice(0, -1)].find((x) => x.length > 2 && (book.held(x) || KNOWN_ETFS.has(x))); return !hit ? w : hit === t ? t : `${hit} ${t.at(-1)}`; });
   s = s.replace(/\b(?:schawb|schwabb|shwab|scwab|schwb)\b/gi, 'schwab');

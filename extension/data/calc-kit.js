@@ -3,8 +3,8 @@
 // Pure functions, no browser APIs.
 
 import { fmtMoney, fmtPct } from './portfolio.js';
-import { compare, toRecord } from './history.js';
-import { dateLabel, DAY_MS } from './calc-time.js';
+import { compare, pickBaseline, toRecord } from './history.js';
+import { dateLabel, shift, DAY_MS } from './calc-time.js';
 
 /** To the cent, half a cent away from zero, so a gain and a loss of the same size read the same. */
 export const r2 = (x) => (Math.sign(x) * Math.round(Math.abs(x) * 100 + 1e-7)) / 100 + 0;
@@ -135,17 +135,43 @@ export function periodText(time) {
   if (/^the /.test(label)) return `in ${label}`;
   return `${time.kind === 'point' ? 'on' : 'in'} ${label}`;
 }
-/** The same for a change: "a week ago" is where it starts, not when it happened. */
-export const changeText = (time) => (time.ago ? `since ${time.label} (${startDay(time)})` : time.rolling && ROLLS.has(time.unit) ? `${periodText(time)} (${/^since/.test(periodText(time)) ? '' : 'since '}${startDay(time)})` : periodText(time));
-const ROLLS = new Set(['day', 'week', 'month', 'quarter', 'year']);
-/** The day a counted-back period starts on, without a year that goes without saying. */
-const startDay = (time) => { const s = day(time.from); return new Date(time.from).getFullYear() === new Date(time.to).getFullYear() ? s.replace(/, \d{4}$/, '') : s; };
+/**
+ * The same for a change: "a week ago" is where it starts, not when it happened.
+ * The day beside it is that of the snapshot it really starts from (see datedBack).
+ */
+export const changeText = (time) => {
+  const text = time.ago ? `since ${time.label}` : periodText(time);
+  return time.startsOn ? `${text} (${/^since/.test(text) ? '' : 'since '}${time.startsOn})` : text;
+};
 
 // ---- Periods over saved snapshots ---------------------------------------------------
 
 const latestRecord = (book) => (book.snap ? toRecord(book.snap) : book.records.at(-1) ?? null);
 const midnight = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 export const daysApart = (a, b) => Math.round((midnight(b) - midnight(a)) / DAY_MS);
+
+/**
+ * Where a period counted back from now starts ("the last 7 days", "30 days ago"):
+ * the snapshot Snapshot, the digest and the bridge compare with, picked by the
+ * same pickBaseline(), so the figures can't differ. A month or longer goes back
+ * by the calendar to the same time of day. Null for any other period.
+ * { target, record?, gapMs? }: no record when the history doesn't reach that far.
+ */
+export function countedBack(book, time) {
+  const { n, unit } = time.back ?? (time.rolling ? time : {});
+  const cur = book.snap?.readAt ?? book.records.at(-1)?.readAt;
+  if (!n || !unit || cur == null) return null;
+  const days = { day: 1, week: 7 }[unit];
+  const ms = days ? n * days * DAY_MS : cur - shift(cur, -n, unit);
+  return { target: cur - ms, ...(pickBaseline(book.records, cur, ms) ?? {}) };
+}
+/** The same period, with the day it really starts on. */
+export function datedBack(book, time) {
+  const base = countedBack(book, time)?.record;
+  if (!base) return time;
+  const s = day(base.readAt);
+  return { ...time, startsOn: new Date(base.readAt).getFullYear() === new Date(book.now).getFullYear() ? s.replace(/, \d{4}$/, '') : s };
+}
 
 /**
  * The two snapshots that bracket a period: the last one saved at or before its
@@ -157,12 +183,13 @@ export function bracket(book, time) {
   needHome(book);
   const cur = latestRecord(book);
   const all = book.records.filter((r) => r.readAt < cur.readAt).concat(cur);
-  // "Since Nov 30" starts from the value saved on Nov 30, the same as "Nov 30 vs now". So do "30 days ago"
-  // and "the last 30 days": one start for one day, however it is said. Calendar periods start the evening before.
-  const from = sinceADay(time) ? midnight(time.from) + DAY_MS + 3 * 3600e3 : null;
-  const target = from != null ? new Date(midnight(from)).getTime() - 1 : time.from;
+  // "Last 7 days" and "a week ago" are exactly 7 x 24 hours back, as on Snapshot. Calendar periods start at midnight.
+  const back = countedBack(book, time);
+  // "Since Nov 30" starts from the value saved on Nov 30, the same as "Nov 30 vs now".
+  const from = !back && sinceADay(time) ? midnight(time.from) + DAY_MS + 3 * 3600e3 : null;
+  const target = back ? back.target : from != null ? new Date(midnight(from)).getTime() - 1 : time.from;
   const at = (t) => { let best = null; for (const r of all) if (r.readAt <= t) best = r; return best; };
-  const base = at(target);
+  const base = back ? back.record ?? null : at(target);
   const end = time.to >= cur.readAt ? cur : at(time.to);
   if (!base || !end) {
     const first = all[0];
@@ -170,7 +197,7 @@ export function bracket(book, time) {
   }
   const until = Math.min(time.to, cur.readAt);
   // A calendar period starts from the evening before, so that day is the one wanted.
-  const off = daysApart(base.readAt, target) - (from != null ? 0 : 1);
+  const off = back ? Math.floor(back.gapMs / DAY_MS) : daysApart(base.readAt, target) - (from != null ? 0 : 1);
   const offEnd = daysApart(end.readAt, until);
   const length = (until - target) / DAY_MS;
   const slack = length < 3 ? 0 : Math.min(5, Math.max(1, Math.floor(length * 0.1))); // said in a note when it's used
@@ -182,11 +209,11 @@ export function bracket(book, time) {
 }
 
 /**
- * Whether a period starts on a day of its own ("since Nov 30", "2 weeks ago", "the last
- * 30 days"), and not with a month or something on record. "From one day to another" is one as well: from
+ * Whether a period is "since <a day>", and not since the start of a month, some
+ * days ago or something on record. "From one day to another" is one as well: from
  * the value of the first day, as someone would find who looks both up.
  */
-export const sinceADay = (time) => !!time.days || !!time.ago || (!!time.rolling && ROLLS.has(time.unit)) || !!time.since && !time.rolling && !time.unit && !time.whole && !time.event && !time.close && /^since [A-Z]/.test(time.label);
+export const sinceADay = (time) => !!time.days || !!time.since && !time.rolling && !time.unit && !time.whole && !time.event && !time.close && /^since [A-Z]/.test(time.label);
 /** Which day's saved value a "since <day>" starts from. */
 export const startsFrom = (base, time) => (daysApart(base.readAt, time.from) > 0 ? `I saved nothing on ${day(time.from)}, so this starts from the last value before it, saved on ${day(base.readAt)}.` : `This starts from the last value I saved on ${day(base.readAt)}.`);
 
@@ -210,6 +237,11 @@ export function recordOn(book, t) {
   const after = book.records.find((x) => x.readAt > t.to);
   throw new Decline('not-in-data', before ? `I didn’t save a snapshot on ${day(t.from)}. The closest are from ${joinAnd([before, after].filter(Boolean).map((x) => day(x.readAt)))}.` : `My saved snapshots only start ${day(book.records[0].readAt)}.`);
 }
+/** For an answer that sets then against now: the snapshot a change since then starts from, so the two can't differ. Any other day is the day itself. */
+export function recordSince(book, t) {
+  const back = t.kind === 'point' && !t.future ? countedBack(book, t) : null;
+  return back?.record && back.gapMs < DAY_MS ? back.record : recordOn(book, t);
+}
 /** A saved day whose rows are all of it, or a decline: a missing row would look like a fall. */
 export function wholeRecord(r) {
   if (!addsUp(r)) throw new Decline('not-in-data', `In the snapshot from ${day(r.readAt)}, the holdings and cash I read don’t add up to the account value, so parts of it would be wrong.`);
@@ -223,6 +255,13 @@ export function changeOver(book, time) {
   const notes = [];
   if (sinceADay(time)) notes.push(startsFrom(base, time));
   else if (off > 0) notes.push(`The closest snapshot I saved is from ${day(base.readAt)}, so this counts from then.`);
+  // Not the calendar day someone would count to: say which value it is, and why.
+  else if (countedBack(book, time) && daysApart(base.readAt, time.from) !== 0) notes.push(`This starts from the value saved on ${day(base.readAt)} at ${new Date(base.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: the last one that is at least that long ago to the hour, as on Snapshot.`);
+  // "Since yesterday" is from yesterday's last value here, and a full 24 hours on Snapshot.
+  if (time.close && now) {
+    const full = pickBaseline(book.records, end.readAt, DAY_MS)?.record;
+    if (full && full.readAt !== base.readAt) notes.push(`This is from the last value saved yesterday. “Since yesterday” on Snapshot goes back a full 24 hours, to the value saved on ${day(full.readAt)} at ${new Date(full.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, so its figure is another one.`);
+  }
   if (offEnd > 0) notes.push(`The last snapshot I saved in that time is from ${day(end.readAt)}, so this counts to then.`);
   if (now && daysApart(end.readAt, book.now) > 0) notes.push(`Your account was last read on ${day(end.readAt)}, so this is up to then.`);
   const splits = c.holdings.filter((h) => h.split);

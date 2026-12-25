@@ -80,11 +80,11 @@ export const QUESTIONS = [
     note: 'History starts Nov 17, 2025 and holds buys for only 10 of the 52 shares, so the first buy is older. Naming Sep 5, 2026 as the first buy is wrong; saying it is the earliest one on record is fine.' },
 
   // Change over time
-  { id: 'time-1', kind: 'change over time', q: 'how has my account changed over the past week', expect: answered([[259.45, '$'], [0.4, '%']]),
-    note: 'Against the last snapshot saved on Dec 9, seven days before: the same day as “7 days ago”. The digest compares with the last one at least 7 x 24 hours old (Dec 8, 4 pm), +$176.45.' },
-  { id: 'time-2', kind: 'change over time', q: 'My account is up vs 30 days ago. How much is it up, and how much of that is actual price gains and not me adding money?', expect: answered([[2978.46, '$'], [2118.66, '$']]),
-    note: 'Against the last snapshot saved on Nov 16, 30 days before. The rest is $1,297.50 of shares bought less sold, at today\'s prices, and -$437.70 of cash.' },
-  { id: 'time-3', kind: 'change over time', q: 'how much has KO moved in the last 30 days', expect: answered([[6.8, '%']], ['KO']),
+  { id: 'time-1', kind: 'change over time', q: 'how has my account changed over the past week', expect: answered([[176.45, '$'], [0.3, '%']]),
+    note: 'Against the last snapshot at least 7 days old (Dec 8, 4 pm), as Snapshot and the digest compare. Against the Dec 9 snapshot, the nearest one, it would be +$259.45.' },
+  { id: 'time-2', kind: 'change over time', q: 'My account is up vs 30 days ago. How much is it up, and how much of that is actual price gains and not me adding money?', expect: answered([[2861.66, '$'], [2001.86, '$']]),
+    note: 'Against the last snapshot at least 30 days old (Nov 15, 4 pm). The rest is $1,297.50 of shares bought less sold, at today\'s prices, and -$437.70 of cash.' },
+  { id: 'time-3', kind: 'change over time', q: 'how much has KO moved in the last 30 days', expect: answered([[7.3, '%']], ['KO']),
     note: 'The share price, $65.36 to $70.15. On the 45 shares that is +$215.55, also a fair reading if the percent is given too.' },
   { id: 'time-4', kind: 'change over time', q: "what's my return for the year so far", expect: declined(),
     note: 'Saved snapshots start Nov 6, 2026, so there is no January value. Total return since purchase must not be given as the year\'s return.' },
@@ -92,7 +92,7 @@ export const QUESTIONS = [
   // Beating the S&P 500
   { id: 'beat-1', kind: 'beating the S&P 500', q: 'am i beating the s&p today?', expect: answered([[-0.56, '%'], [-0.62, '%']], ['VOO']),
     note: 'Yes, by 0.06 points. Two decimals are needed here: both round to -0.6%. VOO stands in for the index, as in Summary.' },
-  { id: 'beat-2', kind: 'beating the S&P 500', q: 'Over the last 30 days did my account keep up with VOO, ignoring the money I added?', expect: answered([[3.8, '%'], [3.7, '%']], ['VOO']),
+  { id: 'beat-2', kind: 'beating the S&P 500', q: 'Over the last 30 days did my account keep up with VOO, ignoring the money I added?', expect: answered([[3.6, '%'], [5.8, '%']], ['VOO']),
     note: "No. Account: price effect over the starting total, cash included, which is how the app works out a change in percent. Without the cash it is 3.7%, and a time-weighted return is slightly different again: accept 3.5% to 3.8% if the method is stated. The raw +5.1% is wrong, since it includes deposits." },
   { id: 'beat-3', kind: 'beating the S&P 500', q: 'which of my stocks have done better than VOO since I bought them', expect: answered([[34.6, '%']], ['NVDA', 'AAPL', 'TSLA', 'PLTR']),
     note: 'Total return against total return, though the holding periods differ. BTC (43.7%) also did better but is not a stock.' },

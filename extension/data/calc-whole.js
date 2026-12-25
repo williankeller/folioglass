@@ -9,7 +9,7 @@ import { frequencyOf } from './dividends.js';
 import { calendar, shift } from './calc-time.js';
 import {
   money, signed, pct, spct, qty, joinAnd, plural, usd, per, num, date, day, needHome, needDetails, needWhole, needActivity, costOf, heldOrSay, notHeld, Decline, r2, daysApart, addsUp, changeOver,
-  recordOn, wholeRecord, recordTotal, periodText, changeText, DAY_MS,
+  recordOn, recordSince, wholeRecord, recordTotal, periodText, changeText, DAY_MS,
 } from './calc-kit.js';
 import { sum, list, newest, cap, tradeText, historySource, onRecord, onAll, periodOf, periodNotes, fromStart, monthName } from './calc-ledger.js';
 import { account } from './calc-whatif.js';
@@ -70,7 +70,7 @@ export const WHOLE = [
 
 const last = (book) => { const { snap } = book; const r = book.records.at(-1); return snap && (!r || r.readAt < snap.readAt) ? { readAt: snap.readAt, accountValue: snap.accountValue, cash: snap.buyingPower, positions: snap.positions } : r; };
 /** A holding's price in a snapshot, in today's shares, or null. */
-function priceIn(book, r, symbol) {
+export function priceIn(book, r, symbol) {
   const p = r.positions.find((x) => x.symbol === symbol);
   if (!(p?.price > 0)) return null;
   const split = r === last(book) ? null : splitsBetween(r, last(book), book.records)[`${p.kind}:${symbol}`];
@@ -264,7 +264,7 @@ function biggestThen(q, book) {
   return { headline: `On ${day(r.readAt)}, ${n > 1 ? `your ${n} biggest were ${joinAnd(rows.slice(0, n).map((x) => `${x.s} ${money(x.v)} (${share(x.v)})`))}` : `your biggest holding was ${rows[0].s}: ${money(rows[0].v)}, ${share(rows[0].v)} of your account`}. ${n === 1 ? (now[0]?.symbol === rows[0].s ? `It still is, at ${money(now[0].value)}.` : `Now it’s ${now[0]?.symbol}, ${money(now[0]?.value ?? 0)}.`) : `Now they’re ${joinAnd(now.slice(0, n).map((p) => `${p.symbol} ${money(p.value)}`))}.`}`, values: rows.slice(0, n).map((x) => usd(x.s, x.v)), steps: rows.map((x) => `${x.s}: ${money(x.v)}`), source: saved };
 }
 function valuesThen(q, book) {
-  const r = recordOn(book, q.time);
+  const r = recordSince(book, q.time);
   const { positions } = needHome(book);
   const was = new Map(worthIn(r).map((x) => [x.s, x.v]));
   const rows = [...new Set([...positions.map((p) => p.symbol), ...was.keys()])].map((s) => ({ s, then: was.get(s) ?? 0, now: r2(positions.find((p) => p.symbol === s)?.value ?? 0) })).sort((a, b) => b.now - a.now);
@@ -295,7 +295,7 @@ function atHigh(q, book) {
 // ---- One by one ---------------------------------------------------------------------------------------
 
 /** What prices made in each day, week, month or quarter of a time, oldest first. */
-function periods(q, book, unit) {
+export function periods(q, book, unit) {
   const [first] = needRecords(book); const end = last(book);
   const t = q.time;
   if (t?.future) throw new Decline('unclear', 'That time hasn’t come yet.');
@@ -312,12 +312,12 @@ function periods(q, book, unit) {
     if (!c || c.unsure.length) continue;
     const name = unit === 'day' ? day(a) : unit === 'week' ? `week of ${day(a)}` : unit === 'month' ? monthName(a) : `Q${Math.floor(new Date(a).getMonth() / 3) + 1} ${new Date(a).getFullYear()}`;
     const total = c.change?.amount ?? r2(valueIn(till) - valueIn(base));
-    rows.push({ name, v: r2(c.priceEffect), pct: c.pricePct, all: total, cut: b > book.now ? 'so far' : base === first && first.readAt >= a ? `from ${day(first.readAt)}` : null });
+    rows.push({ name, v: r2(c.priceEffect), pct: c.pricePct, days: daysApart(base.readAt, till.readAt), all: total, cut: b > book.now ? 'so far' : base === first && first.readAt >= a ? `from ${day(first.readAt)}` : null });
   }
   if (!rows.length) throw new Decline('not-in-data', `My saved snapshots only start ${day(first.readAt)}, so I can’t compare those ${unit}s.`, { historyStart: first.readAt });
   return { rows, early, first };
 }
-const named = (r) => `${r.name}${r.cut ? ` (${r.cut})` : ''}`;
+export const named = (r) => `${r.name}${r.cut ? ` (${r.cut})` : ''}`;
 const FROM_PRICES = 'From price moves. Deposits, withdrawals and dividends aren’t in it.';
 function eachPeriod(q, book) {
   const { unit } = q.ask; const { rows, early, first } = periods(q, book, unit);
@@ -326,8 +326,9 @@ function eachPeriod(q, book) {
 }
 function bestPeriod(q, book) {
   const { unit, end } = q.ask; const { rows, early, first } = periods(q, book, unit);
+  if (rows.length < 2) throw new Decline('not-in-data', `My snapshots start ${day(first.readAt)}, so I don’t have two whole ${unit}s to compare yet. All I have is ${named(rows[0])}: ${signed(rows[0].v)} from price moves.`, { historyStart: first.readAt });
   const all = [...rows].sort((a, b) => (end === 'best' ? b.v - a.v : a.v - b.v)); const [x, ...rest] = all;
-  return { headline: `${rest.length ? `${cap(named(x))}: ${signed(x.v)} (${spct(x.pct)}) from price moves. ${rest.slice(0, 5).map((r) => `${named(r)} ${signed(r.v)}`).join(', ')}.` : `I only have ${named(x)}: ${signed(x.v)} (${spct(x.pct)}) from price moves.`}${early || !rest.length || first.readAt > calendar(book.now, 'year')[0] ? ` My snapshots start ${day(first.readAt)}, so I can’t see any ${unit} before that.` : ''}`, values: [usd(x.name, x.v), per(x.name, x.pct)], steps: rows.map((r) => `${named(r)}: ${signed(r.v)} (${spct(r.pct)})`), notes: [FROM_PRICES], source: saved };
+  return { headline: `${cap(named(x))}: ${signed(x.v)} (${spct(x.pct)}) from price moves. ${rest.slice(0, 5).map((r) => `${named(r)} ${signed(r.v)}`).join(', ')}.${early || first.readAt > calendar(book.now, 'year')[0] ? ` My snapshots start ${day(first.readAt)}, so I can’t see any ${unit} before that.` : ''}`, values: [usd(x.name, x.v), per(x.name, x.pct)], steps: rows.map((r) => `${named(r)}: ${signed(r.v)} (${spct(r.pct)})`), notes: [FROM_PRICES], source: saved };
 }
 /** Each holding's move from one saved day to the next: { s, moves: [percent] }. */
 function dayMoves(book, time = null) {

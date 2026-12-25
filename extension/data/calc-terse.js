@@ -83,16 +83,18 @@ export function terse(text, read) {
 
 const BACK = /\b(?:it|its|it's|that|this(?! (?:day|week|month|quarter|year|morning|december|november|october))|those|them|they|their|these|there|then|same|ones?|both|each|either|other|others|rest|instead|too|also|as well|again|he|she|him|his|her|hers|else|still|more|less|left|the (?:two|three|four|first|second|third|last|lot|latter|former))\b/;
 /** "The purchases", after a list of them. */
-const THOSE = /\bthe (?:purchases|buys|sales|trades|deposits|payments|withdrawals)\b/;
-const MIDWAY = /^(?:and|or|but|so|then|now|just|only|in|on|over|by|for|from|with|without|minus|plus|of|since|what about|how about|same|not|ok|okay|no|yes|also|except|excluding|including|including|instead)\b/;
+const THOSE = /\bthe (?:purchase|buy|sale|trade|deposit|payment|withdrawal)s?\b/;
+const MIDWAY = /^(?:take out|take away|leave out|add|drop|and|or|but|so|then|now|just|only|in|on|over|by|for|from|with|without|minus|plus|of|since|what about|how about|same|not|ok|okay|no|yes|also|except|excluding|including|including|instead)\b/;
 /** The words as they were typed, before they are put plainly: "get rid of the lot". */
 const goesBack = (raw) => { const s = clean(raw).replace(/^(?:hi|hello|hey|please|ok|okay|thanks|thank you)\b[\s,.!]*/, ''); return MIDWAY.test(s) || BACK.test(s) || /\bthe lot\b/.test(s); };
+/** Whether a question starts in the middle or points at something said before. */
+export const pointsBack = (text) => goesBack(text);
 /** Whether it asks for something, and nothing in it points back at the question before. */
 export function asks(text, read, raw = text) {
   const s = clean(text).replace(/[?.!\s]+$/, '');
   const topics = topicsOf(read(s));
   const whose = topics.some((t) => ['DIVIDEND', 'DEPOSIT', 'WITHDRAW', 'INTEREST', 'CASH', 'EARNINGS', 'PENDING', 'LENDING'].includes(t)) || /\b(?:my|account|portfolio|total|overall|altogether|everything)\b/.test(s);
-  return whose && !THOSE.test(s) && !MIDWAY.test(s) && !BACK.test(s) && !goesBack(raw) && topics.length > 0 && s.split(' ').length >= 3;
+  return (whose || topics.includes('MOVERS')) && !THOSE.test(s) && !MIDWAY.test(s) && !BACK.test(s) && !goesBack(raw) && topics.length > 0 && (s.split(' ').length >= 3 || topics.includes('MOVERS'));
 }
 const topicsOf = (q) => [...new Set((q.raw ?? q.tokens).map((t) => t.tag))].filter((t) => !['SYM', 'GROUP', 'TIME', 'NUM', 'FILL', 'MAYBE', 'HOWMUCH', 'WHICH', 'HAVE', 'PCT', 'UNKNOWN', 'POINTER', 'LIST', 'ALL', 'TOTAL', 'HOLDINGS', 'PORTFOLIO', 'IT', 'THAN'].includes(t));
 

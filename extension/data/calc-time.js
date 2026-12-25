@@ -132,9 +132,9 @@ const RULES = [
   [`(?:before|by|until|till|through) (?:the )?end of (${DATE})`, (m, now) => until(m[1], now)],
   [`before (${DATE})`, (m, now) => until(m[1], now, true)],
   [`(?:by|until|till) (${DATE})`, (m, now) => until(m[1], now, !/\d(?:st|nd|rd|th)?$/.test(m[1]) || /^20\d\d$/.test(m[1]))],
-  [`before ${NUM} ${NUNIT}`, (m, now) => { const [n, u] = [numOf(m[1]), unitOf(m[2])]; return point(shift(now, -n, u), `${n === 1 ? 'a' : n} ${u}${n === 1 ? '' : 's'} ago`, { ago: true }); }],
+  [`before ${NUM} ${NUNIT}`, (m, now) => { const [n, u] = [numOf(m[1]), unitOf(m[2])]; return point(shift(now, -n, u), `${n === 1 ? 'a' : n} ${u}${n === 1 ? '' : 's'} ago`, { ago: true, back: { n, unit: u } }); }],
   [`since ${NUM} ${NUNIT} ago`, (m, now) => ({ ...rolling(numOf(m[1]), unitOf(m[2]), now), since: true })],
-  [`${PRE}${NUM} ${NUNIT} ago`, (m, now) => { const [n, u] = [numOf(m[1]), unitOf(m[2])]; return point(shift(now, -n, u), `${n === 1 ? 'a' : n} ${u}${n === 1 ? '' : 's'} ago`, { ago: true }); }],
+  [`${PRE}${NUM} ${NUNIT} ago`, (m, now) => { const [n, u] = [numOf(m[1]), unitOf(m[2])]; return point(shift(now, -n, u), `${n === 1 ? 'a' : n} ${u}${n === 1 ? '' : 's'} ago`, { ago: true, back: { n, unit: u } }); }],
   // "Since last year" could start on either January 1, or a year ago.
   [`since (?:the )?(?:last|past|previous) ${UNIT}`, (m, now) => { const u = unitOf(m[1]); return u === 'week' || u === 'month' ? { ...rolling(1, u, now), label: `since a ${u} ago`, since: true } : unclear(`“${m[0]}” could start on different days. Give me a date, or say “the last ${u}”.`); }],
   [`since (?:the )?(?:very )?(?:start|beginning) of (?:the |this )?${UNIT}`, (m, now) => { const u = unitOf(m[1]); return span(calendar(now, u)[0], now, `this ${u}`, { since: true, unit: u }); }],
@@ -204,7 +204,7 @@ const RULES = [
   [`${PRE}(?:the )?(?:start|beginning|open|opening|first day|1st day|first|1st) of (${DATE})`, (m, now) => edgeOf(m[1], now, true)],
   [`${PRE}(?:the )?(?:end|close|closing|last day) of (${DATE})`, (m, now) => edgeOf(m[1], now, false)],
   // "What was I worth this time last month".
-  [`(?:at |around |about |from )*(?:this|the same|same) (?:time|day) (?:last|a|the previous) (week|month|year)(?: ago)?`, (m, now) => point(shift(now, -1, m[1]), `a ${m[1]} ago`, { ago: true })],
+  [`(?:at |around |about |from )*(?:this|the same|same) (?:time|day) (?:last|a|the previous) (week|month|year)(?: ago)?`, (m, now) => point(shift(now, -1, m[1]), `a ${m[1]} ago`, { ago: true, back: { n: 1, unit: m[1] } })],
   // "What did I have before December": the evening before it.
   [`before (${DATE})`, (m, now) => { const d = day(m[1], now); return !d || d.unclear || d.future ? null : point(d.from - 1, dateLabel(d.from - 1), { edge: true }); }],
   // "Before New Year", "by Christmas", when it is close: from now until then.

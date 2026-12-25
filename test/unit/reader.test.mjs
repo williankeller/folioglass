@@ -131,6 +131,8 @@ test('in a conversation: a whole question gets what it gets alone, and one that 
   assert.match(after('How much did I make last month?', 'and this month').parts[0].headline, /made you/);
   // Changes the question before; it is no trade.
   assert.equal(after('How much did I get in dividends from KO and O in 2026?', 'swap ko for schd in that').status, 'declined');
+  // "The most" goes with last week, not today.
+  assert.doesNotMatch(after('what moved my account last week', 'Which stock helped the most').parts[0].headline ?? '', /today/);
   // What it could mean is offered, and nothing is guessed.
   const that = after('When did I buy Microsoft this year', 'Has that gone up?');
   assert.equal(that.status, 'declined');

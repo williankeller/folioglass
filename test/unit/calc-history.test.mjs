@@ -62,14 +62,13 @@ test('any period reads right in a sentence', () => {
     'on dec 3': 'on Dec 3, 2026', '3 days ago': '3 days ago', 'by dec 31': 'by Dec 31, 2026', 'first half of last year': 'in the first half of 2025',
   };
   for (const [q, want] of Object.entries(table)) assert.equal(said(q), want, q);
-  assert.equal(said('3 days ago', changeText), 'since 3 days ago (Dec 13)');
-  assert.equal(said('the last 30 days', changeText), 'in the last 30 days (since Nov 16)');
+  assert.equal(said('3 days ago', changeText), 'since 3 days ago');
 });
 
 test('the account over a period: prices apart from money moved in', () => {
   answers([
-    // From the value saved on Dec 9, the same day as "a week ago".
-    ['how did my account change in the past week', [232, 40], /up \$232\.00.*since Dec 9/],
+    // Since Dec 9 at 3 pm: from the Dec 8 snapshot. VOO +90, AAA 10 x -3.
+    ['how did my account change in the past week', [252, 60], /up \$252\.00/],
     // Dec 7 to 13, from the evening of the 6th: VOO +50, AAA 0. Total +250, of which 200 deposited.
     ['how much did I make last week', [50, 250, 50], /was up \$250\.00.*leaving out the \$200\.00 you deposited, that’s \+\$50\.00/],
     ['how did I do yesterday', -32, /was down \$32\.00/],
@@ -162,7 +161,7 @@ test('against the market: who is asked about, and which way', () => {
 
 test('a split is not a loss, and margin is not a gain', () => {
   const split = makeBook(V.split());
-  answers([['how much did nvda move in the last 30 days', -0.94], ['how much did I make this month', 1074.89]], split);
+  answers([['how much did nvda move in the last 30 days', -2.146], ['how much did I make this month', 1074.89]], split);
   assert.ok(calculate('how much did nvda move in the last 30 days', split).parts[0].notes.some((n) => /NVDA split its shares/.test(n)));
   const margin = makeBook(V['margin-buying-power']());
   declines(['how did my account change in the past week'], margin, /don’t add up/);
@@ -171,9 +170,9 @@ test('a split is not a loss, and margin is not a gain', () => {
 
 test('gaps: the snapshot used is said, or it is too far off', () => {
   const without = (...ds) => makeBook(account((a) => { a.records = a.records.filter((r) => !ds.includes(new Date(r.readAt).getDate())); }));
-  const near = calculate('how did VOO do in the past week', without(9));
+  const near = calculate('how did VOO do in the past week', without(8));
   assert.equal(near.status, 'answered', say(near));
-  assert.ok(near.parts[0].notes.some((n) => /saved nothing on Dec 9, 2026.*Dec 8, 2026/.test(n)));
+  assert.ok(near.parts[0].notes.some((n) => /closest snapshot I saved is from Dec 7, 2026/.test(n)));
   declines(['how did I do yesterday'], without(14), /Dec 13, 2026, too far off/);
   declines(['what was my account worth on dec 10'], without(10), /In the closest one before it, on Dec 9, 2026, your account was worth \$1,620\.00/);
   const old = makeBook(account((a) => { a.now = NOW + 2 * 86400e3; }));

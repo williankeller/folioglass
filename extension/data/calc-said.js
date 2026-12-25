@@ -21,6 +21,9 @@ const RULES = [
   [/^.{0,40}?\b(?:just )?(?:want|need|give me|after|checking) the usual[\s,:.!-]+(?=\S+ \S)/i, ''],
   [/ (?:on|in) (?:the )?stock market(?=(?: (?:right )?now| today)?\W*$)/i, ''],
   // ---- One thing said another way ----
+  // "By ticker", "each holding's gain" and "profit by ticker all time" are for each holding, winners and losers.
+  [/\b(by|per|for each|for every|each|every) (?:ticker|symbol)s?\b/gi, '$1 holding'], [/^(\W*)(?:each|every) (holding|stock|position)(?:'?s)? (gains?|profits?|loss(?:es)?|returns?|p&l|change|move|performance)\b/i, '$1$3 by $2'], [/\b(each|every) (holding|stock|position)'s\b/gi, '$1 $2'],
+  [/\b(by (?:holding|stock|position|company)),? (?:all[- ]time|overall|in total|since (?:the )?(?:start|beginning))(?=\W*$)/i, '$1'],
   [/\bin (percent|percentage|dollar|money|cash) terms\b/gi, (_, k) => (/^perc/i.test(k) ? 'in percent' : 'in dollars')], [/,? (?:i forg[eo]t|i can'?t remember|remind me|i don'?t remember)(?=\W*$)/i, ''],
   [/\b(?:stocks and (?:funds|etfs)|(?:funds|etfs) and stocks)\b(?=.*\b(?:since|this|last|in)\b)/i, 'investments'], [/\b(?:any|did) interest (?:post|posted|hit|land|landed|drop|dropped)\b/i, (m) => m.replace(/(?:post(?:ed)?|hit|land(?:ed)?|drop(?:ped)?)$/i, 'come in')],
   [/\b(?:gave|earned|got|made) me the (?:highest|most|biggest|best) earnings?\b/i, 'made me the most money'],
