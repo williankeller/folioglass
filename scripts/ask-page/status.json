@@ -1,28 +1,28 @@
 {
   "tests": [
     {
-      "name": "Blind test of the version before this one: 289 first questions",
-      "right": 204,
-      "wrong": 8,
-      "declined": 77,
-      "of": 289,
-      "note": "Written by a helper as 64 ordinary people, without seeing the calculator, and run once. “Wrong” counts 2 clearly wrong answers and 6 doubtful ones. “Declined” includes 3 partial answers and questions where it only offered buttons. In 33 of those, one of the buttons was the right question, which would make 82%. The last blind test, on other questions, gave the same share right: 71%."
+      "name": "Blind test in sessions: 292 new questions",
+      "right": 215,
+      "wrong": 9,
+      "declined": 68,
+      "of": 292,
+      "note": "A helper wrote 110 sessions as 110 different people, each asking 3 to 7 things in a row, without seeing the calculator. It was run once. “Wrong” counts 3 clearly wrong answers and 6 doubtful ones. “Declined” includes 2 partial answers. In 41 more, one of the “Did you mean” buttons was the right question, which would make 88%."
     },
     {
-      "name": "Blind test of the version before this one: 110 follow-ups",
-      "right": 27,
-      "wrong": 4,
-      "declined": 79,
-      "of": 110,
-      "note": "“Wrong” counts 3 clearly wrong answers and 1 doubtful one. The right question was one of the buttons in 33 more, which would make 55%. The last blind test had 12 of 111 right."
+      "name": "Blind test in sessions: 138 follow-ups",
+      "right": 24,
+      "wrong": 2,
+      "declined": 112,
+      "of": 138,
+      "note": "The right question was one of the buttons in 59 more, which would make 60%."
     },
     {
-      "name": "Blind test of the version before this one: 101 questions it should decline",
-      "right": 97,
-      "wrong": 4,
+      "name": "Blind test in sessions: 120 questions it should decline",
+      "right": 120,
+      "wrong": 0,
       "declined": 0,
-      "of": 101,
-      "note": "“Right” here means it declined fairly, or gave a harmless answer that was clearly labelled. “Wrong” counts 2 clearly wrong answers and 2 doubtful ones, such as a request to sell where it didn’t say it can’t trade."
+      "of": 120,
+      "note": "None got a wrong answer: 117 were declined and 3 got a harmless answer that was clearly labelled. But 28 of the declines gave a reason that didn’t fit the question."
     },
     {
       "name": "Today’s Ask with its small AI model, on our 60 questions",
@@ -34,11 +34,13 @@
     }
   ],
   "known": [
-    "A new question right after an unrelated one is often taken for a follow-up. In a check, 72 of 208 answers were lost or changed that way. Until it’s fixed, press “Clear conversation” before a new topic. The blind tests started each first question fresh, so their scores don’t show this.",
-    "Most follow-ups. It often doesn’t connect them to the question before, such as “was that at a loss?”.",
-    "Words it doesn’t know. “Fortnight”, “Schwab” or a bad typo can stop an otherwise clear question.",
-    "“How much did Coke add this week?” is read as shares you bought.",
-    "“Does my husband own Nvidia?” is answered from this account, with a note saying so.",
+    "Most follow-ups get buttons instead of an answer, even simple ones like “what about PLTR”.",
+    "It’s sometimes too careful with complete questions, and offers your own question back as a button.",
+    "Terse or formal wording, such as “market value of Realty Income” or “p&l by ticker today”.",
+    "Changing the subject works much better, but about 1 in 8 questions still gets a different reply than when asked alone.",
+    "The highest day of the month is read as the best day, and “total return including dividends” as yield.",
+    "Some reasons for not answering don’t fit, like “nobody knows what prices will do” for a question about the weather.",
+    "“What did my brother make” is answered from this account.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -57,6 +59,7 @@
     }
   ],
   "log": [
+    "Ninth version. A change of subject is now usually noticed, follow-ups are read together with the question before, and there are 28 more calculations. Typos and dates like “fortnight” are read better, and the reasons for not answering are clearer. In a new blind test, 5 of 550 answers were clearly wrong (0.9%). That is the first time it’s under 1%, but 74% of new questions right is still short of 87%.",
     "Eighth version. The 16 wrong or doubtful answers from the last blind test are fixed. A new check compares each answer with the kind of thing you asked for. Requests to trade or for advice now say that Folioglass can’t trade, or that the choice is yours. Every “Did you mean” button is tried before it’s shown. A new blind test will show how much this helps.",
     "Seventh version. The word matcher learned from nine more writers, reads a question in about half the time, and now double-checks the rules. On a new blind test, first questions did no better than before (71% right), and 7 of all 500 answers were clearly wrong (1.4%), over the 1% limit. So the next step is a new way of choosing between likely readings and of joining follow-ups to what came before.",
     "Sixth version. Many more follow-ups now get an answer, such as “when was that?”, “without Tesla” and “half of that”. Asking what you paid for a holding gives your average cost, not just the purchases it can see. “By quarter” lists every quarter. On 502 fresh first questions, about 80% were right and 7 were wrong (1.4%, over the 1% limit); those seven are now fixed. The helper who made the fixes wrote those questions, so a new blind test comes next.",
