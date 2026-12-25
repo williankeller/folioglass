@@ -1,20 +1,28 @@
 {
   "tests": [
     {
-      "name": "Blind test of the version before this one: 289 first questions",
-      "right": 206,
-      "wrong": 2,
-      "declined": 81,
+      "name": "New blind test of this version: 289 first questions",
+      "right": 204,
+      "wrong": 8,
+      "declined": 77,
       "of": 289,
-      "note": "Written by a helper as 60 ordinary people, without seeing the calculator. “Declined” includes questions where it only offered buttons. In 31 of those, one of the “Did you mean” buttons was the right question, which would make 82%."
+      "note": "Written by a helper as 64 ordinary people, without seeing the calculator, and run once. “Wrong” counts 2 clearly wrong answers and 6 doubtful ones. “Declined” includes 3 partial answers and questions where it only offered buttons. In 33 of those, one of the buttons was the right question, which would make 82%. The last blind test, on other questions, gave the same share right: 71%."
     },
     {
-      "name": "Blind test of the version before this one: 111 follow-ups",
-      "right": 12,
-      "wrong": 0,
-      "declined": 99,
-      "of": 111,
-      "note": "The right question was one of the buttons in 54 more, which makes 60%. Doubtful follow-ups are offered as a button on purpose, because guessing gave wrong answers."
+      "name": "New blind test of this version: 110 follow-ups",
+      "right": 27,
+      "wrong": 4,
+      "declined": 79,
+      "of": 110,
+      "note": "“Wrong” counts 3 clearly wrong answers and 1 doubtful one. The right question was one of the buttons in 33 more, which would make 55%. The last blind test had 12 of 111 right."
+    },
+    {
+      "name": "New blind test of this version: 101 questions it should decline",
+      "right": 97,
+      "wrong": 4,
+      "declined": 0,
+      "of": 101,
+      "note": "“Right” here means it declined fairly, or gave a harmless answer that was clearly labelled. “Wrong” counts 2 clearly wrong answers and 2 doubtful ones, such as a request to sell where it didn’t say it can’t trade."
     },
     {
       "name": "Today’s Ask with its small AI model, on our 60 questions",
@@ -26,10 +34,12 @@
     }
   ],
   "known": [
-    "About half of follow-ups get only buttons or nothing, such as “the time before” or “which was more”. In small tests, a few of the answered ones were wrong.",
-    "“Which fund is worst?” right after a question about fees answers on gains, not fees.",
-    "Slang and very unusual wording. It asks “Did you mean” or declines.",
-    "About a third of the buttons it offers aren’t what the person meant.",
+    "Most follow-ups. It often doesn’t connect them to the question before, such as “was that at a loss?”.",
+    "Words it doesn’t know. “Fortnight”, “Schwab” or a bad typo can stop an otherwise clear question.",
+    "Some answers are to a slightly different question. “If VOO doubles, how much of my account would it be?” gives the gain, not the share.",
+    "“Since mid November” is read as “in November”.",
+    "“Hold or dump?” and “sell all my Disney” get the sums, without saying that the choice is yours or that it can’t trade.",
+    "A few “Did you mean” buttons lead to another decline.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -48,6 +58,7 @@
     }
   ],
   "log": [
+    "Seventh version. The word matcher learned from nine more writers, reads a question in about half the time, and now double-checks the rules. On a new blind test, first questions did no better than before (71% right), and 7 of all 500 answers were clearly wrong (1.4%), over the 1% limit. So the next step is a new way of choosing between likely readings and of joining follow-ups to what came before.",
     "Sixth version. Many more follow-ups now get an answer, such as “when was that?”, “without Tesla” and “half of that”. Asking what you paid for a holding gives your average cost, not just the purchases it can see. “By quarter” lists every quarter. On 502 fresh first questions, about 80% were right and 7 were wrong (1.4%, over the 1% limit); those seven are now fixed. The helper who made the fixes wrote those questions, so a new blind test comes next.",
     "Fifth version. A small word matcher, 9 MB and shipped inside, now works out which question you mean, and the exact rules still do every sum. It remembers what you were talking about. It also works out 65 more things, such as your gain on shares you’ve sold.",
     "Fourth version. Understands slang and shorthand, drawdowns, holidays, money in and out and longer what-ifs, and offers “Did you mean” when it declines. A blind test then showed it still copes badly with wording it hasn’t seen, so the way it reads questions is being rebuilt.",
