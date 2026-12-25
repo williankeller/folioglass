@@ -1,11 +1,15 @@
-// Conversations: how sure a match has to be there, and how it comes out. Usage,
-// from the repo's root, after calibrate.mjs has set the levels for first questions:
-//   node scripts/ask-reader/talk.mjs --folds <work>/a,<work>/b,<work>/c [--into reader.bin] [--goal 0.01]
+// Conversations: when a question stands by itself, how sure a match has to be
+// for one that goes on from the last, and how it all comes out. Usage, from the
+// repo's root, after calibrate.mjs has set the levels for first questions:
+//   node scripts/ask-reader/talk.mjs --folds <work>/a,<work>/b,<work>/c [--into reader.bin] [--goal 0.01] [--same 0.95]
 //   node scripts/ask-reader/talk.mjs --score reader.bin --talk conversations.jsonl [--show]
-// A row is a follow-up with the plain question before it, or a question of its
-// own asked after something else, which should get what it gets alone.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// Whole conversations are replayed, each through the weights that never saw its
+// writer: what is remembered is what the calculator made of the turns before,
+// mistakes included. Clean plain questions as the ones before gave a third of
+// the wrong answers that real ones do.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { calculate, sameAnswer } from '../../extension/data/calculator.js';
 import { openWeights } from '../../extension/data/reader-net.js';
 import { makeMatcher, matchQuestion, useMatcher } from '../../extension/data/reader.js';
@@ -13,97 +17,112 @@ import { book, bytesOf, learn, sureOf, writeHead } from './runs.mjs';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const pct = (a, b) => `${a} (${((a / Math.max(b, 1)) * 100).toFixed(1)}%)`;
+const linesOf = (file) => readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const known = new Map();
 /** What the rules make of a plain question. */
 const plain = (q) => { if (!known.has(q)) { useMatcher(null); known.set(q, calculate(q, book)); } return known.get(q); };
 const reason = (r) => r.parts[0].reason?.replace(/^I read this as: “[^”]*” /, '');
-/** 'right', 'told' (the right reason why there is no number), 'wrong', 'offered' (the right one is a button), 'neither'. */
-export function markOf(r, want) {
-  if (r.status !== 'declined') return want && want.status !== 'declined' && sameAnswer(r, want) ? 'right' : 'wrong';
+const equal = (r, want) => !!want && r.status !== 'declined' && want.status !== 'declined' && sameAnswer(r, want);
+/** The same figures, or rightly none. */
+const fair = (r, want) => equal(r, want) || (!!want && r.status === 'declined' && want.status === 'declined' && reason(r) === reason(want));
+/** 'right', 'told' (the right reason why there is no number), 'wrong', 'offered' (the right one is a button), 'neither', 'none' (rightly not answered). */
+function markOf(r, want) {
+  if (r.status !== 'declined') return equal(r, want) ? 'right' : 'wrong';
   if (!want) return 'none';
   if (want.status === 'declined' && reason(r) === reason(want)) return 'told';
-  return 'open';
+  return (r.suggestions ?? []).slice(0, 3).some((q) => { const x = plain(q); return x.status === 'declined' ? reason(x) === reason(want) : equal(x, want); }) ? 'offered' : 'neither';
 }
-const offers = (r, want) => !!want && (r.suggestions ?? []).slice(0, 3).some((q) => { const x = plain(q); return x.status === 'declined' ? reason(x) === reason(want) : want.status !== 'declined' && sameAnswer(x, want); });
 
-/** The held-out rows of one fold that come after another question, with what is right for each. */
-function rowsOf(dir, by, skip) {
-  return JSON.parse(readFileSync(join(dir, 'held.json'), 'utf8')).filter((x) => x.about && (x.plain || x.new) && !skip.includes(x.who)).map((x) => {
-    const it = by.get(x.id); const form = it && (it.timed && x.place.TIME ? it.timed : it.canonical);
-    const q = !x.id ? null : x.plain ?? form.replace(/\{([A-Z]+\d?)\}/g, (_, k) => x.place[k] ?? '?');
-    return { x, want: q ? plain(q) : null, memory: plain(x.about).memory ?? { text: x.about } };
-  });
-}
-const OTHER = Number(arg('other') ?? 0.6); // how sure it has to be to speak against the rules
-const LEVELS = (arg('levels') ?? '0.8,0.88,0.94,0.97').split(',').map(Number);
-
-function score(weights, rows, talk) {
-  const m = makeMatcher({ ...weights, meta: { ...weights.meta, talk } });
-  const out = { follow: {}, own: {}, none: {} };
-  for (const r of rows) {
-    useMatcher(m); const got = calculate(r.x.text, book, r.memory);
-    let mark = markOf(got, r.want);
-    if (mark === 'open') mark = offers(got, r.want) ? 'offered' : 'neither';
-    const kind = !r.x.id ? 'none' : r.x.new ? 'own' : 'follow';
-    out[kind][mark] = (out[kind][mark] ?? 0) + 1; out[kind].n = (out[kind].n ?? 0) + 1;
-    if (process.argv.includes('--show') && mark === 'wrong') console.log(`WRONG [${kind}] (${r.x.about}) ${r.x.text} => ${got.kind} ${got.readAs ?? got.parts[0].restated ?? ''} ${got.parts[0].headline?.slice(0, 70)} | ${r.x.plain ?? r.x.id}${r.best ? ` | ${sureOf(talk.judge, r.best.features).toFixed(2)}` : ''}`);
-    // What a question of its own gets when nothing was asked before.
-    if (kind === 'own') { useMatcher(m); const a = calculate(r.x.text, book); if (a.status === 'answered') { out.own.alone = (out.own.alone ?? 0) + 1; if (got.status !== 'declined' && sameAnswer(a, got)) out.own.same = (out.own.same ?? 0) + 1; } }
+/** One writer's conversations through a matcher. */
+function replay(m, talks) {
+  const out = [];
+  for (const { turns } of talks) {
+    let memory = null; let before = '';
+    turns.forEach((t, k) => {
+      const want = plain(t.means); const had = memory;
+      useMatcher(m); const r = calculate(t.q, book, memory); if (r.memory !== undefined) memory = r.memory;
+      // No plain question the rules can read: nothing to compare with.
+      const unread = want.status === 'declined' && !want.parts[0].id && ['unclear', 'unknown-words', 'advice'].includes(want.parts[0].code);
+      const kind = t.i === 'none' && want.status !== 'answered' ? 'none' : k ? 'follow' : 'first';
+      if (kind === 'none' || !unread) out.push({ kind, t, before, had, r, want: kind === 'none' ? null : want, mark: markOf(r, kind === 'none' ? null : want) });
+      before = t.means;
+    });
   }
-  useMatcher(null);
   return out;
 }
-const add = (list) => list.reduce((sum, x) => { for (const [k, v] of Object.entries(x)) { sum[k] ??= {}; for (const [n, c] of Object.entries(v)) sum[k][n] = (sum[k][n] ?? 0) + c; } return sum; }, {});
-const line = ({ follow: f = {}, own: o = {}, none: z = {} }) => `follow-ups ${f.n}: right ${pct((f.right ?? 0) + (f.told ?? 0), f.n)}, wrong ${pct(f.wrong ?? 0, f.n)}, offered ${pct(f.offered ?? 0, f.n)}; own questions ${o.n}: as alone ${pct(o.same ?? 0, o.alone ?? 0)}, wrong ${pct(o.wrong ?? 0, o.n)}; none ${z.n}: answered ${pct(z.wrong ?? 0, z.n)}`;
+
+/** Questions of their own, each after another one of the same writer: what they get, and what they get alone. */
+function apart(m, asked) {
+  useMatcher(m); const alone = asked.map((q) => calculate(q, book));
+  return asked.flatMap((q, i) => {
+    const j = (i * 37 + 101) % asked.length;
+    if (alone[i].status !== 'answered' || i === j) return [];
+    const r = calculate(q, book, alone[j].memory);
+    return [{ q, after: asked[j], r, alone: alone[i], same: r.status !== 'declined' && sameAnswer(r, alone[i]) }];
+  });
+}
+const count = (rows) => rows.reduce((c, x) => { c[x.mark] = (c[x.mark] ?? 0) + 1; return c; }, {});
+const line = (rows) => ['first', 'follow', 'none'].map((k) => { const x = rows.filter((r) => r.kind === k); return `${k} ${x.length}: ${Object.entries(count(x)).sort().map(([n, v]) => `${n} ${pct(v, x.length)}`).join(', ')}`; }).join('\n  ');
 
 if (arg('folds')) {
-  const skip = (arg('without') ?? 'writer1').split(',');
+  const data = join(dirname(fileURLToPath(import.meta.url)), 'data/talk');
   const folds = arg('folds').split(',').map((dir) => {
     const weights = openWeights(bytesOf(join(dir, 'reader.bin')));
-    const open = makeMatcher({ ...weights, meta: { ...weights.meta, talk: { judge: weights.meta.judge, sure: 0, other: 0, carries: 0 } } });
-    const rows = rowsOf(dir, new Map(open.intents.map((x) => [x.id, x])), skip);
-    for (const r of rows) {
-      useMatcher(open); const [best] = matchQuestion(r.x.text, book, r.memory)?.list ?? []; useMatcher(null);
-      r.best = best && !best.no ? { features: best.features, right: !!r.want && (best.id === r.x.id || (r.want.status !== 'declined' && sameAnswer(plain(best.question), r.want))) } : null;
-    }
-    return { weights, rows };
+    const held = JSON.parse(readFileSync(join(dir, 'held.json'), 'utf8')).filter((x) => x.who && x.who !== 'writer1');
+    const who = [...new Set(held.map((x) => x.who.replace(/^talk-/, '')))].filter((w) => w !== 'writer1' && existsSync(join(data, `${w}.jsonl`)));
+    const own = held.filter((x) => x.id && !x.f && !x.about);
+    return { m: makeMatcher(weights, { keep: 30000 }), judge: weights.meta.judge, own: weights.meta.talk?.own ?? [0, 2, 1], talks: who.flatMap((w) => linesOf(join(data, `${w}.jsonl`))), asked: own.filter((_, i) => i % Math.ceil(own.length / 700) === 0).map((x) => x.text) };
   });
-  const fit = (list) => learn(list.flatMap((f) => f.rows).filter((r) => r.best).map((r) => r.best));
-  for (const f of folds) f.judge = folds.length > 1 ? fit(folds.filter((x) => x !== f)) : fit(folds);
-  const judge = fit(folds);
-  const goal = Number(arg('goal', 0.01));
-  let pick = null;
-  for (const sure of LEVELS) {
-    for (const carries of [0.5]) {
-      const got = add(folds.filter((_, i) => arg('only') === null || i === Number(arg('only'))).map((f) => score(f.weights, f.rows, { judge: f.judge, sure, other: OTHER, carries })));
-      console.log(`sure ${sure}, carries ${carries}: ${line(got)}`);
-      const wrong = (got.follow.wrong ?? 0) / got.follow.n;
-      const value = (got.follow.right ?? 0) / got.follow.n + got.own.same / got.own.alone;
-      if (wrong <= goal && (!pick || value > pick.value)) pick = { sure, carries, value };
-    }
+  // The network's part is the same at every level, and kept.
+  const matcher = (f, talk) => { f.m.meta.talk = { other: 0.6, tell: true, ...talk }; return f.m; };
+  // What there is to learn from, first by the weights in the file, then by what was learned.
+  let set = folds.map((f) => ({ judge: f.judge, own: f.own, sure: 0.96, stands: 0.8 }));
+  let learned = null;
+  // --learned file: what an earlier run learned, to try other levels only.
+  if (arg('learned') && existsSync(arg('learned'))) ({ set, learned } = JSON.parse(readFileSync(arg('learned'), 'utf8')));
+  else for (let round = 0; round < 1; round++) {
+    const rows = folds.map((f, i) => {
+      const m = matcher(f, set[i]); const talks = replay(m, f.talks); const own = []; const match = [];
+      for (const { r, t, had, want, kind } of talks) {
+        if (!had || kind === 'first') continue;
+        useMatcher(m);
+        if (r.signs) own.push({ features: r.signs, right: equal(calculate(t.q, book), want) });
+        const [best] = matchQuestion(t.q, book, had)?.list ?? [];
+        // What follows a question without an answer isn't answered by a match that carries something, so it teaches nothing.
+        if (best && !best.no && had.text && !((had.lost || had.missed || had.gap) && best.carried.length)) match.push({ features: best.features, right: fair(plain(best.question), want) });
+      }
+      for (const x of apart(m, f.asked)) if (x.r.signs) own.push({ features: x.r.signs, right: true });
+      return { own, match };
+    });
+    const fit = (list) => ({ own: learn(list.flatMap((x) => x.own)), judge: learn(list.flatMap((x) => x.match)) });
+    set = rows.map((x) => ({ ...set[0], ...fit(rows.filter((y) => y !== x)) }));
+    learned = fit(rows);
+    console.log(`Round ${round + 1}: ${rows.flatMap((x) => x.own).length} that may stand by themselves, ${rows.flatMap((x) => x.match).length} matches`);
+    // How well each fold's are told apart by what the others taught.
+    for (const stands of [0.7, 0.8, 0.9, 0.95, 0.97]) { const got = rows.flatMap((x, i) => x.own.map((y) => ({ y, p: sureOf(set[i].own, y.features) }))); const yes = got.filter((x) => x.p >= stands); console.log(`  stands ${stands}: ${pct(yes.filter((x) => x.y.right).length, got.filter((x) => x.y.right).length)} of the right ones, ${pct(yes.filter((x) => !x.y.right).length, got.filter((x) => !x.y.right).length)} of the wrong ones`); }
+    for (const sure of [0.8, 0.85, 0.9, 0.93, 0.96]) { const yes = rows.flatMap((x, i) => x.match.map((y) => ({ y, p: sureOf(set[i].judge, y.features) }))).filter((x) => x.p >= sure); console.log(`  sure ${sure}: ${yes.length} matches, ${pct(yes.filter((x) => !x.y.right).length, yes.length)} wrong`); }
   }
-  if (!pick) throw new Error(`No level keeps wrong answers under ${goal}`);
+  if (arg('learned')) writeFileSync(arg('learned'), JSON.stringify({ set, learned }));
+  const goal = Number(arg('goal', 0.01)); const least = Number(arg('same', 0.95));
+  const list = (name, or) => (arg(name) ?? or).split(',').map(Number);
+  let pick = null;
+  for (const stands of list('stands', '0.8,0.9,0.95')) for (const sure of list('sure', '0.96,0.98')) {
+    const got = folds.map((f, i) => { const m = matcher(f, { ...set[i], stands, sure }); return { rows: replay(m, f.talks), apart: apart(m, f.asked) }; });
+    const rows = got.flatMap((x) => x.rows); const own = got.flatMap((x) => x.apart); const follow = rows.filter((x) => x.kind === 'follow'); const c = count(follow);
+    const wrong = (c.wrong ?? 0) / follow.length; const same = own.filter((x) => x.same).length / own.length;
+    console.log(`stands ${stands}, sure ${sure}: questions of their own as alone ${pct(own.filter((x) => x.same).length, own.length)}, answered differently ${own.filter((x) => !x.same && x.r.status !== 'declined').length}\n  ${line(rows)}`);
+    if (process.argv.includes('--show')) { for (const x of rows) if (x.mark === 'wrong') console.log(`WRONG [${x.kind}] (${x.before}) ${x.t.q} => ${x.r.kind} ${x.r.readAs ?? ''} ${x.r.parts[0].headline?.slice(0, 70)} | ${x.t.means} | ${x.r.stands?.toFixed(3)}`); for (const x of own) if (!x.same) console.log(`APART (${x.after}) ${x.q} => ${x.r.kind} ${x.r.parts[0].headline?.slice(0, 60) ?? (x.r.suggestions ?? []).join(' / ')} | ${x.alone.parts[0].headline.slice(0, 60)} | ${x.r.stands?.toFixed(3)}`); }
+    if (wrong <= goal && same >= least && (!pick || c.right > pick.right)) pick = { stands, sure, right: c.right };
+  }
+  if (!pick) throw new Error(`No level keeps wrong answers under ${goal} with ${least} of the questions of their own as alone`);
   console.log('Chosen:', pick);
-  if (arg('into')) writeHead(arg('into'), { talk: { judge: judge.map((x) => Number(x.toFixed(5))), sure: pick.sure, other: OTHER, carries: pick.carries } });
+  const round = (w) => w.map((x) => Number(x.toFixed(5)));
+  if (arg('into')) writeHead(arg('into'), { talk: { judge: round(learned.judge), own: round(learned.own), sure: pick.sure, stands: pick.stands, other: 0.6 } });
 }
 
 if (arg('score')) {
   const m = makeMatcher(openWeights(bytesOf(arg('score'))));
-  const c = { first: {}, follow: {}, none: {} }; const seen = [];
-  for (const l of readFileSync(arg('talk'), 'utf8').split('\n').filter(Boolean)) {
-    let memory = null; let before = '';
-    JSON.parse(l).turns.forEach((t, k) => {
-      const want = plain(t.means); useMatcher(m); const r = calculate(t.q, book, memory); if (r.memory !== undefined) memory = r.memory;
-      // No plain question the rules can read: nothing to compare with.
-      const unread = want.status === 'declined' && !want.parts[0].id && ['unclear', 'unknown-words', 'advice'].includes(want.parts[0].code);
-      const kind = t.i === 'none' && want.status !== 'answered' ? 'none' : k ? 'follow' : 'first';
-      if (kind !== 'none' && unread) return void (before = t.means);
-      let mark = markOf(r, kind === 'none' ? null : want); if (mark === 'open') mark = offers(r, want) ? 'offered' : 'neither';
-      c[kind][mark] = (c[kind][mark] ?? 0) + 1; c[kind].n = (c[kind].n ?? 0) + 1;
-      if (mark === 'wrong' || mark === 'neither') seen.push(`${mark} [${kind}] (${before}) ${t.q} => ${r.readAs ?? ''} ${(r.parts[0].headline ?? r.parts[0].reason).slice(0, 80)} | ${t.means} | ${(r.suggestions ?? []).join(' / ')}`);
-      before = t.means;
-    });
-  }
-  for (const [k, v] of Object.entries(c)) console.log(k, v.n, Object.entries(v).filter(([n]) => n !== 'n').map(([n, x]) => `${n} ${pct(x, v.n)}`).join(', '));
-  if (process.argv.includes('--show')) console.log(seen.join('\n'));
+  const rows = replay(m, linesOf(arg('talk')));
+  console.log(`  ${line(rows)}`);
+  if (process.argv.includes('--show')) for (const x of rows) if (x.mark === 'wrong' || x.mark === 'neither') console.log(`${x.mark} [${x.kind}] (${x.before}) ${x.t.q} => ${x.r.readAs ?? ''} ${(x.r.parts[0].headline ?? x.r.parts[0].reason).slice(0, 80)} | ${x.t.means} | ${(x.r.suggestions ?? []).join(' / ')}`);
 }

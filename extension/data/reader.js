@@ -110,7 +110,7 @@ export function fitSlots(intent, slots, { before = [], swapped = false, leans = 
   }
   const numbers = places.filter((p) => ACCEPTS[p.type]);
   // "And 20?" after "if NVDA drops 10%": percent.
-  if (numbers.some((p) => p.type === 'PCT') && before.some((s) => s.name === 'PCT') && !mine.some((s) => s.name === 'PCT')) { const i = mine.findIndex((s) => s.name === 'N'); if (i >= 0) mine = mine.map((s, k) => (k === i ? { ...s, name: 'PCT' } : s)); }
+  if (numbers.some((p) => p.type === 'PCT') && before.some((s) => s.name === 'PCT') && !mine.some((s) => s.name === 'PCT')) { const i = mine.findIndex((s) => s.name === 'N' && s.num?.unit !== 'x'); if (i >= 0) mine = mine.map((s, k) => (k === i ? { ...s, name: 'PCT' } : s)); }
   // "The two, Coke and Disney".
   const pair = places.some((p) => /^(?:SYM|GROUP|FUND|TIME)2$/.test(p.key) || (p.type === 'FUND' && places.some((q) => q.type === 'SYM')));
   if (mine.length > numbers.length) mine = mine.filter((s) => !extra(s) && !(pair && s.name === 'N' && s.value === 2));
@@ -167,7 +167,7 @@ function inThousands(intent, fit) {
 }
 
 /** Makes a matcher from an opened weights file. */
-export function makeMatcher(weights) {
+export function makeMatcher(weights, { keep = 50 } = {}) {
   const { meta, vocab } = weights;
   // Common words the network has whole: what a misspelled name can't be.
   const isWord = (w) => vocab.has(w);
@@ -182,7 +182,7 @@ export function makeMatcher(weights) {
   function rank(text, about = '') {
     const key = `${text}\n${about}`;
     if (ranks.has(key)) return ranks.get(key);
-    if (ranks.size > 50) ranks.clear();
+    if (ranks.size > keep) ranks.clear();
     const { ids, second, cut } = wordPieces(text, vocab, about);
     const p = share(scoresFor(ids, second, weights));
     const other = share(secondOpinion(gramsOf(text, meta.bag.size, about), weights));

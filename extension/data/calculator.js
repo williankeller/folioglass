@@ -645,6 +645,7 @@ function looked(question, book, memory, buttons) {
   const r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : (memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory);
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
+  if (!talkDoubtsOf()?.tell) { delete out.signs; delete out.stands; }
   if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
@@ -815,6 +816,23 @@ function monthOnly(text, now) {
 
 const has = (xs) => !!xs?.length;
 const ALSO = 'I took this as a question of its own.';
+/** Words no question of its own starts with, when it is short: "and last week", "in dividends", "or Nvidia, how many", "minus 7000". */
+const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:and|or|in|by|with|without|minus|plus|now|just|only|since|of|half of|more than|less than|same|i mean|what about|how about|everything except|instead)\b/i;
+/** 1 for the best, the highest, the most; -1 for the worst, the lowest, the least; 0 for neither, or both. */
+const sideOf = (text) => { const up = /\b(?:best|highest|top|biggest|winners?|gained the most)\b/i.test(text ?? ''); const down = /\b(?:worst|lowest|smallest|losers?|lost me the most|least)\b/i.test(text ?? ''); return up === down ? 0 : up ? 1 : -1; };
+/** What tells a question of its own from one that goes on from the last. */
+function ownSigns({ text, m, best, agrees, other, alone, own, says, after, unsure, echo }) {
+  const odds = (p) => Math.log(Math.max(p, 0.005) / Math.max(1 - p, 0.005));
+  const has = (kind) => (m?.read?.slots?.some((s) => s.kind === kind) ? 1 : 0);
+  const said = m?.said ?? 9; const is = (x) => (x ? 1 : 0);
+  const like = !!alone && says(alone.question);
+  return [1, is(agrees), agrees ? odds(best.sure) : 0, best && !agrees ? odds(best.sure) : 0, other ? odds(other.sure) : -5, is(like), like ? odds(alone.sure) : 0, is(own.readAs), Math.min(said, 12) / 10, is(said <= 1), is(said <= 3),
+    is(m?.goesBack), is(m?.leans && !m.goesBack), is(best?.periodOpen), is(after > 0), is(after < 0), is(unsure), has('SYM'), has('TIME'), has('GROUP'), is(echo), is(!best),
+    is(/\b(?:i|im|ive|i'm|i've|my|mine|me)\b/i.test(text)), is(/\b(?:what|whats|how|hows|which|when|where|who|did|do|does|is|am|was|were|are|have|has|show|list|if)\b/i.test(text)),
+    is(/^\W*(?:and|or|but|so|then|now|just|only|in|on|by|for|from|without|minus|with|the|of|not|ok|wow)\b/i.test(text)), is(said === 0), is(best && alone && best.id === alone.id), agrees && said <= 4 ? odds(best.sure) : 0, odds(m?.none ?? 0.5)];
+}
+const sureOf = (weights, x) => 1 / (1 + Math.exp(-(weights ?? []).reduce((sum, w, i) => sum + w * x[i], 0)));
+
 /**
  * A question in a conversation: does it go on from the last one, or stand by
  * itself? own: what it gets when asked alone. after: what it gets as a follow-up.
@@ -841,43 +859,39 @@ function inTalk(own, after, last, text, memory, book) {
   // "From Tesla only" after money from sales.
   const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
   const unsure = !!(memory.lost || memory.missed || memory.gap);
-  const sure = !edits && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
-  const whole = own.status === 'answered' && !edits && !(m?.leans && (unsure || !best || best.sure < (limits.leans ?? limits.sure)));
-  // "And this month" after "how much did I make last month": the same figures, said as they were asked for.
-  if (m?.leans && sure && !unsure && after.status === 'answered' && agrees(after) && !drops) return after;
-  // What it gets alone is also what the matcher takes it for here, with nothing from before in it.
-  if (whole && best && !echo && !best.carried.length && (agrees(own) ? !m.leans || best.sure >= limits.sure : !m.leans && says?.status === 'answered' && sameAnswer(own, says))) return { ...own, kind: 'own' };
-  if (sure) {
-    if (whole && agrees(own)) return { ...own, kind: 'own' };
-    if (after.status === 'answered' && agrees(after) && !unsure) return after;
-    const known = matched(m, own, book, [best.question]);
-    if (known) { const r = last(known, memory); return r.guard ? r : { ...r, kind: 'matched' }; }
+  // "Last month" after "my worst holding this month" is about the worst one, whatever the matcher picks.
+  const flips = !!best && !sideOf(text) && !!sideOf(memory.text) && !!sideOf(best.question) && sideOf(memory.text) !== sideOf(best.question);
+  const sure = !edits && !flips && !(unsure && best?.carried.length) && best && !best.no && best.sure >= (echo ? Math.max(limits.sure, 0.98) : limits.sure);
+  const whole = own.status === 'answered' && !edits;
+  const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));
+  // Does it stand by itself? Weighed from all of this, by weights learned from conversations (scripts/ask-reader/talk.mjs).
+  // A bare name, a word that points back, a start in the middle: never by itself, whatever the matcher makes of it.
+  // "Which one", "the ones in profit" and "in there" don't point back; "those" and "it" do, unless the question names it first.
+  const leaning = !!m && (m.said === 0 || (m.said <= 5 && MIDWAY.test(text)) || (m.said <= 6 && m.goesBack && /\b(?:it|its|that|those|them|these|they|em)\b|\b(?:too|also|as well|then|though)\W*$/i.test(text)));
+  const signs = whole && !leaning && ownSigns({ text, m, best, agrees: agrees(own), other, alone: matchQuestion(text, quiet)?.list?.[0], own, says: (q) => { const x = ask(q); return x.status !== 'declined' && main(x) === main(own); }, after: after.status !== 'answered' ? 0 : sameAnswer(own, after) ? 1 : -1, unsure, echo });
+  const stands = signs ? sureOf(limits.own, signs) : 0;
+  const tell = (r) => (limits.tell ? { ...r, signs, stands } : r);
+  if (whole && stands >= limits.stands) {
+    const x = other && other.sure >= limits.other ? ask(other.question) : null;
+    return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
   }
-  // Both ways it comes to the same, and nothing speaks against it.
-  const against = !!best && best.sure >= limits.other;
-  if (whole && after.status === 'answered' && sameAnswer(own, after) && !m?.leans && (!against || agrees(own))) return { ...own, kind: 'own' };
-  // Not sure that anything is carried over, and a question that needs nothing.
-  const carries = best && best.carried.length > 0 && best.sure >= limits.carries;
+  const same = whole && agrees(own) && !(leaning && best.sure >= limits.sure); // what was just found not to stand by itself
+  if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !(same && sameAnswer(own, after))) return tell(after);
+  if (sure && !same) {
+    const known = matched(m, own, book, [best.question]);
+    if (known) { const r = last(known, memory); return tell(r.guard ? r : { ...r, kind: 'matched' }); }
+  }
   const buttons = (first) => {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
     first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put);
     return list;
   };
-  // "Show all my buys" after "today": whole as it stands, with today's a tap away. "Which lost the most" isn't.
-  const open = best?.periodOpen && !m.goesBack && /\b(?:i|my)\b/i.test(text) ? m.list.find((x) => x.periodOpen && !x.carried.length && x.sure >= limits.other && sameAnswer(own, ask(x.question))) : null;
-  if (whole && (open || (!carries && !m?.leans && !best?.periodOpen && (!against || agrees(own))))) {
-    const other = (m?.list ?? []).find((x) => x.carried.length && x.sure >= limits.other) ?? null;
-    const x = other ? ask(other.question) : null;
-    return x && x.status !== 'declined' && !sameAnswer(own, x) ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' };
-  }
-  // The rules' own way of following on, if the matcher sees the same in it.
-  if (after.status === 'answered' && agrees(after) && !edits && !drops && !unsure) return after;
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
-  if (own.status === 'declined' && own.suggestions?.length && !m?.leans && !best?.carried.length) return own;
-  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
-  if (!list.length) return after.status === 'declined' ? after : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
-  return { status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true };
+  if (own.status === 'declined' && (own.suggestions?.length || !['unclear', 'unknown-words'].includes(own.parts[0].code)) && !leaning && !best?.carried.length) return tell(own);
+  const list = buttons([after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? spelled(plainer(text, own, quiet, ask)) : null].filter(Boolean));
+  if (!list.length) return after.status === 'declined' ? tell(after) : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
+  return tell({ status: 'declined', kind: 'talk', parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
 }
 
 /** The book without counting what is looked at: remembering a question isn't answering it. */
