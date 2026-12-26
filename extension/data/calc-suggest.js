@@ -11,7 +11,7 @@ const TURNS = /^(?:since|unless|without|hardly|barely|neither|nor|nobody|nothing
 /** Words that say nothing about what is asked, wherever they stand: a question is the same without them. */
 const IDLE = new Set(`nonsense crap bloody freaking frickin damn darn stupid silly dumb crazy insane weird beloved precious dear honey sir maam madam folks guys pal mate buddy cheers regards hopefully apparently supposedly obviously simply quite
   honestly basically literally kinda sorta somewhat anyhow anyway anyways btw maybe perhaps probably whatsoever regarding concerning kindly thanks thx ty ur
-  something somehow somewhere again alright okay tho tbh ngl haha pls plz plse pleas curiosity darling lovely gosh gee oops oh ah er erm fella dude bruh yall y'all exactly precisely approx ish`.split(/\s+/));
+  something somehow somewhere again alright okay fine interesting interested curious great awesome cool sweet neat wow whoa yay hooray ugh hmm hm lovely wonderful fantastic sadly luckily fortunately unfortunately gladly quick quickly real rly really rn-ish tho tbh ngl haha pls plz plse pleas curiosity darling lovely gosh gee oops oh ah er erm fella dude bruh yall y'all exactly precisely approx ish`.split(/\s+/));
 /** Whether the unknown words of a question can be left out of it for certain. */
 export const idle = (words) => words.length > 0 && words.length <= 4 && words.every((w) => IDLE.has(w.toLowerCase()));
 /** The question without some of its words, or null when that leaves no sentence, or would change what is asked. */

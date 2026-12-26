@@ -79,6 +79,8 @@ export function valueOn(q, book) {
   const sym = q.syms[0]?.symbol;
   if (sym && !book.held(sym) && !book.records.some((r) => r.positions.some((p) => p.symbol === sym))) return notHeld(sym);
   if (sym) oneOf(book, sym);
+  // How many shares there were is in the History page, also without a snapshot.
+  if (!book.records.length && sym && q.has('HOWMANY', 'SHARES') && !q.has('PRICE', 'WORTH')) { const then = sharesThen(book, sym, t); if (then) return then; }
   if (!book.records.length) throw new Decline('not-in-data', 'I don’t have any saved snapshots yet. I save one each time you open Folioglass.');
   const inside = book.records.filter((r) => r.readAt >= t.from && r.readAt <= t.to);
   const missing = 'I couldn’t read that in the snapshot from then.';

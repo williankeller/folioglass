@@ -69,6 +69,34 @@ function calendarFor(book, to) {
   }
   return all.filter((e) => !drop.has(e));
 }
+/**
+ * Pay dates that Robinhood's holding pages give and the dividend calendar
+ * doesn't use: it repeats past payments (dividends.js), and Ask goes by it. Where
+ * the two differ by more than a few days, for a time that is asked about, the
+ * page's date is said too. Returns { text, notes, values }, empty when they agree.
+ */
+export function pageDates(book, from, to, sym = null) {
+  const none = { text: '', notes: [], values: [] };
+  if (!book.details) return none;
+  const start = calendar(book.now, 'day')[0];
+  const all = calendarFor(book, shift(book.now, 366, 'day'));
+  const rows = [];
+  for (const s of sym ? [sym] : book.symbols) {
+    const pay = book.holdings[s]?.payDate; if (!pay || pay < start || !book.held(s)) continue;
+    const mine = all.filter((e) => e.symbol === s);
+    if (mine.some((e) => daysApart(Math.min(e.date, pay), Math.max(e.date, pay)) <= 10)) continue;
+    // Asked about: the page's date is in that time, or an estimate is that the page puts later.
+    const early = mine.find((e) => e.status !== 'confirmed' && e.date >= from && e.date <= to && e.date < pay);
+    if (pay >= from && pay <= to || early) rows.push({ s, pay, early });
+  }
+  if (!rows.length) return none;
+  const [one] = rows; const many = rows.length > 1;
+  return {
+    text: ` ${many ? 'Robinhood’s pages of some holdings give other pay dates' : `Robinhood’s page of ${one.s} gives another pay date`}: ${joinAnd(rows.sort((a, b) => a.pay - b.pay).map((r) => `${many ? `${r.s} ` : ''}${day(r.pay)}${r.early ? ` (not ${day(r.early.date)})` : ''}`))}.`,
+    notes: ['The dates on the pages show when, not how much, so the amounts here don’t count them. The dividend calendar in Folioglass goes by past payments and shows an estimate.'],
+    values: rows.map((r) => date(`${r.s} pay date`, r.pay)),
+  };
+}
 /** Holdings whose next dividends can't be worked out: { unread, short }. short: they pay, but too few payments were read to know when. */
 function blind(book, sym = null) {
   const syms = sym ? [sym] : book.symbols;
@@ -109,7 +137,9 @@ export function expected(q, book) {
   const split = !total ? '' : !conf ? ', an estimate' : r2(conf) === total ? ', confirmed by Robinhood' : `: ${money(conf)} confirmed and ${money(total - conf)} estimated`;
   const values = [...(count ? [num('Payments', entries.length)] : []), usd('Expected', total), usd('Confirmed', conf), usd('Estimated', total - conf)];
   const steps = [...list(entries, entryLine), `Added up: ${money(total)}`];
-  const base = { notes: [...(total > conf ? [ESTIMATE] : []), ...gaps, ...(t ? [] : ['You didn’t say a period, so this is the next 90 days, as on Snapshot.'])], source: `Each holding’s dividend history, read ${day(book.details.readAt)}` };
+  const page = pageDates(book, Math.max(from, calendar(book.now, 'day')[0]), to, sym);
+  values.push(...page.values);
+  const base = { notes: [...page.notes, ...(total > conf ? [ESTIMATE] : []), ...gaps, ...(t ? [] : ['You didn’t say a period, so this is the next 90 days, as on Snapshot.'])], source: `Each holding’s dividend history, read ${day(book.details.readAt)}` };
   // "This year" holds both what came and what is to come.
   if (t && !t.future && !t.today) {
     const when = periodText(t);
@@ -119,12 +149,12 @@ export function expected(q, book) {
     if (got == null) return { headline: `About ${money(total)} more in dividends${sym ? ` from ${sym}` : ''} is expected ${when}, by ${day(to)}${split}. I can’t say what you already received ${when}.`, values, steps, ...base };
     values.push(usd('Already received', got), ...(conf && r2(conf) !== total ? [usd('Received and confirmed', got + conf)] : []), usd(`In all ${when}`, got + total));
     steps.push(`Already received: ${money(got)}`, `${money(got)} + ${money(total)} = ${money(got + total)}`);
-    return { headline: !total ? `I don’t see any more dividends${sym ? ` from ${sym}` : ''} coming ${when}. You ${got ? `already received ${money(got)}` : 'haven’t received any yet'}.` : left ? `${count}${count ? 'about' : 'About'} ${money(total)} in dividends${sym ? ` from ${sym}` : ''} is still to come ${when}${split}. You’ve already received ${money(got)}.`
-      : `${sym ? `${sym} should pay you` : 'You should get'} about ${money(got + total)} in dividends ${when}: ${money(got)} already received${conf && r2(conf) !== total ? `, ${money(conf)} confirmed (${money(got + conf)} so far) and about ${money(total - conf)} estimated` : ` and about ${money(total)} still to come`} by ${day(to)}.`, values, steps, ...base };
+    return { headline: !total ? `I don’t see any more dividends${sym ? ` from ${sym}` : ''} coming ${when}. You ${got ? `already received ${money(got)}` : 'haven’t received any yet'}.${page.text}` : left ? `${count}${count ? 'about' : 'About'} ${money(total)} in dividends${sym ? ` from ${sym}` : ''} is still to come ${when}${split}.${page.text} You’ve already received ${money(got)}.`
+      : `${sym ? `${sym} should pay you` : 'You should get'} about ${money(got + total)} in dividends ${when}: ${money(got)} already received${conf && r2(conf) !== total ? `, ${money(conf)} confirmed (${money(got + conf)} so far) and about ${money(total - conf)} estimated` : ` and about ${money(total)} still to come`} by ${day(to)}.${page.text}`, values, steps, ...base };
   }
   const when = t ? periodText(t) : 'in the next 90 days';
-  if (!entries.length) return { headline: `I don’t see any dividends${sym ? ` from ${sym}` : ''} coming ${when}.`, values, steps: [], ...base };
-  return { headline: `${count}${sym ? `${sym} should pay you` : count ? 'you can expect' : 'You can expect'} about ${money(total)} in dividends ${when}${split}.`, values, steps, ...base };
+  if (!entries.length) return { headline: `I don’t see any dividends${sym ? ` from ${sym}` : ''} coming ${when}.${page.text}`, values, steps: [], ...base };
+  return { headline: `${count}${sym ? `${sym} should pay you` : count ? 'you can expect' : 'You can expect'} about ${money(total)} in dividends ${when}${split}.${page.text}`, values, steps, ...base };
 }
 
 export function nextDividend(q, book) {
@@ -136,12 +166,14 @@ export function nextDividend(q, book) {
   const gaps = sym && all[0]?.status === 'confirmed' ? [] : needSchedule(book, sym);
   if (!all.length) return { headline: sym ? `I don’t see any dividend coming from ${sym}: it hasn’t paid you one regularly.` : 'I don’t see any dividends coming.', values: [usd('Expected', 0)], steps: ['Based on each holding’s past payments and Robinhood’s pending list.'] };
   const n = Math.min(q.nums[0]?.v ?? 1, all.length);
-  if (n > 1) return { headline: `Your next ${n} dividends${sym ? ` from ${sym}` : ''}: ${all.slice(0, n).map((e) => `${nameOf(e)} ${money(e.amount)} on ${e.status === 'confirmed' ? '' : 'about '}${day(e.date)}`).join('; ')}.`, values: all.slice(0, n).map((e) => usd(nameOf(e), e.amount)), steps: all.slice(0, n).map(entryLine), notes: [ESTIMATE, ...gaps] };
+  if (n > 1) { const page = pageDates(book, calendar(book.now, 'day')[0], all[n - 1].date, sym); return { headline: `Your next ${n} dividends${sym ? ` from ${sym}` : ''}: ${all.slice(0, n).map((e) => `${nameOf(e)} ${money(e.amount)} on ${e.status === 'confirmed' ? '' : 'about '}${day(e.date)}`).join('; ')}.${page.text}`, values: [...all.slice(0, n).map((e) => usd(nameOf(e), e.amount)), ...page.values], steps: all.slice(0, n).map(entryLine), notes: [ESTIMATE, ...page.notes, ...gaps] }; }
   const [e] = all;
+  // Of one holding, its own page's date; of all, those that come before or instead of this one.
+  const page = pageDates(book, calendar(book.now, 'day')[0], sym ? Infinity : Math.max(e.date, book.now + 14 * DAY), sym);
   const sure = !sym && e.status !== 'confirmed' ? all.find((x) => x.status === 'confirmed' && x.date - e.date < 14 * 86400e3) : null;
   return {
-    headline: `${sym ? `${sym}’s next dividend` : 'Your next dividend'} is ${sym ? '' : `from ${nameOf(e)}: `}${money(e.amount)}, ${e.status === 'confirmed' ? `due ${day(e.date)} (confirmed by Robinhood)` : `expected around ${day(e.date)} (an estimate)`}.${sure ? ` The next one Robinhood has confirmed is ${nameOf(sure)}’s ${money(sure.amount)}, due ${day(sure.date)}.` : ''}`,
-    values: [usd('Next dividend', e.amount), date('Next dividend', e.date)], steps: [entryLine(e)], notes: [...(e.status === 'confirmed' ? [] : [ESTIMATE]), ...gaps],
+    headline: `${sym ? `${sym}’s next dividend` : 'Your next dividend'} is ${sym ? '' : `from ${nameOf(e)}: `}${money(e.amount)}, ${e.status === 'confirmed' ? `due ${day(e.date)} (confirmed by Robinhood)` : `expected around ${day(e.date)} (an estimate)`}.${sure ? ` The next one Robinhood has confirmed is ${nameOf(sure)}’s ${money(sure.amount)}, due ${day(sure.date)}.` : ''}${page.text}`,
+    values: [usd('Next dividend', e.amount), date('Next dividend', e.date), ...page.values], steps: [entryLine(e)], notes: [...page.notes, ...(e.status === 'confirmed' ? [] : [ESTIMATE]), ...gaps],
   };
 }
 
@@ -178,7 +210,7 @@ export function dividendStatus(q, book) {
   // "Is it still pending" is a yes; "have I received it" is about the same payment, so not yet.
   if (waiting.length) return { ...base, headline: `${q.has('PENDING') ? 'Yes, pending' : 'Not yet for the next one'}: ${due}. ${came}${total}` };
   let next = '';
-  try { const e = calendarFor(book, shift(book.now, 366, 'day')).find((x) => !sym || x.symbol === sym); if (e) next = ` The next is expected around ${day(e.date)}, an estimate.`; } catch (e) { if (!(e instanceof Decline)) throw e; }
+  try { const e = calendarFor(book, shift(book.now, 366, 'day')).find((x) => !sym || x.symbol === sym); if (e) next = ` The next is expected around ${day(e.date)}, an estimate.${sym ? pageDates(book, calendar(book.now, 'day')[0], Infinity, sym).text : ''}`; } catch (e) { if (!(e instanceof Decline)) throw e; }
   return { ...base, headline: `${q.has('PENDING') ? `Nothing${sym ? ` from ${sym}` : ''} is pending. ` : ''}${came}${next}${total}` };
 }
 
