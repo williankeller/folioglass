@@ -60,15 +60,28 @@ node --test test/unit/reader.test.mjs
 
 ## The build that ships now
 
-Trained on writers 2 to 10 and the conversations of writers 2 to 4, 421 plain questions. "Right" is the same main figure as the plain question gives, "offered" is the right question as a button.
+507 plain questions, trained on every set but writer1. "Right" is the same main figure as the plain question gives, "button" adds those where the right question was one of the buttons.
 
-| | Writers left out in turn | writer1 |
+| | Sets left out in turn (the levels were chosen here) | natural/writer1, scored once |
 |---|---|---|
-| First questions in conversations: right / wrong | 82.6% / 2.0% of 1,685 | 73.0% / 1.6% of 371 |
-| Follow-ups: right / offered / wrong | 27.0% / 46.9% / 0.95% of 4,091 | 23.7% / 50.2% / 1.5% of 1,003 |
-| A question of its own after an unrelated one gets what it gets alone | 95.2% of 1,241 | not measured |
-| First questions on their own: right / wrong | | 65.9% / 1.7% of 3,021 |
+| New questions: right / with button / wrong | 76.9% / 92.5% / 0.4% of 2,674 | 67.9% / 90.3% / 3.9% of 361 |
+| Follow-ups: right / with button / wrong | 26.9% / 76.9% / 0.9% of 1,740 | 27.3% / 76.7% / 2.2% of 227 |
+| No answer, but got one | 0.9% of 1,173 | 1.7% of 172 |
 
-The levels were chosen on the first column, so that one flatters. writer1 was scored on two builds: the first gave 39.3% right and 3.4% wrong on follow-ups, because its levels came from clean plain questions as the ones before. Real conversations carry on from misread turns too, which `talk.mjs` now replays. Expect a new writer to look like the second column.
+The two columns count wrong differently. On the left, answers in `data/fair.json` were read and accepted as another fair reading: without that list it is 2.6% of new questions and 1.4% of follow-ups. Nobody did that for writer1. The levels and several rules were also chosen on the left column, so expect a new writer to look like the right one.
 
-Tried without gain: a 12-layer teacher, doubting the rules when the matcher sees no question at all, a second network that picks among the first few questions (3 and 6 layers), and a level of its own for each kind of question.
+The levels came from weights trained before the last 29 plain questions were added. One set pair was trained again with them: new questions 79.1% right and 0.9% wrong, follow-ups 20.6% and 1.2%, against 0.8% and 0.9% wrong before on the same sets.
+
+How right and wrong trade off for follow-ups, by `--sure`, with `--first 0.7 --stands 0.75 --wary 0.5`:
+
+| `--sure` | Follow-ups right | wrong | New questions right | wrong |
+|---|---|---|---|---|
+| 0.70 | 37.4% | 2.0% | 79.6% | 0.7% |
+| 0.78 | 32.4% | 1.6% | 78.6% | 0.6% |
+| 0.85 | 28.6% | 1.0% | 77.6% | 0.5% |
+| 0.88 (ships) | 26.9% | 0.9% | 76.9% | 0.4% |
+| 0.92 | 24.1% | 0.9% | 76.4% | 0.5% |
+
+After a turn that got an answer 45% of the follow-ups are right, after one that only got buttons 6%: what "it" is, is then not known, and a guess was right too seldom.
+
+Tried without gain: a 12-layer teacher, doubting the rules when the matcher sees no question at all, a second network that picks among the first few questions (3 and 6 layers), a level of its own for each kind of question, leaving out the older wordings, and taking the first button or the user's own words as what an unanswered turn meant.
