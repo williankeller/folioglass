@@ -40,7 +40,8 @@ screenshots, all with made-up numbers.
 - **Weekly digest.** The first time you open the panel each week: the week's change, biggest
   movers, dividends received and allocation drift.
 - **Ask.** Money questions in plain English ("how much have I made on KO?", "what if NVDA fell
-  20%?"), worked out by code from your own numbers, with the steps. No AI or download needed. When
+  20%?"), worked out by code from your own numbers, with the steps. No model to download: a small
+  matcher inside the extension only works out what you're asking, never a number. When
   it can't work something out, it says why instead of guessing. A local AI model (optional) can
   take the questions that need explaining, like why something moved. Ask also suggests questions
   from your own numbers (your biggest mover, upcoming earnings, a holding far below what you

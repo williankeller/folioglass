@@ -168,9 +168,12 @@ Each flag has these actions (`data/flagactions.js`):
 
 **The calculator answers first** (`data/calculator.js`), with AI off or on. It reads the question,
 works out the answer from your own numbers and shows how it read the question, the steps, the
-source and when the numbers were read. It only answers when it can account for every word;
-otherwise it says what it couldn't do and keeps your question in the box. A question it answered
-is never sent to the model.
+source and when the numbers were read. Exact rules go first and must account for every word. For
+wording they don't know, a small matcher (`data/reader.js`, 9 MB, shipped with the extension) picks
+which plain question was meant and shows it as "I read this as"; the same code then works it out.
+The matcher never produces a number. When it isn't sure, Ask offers "Did you mean" buttons, or says
+what it couldn't do. It can still misread a question, so check how it read yours. A question it
+answered is never sent to the model.
 
 It covers your balance, holdings and mix, gains and cost, today's moves, changes over a period,
 dividends and other income, trades and deposits, targets, earnings dates, what your funds hold,

@@ -37,6 +37,8 @@ extension/
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
     calculator.js        Ask's calculator: picks the calculation that accounts for every word
     calc-*.js            its parts: reading the question, and the calculations by topic
+    reader*.js           picks the plain question meant by wording the rules don't know (never a number)
+    reader.bin           its weights, trained with scripts/ask-reader; licence in reader-LICENSE.txt
     asking.js            Ask: reads what the calculator needs, then answers again
     suggest.js           Ask: suggested questions, question memory, follow-ups
     history.js           snapshot records and comparisons
