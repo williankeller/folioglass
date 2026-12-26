@@ -1,28 +1,36 @@
 {
   "tests": [
     {
-      "name": "Blind test in sessions: 292 new questions",
+      "name": "Newest blind test: 197 new questions",
+      "right": 123,
+      "wrong": 7,
+      "declined": 67,
+      "of": 197,
+      "note": "A new helper wrote 110 sessions as 110 different people without seeing the calculator, and it was run once on this version. “Wrong” counts 3 clearly wrong answers and 4 doubtful ones. “Declined” includes 2 partial answers. In 39 more, one of the “Did you mean” buttons was the right question; when those are pressed, 163 come out right (83%)."
+    },
+    {
+      "name": "Newest blind test: 302 follow-ups",
+      "right": 69,
+      "wrong": 8,
+      "declined": 225,
+      "of": 302,
+      "note": "“Wrong” counts 5 clearly wrong answers and 3 doubtful ones. When the right button is pressed where there is one, 208 come out right (69%)."
+    },
+    {
+      "name": "Newest blind test: 52 questions it should decline, or small talk",
+      "right": 33,
+      "wrong": 0,
+      "declined": 19,
+      "of": 52,
+      "note": "None got a wrong answer. In the 19, the reason it gave didn’t fit what was said."
+    },
+    {
+      "name": "The blind test before, on the ninth version: 292 new questions",
       "right": 215,
       "wrong": 9,
       "declined": 68,
       "of": 292,
-      "note": "A helper wrote 110 sessions as 110 different people, each asking 3 to 7 things in a row, without seeing the calculator. It was run once. “Wrong” counts 3 clearly wrong answers and 6 doubtful ones. “Declined” includes 2 partial answers. In 41 more, one of the “Did you mean” buttons was the right question, which would make 88%."
-    },
-    {
-      "name": "Blind test in sessions: 138 follow-ups",
-      "right": 24,
-      "wrong": 2,
-      "declined": 112,
-      "of": 138,
-      "note": "The right question was one of the buttons in 59 more, which would make 60%."
-    },
-    {
-      "name": "Blind test in sessions: 120 questions it should decline",
-      "right": 120,
-      "wrong": 0,
-      "declined": 0,
-      "of": 120,
-      "note": "None got a wrong answer: 117 were declined and 3 got a harmless answer that was clearly labelled. But 28 of the declines gave a reason that didn’t fit the question."
+      "note": "Other people, other questions and another marker, so the two tests don’t compare exactly. But the newest one shows no sign that new questions got better."
     },
     {
       "name": "Today’s Ask with its small AI model, on our 60 questions",
@@ -34,11 +42,13 @@
     }
   ],
   "known": [
-    "Most follow-ups get buttons instead of an answer, even simple ones like “what about PLTR”.",
-    "It’s sometimes too careful, and shows buttons for a question that was already complete.",
-    "Many of the new sums only answer some wordings so far: “fourth biggest holding by value” and “did my dividends get reinvested” are still declined.",
-    "Wrong answers are usually a neighbouring sum, such as one part of a gain instead of all of it. Follow-ups sometimes drop the holding or period you were talking about.",
-    "Changing the subject works much better, but about 1 in 8 questions still gets a different reply than when asked alone.",
+    "Most follow-ups get buttons instead of an answer. “That”, “those” and “the one” often don’t reach what was just answered.",
+    "Of the 208 answers it gave in the newest blind test, 8 were wrong (3.8%). Usually it answered a neighbouring question, or left out a word like “yesterday” or “in that time”.",
+    "“When is my next dividend” can give an estimated date although the holding’s page shows the real one.",
+    "Some reasons for not answering are untrue. It says its snapshots don’t reach back far enough for dividends in Q3, though your History has them.",
+    "One harmless word it doesn’t know, like “wedding” or “fine”, can stop a clear question.",
+    "A few complete questions are taken for follow-ups, and some ordinary questions are refused as advice, such as “flex my best stock”.",
+    "Small talk often gets a reason that doesn’t fit, with money buttons under it.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -57,6 +67,7 @@
     }
   ],
   "log": [
+    "Twelfth version. The word matcher learned from 600 sessions of naturally written questions, and shows buttons when it isn’t sure. Simple follow-ups like “what about PLTR” are now answered. Then a fresh blind test put 62% of new questions right, or 83% with the right button pressed. That is well short of 87%, and 8 of all 551 were wrong (1.5%), over the 1% limit. The next round only fixes mistakes.",
     "Eleventh version. “P&l by ticker” now lists every holding, not only the ones that are up. “Since yesterday” explains why Snapshot can show another figure. There are 29 more kinds of question, such as “top 3 without ETFs” and week-by-week gains. Its helper asked 195 fresh questions before fixing anything: 10 answers were wrong, all of them now fixed. The scores below are still the ninth version’s.",
     "Tenth version. It works out 57 more kinds of question, such as holdings that fit conditions you give, gains with sold shares counted, and your return since the first saved day. The reasons for not answering fit better, and questions about someone else’s account are declined. A new check compares Ask with Snapshot over 24 hours, 7 days and 30 days, so the same period gives the same number. The scores below are still the ninth version’s: the word matcher is learning the new questions now, and a test on questions it hasn’t seen comes after that.",
     "Ninth version. A change of subject is now usually noticed, follow-ups are read together with the question before, and there are 28 more calculations. Typos and dates like “fortnight” are read better, and the reasons for not answering are clearer. In a new blind test, 5 of 550 answers were clearly wrong (0.9%). That is the first time it’s under 1%, but 74% of new questions right is still short of 87%.",
