@@ -1,6 +1,7 @@
 // Whole sessions through the whole calculator, for natural.mjs. A line of a set:
 //   {"turns": [{"q": "as typed", "kind": "new|follow|none", "means": "what was meant", "i": "<intent id, none or missing>",
-//               "or": [other fair ids], "key": [figures]}]}
+//               "or": [other fair ids], "key": [figures], "keys": [figures any of which is right], "graded": [[answer, grade]]}]}
+// `keyed`: no label, only the figures that are right for it.
 // `missing`: a fair question that no plain question stands for. `key`: the figures that are right for it, where known.
 import { readFileSync } from 'node:fs';
 import { calculate, sameAnswer } from '../../extension/data/calculator.js';
@@ -42,9 +43,9 @@ export function sessionsOf(file) {
       const x = relabel[`${set}:${n}:${k}`] ? { ...y, i: relabel[`${set}:${n}:${k}`], or: y.i === 'missing' || y.i === 'none' ? y.or : [...(y.or ?? []), y.i] } : y;
       // Writers differ on these: a fair question, with no plain one for it yet.
       const t = x.i === 'none' && ORDERS.test(x.q) ? { ...x, i: 'missing' } : x;
-      const ids = ['none', 'missing'].includes(t.i) ? [] : [t.i, ...(t.or ?? []).filter((i) => intents.has(i))];
+      const ids = ['none', 'missing', 'keyed'].includes(t.i) ? [] : [t.i, ...(t.or ?? []).filter((i) => intents.has(i))];
       const plains = [...new Set(ids.map((id) => (id === t.i && t.key && !relabel[`${set}:${n}:${k}`] ? t.means : plainOf(id, t, before))).filter(Boolean))];
-      const out = { ...t, plain: plains, ...(t.i !== 'none' && t.i !== 'missing' && !plains.length ? { unread: true } : {}) };
+      const out = { ...t, set, plain: plains, ...(!['none', 'missing', 'keyed'].includes(t.i) && !plains.length ? { unread: true } : {}) };
       if (plains.length) [before] = plains;
       return out;
     });
@@ -58,10 +59,14 @@ const reason = (r) => r.parts[0].reason?.replace(/^I read this as: “[^”]*”
 const near = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) <= Math.max(0.0101, Math.abs(a) * 0.0006);
 const figures = (r) => [...r.parts.flatMap((p) => p.values ?? []).map((v) => v.v).filter((v) => typeof v === 'number').slice(0, 3), ...(r.parts.map((p) => p.headline ?? '').join(' ').match(/\d[\d,]*\.?\d*/g) ?? []).map((x) => Number(x.replace(/,/g, '')))];
 /** Whether an answer is one that was asked for. */
-export const fits = (r, t) => r.status !== 'declined' && (t.plain.some((q) => { const x = plain(q); return x.status !== 'declined' && sameAnswer(r, x); }) || (!!t.key?.length && figures(r).some((v) => near(t.key[0], v))));
+export const fits = (r, t) => r.status !== 'declined' && (t.plain.some((q) => { const x = plain(q); return x.status !== 'declined' && sameAnswer(r, x); }) || (t.keys ?? t.key?.slice(0, 1) ?? []).some((k) => figures(r).some((v) => near(k, v))));
 const told = (r, t) => r.status === 'declined' && t.plain.some((q) => { const x = plain(q); return x.status === 'declined' && reason(x) === reason(r); });
 /** 'right', 'told' (the right reason why there is no number), 'wrong', 'offered' (the right one is a button), 'neither', 'none' (rightly not answered). */
 export function markOf(r, t, before = null) {
+  // Graded by someone else: that very answer keeps its grade.
+  const grade = r.status !== 'declined' ? t.graded?.find(([says]) => says === (r.parts[0].headline ?? r.parts[0].reason ?? '').slice(0, 60))?.[1] : null;
+  if (grade && /^(?:right|partly)/.test(grade)) return t.i === 'none' ? 'none' : 'right';
+  if (grade === 'wrong' || grade === 'doubtful') return 'wrong';
   if (r.status !== 'declined' && fair(r, t, before)) return t.i === 'none' ? 'none' : 'fair';
   if (t.i === 'none') return r.status === 'declined' ? 'none' : 'wrong';
   if (r.status !== 'declined') return fits(r, t) ? 'right' : 'wrong';
@@ -69,14 +74,18 @@ export function markOf(r, t, before = null) {
   return (r.suggestions ?? []).slice(0, 3).some((q) => { const x = plain(q); return fits(x, t) || told(x, t); }) ? 'offered' : 'neither';
 }
 /** Every turn of every session through a matcher, with what is remembered from the turns before. */
-export function replay(m, sessions) {
+export function replay(m, sessions, { press = false } = {}) {
   const out = [];
   for (const turns of sessions) {
     let memory = null; let before = null;
     turns.forEach((t, k) => {
       const had = memory;
       useMatcher(m); const r = calculate(t.q, book, memory); if (r.memory !== undefined) memory = r.memory;
-      if (!t.unread) out.push({ t, k, had, before, r, mark: markOf(r, t, before) });
+      const mark = markOf(r, t, before);
+      if (!t.unread) out.push({ t, k, had, before, r, mark });
+      // The right button is pressed where there is one, as people do.
+      const right = press && mark === 'offered' ? r.suggestions.slice(0, 3).find((q) => { const x = plain(q); return fits(x, t) || told(x, t); }) : null;
+      if (right) { useMatcher(m); const p = calculate(right, book, memory); if (p.memory !== undefined) memory = p.memory; }
       before = t;
     });
   }

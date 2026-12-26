@@ -82,3 +82,39 @@ export function changed(text, past, book) {
   if (!/[a-z]{2}/i.test(`${parts[0]} ${parts[1]}`.replace(/\b(?:in|on|the|for|and|what|about|how|or)\b/gi, ''))) return null;
   return `${back(parts[0])}${fill}${back(parts[1])}`.replace(/\s+/g, ' ').trim();
 }
+
+/** Words that stand for the one holding just spoken of. "That" by itself may be a sum or an answer, so it isn't one of them. */
+const HOLDING = /\b(?:(?:that|this|the) (?:one|stock|share|holding|position|company|coin|etf|fund)|(?:the|my)? ?(?:whole|entire|full) position|it)(?!['’]?(?:s|ll|d)\b)\b/i;
+const ITS = /\bits\b(?! (?:been|a|an|the|not|just|like|up|down)\b)/i;
+/** "It" that stands for nothing: "is it true", "how is it going", "does it matter". */
+const EMPTY = /\b(?:is|was|does|did|would|will|can|could|should|has) it (?:possible|true|normal|ok|okay|good|bad|better|worth it|matter|too|safe|time|work|mean|take|look|make sense|sound|count|include|been)\b|\b(?:how(?:'s| is) it going|that's it|thats it|it (?:seems|looks like|says|said|depends|means)|make it|made it|worth it|do it|did it all|keep it up|hit it|(?:put|add|move|invest|split|take|use|spend|throw|reinvest) it)\b/i;
+/** "That day", "then": the day the last answer named. */
+const DAY = /\b(?:on |at |by )?(?:that|the same|this) (?:day|date|time|point)\b|\bthen(?=\W*$)|\bback then\b/i;
+/** "What drove it?", "why?", after an answer about one day. */
+const CAUSE = /^\W*(?:(?:and|ok|okay|so|wow|oh)\W+)*(?:what (?:drove|caused|moved|made|did|was behind|led to|pushed) (?:it|that)(?: (?:up|down|happen|day|move|drop|jump|gain|loss))?|why(?: (?:is|was) (?:it|that))?|what happened(?: (?:then|there|that day|on that day))?|which (?:one|holding|stock|share)s? (?:drove|caused|moved|did|made|was behind) (?:it|that|most of (?:it|that)))\W*$/i;
+/** "I had it", "the last one": said of the question itself, or of more than one. */
+const MANY = /\b(?:them|those|these|they|both|each|all of (?:it|them)|the (?:two|other|others|rest)|another|else|instead)\b/i;
+
+/**
+ * The whole question when a word points at what the last answer named: its one
+ * holding ("how much of it do I have"), or its day ("what drove it?", after the
+ * best day). `memory` is what calc-frame.js keeps of that answer. Null when
+ * nothing is pointed at, or it could be more than one thing.
+ */
+export function pointed(text, memory, book) {
+  if (!memory?.text || memory.lost || memory.missed || memory.gap || memory.answered === false) return null;
+  const said = plain(text);
+  const now = slotsOf(said, book);
+  if (now.blocked || now.odd.length || now.slots.some((s) => s.kind === 'SYM' || s.kind === 'GROUP')) return null;
+  const has = now.slots.some((s) => s.kind === 'TIME');
+  if (memory.day && !has) {
+    if (CAUSE.test(said)) return { q: `What moved my account on ${memory.day}?`, by: 'day' };
+    if (DAY.test(said) && !MANY.test(said)) { const q = said.replace(DAY, `on ${memory.day}`); return { q, by: 'day' }; }
+  }
+  const one = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : !memory.syms?.length && memory.list?.length === 1 ? memory.list[0] : null);
+  if (!one || MANY.test(said) || EMPTY.test(said) || DAY.test(said)) return null;
+  const spots = said.match(new RegExp(HOLDING.source, 'gi')) ?? [];
+  const its = ITS.test(said);
+  if (spots.length + (its ? 1 : 0) !== 1) return null;
+  return { q: its ? said.replace(ITS, `${one}'s`) : said.replace(HOLDING, one), by: 'holding' };
+}

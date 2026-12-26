@@ -721,7 +721,7 @@ function looked(question, book, memory, buttons) {
   r = unrepeated(r, text, asked, book, (others) => (!memory || (others && !/\b(?:the lot|them|those|it|that|all of|these)\b/i.test(text)) ? alone() : null));
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
-  if (!talkDoubtsOf()?.tell) for (const k of ['guarded', 'guardedAs', 'signs', 'stands', 'ruled', 'best', 'leaning']) delete out[k];
+  if (!talkDoubtsOf()?.tell) for (const k of ['guarded', 'guardedAs', 'signs', 'stands', 'ruled', 'best', 'leaning', 'list']) delete out[k];
   if (guard) out.guard = guard; // for the tests and to count what it costs
   const kept = supposedly(r, memory, quietly(book)) ?? frameOf(r, text, quietly(book), memory);
   if (r.readAs) out.match = match; // how sure it was: for scripts/ask-reader
@@ -1023,7 +1023,7 @@ function inTalk(own, after, last, text, memory, book) {
   const leaning = !!m && (m.said === 0 || BARE_DAY.test(text) || (!!(memory.lost || memory.missed || memory.gap) && m.said <= 2) || /\bthis (?:money|one|amount)\b/i.test(text) || (m.said <= 5 && MIDWAY.test(text)) || (m.said <= 6 && m.goesBack && /\b(?:it|its|that|those|them|these|they|em)\b|\b(?:too|also|as well|then|though)\W*$/i.test(text)));
   const signs = whole && !leaning && ownSigns({ text, m, best, agrees: agrees(own), other, alone: matchQuestion(text, quiet)?.list?.[0], own, says: (q) => { const x = ask(q); return x.status !== 'declined' && main(x) === main(own); }, after: after.status !== 'answered' ? 0 : sameAnswer(own, after) ? 1 : -1, unsure, echo });
   const stands = signs ? sureOf(limits.own, signs) : 0;
-  const tell = (r) => (limits.tell ? { ...r, signs, stands, ruled: after, best, leaning } : r);
+  const tell = (r) => (limits.tell ? { ...r, signs, stands, ruled: after, best, leaning, list: (m?.list ?? []).slice(0, 4) } : r);
   const wary = (x) => (unsure ? x + (1 - x) * (limits.wary ?? 0) : x); // surer still after a question without an answer
   if (whole && !then && stands >= wary(limits.stands)) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;

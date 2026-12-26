@@ -18,7 +18,7 @@ const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); 
 const here = new URL('.', import.meta.url).pathname;
 const said = (r) => (r.parts[0].headline ?? r.parts[0].reason ?? '').slice(0, 110);
 /** What goes between threads: no answers, only what came of them. */
-const brief = (rows) => rows.map(({ t, k, had, before, r, mark }) => ({ t: { q: t.q, kind: t.kind, i: t.i, means: t.means, plain: t.plain }, k, before: before?.q ?? null, mark, how: r.guarded ? 'matched past the guard' : r.guardedAs ? 'guarded' : r.kind ?? null, readAs: r.readAs ?? null, said: said(r), offers: r.suggestions ?? [], stands: r.stands ?? null, sure: r.best?.sure ?? null, best: r.best?.question ?? null, no: r.best?.no ?? null, lost: !!(had?.lost || had?.missed || had?.gap), text: had?.text ?? null, supposed: !!had?.supposed, bestRight: !!r.best && (t.plain.includes(r.best.question) || fits(plain(r.best.question), t)) }));
+const brief = (rows) => rows.map(({ t, k, had, before, r, mark }) => ({ t: { q: t.q, kind: t.kind, i: t.i, means: t.means, plain: t.plain, key: t.key }, k, before: before?.q ?? null, mark, how: r.guarded ? 'matched past the guard' : r.guardedAs ? 'guarded' : r.kind ?? null, readAs: r.readAs ?? null, said: said(r), offers: r.suggestions ?? [], stands: r.stands ?? null, sure: r.best?.sure ?? null, best: r.best?.question ?? null, no: r.best?.no ?? null, lost: !!(had?.lost || had?.missed || had?.gap), text: had?.text ?? null, supposed: !!had?.supposed, from: t.set, status: r.status, ruled: r.ruled ? { status: r.ruled.status, kind: r.ruled.kind ?? null, restated: r.ruled.parts[0].restated ?? null, right: r.ruled.status !== 'declined' && fits(r.ruled, t) } : null, signs: r.signs ?? null, list: (r.list ?? []).map((x) => ({ q: x.question, sure: x.sure, no: x.no, carried: x.carried, right: fits(plain(x.question), t) })), firstRight: !!r.suggestions?.length && fits(plain(r.suggestions[0]), t), holding: had?.sym ?? null, bestRight: !!r.best && (t.plain.includes(r.best.question) || fits(plain(r.best.question), t)) }));
 
 /** Everything there is to learn from the sets of one fold. */
 function rowsToLearn(m, sessions) {
@@ -42,7 +42,7 @@ if (!isMainThread) {
   const sessions = workerData.sets.flatMap((s) => sessionsOf(join(here, 'data/natural', `${s}.jsonl`)));
   parentPort.on('message', ({ op, meta }) => {
     Object.assign(m.meta, meta);
-    parentPort.postMessage(op === 'learn' ? rowsToLearn(m, sessions) : brief(replay(m, sessions)));
+    parentPort.postMessage(op === 'learn' ? rowsToLearn(m, sessions) : brief(replay(m, sessions, { press: workerData.press })));
   });
 } else if (arg('score')) {
   const rows = replay(makeMatcher(openWeights(bytesOf(arg('score')))), sessionsOf(arg('set')));
@@ -50,7 +50,7 @@ if (!isMainThread) {
   for (const x of brief(rows)) if ((arg('show') ?? '').split(',').includes(x.mark)) print(x);
 } else {
   const folds = arg('folds').split(',').map((x) => { const [dir, sets] = x.split('='); return { dir, sets: sets.split('+') }; });
-  for (const f of folds) f.worker = new Worker(fileURLToPath(import.meta.url), { workerData: { dir: f.dir, sets: f.sets } });
+  for (const f of folds) f.worker = new Worker(fileURLToPath(import.meta.url), { workerData: { dir: f.dir, sets: f.sets, press: process.argv.includes('--press') } });
   const ask = (f, message) => new Promise((ok, no) => { f.worker.once('message', ok); f.worker.once('error', no); f.worker.postMessage(message); });
   const shipped = openWeights(bytesOf(join(here, '../../extension/data/reader.bin'))).meta;
   // Something to start from: what the shipped file learned before, or next to nothing for a new one.
@@ -74,7 +74,7 @@ if (!isMainThread) {
   let pick = null;
   for (const first of list('first', '0.9')) for (const stands of list('stands', '0.85')) for (const sure of list('sure', '0.93')) for (const wary of list('wary', '0')) for (const doubt of list('doubt', String(shipped.doubt?.other ?? 0.95))) {
     const l = { first, stands, sure, wary, doubt };
-    const rows = (await Promise.all(folds.map((f, i) => { f.whole = f.dir.endsWith('final'); const meta = metaOf(arg('learned') && f.whole ? learned : set[i], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flatMap((x, i) => x.map((y) => ({ ...y, set: folds[i].dir.endsWith('final') ? folds[i].sets.join('+') : 'left out in turn' })));
+    const rows = (await Promise.all(folds.map((f) => { f.whole = f.dir.endsWith('final'); const meta = metaOf(arg('learned') && f.whole ? learned : set[folds.filter((x) => !x.dir.endsWith('final')).indexOf(f)], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flatMap((x) => x.map((y) => ({ ...y, set: y.from })));
     const share = (kind, what, of = kind) => { const x = rows.filter((r) => groupOf(r) === of); return (count(x)[what] ?? 0) / x.length; };
     console.log(`first ${first}, stands ${stands}, sure ${sure}, wary ${wary}, doubt ${doubt}`);
     // Each group of sets by itself: the weights that ship on the sets they never saw, and the folds on theirs.
