@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate, makeBook, sameAnswer } from '../../extension/data/calculator.js';
 import { changed } from '../../extension/data/calc-altered.js';
-import { loadReader, useMatcher } from '../../extension/data/reader.js';
+import { against, loadReader, useMatcher } from '../../extension/data/reader.js';
 import { readFileSync } from 'node:fs';
 import { makeAccount } from '../fixtures/ask-account.mjs';
 
@@ -61,5 +61,56 @@ test('a button never repeats the question', async () => {
 test('"it" with nothing before is nobody’s guess, the matcher’s neither', async () => {
   await loadReader(async () => bytes());
   assert.equal(calculate('how much is it up today', book).status, 'declined');
+  useMatcher();
+});
+
+const talk = (...turns) => { let memory = null; let r; for (const q of turns) { r = calculate(q, book, memory); memory = r.memory; } return r; };
+
+test('one holding swapped for another in a comparison, a period told from the last, and an amount taken from the cash', async () => {
+  await loadReader(async () => bytes());
+  assert.ok(sameAnswer(talk('Which did better for me, NVDA or MSFT?', 'Swap MSFT for AAPL'), calculate('Which did better for me, NVDA or AAPL?', book)));
+  assert.ok(sameAnswer(talk('What dividends did I get this month?', 'And the month before that?'), calculate('How much did I get in dividends last month?', book)));
+  assert.match(talk('how many days of dividends is $300', 'what if i just use the cash whats left').parts[0].headline, /\$1,018\.55 in cash/);
+  // After one holding by itself a swap may be a trade.
+  assert.match(talk('How much is KO worth?', 'switch my VOO to NVDA').parts[0].headline, /^Selling/);
+  useMatcher();
+});
+
+test('what may mean two things after the last question is offered, not picked', async () => {
+  await loadReader(async () => bytes());
+  const fifteen = talk('If I withdraw $10,000 what is my account worth?', 'Fifteen');
+  assert.equal(fifteen.status, 'declined');
+  assert.ok(fifteen.suggestions.some((q) => /15,000/.test(q)), fifteen.suggestions.join(' / '));
+  assert.equal(talk('nvda today', 'ugh. everything but nvda?').status, 'declined');
+  // A question of its own is still answered on its own.
+  assert.match(talk('how much did i make this month', 'how much cash do I have').parts[0].headline, /\$1,318\.55 in cash/);
+  useMatcher();
+});
+
+test('a plain question that says the contrary is not what was meant', () => {
+  for (const [text, plain] of [
+    ["if I close this house I'm putting in 5k. where does that leave the account", 'If I withdraw $5,000 what is my account worth?'],
+    ['how much did 1 pltr share cost me', 'How much are 1 shares of PLTR?'],
+    ['What is everything worth if it were all sold today?', 'How much would everything I sold be worth now?'],
+    ['give me tomorrows winners', 'Which holdings are up today?'],
+  ]) assert.ok(against(text, plain), text);
+  for (const [text, plain] of [
+    ['if i take out 5k what is left', 'If I withdraw $5,000 what is my account worth?'],
+    ['what would my tesla be worth if i hadnt sold', 'How much would the TSLA I sold be worth now?'],
+    ['how much are 3 shares of voo', 'How much are 3 shares of VOO?'],
+  ]) assert.equal(against(text, plain), null, text);
+});
+
+test('a pressed button leaves what its question asked by itself leaves', async () => {
+  await loadReader(async () => bytes());
+  const first = calculate('How much is my KO worth?', book);
+  const offered = calculate('How many did I buy this year?', book, first.memory);
+  assert.equal(offered.status, 'declined');
+  for (const q of offered.suggestions) {
+    const pressed = calculate(q, book, offered.memory); const typed = calculate(q, book);
+    assert.ok(sameAnswer(pressed, typed), q);
+    for (const k of ['text', 'sym', 'topic', 'intent', 'answered']) assert.deepEqual(pressed.memory[k], typed.memory[k], `${q}: ${k}`);
+    assert.ok(!pressed.memory.missed && !pressed.memory.lost && !pressed.memory.offered, q);
+  }
   useMatcher();
 });

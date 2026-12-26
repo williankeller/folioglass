@@ -19,7 +19,7 @@
 
 One `.jsonl` file per writer in `data/`, one wording a line: `{"i": "<intent id or none>", "q": "wording with {places}", "f": true}`. `f` marks a follow-up that leans on the question before; `kind` in `none.jsonl` says why there is no answer. writer1 is never trained on.
 
-`data/natural/` has the questions that count most: people asked first, without having seen the list, and were labelled afterwards. attack3 to attack6 are four former blind tests, writer2 to writer5 were written for this. One session a line: `{"turns": [{"q", "kind": "new|follow|none", "means", "i", "or", "key"}]}`. `or` names other fair readings, `key` the figures of the answer where they are known, and `i` is `missing` for a fair question that no plain question stands for. Those teach nothing. `data/relabel.json` gives turns the questions added since. natural/writer1 is not in the repo: it is for scoring only.
+`data/natural/` has the questions that count most: people asked first, without having seen the list, and were labelled afterwards. attack3 to attack6 are four former blind tests, writer2 to writer5 were written for this. One session a line: `{"turns": [{"q", "kind": "new|follow|none", "means", "i", "or", "key"}]}`. `or` names other fair readings, `key` the figures of the answer where they are known, and `i` is `missing` for a fair question that no plain question stands for. Those teach nothing. `data/relabel.json` gives turns the questions added since. writer1 and talk1 are there to choose levels on; neither was trained on (`--hold writer1` holds only the older writer1, so add `natural-writer1,natural-talk1`).
 
 Each natural turn is trained on ten times with different typos, every older wording once. Without the older ones follow-ups did worse (the right question first in 73.0% instead of 76.2%, on sets held out).
 
@@ -38,10 +38,10 @@ fold() { # name, writers held out, sixth of the lines without an answer held out
   python -I $S/train.py --data <work>/$1 --base <bge> --out <work>/$1/reader.bin --epochs 5 --minutes 30
 }
 # Two natural sets left out in turn, four times (about 15 minutes each on 3 free threads)
-fold a writer1,natural-attack6,natural-writer5 0/6; fold b writer1,natural-attack4,natural-writer2 1/6
-fold c writer1,natural-attack5,natural-writer3 2/6; fold d writer1,natural-attack3,natural-writer4 3/6
+fold a writer1,natural-writer1,natural-talk1,natural-attack6,natural-writer5 0/6; fold b writer1,natural-writer1,natural-talk1,natural-attack4,natural-writer2 1/6
+fold c writer1,natural-writer1,natural-talk1,natural-attack5,natural-writer3 2/6; fold d writer1,natural-writer1,natural-talk1,natural-attack3,natural-writer4 3/6
 # The one that ships
-node $S/prepare.mjs --data $S/data --base <bge> --out <work>/final --hold writer1 --fold 5/6 --copies 1 --real 10
+node $S/prepare.mjs --data $S/data --base <bge> --out <work>/final --hold writer1,natural-writer1,natural-talk1 --fold 5/6 --copies 1 --real 10
 python -I $S/train.py --data <work>/final --base <bge> --out extension/data/reader.bin --epochs 5 --minutes 45 --check test/fixtures/reader-check.json
 # How sure is sure enough: for a question asked alone, for one that stands by itself in a session, for a follow-up
 node $S/natural.mjs --folds "<work>/a=attack6+writer5,<work>/b=attack4+writer2,<work>/c=attack5+writer3,<work>/d=attack3+writer4" \
@@ -60,28 +60,30 @@ node --test test/unit/reader.test.mjs
 
 ## The build that ships now
 
-507 plain questions, trained on every set but writer1. "Right" is the same main figure as the plain question gives, "button" adds those where the right question was one of the buttons.
+507 plain questions, trained on every natural set but writer1 and talk1 (writer1 of the older conversations). Those two were scored once, then opened: the levels and the rules were tightened on them, so no column below is a fresh test. "Clearly wrong" leaves out another fair reading, judged one by one in `data/fair.json`; "strict" counts those as wrong too.
 
-| | Sets left out in turn (the levels were chosen here) | natural/writer1, scored once |
-|---|---|---|
-| New questions: right / with button / wrong | 76.9% / 92.5% / 0.4% of 2,674 | 67.9% / 90.3% / 3.9% of 361 |
-| Follow-ups: right / with button / wrong | 26.9% / 76.9% / 0.9% of 1,740 | 27.3% / 76.7% / 2.2% of 227 |
-| No answer, but got one | 0.9% of 1,173 | 1.7% of 172 |
+| | writer1 | talk1 | Sets left out in turn |
+|---|---|---|---|
+| New questions: right / with button | 68.1% / 93.4% of 361 | 82.6% / 90.2% of 367 | 75.0% / 92.5% of 2,674 |
+| clearly wrong / strict | 0.6% / 2.5% | 0.8% / 2.7% | 0.3% / 2.2% |
+| Follow-ups: right / with button | 26.9% / 78.0% of 227 | 30.5% / 77.4% of 1,008 | 25.6% / 76.8% of 1,740 |
+| clearly wrong / strict | 0.4% / 0.9% | 0.3% / 1.4% | 0.8% / 1.3% |
+| No answer, but got one | 0.6% of 172 | 2.6% of 114 | 0.8% of 1,173 |
 
-The two columns count wrong differently. On the left, answers in `data/fair.json` were read and accepted as another fair reading: without that list it is 2.6% of new questions and 1.4% of follow-ups. Nobody did that for writer1. The levels and several rules were also chosen on the left column, so expect a new writer to look like the right one.
+The first time writer1 was scored 1.7% of the new questions and 1.8% of the follow-ups were clearly wrong, three to four times what the sets left out in turn had promised. Expect a new writer to do worse than this table.
 
-The levels came from weights trained before the last 29 plain questions were added. One set pair was trained again with them: new questions 79.1% right and 0.9% wrong, follow-ups 20.6% and 1.2%, against 0.8% and 0.9% wrong before on the same sets.
+What the level for a first question (`--first`) costs, new questions right and clearly wrong:
 
-How right and wrong trade off for follow-ups, by `--sure`, with `--first 0.7 --stands 0.75 --wary 0.5`:
+| `--first` | writer1 | talk1 | Left out in turn |
+|---|---|---|---|
+| 0.70 | 68.4% / 0.6% | 83.1% / 0.8% | 75.5% / 0.3% |
+| 0.75 (ships) | 68.1% / 0.6% | 82.6% / 0.8% | 75.0% / 0.3% |
+| 0.80 | 67.9% / 0.6% | 81.7% / 0.8% | 74.2% / 0.3% |
+| 0.85 | 67.0% / 0.3% | 79.3% / 0.8% | 73.1% / 0.2% |
+| 0.90 | 64.0% / 0.3% | 76.8% / 0.5% | 71.2% / 0.2% |
 
-| `--sure` | Follow-ups right | wrong | New questions right | wrong |
-|---|---|---|---|---|
-| 0.70 | 37.4% | 2.0% | 79.6% | 0.7% |
-| 0.78 | 32.4% | 1.6% | 78.6% | 0.6% |
-| 0.85 | 28.6% | 1.0% | 77.6% | 0.5% |
-| 0.88 (ships) | 26.9% | 0.9% | 76.9% | 0.4% |
-| 0.92 | 24.1% | 0.9% | 76.4% | 0.5% |
+How far the first reading is ahead of the second, and whether the second opinion agrees, tell less than the level does. Only a match less than three times as likely as the next one has to be surer (0.86). The mistakes at 0.94 and more are matches the wording contradicts; `against` in `reader.js` stops those.
 
-After a turn that got an answer 45% of the follow-ups are right, after one that only got buttons 6%: what "it" is, is then not known, and a guess was right too seldom.
+A pressed button leaves the same memory as its question typed afresh (636 of 636). After one 40% of the follow-ups are right, after buttons nobody pressed 11%.
 
 Tried without gain: a 12-layer teacher, doubting the rules when the matcher sees no question at all, a second network that picks among the first few questions (3 and 6 layers), a level of its own for each kind of question, leaving out the older wordings, and taking the first button or the user's own words as what an unanswered turn meant.
