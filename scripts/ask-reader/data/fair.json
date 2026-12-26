@@ -166,5 +166,7 @@
  {"q":"What's the oldest position?","after":"Give me three interesting facts about my portfolio","says":"I can’t tell which was first: you had al"},
  {"q":"visualize my portfolio","after":null,"says":"Your account is worth $58,951.90: 12 hol"},
  {"q":"time-weighted or money-weighted?","after":"annualized return since inception","says":"Time-weighted, your return is +6.42% fro"},
- {"q":"Is dividend reinvestment turned on?","after":"Sum by month","says":"It doesn’t look like it: none of your 47"}
+ {"q":"Is dividend reinvestment turned on?","after":"Sum by month","says":"It doesn’t look like it: none of your 47"},
+ {"q":"And what did I pay for it","after":"What is my Apple stock price now","says":"You paid $5,112.80 for your AAPL."},
+ {"q":"what's it paying","after":"how many shares of the schwab fund","says":"SCHD paid you $111.82 in dividends this "}
 ]

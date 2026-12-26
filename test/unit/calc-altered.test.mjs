@@ -114,3 +114,38 @@ test('a pressed button leaves what its question asked by itself leaves', async (
   }
   useMatcher();
 });
+
+test('a word that points at what the last answer named is put in full, and said', async () => {
+  await loadReader(async () => bytes());
+  for (const [first, then, means] of [
+    ['what is my biggest holding', 'how much of it do i have', 'How many shares of VOO do I have?'],
+    ['what is my biggest holding', 'it is what percent of my portfolio ?', 'What percent of my account is VOO?'],
+    ['what is my biggest holding', 'is it losing money', 'How much have I made on VOO?'],
+    ['What was my best day?', 'What drove it?', 'What moved my account on November 7?'],
+    ['what was my last buy', 'how much am i up on it', 'Is my last NVDA buy up?'],
+    ['When did I last buy SCHD?', 'is it up since then', 'Is my last SCHD buy up?'],
+  ]) {
+    const r = talk(first, then);
+    assert.equal(r.status, 'answered', `${first} >> ${then}`);
+    assert.ok(sameAnswer(r, calculate(means, book)), `${first} >> ${then}: ${r.parts[0].headline}`);
+    assert.ok(r.readAs, `${then}: what it was taken for is said`);
+  }
+  useMatcher();
+});
+
+test('a pointing word that the reading leaves unused is offered, and a remark is no question', async () => {
+  await loadReader(async () => bytes());
+  // Yesterday against today, and not today alone.
+  assert.match(talk('how am i doing today', 'was yesterday better').parts[0].headline, /yesterday/);
+  const whole = talk('price of QQQM', 'whole position up or down');
+  assert.equal(whole.status, 'declined');
+  assert.ok(whole.suggestions.some((q) => /QQQM/.test(q)), whole.suggestions.join(' / '));
+  for (const remark of ['yay', 'nice', 'oh wow', 'lol ok']) {
+    const r = talk('how am i doing today', remark);
+    assert.equal(r.status, 'declined', remark);
+    assert.ok(!r.suggestions?.length, remark);
+  }
+  // It leaves what was spoken of as it was.
+  assert.match(talk('how much is my KO worth', 'nice', 'and DIS?').parts[0].headline, /DIS/);
+  useMatcher();
+});

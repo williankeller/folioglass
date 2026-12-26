@@ -83,13 +83,23 @@ export function changed(text, past, book) {
   return `${back(parts[0])}${fill}${back(parts[1])}`.replace(/\s+/g, ' ').trim();
 }
 
+/** "Yay", "wow ok": said to the answer, and no question. */
+export const REACTION = /^\W*(?:(?:oh|ah|haha|lol|wow|ok|okay|yes|no|so|well)\W+)*(?:yay+|nice|cool|great|wow|lol|lmao|haha+|hm+|ugh|damn|omg|sweet|awesome|good|ok|okay|phew|yikes|oof|woo+h?o*|hooray|perfect|got it|i see|makes sense|fair enough|not bad|too bad|sad|ouch|excellent|amazing|brilliant|lovely|wonderful)(?: (?:then|ok|good|one|stuff|lol|haha|man|bro|to know))?\W*$/i;
+/** A time told by the question before: "in that time", "since then", "price then". */
+export const THAT_TIME = /\b(?:that|the same|this same) (?:time|period|stretch|day|date|week|month|year|quarter|window|span)\b|\b(?:since|by|back|until) then\b|\b(?:was|were|did|had|price|cost)\b.*\bthen\W*$|\bin between\b|\bat the time\b/i;
+/** The one holding in other words: "the whole position". */
+export const POSITION = /\b(?:the|this|that|my)? ?(?:whole|entire|full|total) (?:position|stake|holding)\b|\b(?:this|that|the) (?:position|stake|stock|share|company|coin)\b/i;
 /** Words that stand for the one holding just spoken of. "That" by itself may be a sum or an answer, so it isn't one of them. */
 const HOLDING = /\b(?:(?:that|this|the) (?:one|stock|share|holding|position|company|coin|etf|fund)|(?:the|my)? ?(?:whole|entire|full) position|it)(?!['’]?(?:s|ll|d)\b)\b/i;
 const ITS = /\bits\b(?! (?:been|a|an|the|not|just|like|up|down)\b)/i;
 /** "It" that stands for nothing: "is it true", "how is it going", "does it matter". */
-const EMPTY = /\b(?:is|was|does|did|would|will|can|could|should|has) it (?:possible|true|normal|ok|okay|good|bad|better|worth it|matter|too|safe|time|work|mean|take|look|make sense|sound|count|include|been)\b|\b(?:how(?:'s| is) it going|that's it|thats it|it (?:seems|looks like|says|said|depends|means)|make it|made it|worth it|do it|did it all|keep it up|hit it|(?:put|add|move|invest|split|take|use|spend|throw|reinvest) it)\b/i;
+const EMPTY = /\b(?:is|was|does|did|would|will|can|could|should|has) it (?:possible|true|normal|ok|okay|good|bad|better|worth it|matter|too|safe|time|work|mean|take|look|make sense|sound|count|include|been)\b|\b(?:how(?:'s| is) it going|that's it|thats it|sorry|i mean|it (?:seems|looks like|says|said|depends|means)|make it|made it|worth it|do it|did it all|keep it up|hit it|(?:put|add|move|invest|split|take|use|spend|throw|reinvest) it)\b/i;
 /** "That day", "then": the day the last answer named. */
-const DAY = /\b(?:on |at |by )?(?:that|the same|this) (?:day|date|time|point)\b|\bthen(?=\W*$)|\bback then\b/i;
+const DAY = /\b(?:on |at |by )?(?:that|the same|this) (?:day|date|time|point)\b|(?<=\b(?:was|were|did|had|cost)\b.*)\bthen(?=\W*$)|\bback then\b/i;
+const SINCE = /\bsince (?:then|that (?:day|date|time|point)|it)\b/i;
+/** A stretch of time and no day: "in that time", "over the same period". */
+const SPAN = /\b(?:in|over|during|for|within|through) (?:that|the same|this) (?:time|period|stretch|span|window)\b|\bthe same time\b|\bthat (?:month|week|year|quarter)\b/i;
+const PRICE_THEN = /^\W*(?:and |so |ok )*(?:(?:the|its|share|what was the|what was its) )*price (?:then|that day|on that day|at the time|back then)\W*$|^\W*(?:and |so )*what (?:was|did) (?:it|the price|the share|a share|one share)(?: (?:at|cost|be))? (?:then|that day|on that day|back then|at the time)\W*$/i;
 /** "What drove it?", "why?", after an answer about one day. */
 const CAUSE = /^\W*(?:(?:and|ok|okay|so|wow|oh)\W+)*(?:what (?:drove|caused|moved|made|did|was behind|led to|pushed) (?:it|that)(?: (?:up|down|happen|day|move|drop|jump|gain|loss))?|why(?: (?:is|was) (?:it|that))?|what happened(?: (?:then|there|that day|on that day))?|which (?:one|holding|stock|share)s? (?:drove|caused|moved|did|made|was behind) (?:it|that|most of (?:it|that)))\W*$/i;
 /** "I had it", "the last one": said of the question itself, or of more than one. */
@@ -105,16 +115,26 @@ export function pointed(text, memory, book) {
   if (!memory?.text || memory.lost || memory.missed || memory.gap || memory.answered === false) return null;
   const said = plain(text);
   const now = slotsOf(said, book);
-  if (now.blocked || now.odd.length || now.slots.some((s) => s.kind === 'SYM' || s.kind === 'GROUP')) return null;
+  if (now.blocked || now.odd.length) return null;
   const has = now.slots.some((s) => s.kind === 'TIME');
-  if (memory.day && !has) {
+  const named = now.slots.some((s) => s.kind === 'SYM' || s.kind === 'GROUP');
+  const of = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : null);
+  if (memory.day && !has && !SPAN.test(said)) {
+    // "Up since then?" after a buy is about that buy; after anything else, since that day.
+    if (SINCE.test(said)) {
+      if (of && !named && /\b(?:buy|bought)\b/i.test(memory.text) && /\b(?:up|down|gone|go|went|grown|moved|done|doing)\b/i.test(said) && !MANY.test(said)) return { q: `Is my last ${of} buy up?`, by: 'lot', of };
+      return { q: said.replace(SINCE, `since ${memory.day}`), by: 'day' };
+    }
+    // After a buy it is what was paid, and not the day's price.
+    if (of && !named && PRICE_THEN.test(said)) return /\b(?:buy|bought)\b/i.test(memory.text) ? { q: `When did I last buy ${of}?`, by: 'lot', of } : { q: `What was the price of ${of} on ${memory.day}?`, by: 'day' };
     if (CAUSE.test(said)) return { q: `What moved my account on ${memory.day}?`, by: 'day' };
     if (DAY.test(said) && !MANY.test(said)) { const q = said.replace(DAY, `on ${memory.day}`); return { q, by: 'day' }; }
   }
+  if (named) return null;
   const one = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : !memory.syms?.length && memory.list?.length === 1 ? memory.list[0] : null);
   if (!one || MANY.test(said) || EMPTY.test(said) || DAY.test(said)) return null;
   const spots = said.match(new RegExp(HOLDING.source, 'gi')) ?? [];
   const its = ITS.test(said);
   if (spots.length + (its ? 1 : 0) !== 1) return null;
-  return { q: its ? said.replace(ITS, `${one}'s`) : said.replace(HOLDING, one), by: 'holding' };
+  return { q: its ? said.replace(ITS, `${one}'s`) : said.replace(HOLDING, one), by: 'holding', of: one };
 }
