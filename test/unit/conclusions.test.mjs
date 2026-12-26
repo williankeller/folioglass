@@ -41,3 +41,10 @@ test('checkClaims catches the contradictions small models make', () => {
   assert.deepEqual(checkClaims('Most of today’s drop came from the broad market moving down.', c), []);
   assert.deepEqual(checkClaims('There is plenty of cash to buy more.', c).map((p) => p.claim), ['says there is plenty of cash']);
 });
+
+test('checkClaims leaves code’s own "not well diversified" alone', () => {
+  assert.deepEqual(checkClaims(c.sentences.join(' '), c), []);
+  assert.deepEqual(checkClaims("Your portfolio isn't well diversified.", c), []);
+  assert.equal(checkClaims('Your portfolio is not concentrated.', c).length, 1);
+  assert.equal(checkClaims('It is well diversified.', c).length, 1);
+});

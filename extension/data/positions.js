@@ -206,6 +206,23 @@ export function parseStockPage(text, { now = Date.now(), owned = true } = {}) {
 
 // ---- Account History page --------------------------------------------------------
 
+/**
+ * How far back a read of the History list is complete. The list loads as it
+ * scrolls, so its oldest day may be cut off partway: it's complete from the day
+ * after. ended: scrolling to the bottom several times loaded nothing more. The
+ * page doesn't say "this is the beginning", so that only counts as the account's
+ * beginning when the oldest item is a deposit, which is how accounts start.
+ * Returns { completeSince (local midnight or null), reachedStart }.
+ */
+export function historyCoverage(items, { ended = false } = {}) {
+  const listed = items.filter((i) => i.date && i.status !== 'Pending'); // pending items sit on top, whatever their date
+  if (!listed.length) return { completeSince: null, reachedStart: false };
+  const oldest = Math.min(...listed.map((i) => i.date));
+  const reachedStart = ended && listed.findLast((i) => i.date === oldest).kind === 'deposit';
+  const d = new Date(oldest);
+  return { completeSince: new Date(d.getFullYear(), d.getMonth(), d.getDate() + (reachedStart ? 0 : 1)).getTime(), reachedStart };
+}
+
 /** The account History page's text -> { items, summary, warnings }. */
 export function parseAccountHistory(text, now = Date.now()) {
   const items = parseActivity(text, now);

@@ -105,6 +105,41 @@ function groupShares(rec) {
   return Object.fromEntries(Object.entries(out).map(([g, v]) => [g, total > 0 ? (v / total) * 100 : 0]));
 }
 
+// Forward splits, and reverse ones (their inverses). 3-for-2 is left out: a real
+// 33% fall with a top-up looks the same.
+const SPLITS = [2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50].flatMap((k) => [k, 1 / k]);
+const near = (x, y, tolerance) => Math.abs(x / y - 1) <= tolerance;
+
+/** The split between two neighbouring snapshots of one holding: { factor, sure } or null. */
+function splitStep(b, a, gapMs) {
+  if (b.kind === 'crypto' || !(b.price > 0 && a.price > 0 && b.quantity > 0 && a.quantity > 0)) return null;
+  const shares = a.quantity / b.quantity;
+  const factor = SPLITS.find((k) => near(b.price / a.price, k, 0.15) && near(shares, k, 0.3));
+  if (!factor) return null;
+  // Exactly k times the shares within a few days is a split. Otherwise it may be one with a trade on top.
+  return { factor, sure: gapMs <= 5 * DAY && near(shares, factor, 1e-4) };
+}
+
+/**
+ * Stock splits between two snapshots, found in the snapshots saved between them:
+ * { 'stock:NVDA': { factor: 4, sure: true } }. One share then is `factor` shares now.
+ */
+export function splitsBetween(base, cur, records = []) {
+  const chain = [base, ...records.filter((r) => r.readAt > base.readAt && r.readAt < cur.readAt).sort((x, y) => x.readAt - y.readAt), cur];
+  const out = {};
+  const seen = new Map();
+  for (const rec of chain) {
+    for (const p of rec.positions) {
+      const key = `${p.kind}:${p.symbol}`;
+      const last = seen.get(key);
+      const step = last && splitStep(last.p, p, rec.readAt - last.at);
+      if (step) out[key] = { factor: (out[key]?.factor ?? 1) * step.factor, sure: step.sure && (out[key]?.sure ?? true) };
+      seen.set(key, { p, at: rec.readAt });
+    }
+  }
+  return out;
+}
+
 /**
  * What changed between two snapshots, in holdings + cash. The change splits
  * exactly into:
@@ -112,9 +147,20 @@ function groupShares(rec) {
  *   share changes    (today's shares - yesterday's shares) x today's price
  *   cash change      buying power now - then
  * so a deposit or a buy doesn't look like a gain.
+ *
+ * A stock split changes the shares and the price but not the value: the earlier
+ * snapshot is put in today's shares first (`split` on the holding says by how
+ * much). records: every saved snapshot, so a split can be seen on the day it
+ * happened. When it only looks like a split ('possible split'), no price change
+ * is given and the change in value counts as shares, not as a loss.
  */
-export function compare(base, cur) {
-  const before = new Map(base.positions.map((p) => [`${p.kind}:${p.symbol}`, p]));
+export function compare(base, cur, records = []) {
+  const splits = splitsBetween(base, cur, records);
+  const before = new Map(base.positions.map((p) => {
+    const key = `${p.kind}:${p.symbol}`;
+    const k = splits[key]?.sure ? splits[key].factor : 1;
+    return [key, k === 1 ? p : { ...p, quantity: p.quantity * k, price: p.price / k }];
+  }));
   const after = new Map(cur.positions.map((p) => [`${p.kind}:${p.symbol}`, p]));
   const holdings = [];
   let priceEffect = 0;
@@ -126,11 +172,13 @@ export function compare(base, cur) {
     const qa = a?.quantity ?? 0;
     const pa = a?.price ?? b.price; // sold: value it at its last price
     const pb = b?.price ?? a.price;
-    const price = qb * (pa - pb);
-    const shares = a ? (qa - qb) * pa : -qb * pb;
+    const split = a && b ? splits[key] ?? null : null;
+    const unsure = !!split && !split.sure;
+    const price = unsure ? 0 : qb * (pa - pb);
+    const shares = unsure ? qa * pa - qb * pb : a ? (qa - qb) * pa : -qb * pb;
     priceEffect += price;
     shareEffect += shares;
-    const status = !b ? 'new' : !a ? 'sold' : Math.abs(qa - qb) > 1e-9 ? 'shares changed' : 'same shares';
+    const status = !b ? 'new' : !a ? 'sold' : unsure ? 'possible split' : Math.abs(qa - qb) > 1e-9 ? 'shares changed' : 'same shares';
     holdings.push({
       symbol: (a ?? b).symbol,
       kind: (a ?? b).kind,
@@ -139,10 +187,11 @@ export function compare(base, cur) {
       sharesAfter: qa,
       priceBefore: b?.price ?? null,
       priceAfter: a?.price ?? null,
-      priceChangePct: a && b && b.price ? ((a.price - b.price) / b.price) * 100 : null,
+      priceChangePct: a && b && b.price && !unsure ? ((a.price - b.price) / b.price) * 100 : null,
       valueChange: r2(price + shares),
       priceEffect: r2(price),
       shareEffect: r2(shares),
+      ...(split?.sure ? { split: split.factor } : {}),
     });
   }
   holdings.sort((x, y) => Math.abs(y.valueChange) - Math.abs(x.valueChange));

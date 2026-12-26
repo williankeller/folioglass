@@ -1,7 +1,7 @@
 // Stock-page and History-page parsing (made-up text in Robinhood's Dec 2026 layout).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseStockPage, parseAccountHistory, parseActivity, parseDay, returnsSummary } from '../../extension/data/positions.js';
+import { parseStockPage, parseAccountHistory, parseActivity, parseDay, returnsSummary, historyCoverage } from '../../extension/data/positions.js';
 
 const now = new Date(2026, 11, 10, 15, 0).getTime(); // Thu Dec 10 2026
 
@@ -93,4 +93,29 @@ test('returnsSummary totals cost and return across holdings', () => {
   assert.equal(r.totalReturn, 5);
   assert.equal(r.totalReturnPct, 1.25);
   assert.equal(parseActivity('', now).length, 0);
+});
+
+test('History coverage: the oldest day may be cut off, unless the list reached the first deposit', () => {
+  const at = (m, d) => new Date(2026, m, d).getTime();
+  const items = [
+    { kind: 'dividend', date: at(0, 2), status: 'Pending' }, // old but pending: listed on top, proves nothing
+    { kind: 'buy', date: at(5, 9), status: 'done' },
+    { kind: 'buy', date: at(3, 1), status: 'done' },
+  ];
+  assert.deepEqual(historyCoverage(items, { ended: true }), { completeSince: at(3, 2), reachedStart: false });
+  const start = [...items, { kind: 'deposit', date: at(3, 1), status: 'done' }];
+  assert.deepEqual(historyCoverage(start, { ended: true }), { completeSince: at(3, 1), reachedStart: true });
+  assert.deepEqual(historyCoverage(start), { completeSince: at(3, 2), reachedStart: false }, 'more may load');
+  assert.deepEqual(historyCoverage([]), { completeSince: null, reachedStart: false });
+});
+
+test('an account younger than the period: its whole History counts as complete', async () => {
+  const { calculate, makeBook } = await import('../../extension/data/calculator.js');
+  const now = new Date(2026, 11, 11, 15).getTime();
+  const snap = { readAt: now, accountValue: 100, buyingPower: 20, coverage: 1, today: null, positions: [{ symbol: 'KO', kind: 'stock', quantity: 1, price: 80, value: 80, changePct: 0 }] };
+  const since = new Date(2026, 9, 1).getTime();
+  const details = (reachedStart) => ({ readAt: now, holdings: {}, warnings: [], income: { coversSince: since, reachedStart, pending: [] }, activity: [{ kind: 'deposit', symbol: null, name: null, date: since, amount: 100, status: 'done' }] });
+  const ask = (d) => calculate('how much did I deposit this year', makeBook({ snap, details: d, now }));
+  assert.match(ask(details(true)).parts[0].headline, /\$100\.00/);
+  assert.equal(ask(details(false)).status, 'declined');
 });

@@ -1,0 +1,83 @@
+{
+  "tests": [
+    {
+      "name": "Newest blind test, on the twelfth version: 197 new questions",
+      "right": 123,
+      "wrong": 7,
+      "declined": 67,
+      "of": 197,
+      "note": "A new helper wrote 110 sessions as 110 different people without seeing the calculator, and it was run once on this version. “Wrong” counts 3 clearly wrong answers and 4 doubtful ones. “Declined” includes 2 partial answers. In 39 more, one of the “Did you mean” buttons was the right question; when those are pressed, 163 come out right (83%)."
+    },
+    {
+      "name": "Newest blind test, on the twelfth version: 302 follow-ups",
+      "right": 69,
+      "wrong": 8,
+      "declined": 225,
+      "of": 302,
+      "note": "“Wrong” counts 5 clearly wrong answers and 3 doubtful ones. When the right button is pressed where there is one, 208 come out right (69%)."
+    },
+    {
+      "name": "Newest blind test, on the twelfth version: 52 questions it should decline, or small talk",
+      "right": 33,
+      "wrong": 0,
+      "declined": 19,
+      "of": 52,
+      "note": "None got a wrong answer. In the 19, the reason it gave didn’t fit what was said."
+    },
+    {
+      "name": "The blind test before, on the ninth version: 292 new questions",
+      "right": 215,
+      "wrong": 9,
+      "declined": 68,
+      "of": 292,
+      "note": "Other people, other questions and another marker, so the two tests don’t compare exactly. But the newest one shows no sign that new questions got better."
+    },
+    {
+      "name": "Today’s Ask with its small AI model, on our 60 questions",
+      "right": 6,
+      "wrong": 52,
+      "declined": 2,
+      "of": 60,
+      "note": "Qwen3 1.7B with the extension’s own prompts, run once without a graphics card. The larger model may do better."
+    }
+  ],
+  "known": [
+    "Most follow-ups still get buttons instead of an answer.",
+    "In the newest blind test 8 of the 208 answers it gave were wrong (3.8%). The known ones have been worked on since, but new wordings will turn up others. Usually it answers a neighbouring question.",
+    "The dividend calendar goes by past payments. If a holding’s page gives another pay date, Ask shows both.",
+    "“Largest position excluding cash” isn’t answered, and its button isn’t the right question.",
+    "A word it doesn’t know can still stop a clear question.",
+    "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
+    "It hasn’t been tried on a real Robinhood account yet."
+  ],
+  "needs": [
+    {
+      "title": "Ten questions you’d really ask",
+      "text": "The boxes below. This takes about five minutes and matters most."
+    },
+    {
+      "title": "A session on your own account",
+      "text": "The final check compares answers with your real Robinhood screens. It runs on your computer and the numbers stay there. I’ll give you the steps when it’s ready."
+    },
+    {
+      "title": "Marks on bad answers",
+      "text": "If an answer above is wrong, press “This is wrong”. Those reports go straight into the next round."
+    }
+  ],
+  "log": [
+    "Thirteenth version, and the last round of building. It only fixes mistakes: real pay dates are shown beside estimates, untrue reasons about dividends are gone, and “was yesterday better” and “what drove it?” are read properly. Small talk gets a short reply without buttons. The scores below are from the version before, because no new blind test has been run.",
+    "Twelfth version. The word matcher learned from 600 sessions of naturally written questions, and shows buttons when it isn’t sure. Simple follow-ups like “what about PLTR” are now answered. Then a fresh blind test put 62% of new questions right, or 83% with the right button pressed. That is well short of 87%, and 8 of all 551 were wrong (1.5%), over the 1% limit. The next round only fixes mistakes.",
+    "Eleventh version. “P&l by ticker” now lists every holding, not only the ones that are up. “Since yesterday” explains why Snapshot can show another figure. There are 29 more kinds of question, such as “top 3 without ETFs” and week-by-week gains. Its helper asked 195 fresh questions before fixing anything: 10 answers were wrong, all of them now fixed. The scores below are still the ninth version’s.",
+    "Tenth version. It works out 57 more kinds of question, such as holdings that fit conditions you give, gains with sold shares counted, and your return since the first saved day. The reasons for not answering fit better, and questions about someone else’s account are declined. A new check compares Ask with Snapshot over 24 hours, 7 days and 30 days, so the same period gives the same number. The scores below are still the ninth version’s: the word matcher is learning the new questions now, and a test on questions it hasn’t seen comes after that.",
+    "Ninth version. A change of subject is now usually noticed, follow-ups are read together with the question before, and there are 28 more calculations. Typos and dates like “fortnight” are read better, and the reasons for not answering are clearer. In a new blind test, 5 of 550 answers were clearly wrong (0.9%). That is the first time it’s under 1%, but 74% of new questions right is still short of 87%.",
+    "Eighth version. The 16 wrong or doubtful answers from the last blind test are fixed. A new check compares each answer with the kind of thing you asked for. Requests to trade or for advice now say that Folioglass can’t trade, or that the choice is yours. Every “Did you mean” button is tried before it’s shown. A new blind test will show how much this helps.",
+    "Seventh version. The word matcher learned from nine more writers, reads a question in about half the time, and now double-checks the rules. On a new blind test, first questions did no better than before (71% right), and 7 of all 500 answers were clearly wrong (1.4%), over the 1% limit. So the next step is a new way of choosing between likely readings and of joining follow-ups to what came before.",
+    "Sixth version. Many more follow-ups now get an answer, such as “when was that?”, “without Tesla” and “half of that”. Asking what you paid for a holding gives your average cost, not just the purchases it can see. “By quarter” lists every quarter. On 502 fresh first questions, about 80% were right and 7 were wrong (1.4%, over the 1% limit); those seven are now fixed. The helper who made the fixes wrote those questions, so a new blind test comes next.",
+    "Fifth version. A small word matcher, 9 MB and shipped inside, now works out which question you mean, and the exact rules still do every sum. It remembers what you were talking about. It also works out 65 more things, such as your gain on shares you’ve sold.",
+    "Fourth version. Understands slang and shorthand, drawdowns, holidays, money in and out and longer what-ifs, and offers “Did you mean” when it declines. A blind test then showed it still copes badly with wording it hasn’t seen, so the way it reads questions is being rebuilt.",
+    "Third version. A second attack with 1,200 questions, written as twelve kinds of investor, found 1.7% wrong and 31% declined although the data had the answer. This version fixes those mistakes and answers many more: growth at a rate you give, bare periods like “this month”, comparing two periods, selling one holding for another, and overlap between funds.",
+    "Second version. A deliberate attack on the first one found 198 misread questions; the ones kept as checks now all pass. It handles “everything except”, amounts in dollars, stock splits, margin accounts, old readings and questions with several parts, and knows what 65 funds charge.",
+    "The calculator now answers in the extension’s Ask tab with AI off, tested on made-up Robinhood pages.",
+    "First working version."
+  ]
+}

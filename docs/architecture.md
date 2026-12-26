@@ -23,15 +23,23 @@ extension/
     portfolio.js         home page parsing, allocation, concentration, flags, number check
     positions.js         stock page and History page parsing
     moves.js             what moved your money, market context, trends, drafts
+    hometext.js          the home page as text for the model, trimmed to its window
     conclusions.js       the verdicts Snapshot and Ask share, and the claim check
     materiality.js       which flags matter in dollars
     extras.js            flags from returns, income and earnings
     flagactions.js       "Look into it": facts, considerations, next step
     dividends.js         dividend calendar and yield on cost
     etfs.js              ETF holdings dataset and look-through
+    fund-fees.js         what funds charge a year, with each source
     digest.js            weekly digest
     addmore.js           "Thinking of adding more?": facts, points for and against
+    tickers.js           words and abbreviations in capitals that aren't tickers
     web.js               web research: queries, Google News RSS and Treasury.gov parsing
+    calculator.js        Ask's calculator: picks the calculation that accounts for every word
+    calc-*.js            its parts: reading the question, and the calculations by topic
+    reader*.js           picks the plain question meant by wording the rules don't know (never a number)
+    reader.bin           its weights, trained with scripts/ask-reader; licence in reader-LICENSE.txt
+    asking.js            Ask: reads what the calculator needs, then answers again
     suggest.js           Ask: suggested questions, question memory, follow-ups
     history.js           snapshot records and comparisons
     store.js             IndexedDB: snapshots and details, with retention
@@ -42,12 +50,15 @@ extension/
   sidepanel/
     panel.html/.css/.js  shell, tabs, settings
     views.js             Snapshot and Flags
-    ask.js               Ask
+    details.js           the Returns & income read: every holding's page, then History
+    ask.js               Ask: the calculator first, then the model
+    answer.js            how a calculated answer looks
     session.js           Launch Robinhood and the sign-in hand-off
     markdown.js          safe Markdown renderer for answers (no HTML)
     browse.js            developer tool console
   vendor/                WebLLM and fonts, copied by `npm install` (not in git)
 bridge/server.js         MCP (stdio) ↔ WebSocket bridge, localhost only
+scripts/ask-check.mjs    a copy of the extension with a page to check Ask on your own account
 scripts/vendor.mjs       copies WebLLM and fonts into extension/vendor/
 scripts/screenshots.mjs  docs and website screenshots from the test fixtures
 scripts/demo-video.mjs   the website's demo video (npm run demo, needs ffmpeg)
@@ -80,6 +91,23 @@ The model never produces a number on its own:
    same kind (dollars, percent), next to the same symbol. `checkClaims` checks it doesn't
    contradict code's conclusions (for example "this was market-wide").
 4. If either check fails, the panel shows code's draft instead.
+
+Ask goes further: the calculator answers whatever it can, and the model never sees those questions.
+
+1. `calculate()` answers, or declines with a reason. A decline can carry `need`: what to read first
+   (the home page, a chart period, Returns & income) or set (targets).
+2. `workOut()` in `asking.js` does those reads and asks again. Each happens at most once per
+   question. Returns & income needs a click.
+3. With a model ready, declined questions that need explaining go to it. A number that's missing
+   never does.
+
+Records saved by older versions may lack fields (`details.activity` holds every History item): the
+calculator declines and asks for a new read.
+
+Answers the model does write have no draft to fall back on, so they are checked after they're written:
+`checkAnswer` ties each number to the holding the sentence gives it to and compares it with that
+holding's own numbers. A number that belongs to another holding, or to nothing that was read, is
+listed under the answer.
 
 ## Robinhood's pages
 

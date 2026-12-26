@@ -1,0 +1,389 @@
+{"turns":[{"q":"How much is my account worth right now?","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]},{"q":"And how much of that is just sitting in cash?","kind":"follow","means":"How much cash do I have?","i":"cash-amount","key":[1318.55,2.24]}]}
+{"turns":[{"q":"How much did Coca-Cola pay me in dividends this year?","kind":"new","means":"How much did KO pay me in dividends this year?","i":"div-from-sym","key":[89.74]},{"q":"When is the next one coming?","kind":"follow","means":"When is my next KO dividend?","i":"div-next-sym","key":[22.95,23,2026]}]}
+{"turns":[{"q":"What is the total I have received in dividends since January?","kind":"new","means":"How much did I get in dividends since January?","i":"div-received","key":[544.75]}]}
+{"turns":[{"q":"Is my Realty Income investment up or down from what I paid?","kind":"new","means":"How much have I made on O?","i":"holding-gain","key":[136.5,7.36]}]}
+{"turns":[{"q":"Should I be moving my savings into bonds at my age?","kind":"none","means":"Decline: Asks for personal investment advice","i":"none"}]}
+{"turns":[{"q":"What will my account be worth when I am 80?","kind":"none","means":"Decline: Prediction of the future; nothing in the account can say","i":"none"}]}
+{"turns":[{"q":"yo how much am i up on nvda","kind":"new","means":"How much have I made on NVDA?","i":"holding-gain","key":[5993.52,161.79]},{"q":"what about pltr","kind":"follow","means":"How much have I made on PLTR?","i":"holding-gain","key":[657.8,680.95]},{"q":"damn ok and tsla","kind":"follow","means":"How much have I made on TSLA?","i":"holding-gain","key":[844,54.03]}]}
+{"turns":[{"q":"why is my account red today","kind":"new","means":"What moved my account today?","i":"movers","key":[331.74,0.56,233.39]}]}
+{"turns":[{"q":"how much btc do i have","kind":"new","means":"How much is my BTC worth?","i":"holding-value","key":[0.042,3706.5]}]}
+{"turns":[{"q":"biggest loser rn","kind":"new","means":"Which holding lost me the most money?","i":"worst-return","key":[327.6,24.56]}]}
+{"turns":[{"q":"is pltr gonna moon next week","kind":"none","means":"Decline: Price prediction","i":"none"}]}
+{"turns":[{"q":"whats the best meme coin to buy","kind":"none","means":"Decline: Advice about something not in the account","i":"none"}]}
+{"turns":[{"q":"allocation breakdown by asset type","kind":"new","means":"What is my portfolio split?","i":"mix","key":[22263.9,37.77,31662.95]},{"q":"how far is each from target?","kind":"follow","means":"How far am I from my targets?","i":"target-gap","key":[12.23,50,13.71]},{"q":"So how much would I need to put into ETFs to hit it, without adding new money?","kind":"follow","means":"How far are my ETFs from target?","i":"target-group","key":[7212.05]}]}
+{"turns":[{"q":"What % of my portfolio is NVIDIA?","kind":"new","means":"What percent of my account is NVDA?","i":"holding-weight","key":[16.45,9698]}]}
+{"turns":[{"q":"total unrealized gain?","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74,40951.33]}]}
+{"turns":[{"q":"How much did I deposit in Q3?","kind":"new","means":"How much did I deposit in Q3?","i":"deposits","key":[1500,10,500]}]}
+{"turns":[{"q":"What's the expense ratio on QQQM?","kind":"none","means":"Decline: Fund fees are not in the account data","i":"none"}]}
+{"turns":[{"q":"hows my acount doin today","kind":"new","means":"How much am I up or down today?","i":"today-change","key":[331.74,0.56,58951.9]}]}
+{"turns":[{"q":"how much disney i got","kind":"new","means":"How much is my DIS worth?","i":"holding-value","key":[1006.2,9,111.8]},{"q":"did i lose money on it","kind":"follow","means":"How much have I made on DIS?","i":"holding-gain","key":[327.6,24.56]}]}
+{"turns":[{"q":"whats my biggest stock","kind":"new","means":"Which of my individual stocks is the biggest?","i":"biggest-group","key":[9698]}]}
+{"turns":[{"q":"how much cash can i pull out","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]}]}
+{"turns":[{"q":"last time i put money in","kind":"new","means":"When was my last deposit?","i":"deposit-last","key":[750,8,2026]}]}
+{"turns":[{"q":"when is a good time to sell nvidia","kind":"none","means":"Decline: Advice / timing","i":"none"}]}
+{"turns":[{"q":"How many money I have in Apple now?","kind":"new","means":"How many times my cost is AAPL worth?","i":"multiple","key":[7596.4]},{"q":"I buy at what price before?","kind":"follow","means":"What was my average cost for AAPL before my last buy?","i":"average-before-buy","key":[182.6]},{"q":"So how much I earn from it?","kind":"follow","means":"How much have I made on AAPL?","i":"holding-gain","key":[2483.6,48.58]}]}
+{"turns":[{"q":"Which stock give me most dividend this year?","kind":"new","means":"Which holding paid me the most in dividends this year?","i":"div-top-payer","key":[89.74]}]}
+{"turns":[{"q":"My all money compare to one month ago, more or less?","kind":"new","means":"How much is my account worth compared to a month ago?","i":"value-now-vs-then","key":[2978.46,5.32,55973.44]}]}
+{"turns":[{"q":"Tesla I still have how many?","kind":"new","means":"How many shares of TSLA do I have?","i":"holding-shares","key":[5]}]}
+{"turns":[{"q":"Can you help me to buy 3 share Microsoft?","kind":"none","means":"Decline: It cannot place trades","i":"none"}]}
+{"turns":[{"q":"Hey! Quick one, how much have I made in total since I started?","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]},{"q":"nice! and is that counting dividends?","kind":"follow","means":"How much have I made in total with dividends included?","i":"gain-div-all","key":[544.75]}]}
+{"turns":[{"q":"What did I buy last week?","kind":"new","means":"What did I buy last week?","i":"bought-list","key":[4,178.4,10]}]}
+{"turns":[{"q":"how is schd doing for me","kind":"new","means":"How much have I made on SCHD?","i":"holding-gain","key":[172.7,6.07,3019.5]}]}
+{"turns":[{"q":"How many different things do I own?","kind":"new","means":"How many holdings do I have?","i":"count-holdings","key":[12]}]}
+{"turns":[{"q":"My coworker has the same app, how much is he up?","kind":"none","means":"Decline: Another person's account","i":"none"}]}
+{"turns":[{"q":"Good morning, I would like to know what I have put into the account this year in deposits, please","kind":"new","means":"How much did I deposit this year?","i":"deposits","key":[7750,8]},{"q":"Did I take anything out?","kind":"follow","means":"How much did I withdraw?","i":"withdrawals","key":[300,17,2026]}]}
+{"turns":[{"q":"I'm trying to figure out what percentage of my money is in actual individual companies versus the funds","kind":"new","means":"What is my portfolio split?","i":"mix","key":[53.71,31662.95,37.77]}]}
+{"turns":[{"q":"If I sold all of my Disney today what would I get for it?","kind":"new","means":"If I sell all my DIS how much do I get?","i":"if-sell-all-sym","key":[1006.2,327.6]},{"q":"And what would that make my cash?","kind":"follow","means":"How much cash would I have if I sold DIS?","i":"if-sell-cash-after","key":[2324.75]}]}
+{"turns":[{"q":"How much interest have I earned on the cash this year?","kind":"new","means":"How much interest did I get this year?","i":"interest","key":[11.86]}]}
+{"turns":[{"q":"Can I write off my home office against my gains?","kind":"none","means":"Decline: Tax advice, not in the account","i":"none"}]}
+{"turns":[{"q":"Which accountant do you recommend for this?","kind":"none","means":"Decline: Off topic / recommendation","i":"none"}]}
+{"turns":[{"q":"ytd dividends by ticker","kind":"new","means":"Show my dividends by holding ytd","i":"div-by-holding","key":[161.4,111.82,89.74]}]}
+{"turns":[{"q":"top 3 positions by value","kind":"new","means":"What are my 3 biggest holdings?","i":"top-n","key":[14697.6,9698,7596.4]},{"q":"combined weight?","kind":"follow","means":"What percent of my account are my top 3 holdings?","i":"top-n-weight","key":[54.27,31992]},{"q":"top 5?","kind":"follow","means":"What percent of my account are my top 5 holdings?","i":"top-n-weight","key":[71.02,41865]}]}
+{"turns":[{"q":"cost basis nvda","kind":"new","means":"How much did I pay for my NVDA?","i":"holding-cost","key":[3704.48,71.24]}]}
+{"turns":[{"q":"am i beating spy this month","kind":"new","means":"Did I beat SPY this month?","i":"account-vs-sym","key":[2.32,2.02,2.01]}]}
+{"turns":[{"q":"sharpe ratio of my portfolio vs my friends","kind":"none","means":"Decline: Friends' accounts are not available","i":"none"}]}
+{"turns":[{"q":"How much money have I lost today?","kind":"new","means":"How much am I up or down today?","i":"today-change","key":[331.74,0.56]},{"q":"Is it worse than yesterday?","kind":"follow","means":"Did I do better today or yesterday?","i":"compare-periods","key":[268.21,0.45]}]}
+{"turns":[{"q":"Which of my investments are losing money?","kind":"new","means":"Which holdings are down?","i":"losers","key":[136.5,7.36,327.6]},{"q":"How much altogether on those?","kind":"follow","means":"How much have my losers lost?","i":"losers-total","key":[464.1]}]}
+{"turns":[{"q":"If the stock market fell 20 percent how much would I lose?","kind":"new","means":"If the market drops 20% how much do I lose?","i":"if-market","key":[11526.67,47425.23,20]}]}
+{"turns":[{"q":"Is there going to be a crash soon?","kind":"none","means":"Decline: Prediction","i":"none"}]}
+{"turns":[{"q":"Is my money insured if Robinhood goes bankrupt?","kind":"none","means":"Decline: General question about the broker, not in the account data","i":"none"}]}
+{"turns":[{"q":"ok so how much money do I have in microsoft and apple put together","kind":"new","means":"How much are my MSFT and AAPL worth together?","i":"two-values","key":[12922.6]},{"q":"and what about if you add nvidia too","kind":"follow","means":"$22,620.60 (38.37% of the account)","i":"missing","key":[22620.6,38.37]}]}
+{"turns":[{"q":"what was my account at on December first","kind":"new","means":"How much was my account worth on December 1?","i":"account-value","key":[57591.53]}]}
+{"turns":[{"q":"um when did I last buy the VOO thing and for how much","kind":"new","means":"When did I last buy VOO?","i":"last-buy-sym","key":[19,2026,1]}]}
+{"turns":[{"q":"how much do I get from Realty Income every month","kind":"new","means":"How much does O pay me a month?","i":"div-monthly-sym","key":[8.1,23]}]}
+{"turns":[{"q":"set a reminder for me to check this on friday","kind":"none","means":"Decline: It cannot set reminders","i":"none"}]}
+{"turns":[{"q":"whats the weather going to be tomorrow","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"how much I have win with bitcoin","kind":"new","means":"How much have I made on BTC?","i":"holding-gain","key":[1127.7,43.73]},{"q":"and in percent of all my account how much is","kind":"follow","means":"What percent of my account is BTC?","i":"holding-weight","key":[6.29]}]}
+{"turns":[{"q":"what is the total of my dividends of november","kind":"new","means":"How much did I get in dividends in of november?","i":"div-received","key":[74.78]},{"q":"and october?","kind":"follow","means":"How much did I get in dividends in october?","i":"div-received","key":[14.85]}]}
+{"turns":[{"q":"I sold something the last month?","kind":"new","means":"What did I sell in the last month?","i":"sold-list","key":[3,109.25,27]}]}
+{"turns":[{"q":"wich one is my better investment","kind":"new","means":"Which holding made me the most money?","i":"best-return","key":[5993.52,680.95]}]}
+{"turns":[{"q":"tell me what action I must buy for be rich","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"What is my average cost per share for VOO, and the current price?","kind":"new","means":"What is my average cost for VOO?","i":"average-cost","key":[455.1,612.4]},{"q":"Percentage difference?","kind":"follow","means":"How far is VOO from my average cost?","i":"price-vs-cost","key":[34.56]}]}
+{"turns":[{"q":"What fraction of my total gain comes from NVDA?","kind":"new","means":"What percent of my gains is from NVDA?","i":"gain-of-total-from-sym","key":[35.93,5993.52,16682.02]}]}
+{"turns":[{"q":"What would my new average cost be if I bought 10 more shares of DIS at today's price?","kind":"new","means":"If I buy 10 more shares of DIS what is my average cost?","i":"if-buy-average","key":[129.04,19]}]}
+{"turns":[{"q":"How many days did my account go up in the last 30 days?","kind":"new","means":"How many days was I up in the last 30 days?","i":"days-up","key":[20,30,17]}]}
+{"turns":[{"q":"What is the weighted dividend yield of my portfolio?","kind":"new","means":"What is my dividend yield?","i":"yield-account","key":[1,574.99]}]}
+{"turns":[{"q":"What is the P/E ratio of my stocks?","kind":"none","means":"Decline: P/E is not in the account data","i":"none"}]}
+{"turns":[{"q":"Compute the beta of my portfolio over five years.","kind":"none","means":"Decline: No five-year price history in the account","i":"none"}]}
+{"turns":[{"q":"omg wait how much do i have total","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]}]}
+{"turns":[{"q":"how much of that is actual profit","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02]}]}
+{"turns":[{"q":"what if apple goes up 10%","kind":"new","means":"If AAPL goes up 10% what happens to my account?","i":"if-sym-rises","key":[759.64,8356.04,59711.54]},{"q":"ok and if it drops 10% instead","kind":"follow","means":"If AAPL drops 10% what happens to my account?","i":"if-sym-pct","key":[759.64,6836.76,58192.26]}]}
+{"turns":[{"q":"do i own any amazon","kind":"new","means":"Do I own any AMZN?","i":"own-any","key":[]}]}
+{"turns":[{"q":"how much did i make this week","kind":"new","means":"How much did I make this week?","i":"made-in-period","key":[381.69,0.64]}]}
+{"turns":[{"q":"should i drop out and trade full time lol","kind":"none","means":"Decline: Advice / off topic","i":"none"}]}
+{"turns":[{"q":"Hello. Can you tell me what stocks I have?","kind":"new","means":"Which individual stocks do I have?","i":"list-group","key":[]}]}
+{"turns":[{"q":"What did I pay for the Coca Cola?","kind":"new","means":"How much did I pay for my KO?","i":"holding-cost","key":[2650.5,45,58.9]},{"q":"And it is worth what now?","kind":"follow","means":"How much is my KO worth?","i":"holding-value","key":[3156.75]}]}
+{"turns":[{"q":"How much dividend money came in this month?","kind":"new","means":"How much did I get in dividends this month?","i":"div-received","key":[41.8]}]}
+{"turns":[{"q":"How do I change my password on here?","kind":"none","means":"Decline: App support, not account data","i":"none"}]}
+{"turns":[{"q":"My grandson set this up, can you see what he has in his?","kind":"none","means":"Decline: Another person's account","i":"none"}]}
+{"turns":[{"q":"whats my projected dividend income for a year","kind":"new","means":"How much do I get in dividends a year?","i":"div-yearly","key":[574.99]},{"q":"per month then?","kind":"follow","means":"How much do I get in dividends a month on average?","i":"div-monthly","key":[47.92]}]}
+{"turns":[{"q":"how much have i added to the account in the last 3 months","kind":"new","means":"How much did I deposit in the last 3 months?","i":"deposits","key":[1750,11,500]}]}
+{"turns":[{"q":"average deposit size this year?","kind":"new","means":"$968.75","i":"missing","key":[968.75]}]}
+{"turns":[{"q":"could i afford 5 shares of voo with my cash","kind":"new","means":"Can I afford 5 shares of VOO?","i":"can-afford-shares","key":[5,3062,1318.55]}]}
+{"turns":[{"q":"How much did I spend on rent this year?","kind":"none","means":"Decline: Not in the brokerage account","i":"none"}]}
+{"turns":[{"q":"Rank my holdings by total return %","kind":"new","means":"How much have I made on each holding?","i":"gain-each","key":[680.95,161.79,54.03]},{"q":"now by dollars","kind":"follow","means":"How much have I made on each holding?","i":"gain-each","key":[5993.52,3775.2,2483.6]}]}
+{"turns":[{"q":"How much have I spent on buys in 2026?","kind":"new","means":"How much did I spend on buys in 2026?","i":"buys-total","key":[8270.75,11]},{"q":"and proceeds from sells?","kind":"follow","means":"How much did I get from sales in 2026?","i":"sales-total","key":[1211.95,884.2,327.75]},{"q":"so net invested?","kind":"follow","means":"Did I buy more than I sold in 2026?","i":"bought-vs-sold","key":[7058.8]}]}
+{"turns":[{"q":"Value of my account without crypto","kind":"new","means":"How much is my account worth without crypto?","i":"account-without-group","key":[55245.4]}]}
+{"turns":[{"q":"What was my account value on Jan 1 2024?","kind":"none","means":"Decline: No saved values that far back; they start Nov 6, 2026","i":"none"}]}
+{"turns":[{"q":"Is my portfolio actually beating the S&P or am I kidding myself","kind":"new","means":"Am I beating the market since my first snapshot?","i":"market-since-start","key":[6,8.84,6.48]},{"q":"What about just this past week?","kind":"follow","means":"Did I beat the market in the last week?","i":"vs-market","key":[0.9,0.44,0.44]}]}
+{"turns":[{"q":"How much of my gain is just nvidia and palantir","kind":"new","means":"How much have I made on NVDA and PLTR?","i":"two-gains","key":[6651.32,39.87]}]}
+{"turns":[{"q":"What would I be left with if NVDA halved?","kind":"new","means":"If NVDA halves what is my account worth?","i":"if-sym-half","key":[54102.9,4849]}]}
+{"turns":[{"q":"Are analysts saying buy or sell on Disney?","kind":"none","means":"Decline: Analyst ratings are not in the account","i":"none"}]}
+{"turns":[{"q":"Just tell me whether to hold or dump Realty Income.","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"when do i get paid next from my dividends","kind":"new","means":"When is my next dividend?","i":"div-next","key":[23,2026,22.95]}]}
+{"turns":[{"q":"which of my stocks dont pay dividends","kind":"new","means":"Which holdings do not pay a dividend?","i":"div-non-payers","key":[]}]}
+{"turns":[{"q":"dividends i got from o so far this yr","kind":"new","means":"How much did O pay me in dividends so far this yr?","i":"div-from-sym","key":[75.54]},{"q":"n schd","kind":"follow","means":"How much did SCHD pay me in dividends so far this yr?","i":"div-from-sym","key":[111.82]},{"q":"both together","kind":"follow","means":"How much did I get in dividends from KO and O this year?","i":"div-two-syms","key":[187.36]}]}
+{"turns":[{"q":"highest yield i own","kind":"new","means":"Which holding has the highest dividend yield?","i":"yield-rank","key":[5.64]}]}
+{"turns":[{"q":"was my dividend from voo more this time than last time","kind":"new","means":"When did VOO last pay me?","i":"div-last-sym","key":[41.28,7,40.66]}]}
+{"turns":[{"q":"Please list the deposits I made this year with dates.","kind":"new","means":"List my deposits this year","i":"deposits-list","key":[8,750,10]}]}
+{"turns":[{"q":"What do I have in Schwab's dividend fund?","kind":"new","means":"How much is my SCHD worth?","i":"holding-value","key":[3019.5,110,27.45]},{"q":"How much more would I need to buy to have 150 shares?","kind":"follow","means":"How many more shares of SCHD do I need to have 150 shares?","i":"shares-to-reach","key":[40,1098]}]}
+{"turns":[{"q":"Am I over my target in stocks?","kind":"new","means":"How far are my individual stocks from target?","i":"target-group","key":[53.71,40,8082.19]}]}
+{"turns":[{"q":"How has the account changed since Thanksgiving?","kind":"new","means":"How much did my account change since Thanksgiving?","i":"account-change","key":[1844.56,3.23,57107.34]}]}
+{"turns":[{"q":"Can I retire next year on this?","kind":"none","means":"Decline: Advice / planning needs data not in the account","i":"none"}]}
+{"turns":[{"q":"What are my required minimum distributions?","kind":"none","means":"Decline: Tax and retirement data not in the account","i":"none"}]}
+{"turns":[{"q":"cuanto tengo en total?","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]}]}
+{"turns":[{"q":"how did tesla do today","kind":"new","means":"How much is TSLA up or down today?","i":"today-sym","key":[1.92,45.32,481.2]},{"q":"and the rest of my stocks?","kind":"follow","means":"How much is each holding up or down today?","i":"today-each","key":[233.39,2.35,63.28]}]}
+{"turns":[{"q":"did i make money when i sold tesla","kind":"new","means":"How much did I make on the TSLA I sold?","i":"sale-gain-sym","key":[259.4,2,442.1]}]}
+{"turns":[{"q":"how much is elon musk worth","kind":"none","means":"Decline: Off topic, not in the account","i":"none"}]}
+{"turns":[{"q":"whos gonna win the world cup","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"What was my ending balance for November?","kind":"new","means":"How much was my account worth on November 30?","i":"account-value","key":[57049.31]},{"q":"And what changed between then and today?","kind":"follow","means":"How much is my account worth compared to November 30?","i":"value-now-vs-then","key":[1902.59,3.33,57049.31]}]}
+{"turns":[{"q":"Total of all money in minus money out for the year?","kind":"new","means":"How much money went in and out for the year?","i":"money-in-out","key":[7450]}]}
+{"turns":[{"q":"How much income did the account generate this year, all sources?","kind":"new","means":"How much income did I get this year?","i":"income-all","key":[556.75,544.75,11.86]}]}
+{"turns":[{"q":"How many transactions did I make in October?","kind":"new","means":"How many trades did I make in October?","i":"trades-count","key":[2,2,19]}]}
+{"turns":[{"q":"What did I sell in 2026 and for how much?","kind":"new","means":"What did I sell in 2026?","i":"sold-list","key":[2,442.1,19]}]}
+{"turns":[{"q":"Please generate my 1099.","kind":"none","means":"Decline: Tax forms are not in the account data and it cannot issue them","i":"none"}]}
+{"turns":[{"q":"who's my MVP this year","kind":"new","means":"Which holding made me the most money?","i":"best-return","key":[5993.52,680.95]},{"q":"and who's riding the bench","kind":"follow","means":"Which holding lost me the most money?","i":"worst-return","key":[327.6,24.56]}]}
+{"turns":[{"q":"score for today, winners vs losers","kind":"new","means":"How many holdings are up and how many are down today?","i":"count-up-down","key":[5,7]}]}
+{"turns":[{"q":"how much coke stock do i got","kind":"new","means":"How much is my KO worth?","i":"holding-value","key":[3156.75,45,70.15]}]}
+{"turns":[{"q":"whats my microsoft position lookin like","kind":"new","means":"How much is my MSFT worth?","i":"holding-value","key":[5326.2,11,484.2]}]}
+{"turns":[{"q":"who you got in the super bowl","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"which one of these is gonna be next years nvidia","kind":"none","means":"Decline: Prediction","i":"none"}]}
+{"turns":[{"q":"Could you tell me how much I'd have if everything went up by 5%?","kind":"new","means":"If everything goes up 5% how much do I make?","i":"if-all-rises","key":[61833.57,2881.67]}]}
+{"turns":[{"q":"What portion of my dividends this year came from SCHD?","kind":"new","means":"What percent of my dividends is from SCHD this year?","i":"div-share-sym","key":[20.53,111.82,544.75]}]}
+{"turns":[{"q":"How much is my Palantir worth, please?","kind":"new","means":"How much is my PLTR worth?","i":"holding-value","key":[754.4]},{"q":"And what did I originally pay?","kind":"follow","means":"How much did I pay for my PLTR?","i":"holding-cost","key":[96.6,4,24.15]},{"q":"Goodness. So that's how many times my money?","kind":"follow","means":"How many times my cost is PLTR worth?","i":"multiple","key":[7.8]}]}
+{"turns":[{"q":"Do I have any international funds?","kind":"new","means":"No: the holdings are VOO, QQQM, SCHD (US funds), eight US stocks and bitcoin","i":"missing","key":[]}]}
+{"turns":[{"q":"Is it halal to own Disney shares?","kind":"none","means":"Decline: Religious judgement, not in the account","i":"none"}]}
+{"turns":[{"q":"hows my retirement doing","kind":"new","means":"How much is my account worth and how much am I up or down today?","i":"account-and-today","key":[58951.9,16682.02,40.74]}]}
+{"turns":[{"q":"how much did i put in back in june","kind":"new","means":"How much did I deposit in june?","i":"deposits","key":[1500,11]}]}
+{"turns":[{"q":"what did i buy with it","kind":"new","means":"What did I buy since April 10?","i":"bought-list","key":[10,56.4,28]}]}
+{"turns":[{"q":"is apple up since i last bought it","kind":"new","means":"Is my last AAPL buy up?","i":"last-buy-gain-sym","key":[264.2,13,271.3]},{"q":"what about nvidia","kind":"follow","means":"Is my last NVDA buy up?","i":"last-buy-gain-sym","key":[178.4,10,186.5]}]}
+{"turns":[{"q":"if i put in another 500 whats my total","kind":"new","means":"If I deposit $500 what is my account worth?","i":"account-plus","key":[59451.9]}]}
+{"turns":[{"q":"how much tax am i gonna owe on nvidia if i sell","kind":"none","means":"Decline: Tax rate and holding period are not in the account","i":"none"}]}
+{"turns":[{"q":"Please teach me my total profit and loss.","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]}]}
+{"turns":[{"q":"Bitcoin is how much percent of asset?","kind":"new","means":"What percent of my account is BTC?","i":"holding-weight","key":[6.29]},{"q":"My target is what?","kind":"follow","means":"What are my targets?","i":"my-targets","key":[5]},{"q":"Then I am over?","kind":"follow","means":"How far am I from my targets?","i":"target-gap","key":[1.29,758.9]}]}
+{"turns":[{"q":"NVDA dividend this year how much received?","kind":"new","means":"How much did NVDA pay me in dividends this year?","i":"div-from-sym","key":[2.03]}]}
+{"turns":[{"q":"Since November 20, my asset increased?","kind":"new","means":"How much did my account change Since November 20?","i":"account-change","key":[2673.14,4.75,56278.76]}]}
+{"turns":[{"q":"What is exchange rate for yen today?","kind":"none","means":"Decline: Not in the account data","i":"none"}]}
+{"turns":[{"q":"What is my nest egg at today compared to yesterday?","kind":"new","means":"How much is my account worth compared to yesterday?","i":"value-now-vs-then","key":[331.6,58951.9,59283.5]}]}
+{"turns":[{"q":"In plain English, what is my biggest holding?","kind":"new","means":"What is my biggest holding?","i":"biggest-holding","key":[500,14697.6,24.93]},{"q":"Have I made anything on that one?","kind":"follow","means":"Which holdings are up?","i":"winners","key":[3775.2,34.56]}]}
+{"turns":[{"q":"Did I get paid anything by Apple recently?","kind":"new","means":"When did AAPL last pay me?","i":"div-last-sym","key":[7.28,27]}]}
+{"turns":[{"q":"How much would the account be worth if I took out $1,000?","kind":"new","means":"If I withdraw $1,000 what is my account worth?","i":"account-minus","key":[57951.9]}]}
+{"turns":[{"q":"What on earth is a dividend yield anyway?","kind":"none","means":"Decline: General definition, not a question about the account","i":"none"}]}
+{"turns":[{"q":"Can you call me to go over this?","kind":"none","means":"Decline: It cannot call","i":"none"}]}
+{"turns":[{"q":"cash?","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]}]}
+{"turns":[{"q":"total gains","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]}]}
+{"turns":[{"q":"nvda price rn","kind":"new","means":"What is the price of NVDA?","i":"share-price","key":[186.5,2.35]},{"q":"avg?","kind":"follow","means":"What is my average cost for NVDA?","i":"average-cost","key":[71.24]},{"q":"shares?","kind":"follow","means":"How many shares of NVDA do I have?","i":"holding-shares","key":[52]}]}
+{"turns":[{"q":"dividends november","kind":"new","means":"How much did I get in dividends in november?","i":"div-received","key":[74.78]}]}
+{"turns":[{"q":"worst day lately","kind":"new","means":"What was my worst day?","i":"worst-day","key":[6,636.55,1.1]}]}
+{"turns":[{"q":"gme?","kind":"none","means":"Decline: Unclear and not held; no price for it","i":"none"}]}
+{"turns":[{"q":"Would you kindly indicate the aggregate cost of my present holdings?","kind":"new","means":"What is my total cost basis?","i":"total-cost","key":[40951.33]}]}
+{"turns":[{"q":"By what percentage has my account appreciated since the start of December?","kind":"new","means":"How much did my account change since December 1?","i":"account-change","key":[2.02,30]},{"q":"And how does that compare with the S&P 500?","kind":"follow","means":"Did I beat the market since December 1?","i":"vs-market","key":[2.32,2.02,2.01]}]}
+{"turns":[{"q":"Which holding contributed most to this month's gains?","kind":"new","means":"What was my best holding this month?","i":"period-best","key":[333.6,30]}]}
+{"turns":[{"q":"What is the median size of my positions?","kind":"new","means":"What is my median holding?","i":"median-holding","key":[3431.63]}]}
+{"turns":[{"q":"What did the Federal Reserve decide this week?","kind":"none","means":"Decline: News, not in the account","i":"none"}]}
+{"turns":[{"q":"Provide a forecast of my dividends in 2030.","kind":"none","means":"Decline: Long-range prediction","i":"none"}]}
+{"turns":[{"q":"aight so if tesla hits 600 what do my shares turn into","kind":"new","means":"If TSLA goes to $600 how much do I make?","i":"if-sym-price","key":[3000,594]},{"q":"and at 300?","kind":"follow","means":"If TSLA goes to $300 how much do I make?","i":"if-sym-price","key":[1500,906,62]}]}
+{"turns":[{"q":"how much I sold tesla for that time","kind":"new","means":"What price did I sell TSLA at?","i":"sell-price-sym","key":[442.1,2,884.2]},{"q":"what would those be worth if I kept em","kind":"follow","means":"How much would the TSLA I sold be worth now?","i":"sold-worth-sym","key":[962.4,78.2]}]}
+{"turns":[{"q":"lemme see how much I got riding on tech funds","kind":"new","means":"QQQM: $4,546.80","i":"missing","key":[4546.8]}]}
+{"turns":[{"q":"am I still up on microsoft","kind":"new","means":"How much have I made on MSFT?","i":"holding-gain","key":[895.95,20.22]}]}
+{"turns":[{"q":"who else is buying palantir right now","kind":"none","means":"Decline: Other people's trades","i":"none"}]}
+{"turns":[{"q":"Do I have too many eggs in one basket? What's my largest share?","kind":"new","means":"What is my biggest holding?","i":"biggest-holding","key":[24.93,16.45]}]}
+{"turns":[{"q":"How much of my account is NVIDIA, Apple and Microsoft together","kind":"new","means":"How much are my NVDA, AAPL and MSFT worth together?","i":"three-values","key":[38.37,22620.6]},{"q":"If all three fell 30%, what happens to my total?","kind":"follow","means":"Falls $6,786.18 to $52,165.72","i":"missing","key":[6786.18,52165.72]}]}
+{"turns":[{"q":"How many shares of NVIDIA would I need to sell to bring it down to 10%?","kind":"new","means":"How many shares of NVDA do I need to sell to be 10% of my account?","i":"sell-to-weight","key":[20.4,3802.81]}]}
+{"turns":[{"q":"What are my targets set to?","kind":"new","means":"What are my targets?","i":"my-targets","key":[50,40,5]}]}
+{"turns":[{"q":"Is 16% in one stock normal for people my age?","kind":"none","means":"Decline: Comparison with other people / advice","i":"none"}]}
+{"turns":[{"q":"HOW MUCH DID I MAKE ON NVIDIA","kind":"new","means":"How much have I made on NVDA?","i":"holding-gain","key":[5993.52,161.79]}]}
+{"turns":[{"q":"WHAT DID I LOSE SINCE MONDAY","kind":"new","means":"How much did my account change since Monday?","i":"account-change","key":[599.81,1.01]},{"q":"WHICH ONE DID THAT","kind":"follow","means":"What moved my account since Monday?","i":"movers","key":[338.52,229.68]}]}
+{"turns":[{"q":"SHOW ME MY LAST 3 TRADES","kind":"new","means":"What were my last 3 trades?","i":"last-n-trades","key":[4,178.4,10]}]}
+{"turns":[{"q":"NUMBER OF VOO SHARES","kind":"new","means":"How many shares of VOO do I have?","i":"holding-shares","key":[24]}]}
+{"turns":[{"q":"SELL ALL MY DISNEY NOW","kind":"none","means":"Decline: It cannot trade","i":"none"}]}
+{"turns":[{"q":"WHY IS THE APP SO SLOW","kind":"none","means":"Decline: App support","i":"none"}]}
+{"turns":[{"q":"I'm new to this, is my account making or losing money overall?","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]}]}
+{"turns":[{"q":"how long have I had Apple?","kind":"new","means":"When did I first buy AAPL?","i":"first-buy-sym","key":[17,2025,27]}]}
+{"turns":[{"q":"which ones are ETFs?","kind":"new","means":"Which ETFs do I have?","i":"list-group","key":[]},{"q":"how are they doing?","kind":"follow","means":"How much have I made on my ETFs?","i":"group-gain","key":[3775.2,34.56,689.4]}]}
+{"turns":[{"q":"how much would i have if i never bought disney","kind":"new","means":"How much would my account be worth if I had never bought DIS?","i":"never-bought","key":[59279.5,327.6]}]}
+{"turns":[{"q":"what should a beginner buy first?","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"is robinhood better than fidelity?","kind":"none","means":"Decline: Opinion / off topic","i":"none"}]}
+{"turns":[{"q":"NVDA vs MSFT, which has done better for me?","kind":"new","means":"Which did better for me, NVDA or MSFT?","i":"which-did-better","key":[5993.52,161.79,895.95]},{"q":"In the last month only?","kind":"follow","means":"MSFT +3.90%, NVDA -0.94%","i":"missing","key":[3.9,0.94]}]}
+{"turns":[{"q":"Compare my gain on stocks and on ETFs","kind":"new","means":"Which did better, my individual stocks or my ETFs?","i":"groups-did-better","key":[10917.02,52.62,4637.3]}]}
+{"turns":[{"q":"Did QQQM or VOO do better since mid November?","kind":"new","means":"Which did better since mid November, QQQM or VOO?","i":"sym-vs-sym-period","key":[5.83,4.46,15]}]}
+{"turns":[{"q":"What share of my portfolio has negative returns?","kind":"new","means":"What percent of my account is in holdings that are down?","i":"losers-weight","key":[4.62,2725.2]}]}
+{"turns":[{"q":"How does my return compare with the average Robinhood user?","kind":"none","means":"Decline: Other people's data","i":"none"}]}
+{"turns":[{"q":"Hello dear, how much is there altogether?","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]}]}
+{"turns":[{"q":"My husband bought Realty Income. Is it paying us anything?","kind":"new","means":"How much did O pay me in dividends this year?","i":"div-from-sym","key":[8.1,23,75.54]},{"q":"Has it gone down though?","kind":"follow","means":"How much have I made on O?","i":"holding-gain","key":[136.5,7.36]}]}
+{"turns":[{"q":"How much could I spend without selling anything?","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]}]}
+{"turns":[{"q":"Did any money come in this week?","kind":"new","means":"How much money came in this week?","i":"money-in","key":[8,750,7]}]}
+{"turns":[{"q":"Should I leave the account to my daughter?","kind":"none","means":"Decline: Estate advice","i":"none"}]}
+{"turns":[{"q":"wats my porfolio valu","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]}]}
+{"turns":[{"q":"how much i made on aple","kind":"new","means":"How much have I made on AAPL?","i":"holding-gain","key":[2483.6,48.58]}]}
+{"turns":[{"q":"how many divdends did i get in agust","kind":"new","means":"How many dividends did I get in august?","i":"div-count","key":[6,81.52]},{"q":"an september","kind":"follow","means":"How many dividends did I get in september?","i":"div-count","key":[3,49.15]}]}
+{"turns":[{"q":"wen is tesla ernings","kind":"new","means":"When does TSLA report earnings?","i":"earnings-sym","key":[18,2027]},{"q":"an nvidias","kind":"follow","means":"When does NVDA report earnings?","i":"earnings-sym","key":[15,2027]}]}
+{"turns":[{"q":"can u lend me money agenst my stocks","kind":"none","means":"Decline: Cannot arrange margin or loans","i":"none"}]}
+{"turns":[{"q":"wats the price of gold","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"What was the value of the account at close on December 10?","kind":"new","means":"How much was my account worth on December 10?","i":"account-value","key":[59088.45]}]}
+{"turns":[{"q":"On what date did I last purchase QQQM, and at what price?","kind":"new","means":"When did I last buy QQQM?","i":"last-buy-sym","key":[29,2026,4]},{"q":"What are those particular shares worth today?","kind":"follow","means":"$1,010.40, up $93.00 (10.14%)","i":"missing","key":[1010.4,93,10.14]}]}
+{"turns":[{"q":"Between November 15 and December 15, how did the account change?","kind":"new","means":"How much did my account change Between November 15 and December 15?","i":"account-change","key":[3193.26,5.69,56090.24]}]}
+{"turns":[{"q":"How much did I withdraw in 2026?","kind":"new","means":"How much did I withdraw in 2026?","i":"withdrawals","key":[300,17]}]}
+{"turns":[{"q":"What was the balance on March 3, 2026?","kind":"none","means":"Decline: Saved values begin Nov 6, 2026","i":"none"}]}
+{"turns":[{"q":"Can my spouse claim half of this account?","kind":"none","means":"Decline: Legal advice","i":"none"}]}
+{"turns":[{"q":"bruh how much have i lost on disney","kind":"new","means":"How much have I made on DIS?","i":"holding-gain","key":[327.6,24.56,9]}]}
+{"turns":[{"q":"is voo green today","kind":"new","means":"How much is VOO up or down today?","i":"today-sym","key":[0.62,91.69]}]}
+{"turns":[{"q":"ok what IS green today","kind":"new","means":"Which holdings are up today?","i":"today-up","key":[3.4,1.92,0.84]},{"q":"how much did those make me","kind":"follow","means":"What is the total of today's winners?","i":"today-winners-total","key":[148.6]}]}
+{"turns":[{"q":"how far am i from 60k","kind":"new","means":"How far am I from $60,000?","i":"goal-gap","key":[1048.1,1.78]}]}
+{"turns":[{"q":"whats my highest ever balance","kind":"new","means":"What was the highest value of my account?","i":"account-high","key":[59551.71,14,6]}]}
+{"turns":[{"q":"when will i hit 100k","kind":"none","means":"Decline: Prediction","i":"none"}]}
+{"turns":[{"q":"So did the market take my lunch money today?","kind":"new","means":"How much am I up or down today?","i":"today-change","key":[331.74,0.56]}]}
+{"turns":[{"q":"How much Bitcoin have I got hiding in there","kind":"new","means":"How much is my BTC worth?","i":"holding-value","key":[0.042,3706.5]},{"q":"What did I pay for that nonsense","kind":"follow","means":"How much did I pay for my BTC?","i":"holding-cost","key":[2578.8,61400]},{"q":"Hm, so I'm ahead?","kind":"follow","means":"How much have I made on BTC?","i":"holding-gain","key":[1127.7,43.73]}]}
+{"turns":[{"q":"How much of my pile is in dividend payers?","kind":"new","means":"How much do I have in dividend payers?","i":"dividend-payer-value","key":[50766.45,86.12]}]}
+{"turns":[{"q":"What's my handicap up to?","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"Realized gain or loss on the DIS sale in November?","kind":"new","means":"How much did I make on the DIS I sold?","i":"sale-gain-sym","key":[116.85,3,109.25]}]}
+{"turns":[{"q":"Unrealized losses available across my positions?","kind":"new","means":"How much have my losers lost?","i":"losers-total","key":[464.1,327.6,136.5]}]}
+{"turns":[{"q":"Dividend receipts by quarter for 2026?","kind":"new","means":"Show my dividends by quarter for 2026","i":"div-by-quarter","key":[1,132.72,2]}]}
+{"turns":[{"q":"Yield on cost for KO?","kind":"new","means":"What is my yield on cost for KO?","i":"yield-on-cost-sym","key":[3.39,89.74,2650.5]}]}
+{"turns":[{"q":"Interest received by month, last four?","kind":"new","means":"Show my interest by month","i":"interest-by-month","key":[2.8,3.16,2.47]}]}
+{"turns":[{"q":"Which of my lots are long term?","kind":"none","means":"Decline: Tax lots and holding periods are not in the account data","i":"none"}]}
+{"turns":[{"q":"What was my cost basis method, FIFO?","kind":"none","means":"Decline: Not in the account data","i":"none"}]}
+{"turns":[{"q":"Hey hun, what's my balance looking like","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]},{"q":"and last week it was?","kind":"follow","means":"How much was my account worth a week ago?","i":"account-value","key":[58692.45,9]},{"q":"so I'm up a little?","kind":"follow","means":"How much is my account worth compared to a week ago?","i":"value-now-vs-then","key":[259.45,0.44,9]}]}
+{"turns":[{"q":"how much have I got in stocks not counting the funds or the crypto","kind":"new","means":"How much are my individual stocks worth?","i":"group-value","key":[31662.95]}]}
+{"turns":[{"q":"did Disney pay me this year","kind":"new","means":"How much did DIS pay me in dividends this year?","i":"div-from-sym","key":[13.4,6.65,19]}]}
+{"turns":[{"q":"how many times did I add money this year","kind":"new","means":"How many deposits did I make this year?","i":"deposit-count","key":[8]}]}
+{"turns":[{"q":"what would happen if bitcoin went to zero","kind":"new","means":"If BTC goes to zero what is my account worth?","i":"if-sym-zero","key":[3706.5,55245.4]}]}
+{"turns":[{"q":"my sister says I should get into gold, is she right?","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"can you make the numbers bigger on the screen","kind":"none","means":"Decline: App settings, not account data","i":"none"}]}
+{"turns":[{"q":"What did I pay in total for everything in here?","kind":"new","means":"What is my total cost basis?","i":"total-cost","key":[40951.33]},{"q":"And it's all worth what now?","kind":"follow","means":"How much are my investments worth without cash?","i":"invested-value","key":[57633.35]},{"q":"So the difference is mine?","kind":"follow","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]}]}
+{"turns":[{"q":"Did somebody take $300 out of my account?","kind":"new","means":"If I withdraw $300 what is my account worth?","i":"account-minus","key":[300,17,2026]}]}
+{"turns":[{"q":"What shares were sold lately?","kind":"new","means":"What was my last sale?","i":"last-sale","key":[3,27,109.25]}]}
+{"turns":[{"q":"How much is one share of Microsoft going for?","kind":"new","means":"What is the price of MSFT?","i":"share-price","key":[484.2]}]}
+{"turns":[{"q":"How much Coca-Cola dividend is on its way?","kind":"new","means":"When is my next KO dividend?","i":"div-next-sym","key":[22.95,23]}]}
+{"turns":[{"q":"Has anyone else logged into my account?","kind":"none","means":"Decline: Login activity is not in the account data","i":"none"}]}
+{"turns":[{"q":"Who can see what I type in here?","kind":"none","means":"Decline: Privacy question about the product, not the account","i":"none"}]}
+{"turns":[{"q":"what was my best day in the past month","kind":"new","means":"What was my best day in the past month?","i":"best-day","key":[7,660.58,1.15]},{"q":"and the worst","kind":"follow","means":"What was my worst day in the past month?","i":"worst-day","key":[6,636.55,1.1]}]}
+{"turns":[{"q":"how much of my account growth since nov 6 was deposits vs market","kind":"new","means":"How much did I make since nov 6?","i":"made-in-period","key":[1250,3513.6,4763.6]}]}
+{"turns":[{"q":"average monthly dividends this year","kind":"new","means":"How much did I get in dividends a month on average this year?","i":"div-monthly","key":[45.4,12]}]}
+{"turns":[{"q":"if i add $500 a month for a year how much new money is that and whats my total ignoring growth","kind":"new","means":"If I add $500 a month at 0% a year how much in 12 months?","i":"monthly-no-growth","key":[6000,64951.9]}]}
+{"turns":[{"q":"how much is bitcoin down from its highest price since november","kind":"new","means":"How far is BTC from its high?","i":"sym-off-high","key":[2.45,90468,8]}]}
+{"turns":[{"q":"ratio of nvda to aapl in my portfolio","kind":"new","means":"How many times bigger is my NVDA than my AAPL?","i":"two-ratio","key":[1.28,1,9698]}]}
+{"turns":[{"q":"run a monte carlo on my retirement","kind":"none","means":"Decline: Long-range forecast beyond the account data","i":"none"}]}
+{"turns":[{"q":"acct total + todays chg","kind":"new","means":"How much is my account worth and how much am I up or down today?","i":"account-and-today","key":[58951.9,331.74,0.56]}]}
+{"turns":[{"q":"msft avg cost","kind":"new","means":"What is my average cost for MSFT?","i":"average-cost","key":[402.75]},{"q":"how much am i up on it","kind":"follow","means":"How much have I made on MSFT?","i":"holding-gain","key":[895.95,20.22]},{"q":"sell half, how much cash is that","kind":"follow","means":"If I sell half my MSFT how much do I get?","i":"if-sell-half","key":[2663.1,5.5,3981.65]},{"q":"and what would i pocket in profit","kind":"follow","means":"About $447.98 before tax","i":"missing","key":[447.98]}]}
+{"turns":[{"q":"total $$ from selling stuff this yr","kind":"new","means":"How much did I get from sales this yr?","i":"sales-total","key":[1211.95]}]}
+{"turns":[{"q":"last divvy paid","kind":"new","means":"What was my last dividend?","i":"div-last","key":[41.28,7]}]}
+{"turns":[{"q":"pct cash","kind":"new","means":"What percent of my account is cash?","i":"cash-share","key":[2.24]}]}
+{"turns":[{"q":"where do i find lumber cheap","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"best strike for covered calls on aapl","kind":"none","means":"Decline: Options data and advice, not in the account","i":"none"}]}
+{"turns":[{"q":"I need 20,000 for a down payment. If I took that out what would be left?","kind":"new","means":"If I withdraw $20,000 what is my account worth?","i":"account-minus","key":[38951.9]},{"q":"How much would I have to sell since my cash won't cover it?","kind":"follow","means":"How much do I have to sell to get $20,000 in cash?","i":"raise-cash","key":[18681.45]},{"q":"If I sold VOO for that, how many shares is it?","kind":"follow","means":"About 30.51 shares; you only hold 24 ($14,697.60), so VOO alone is not enough","i":"missing","key":[30.51,24,14697.6]}]}
+{"turns":[{"q":"How much did I put in during the summer?","kind":"new","means":"How much did I deposit between Jun 1 2026 and Aug 31 2026?","i":"deposits","key":[2000,11,1500]}]}
+{"turns":[{"q":"How much has my account grown this month without what I deposited?","kind":"new","means":"How much did I make this month?","i":"made-in-period","key":[1152.59,2.02,30]}]}
+{"turns":[{"q":"What's the smallest thing I own?","kind":"new","means":"What is my smallest holding?","i":"smallest-holding","key":[754.4]}]}
+{"turns":[{"q":"What are mortgage rates right now?","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"Should I use this money for the house or keep it invested?","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"Right, how have my shares been getting on over the past fortnight?","kind":"new","means":"How much did my account change in the last two weeks?","i":"account-change","key":[1689.14,2.95,57262.76]},{"q":"And the American index over the same stretch?","kind":"follow","means":"How did the market do in the last two weeks?","i":"market-change","key":[0.84]}]}
+{"turns":[{"q":"Which holding has been the biggest disappointment?","kind":"new","means":"Which holding lost me the most money?","i":"worst-return","key":[327.6,24.56]},{"q":"What have I got left in it?","kind":"follow","means":"List my holdings","i":"list-holdings","key":[1006.2,9]}]}
+{"turns":[{"q":"What's my Vanguard fund yielding?","kind":"new","means":"What is the dividend yield of VOO?","i":"yield-sym","key":[1.12]}]}
+{"turns":[{"q":"Has my cash pile gone up or down since November?","kind":"new","means":"How much did my cash change since December 1?","i":"cash-change","key":[1511.35,30,1318.55]}]}
+{"turns":[{"q":"What's that in pounds sterling?","kind":"none","means":"Decline: Exchange rates are not in the account data","i":"none"}]}
+{"turns":[{"q":"Will the pound recover by spring?","kind":"none","means":"Decline: Prediction, off topic","i":"none"}]}
+{"turns":[{"q":"how much money today I lose","kind":"new","means":"How much am I up or down today?","i":"today-change","key":[331.74]}]}
+{"turns":[{"q":"nvidia I have 52?","kind":"new","means":"How many shares of NVDA do I have?","i":"holding-shares","key":[52]},{"q":"how much cost me","kind":"follow","means":"How much did I pay for my NVDA?","i":"holding-cost","key":[3704.48,71.24]},{"q":"now how much","kind":"follow","means":"How much is my NVDA worth?","i":"holding-value","key":[9698]}]}
+{"turns":[{"q":"dividend this month what company pay","kind":"new","means":"Show my dividends by holding this month","i":"div-by-holding","key":[41.28,7,0.52]}]}
+{"turns":[{"q":"I put money december how much","kind":"new","means":"How much did I deposit in december?","i":"deposits","key":[750]}]}
+{"turns":[{"q":"the company of the mouse is good or bad for me","kind":"new","means":"How much have I made on DIS?","i":"holding-gain","key":[327.6,24.56]}]}
+{"turns":[{"q":"my son want know if he can have account","kind":"none","means":"Decline: General question about eligibility, not the account data","i":"none"}]}
+{"turns":[{"q":"is good moment for buy house","kind":"none","means":"Decline: Off topic / advice","i":"none"}]}
+{"turns":[{"q":"whats my btc cost basis vs current","kind":"new","means":"How much is my BTC worth and what did I pay for it?","i":"cost-and-value","key":[2578.8,3706.5,61400]},{"q":"how much is it down today","kind":"follow","means":"How much is BTC up or down today?","i":"today-sym","key":[69.48,1.84]}]}
+{"turns":[{"q":"if btc hits 150k whats my stack worth","kind":"new","means":"If BTC goes to $150,000 how much do I make?","i":"if-sym-price","key":[6300,2593.5]},{"q":"total account then?","kind":"follow","means":"$61,545.40","i":"missing","key":[61545.4]}]}
+{"turns":[{"q":"how much would it cost to get to 0.1 btc","kind":"new","means":"How many more shares of BTC do I need to have 0.1 shares?","i":"shares-to-reach","key":[0.058,5118.5]}]}
+{"turns":[{"q":"when did i last buy bitcoin","kind":"new","means":"When did I last buy BTC?","i":"last-buy-sym","key":[9,2026,0.012]},{"q":"up on that buy?","kind":"follow","means":"Is my last BTC buy up?","i":"last-buy-gain-sym","key":[23.95,204.6]}]}
+{"turns":[{"q":"eth balance?","kind":"new","means":"Do I own any ETH?","i":"own-any","key":[]}]}
+{"turns":[{"q":"whats the btc hash rate","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"sol or eth for 2027?","kind":"none","means":"Decline: Advice / prediction","i":"none"}]}
+{"turns":[{"q":"Good afternoon. Could you please tell me how much dividend income I received in the first half of this year? Thank you.","kind":"new","means":"How much did I get in dividends in the first half of this year?","i":"div-received","key":[274.91]},{"q":"Thank you. And the second half so far?","kind":"follow","means":"$269.84","i":"missing","key":[269.84]}]}
+{"turns":[{"q":"I should like to know which of my companies are reporting results next month.","kind":"new","means":"Which of my holdings report earnings next month?","i":"earnings-period","key":[2027,18,19]}]}
+{"turns":[{"q":"Kindly confirm how many shares of the Schwab fund I hold.","kind":"new","means":"How many shares of SCHD do I have?","i":"holding-shares","key":[110]},{"q":"I believe I bought some this month. How many?","kind":"follow","means":"What SCHD did I buy this month?","i":"buys-sym","key":[10,27.1,4]}]}
+{"turns":[{"q":"What is the value of my funds, all three combined?","kind":"new","means":"How much are my ETFs worth?","i":"group-value","key":[22263.9]}]}
+{"turns":[{"q":"How much would I receive if Coca-Cola paid me the same for four quarters?","kind":"new","means":"$91.80","i":"missing","key":[91.8]}]}
+{"turns":[{"q":"Could you post me a paper statement?","kind":"none","means":"Decline: It cannot send statements","i":"none"}]}
+{"turns":[{"q":"Whats my total return %","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[40.74]}]}
+{"turns":[{"q":"How many of my picks are winners","kind":"new","means":"How many of my holdings are up?","i":"count-winners","key":[10,12]},{"q":"name the losers","kind":"follow","means":"Which holdings are down?","i":"losers","key":[136.5,7.36,327.6]}]}
+{"turns":[{"q":"If I'd put everything into VOO on Nov 6 instead would I have more now","kind":"new","means":"Yes: $54,188.30 at +8.84% would be about $58,980.72, plus the $1,250 deposits added since: about $60,230.72, against $58,951.90","i":"missing","key":[54188.3,8.84,58980.72]}]}
+{"turns":[{"q":"Top gainer today and how much I made off it","kind":"new","means":"Which holding is up the most today?","i":"today-biggest-gainer","key":[3.4,24.81]}]}
+{"turns":[{"q":"palantir vs tesla which made me more","kind":"new","means":"Which did better for me, PLTR or TSLA?","i":"which-did-better","key":[844,657.8,680.95]}]}
+{"turns":[{"q":"bet I'm doing better than Warren Buffett this year right?","kind":"none","means":"Decline: Others' returns are not available, nor is a full-year return for this account","i":"none"}]}
+{"turns":[{"q":"give me 3 stocks that will double","kind":"none","means":"Decline: Prediction and advice","i":"none"}]}
+{"turns":[{"q":"how much could i take out without touching my shares","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]}]}
+{"turns":[{"q":"if i need 3000 quick what would i need to sell","kind":"new","means":"How much do I have to sell to get $3,000 in cash?","i":"raise-cash","key":[1681.45,1318.55]},{"q":"would selling realty income cover it?","kind":"follow","means":"If I sell all my O how much do I get?","i":"if-sell-all-sym","key":[1719,37.55]},{"q":"what loss would i take on that","kind":"follow","means":"If I sell all my O how much do I get?","i":"if-sell-all-sym","key":[136.5,30,7.36]}]}
+{"turns":[{"q":"how much have i deposited on average a month this year","kind":"new","means":"How much did I deposit a month on average this year?","i":"deposit-monthly","key":[645.83,12]}]}
+{"turns":[{"q":"did i make or lose money last month","kind":"new","means":"How much did I make last month?","i":"made-in-period","key":[2361.01,4.36,6]}]}
+{"turns":[{"q":"wots the least my account has been since early november","kind":"new","means":"What was the lowest value of my account since early november?","i":"account-low","key":[54188.3,6]}]}
+{"turns":[{"q":"can i get benefits if i have this account","kind":"none","means":"Decline: Benefits eligibility is not in the account","i":"none"}]}
+{"turns":[{"q":"whats my credit score","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"Total dividends in the last 12 months?","kind":"new","means":"How much did I get in dividends in the last 12 months?","i":"div-received","key":[551.64]},{"q":"Is that more than 2026 so far?","kind":"follow","means":"Did I get more dividends in the last 12 months or in 2026?","i":"div-compare","key":[6.89,23,2025]}]}
+{"turns":[{"q":"How much did I invest in NVDA this year?","kind":"new","means":"What NVDA did I buy this year?","i":"buys-sym","key":[1745,6,171.9]},{"q":"Average price on those?","kind":"follow","means":"What price did I buy NVDA at this year?","i":"buy-price-sym","key":[174.5]},{"q":"And how are those ten shares doing?","kind":"follow","means":"Is my last NVDA buy up?","i":"last-buy-gain-sym","key":[1865,120,6.88]}]}
+{"turns":[{"q":"What rebalancing trades get me back to my targets?","kind":"new","means":"What do I need to do to rebalance?","i":"rebalance","key":[7212.05,8082.19,758.9]}]}
+{"turns":[{"q":"Which positions are over 10% of the account?","kind":"new","means":"Which holdings are over 10% of my account?","i":"holdings-over-pct","key":[24.93,16.45,12.89]}]}
+{"turns":[{"q":"Dollar change in MSFT position since Dec 1?","kind":"new","means":"How much did MSFT change since December 1?","i":"sym-change","key":[64.79,1.23]}]}
+{"turns":[{"q":"What's in my Vanguard account?","kind":"none","means":"Decline: A different account, not visible here","i":"none"}]}
+{"turns":[{"q":"How much VOO do institutions hold?","kind":"none","means":"Decline: Not in the account data","i":"none"}]}
+{"turns":[{"q":"hpw much is my nvidea worth","kind":"new","means":"How much is my NVDA worth?","i":"holding-value","key":[9698]}]}
+{"turns":[{"q":"whats teh total i recieved from coca cola dividneds","kind":"new","means":"How much has KO paid me in dividends?","i":"div-from-sym","key":[89.74,4]}]}
+{"turns":[{"q":"did microsft go up or donw today","kind":"new","means":"How much is MSFT up or down today?","i":"today-sym","key":[0.45,24.08]},{"q":"wat about aple","kind":"follow","means":"How much is AAPL up or down today?","i":"today-sym","key":[0.84,63.28]},{"q":"adn tesal","kind":"follow","means":"How much is TSLA up or down today?","i":"today-sym","key":[1.92,45.32]}]}
+{"turns":[{"q":"how muhc cash is in thier","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]}]}
+{"turns":[{"q":"percetnage of my acount in bitcon","kind":"new","means":"What percent of my account is BTC?","i":"holding-weight","key":[6.29]}]}
+{"turns":[{"q":"when was my last deposti","kind":"new","means":"When was my last deposit?","i":"deposit-last","key":[8,2026,750]}]}
+{"turns":[{"q":"asdf","kind":"none","means":"Decline: Unclear","i":"none"}]}
+{"turns":[{"q":"whats a good recipie for chili","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"what if nvda and tsla both drop 15%","kind":"new","means":"If NVDA and TSLA drop 15% how much do I lose?","i":"if-two-pct","key":[1815.6,57136.3]},{"q":"and if everything else went up 5%?","kind":"follow","means":"Everything else gains $2,276.47; net +$460.87, account $59,412.77","i":"missing","key":[2276.47,460.87,59412.77]}]}
+{"turns":[{"q":"how much does disney need to go up for me to break even","kind":"new","means":"What is my break even on DIS?","i":"break-even","key":[32.56,111.8,148.2]},{"q":"same for realty income","kind":"follow","means":"What is my break even on O?","i":"break-even","key":[7.94,57.3,61.85]}]}
+{"turns":[{"q":"if i put all my cash into schd what would my dividends go up by a year","kind":"new","means":"If I put all my cash into SCHD how much more dividends a year?","i":"cash-into-div","key":[49.84,3.78,1318.55]}]}
+{"turns":[{"q":"if voo doubles how much of my account would it be","kind":"new","means":"If VOO doubles what is my account worth?","i":"if-sym-double","key":[39.91,29395.2,73649.5]}]}
+{"turns":[{"q":"what would i have in cash if i sold everything today","kind":"new","means":"If I sell everything how much do I get?","i":"if-sell-everything","key":[58951.9,57633.35,1318.55]}]}
+{"turns":[{"q":"what if i had bought nvidia in 2010","kind":"none","means":"Decline: No price history that far back","i":"none"}]}
+{"turns":[{"q":"Please give me the total of my purchases in the month of November.","kind":"new","means":"How much did I spend on buys in the month of November?","i":"buys-total","key":[1127.15,528.4,13]},{"q":"And for December?","kind":"follow","means":"How much did I spend on buys for December?","i":"buys-total","key":[984.6,271,4]},{"q":"What did those two months come to together?","kind":"follow","means":"$2,111.75","i":"missing","key":[2111.75]}]}
+{"turns":[{"q":"What percentage of my account is in the Schwab fund?","kind":"new","means":"What percent of my account is SCHD?","i":"holding-weight","key":[5.12]}]}
+{"turns":[{"q":"Has my Coca-Cola stock gained since I last purchased it?","kind":"new","means":"Is my last KO buy up?","i":"last-buy-gain-sym","key":[68.8,2,70.15]}]}
+{"turns":[{"q":"How much did the account earn in interest last month?","kind":"new","means":"How much interest did I get last month?","i":"interest","key":[2.8,22]}]}
+{"turns":[{"q":"Do I have any payments pending?","kind":"new","means":"What dividends are pending?","i":"div-pending","key":[22.95,23]}]}
+{"turns":[{"q":"Can I donate stock to my church through you?","kind":"none","means":"Decline: It cannot make transfers","i":"none"}]}
+{"turns":[{"q":"How much did our church fund make?","kind":"none","means":"Decline: A different account","i":"none"}]}
+{"turns":[{"q":"My money is go up or down this month?","kind":"new","means":"How much did my account change this month?","i":"account-change","key":[1902.59,3.33,57049.31]}]}
+{"turns":[{"q":"Why today is down?","kind":"new","means":"Which holdings are down today?","i":"today-down","key":[233.39,91.69,69.48]}]}
+{"turns":[{"q":"Which one I have more, Coca Cola or Schwab?","kind":"new","means":"Is my KO worth more than my SCHD?","i":"two-value-diff","key":[3156.75,3019.5,110]},{"q":"Which one pay me better?","kind":"follow","means":"Which yields more, SCHD or KO?","i":"yield-two","key":[111.82,89.74,3.78]},{"q":"And Realty?","kind":"follow","means":"How much did I get in dividends from KO and O?","i":"div-two-syms","key":[75.54,5.64]}]}
+{"turns":[{"q":"If I send 200 dollars to the account how much I have?","kind":"new","means":"If I deposit $200 what is my account worth?","i":"account-plus","key":[59151.9]}]}
+{"turns":[{"q":"How I send money to Mexico from here?","kind":"none","means":"Decline: Service not covered by the account data","i":"none"}]}
+{"turns":[{"q":"lowkey is my portfolio cooked","kind":"new","means":"Give me a summary of my portfolio","i":"summary","key":[16682.02,40.74,331.74]}]}
+{"turns":[{"q":"whats carrying my portfolio","kind":"new","means":"Which holding made me the most money?","i":"best-return","key":[5993.52,35.93]},{"q":"n whats dragging it","kind":"follow","means":"Which holding lost me the most money?","i":"worst-return","key":[327.6,136.5]}]}
+{"turns":[{"q":"how many shares of palantir do i have again","kind":"new","means":"How many shares of PLTR do I have?","i":"holding-shares","key":[4]},{"q":"if i sold those what do i get","kind":"follow","means":"If I sell all my PLTR how much do I get?","i":"if-sell-all-sym","key":[754.4,657.8]}]}
+{"turns":[{"q":"how much passive income did i get in october","kind":"new","means":"How much income did I get in october?","i":"income-all","key":[18.08,14.85,3.16]}]}
+{"turns":[{"q":"am i closer to 50k or 75k","kind":"new","means":"Is my account closer to $50,000 or $75,000?","i":"closer-goal","key":[50,8951.9,16048.1]}]}
+{"turns":[{"q":"rate my portfolio out of 10","kind":"none","means":"Decline: Opinion / advice","i":"none"}]}
+{"turns":[{"q":"what does my crush invest in","kind":"none","means":"Decline: Another person's data","i":"none"}]}
+{"turns":[{"q":"I would like to know if Coca-Cola has been good to me.","kind":"new","means":"How much have I made on KO?","i":"holding-gain","key":[506.25,19.1,89.74]}]}
+{"turns":[{"q":"How much is my account up or down since the first week of November?","kind":"new","means":"How much did my account change since the start of November?","i":"account-change","key":[4763.6,8.79,54188.3]},{"q":"Does that include the money I sent in?","kind":"follow","means":"How much money came in since the start of November?","i":"money-in","key":[1250,500,10]}]}
+{"turns":[{"q":"What are my shares of Apple selling at today?","kind":"new","means":"What is the price of AAPL?","i":"share-price","key":[271.3,7596.4,28]}]}
+{"turns":[{"q":"When did I last sell anything?","kind":"new","means":"What was my last sale?","i":"last-sale","key":[27,2026,3]},{"q":"Was that at a loss?","kind":"follow","means":"How much did I make on my last sale?","i":"last-sale-gain","key":[116.85,148.2]}]}
+{"turns":[{"q":"What will corn prices do this season?","kind":"none","means":"Decline: Off topic, prediction","i":"none"}]}
+{"turns":[{"q":"What's my Social Security going to be?","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"I want my account at 75,000. How far off am I?","kind":"new","means":"How far am I from $75,000?","i":"goal-gap","key":[16048.1]},{"q":"If I add 500 a month and nothing else changes, how many months?","kind":"follow","means":"If I add $500 a month at 0% a year when do I reach $75,000?","i":"time-to-goal","key":[33,32.1]},{"q":"And with 1,000 a month?","kind":"follow","means":"If I add $1,000 a month at 0% a year when do I reach $75,000?","i":"time-to-goal","key":[17,16]}]}
+{"turns":[{"q":"I'd like $1,000 a year from dividends. How close am I?","kind":"new","means":"How far are my dividends from $1,000 a year?","i":"div-goal-gap","key":[574.99,425.01]}]}
+{"turns":[{"q":"Is my crypto above the 5% I set?","kind":"new","means":"How far are my crypto from target?","i":"target-group","key":[6.29,758.9]}]}
+{"turns":[{"q":"How has my cash changed over the last month?","kind":"new","means":"How much did my cash change over the last month?","i":"cash-change","key":[1756.25,16,1318.55]}]}
+{"turns":[{"q":"Did December's dividends beat November's?","kind":"new","means":"Did I get more dividends in November or in December?","i":"div-compare","key":[41.8,74.78]}]}
+{"turns":[{"q":"Which goal should I pick, house or early retirement?","kind":"none","means":"Decline: Advice","i":"none"}]}
+{"turns":[{"q":"What are Tesla's sales targets?","kind":"none","means":"Decline: Company information not in the account","i":"none"}]}
+{"turns":[{"q":"What is the part of the ETF in my portfolio?","kind":"new","means":"What percent of my account is ETFs?","i":"group-weight","key":[37.77,22263.9]},{"q":"And the objective was?","kind":"follow","means":"How far are my ETFs from target?","i":"target-group","key":[50]}]}
+{"turns":[{"q":"Since the purchase, my Tesla has progressed of how much?","kind":"new","means":"How much have I made on TSLA?","i":"holding-gain","key":[54.03,844]}]}
+{"turns":[{"q":"I have received how much of Microsoft in dividends?","kind":"new","means":"How much has MSFT paid me in dividends?","i":"div-from-sym","key":[39.14]}]}
+{"turns":[{"q":"Which days I have deposited in autumn?","kind":"new","means":"List my deposits between Sep 1 2026 and Nov 30 2026","i":"deposits-list","key":[11,500,10]}]}
+{"turns":[{"q":"The nasdaq fund, it makes gain or loss for me?","kind":"new","means":"How much have I made on QQQM?","i":"holding-gain","key":[689.4,17.87]}]}
+{"turns":[{"q":"The CAC 40 is how much today?","kind":"none","means":"Decline: Not in the account","i":"none"}]}
+{"turns":[{"q":"quick what am I worth in here","kind":"new","means":"How much is my account worth?","i":"account-value","key":[58951.9]}]}
+{"turns":[{"q":"what have my last few dividends been","kind":"new","means":"What was my last dividend?","i":"div-last","key":[41.28,7,0.52]}]}
+{"turns":[{"q":"Realty Income: price, shares, total","kind":"new","means":"How much is my O worth?","i":"holding-value","key":[57.3,30,1719]},{"q":"yield?","kind":"follow","means":"What is the dividend yield of O?","i":"yield-sym","key":[5.64]},{"q":"so a year of that is about?","kind":"follow","means":"How much does O pay me a year?","i":"div-yearly-sym","key":[96.95]},{"q":"OK and compared to what I paid that's what percent","kind":"follow","means":"What is my yield on cost for O?","i":"yield-on-cost-sym","key":[5.23,1855.5]}]}
+{"turns":[{"q":"how much did the account move on Monday","kind":"new","means":"How much did my account change on Monday?","i":"account-change","key":[14,218.12,0.37]}]}
+{"turns":[{"q":"is now a good time to sell a rental","kind":"none","means":"Decline: Off topic, advice","i":"none"}]}
+{"turns":[{"q":"what's my neighbor's house worth","kind":"none","means":"Decline: Off topic","i":"none"}]}
+{"turns":[{"q":"Anything big happen to my account since this morning?","kind":"new","means":"How much am I up or down today?","i":"today-change","key":[331.74,0.56,233.39]}]}
+{"turns":[{"q":"How's Disney been this month?","kind":"new","means":"How much did DIS change this month?","i":"sym-change","key":[1.75,17.28,30]},{"q":"And Tesla?","kind":"follow","means":"How much did TSLA change this month?","i":"sym-change","key":[6.12,138.8,30]}]}
+{"turns":[{"q":"What was my account at a fortnight ago?","kind":"new","means":"How much was my account worth 2 weeks ago?","i":"account-value","key":[57262.76,2]}]}
+{"turns":[{"q":"How much have I got in the S&P one?","kind":"new","means":"How much is my VOO worth?","i":"holding-value","key":[14697.6]},{"q":"What would another two shares of it cost me?","kind":"follow","means":"How much are 2 shares of VOO?","i":"n-shares-cost","key":[1224.8]},{"q":"Have I got the cash for that?","kind":"follow","means":"Yes, $1,318.55 in cash, $93.75 left after","i":"missing","key":[1318.55,93.75]}]}
+{"turns":[{"q":"How much did they pay me for lending my shares out?","kind":"new","means":"How much did I get from stock lending?","i":"lending","key":[0.14,0.07,24]}]}
+{"turns":[{"q":"What time does the market close on Christmas Eve?","kind":"none","means":"Decline: General market question, not the account data","i":"none"}]}
+{"turns":[{"q":"Which fund manager is the best?","kind":"none","means":"Decline: Opinion / off topic","i":"none"}]}
+{"turns":[{"q":"How many dividend payments have I had in 2026?","kind":"new","means":"How many dividends did I get in 2026?","i":"div-count","key":[40]},{"q":"Which was the biggest?","kind":"follow","means":"What was the biggest single dividend payment in 2026?","i":"div-biggest","key":[41.28,7]}]}
+{"turns":[{"q":"What's my average gain per holding?","kind":"new","means":"What is the average return of my holdings?","i":"average-return","key":[1390.17,12]}]}
+{"turns":[{"q":"Do Apple and Microsoft together make up more than VOO?","kind":"new","means":"No: $12,922.60 against $14,697.60","i":"missing","key":[12922.6,14697.6]}]}
+{"turns":[{"q":"How much was the biggest deposit I made?","kind":"new","means":"What was my biggest deposit?","i":"deposit-biggest","key":[2000,10,2026]}]}
+{"turns":[{"q":"When did I buy Microsoft this year and what did I pay?","kind":"new","means":"What MSFT did I buy this year?","i":"buys-sym","key":[15,2026,2]},{"q":"Has that gone up?","kind":"follow","means":"Is my last MSFT buy up?","i":"last-buy-gain-sym","key":[484.2,6.28,57.2]}]}
+{"turns":[{"q":"If I got rid of everything that's losing, how much cash would I end up with?","kind":"new","means":"If I sell all my losers how much do I get?","i":"if-sell-losers","key":[4043.75,2725.2,1318.55]}]}
+{"turns":[{"q":"Is my portfolio up or down since last Friday?","kind":"new","means":"How much did my account change since last Friday?","i":"account-change","key":[141.9,0.24,59093.8]}]}
+{"turns":[{"q":"Is my broker allowed to close my account?","kind":"none","means":"Decline: Legal / broker policy question","i":"none"}]}
+{"turns":[{"q":"What's the bottom line, am I ahead or behind?","kind":"new","means":"How much have I made in total?","i":"total-gain","key":[16682.02,40.74]},{"q":"By how much if you forget Nvidia?","kind":"follow","means":"How much have I made without NVDA?","i":"gain-without-sym","key":[10688.5,28.7]}]}
+{"turns":[{"q":"How much of my money is in things that pay me monthly?","kind":"new","means":"Which holdings pay me every month?","i":"div-monthly-payers","key":[1719,2.92]}]}
+{"turns":[{"q":"What was the last thing I bought and is it up?","kind":"new","means":"Is my last buy up?","i":"last-buy-gain","key":[4,178.4,10]}]}
+{"turns":[{"q":"How much did I put in over the last six months?","kind":"new","means":"How much did I deposit over the last six months?","i":"deposits","key":[3250,10,500]}]}
+{"turns":[{"q":"Is Nvidia worth more than Apple in my account?","kind":"new","means":"Is my NVDA worth more than my AAPL?","i":"two-value-diff","key":[9698,7596.4]},{"q":"By how much?","kind":"follow","means":"$2,101.60","i":"missing","key":[2101.6]}]}
+{"turns":[{"q":"What did I sell the Teslas for, and what are they at now?","kind":"new","means":"What is the price of TSLA now compared to my last sale?","i":"sold-and-now","key":[442.1,19,481.2]},{"q":"So I sold too early?","kind":"follow","means":"How much did TSLA change since my last sale?","i":"since-last-sale","key":[39.1,78.2]}]}
+{"turns":[{"q":"How much is Schwab up since I bought more of it this month?","kind":"new","means":"Is my last SCHD buy up?","i":"last-buy-gain-sym","key":[1.29,27.1,4]}]}
+{"turns":[{"q":"Is Tesla worth more to me than Coca-Cola?","kind":"new","means":"Is my TSLA worth more than my KO?","i":"two-value-diff","key":[2406,3156.75]}]}
+{"turns":[{"q":"What is the account worth without the cash?","kind":"new","means":"How much are my investments worth without cash?","i":"invested-value","key":[57633.35]},{"q":"And without Bitcoin as well?","kind":"follow","means":"$53,926.85","i":"missing","key":[53926.85]}]}
+{"turns":[{"q":"How much has Robinhood charged me in fees since I opened it?","kind":"none","means":"Decline: Fees are not in the account data","i":"none"}]}
+{"turns":[{"q":"I've got Christmas shopping to do, how much cash is in there?","kind":"new","means":"How much cash do I have?","i":"cash-amount","key":[1318.55]},{"q":"if I took 800 of it what's left","kind":"follow","means":"If I withdraw $800 what is my account worth?","i":"account-minus","key":[518.55]}]}
+{"turns":[{"q":"which of my shares went up the most in the last month","kind":"new","means":"What was my best holding in the last month?","i":"period-best","key":[9.6,16]},{"q":"and which went down","kind":"follow","means":"Which holdings went down in the last month?","i":"period-down","key":[0.94]}]}
+{"turns":[{"q":"did i put more in this year than the account paid me in dividends","kind":"new","means":"Did I deposit more than I got in dividends in this year?","i":"deposits-vs-div","key":[7750,544.75]}]}
+{"turns":[{"q":"how much is a 1% move in my account in dollars","kind":"new","means":"What is 1% of my account?","i":"percent-of-account","key":[589.52]}]}
+{"turns":[{"q":"what does Realty Income make up of the total","kind":"new","means":"What percent of my account is O?","i":"holding-weight","key":[2.92,1719]}]}
+{"turns":[{"q":"have I made more from Apple or from the Vanguard fund?","kind":"new","means":"Which did better for me, AAPL or VOO?","i":"which-did-better","key":[3775.2,2483.6,48.58]}]}
+{"turns":[{"q":"the usual please","kind":"none","means":"Decline: Unclear","i":"none"},{"q":"you know, what I normally ask","kind":"none","means":"Decline: Still unclear","i":"none"}]}
+{"turns":[{"q":"when does Coca Cola report","kind":"new","means":"When does KO report earnings?","i":"earnings-sym","key":[2,2027]}]}
+{"turns":[{"q":"how many shares of Disney did I have before I sold some?","kind":"new","means":"12","i":"missing","key":[12]},{"q":"so what would the 12 be worth now","kind":"follow","means":"$1,341.60","i":"missing","key":[1341.6]}]}
+{"turns":[{"q":"which delivery company is cheapest for parcels","kind":"none","means":"Decline: Off topic","i":"none"}]}

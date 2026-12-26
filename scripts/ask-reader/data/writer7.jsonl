@@ -1,0 +1,2036 @@
+{"i": "account-value", "q": "whats my account at"}
+{"i": "account-value", "q": "How much money do I have in total?"}
+{"i": "account-value", "q": "my balance"}
+{"i": "account-value", "q": "show me my total portfolio value"}
+{"i": "account-value", "q": "how much did I have {TIME}"}
+{"i": "account-value", "q": "what was my balance {TIME}"}
+{"i": "invested-value", "q": "how much do I have invested right now"}
+{"i": "invested-value", "q": "total invested not including cash"}
+{"i": "invested-value", "q": "What are all my stocks and funds worth, minus the cash"}
+{"i": "invested-value", "q": "portfolio value without cash"}
+{"i": "invested-value", "q": "how much of my money is in the market"}
+{"i": "cash-amount", "q": "whats my cash balance"}
+{"i": "cash-amount", "q": "how much buying power do I have"}
+{"i": "cash-amount", "q": "how much money do i have that isn't invested"}
+{"i": "cash-amount", "q": "Do I have any cash left?"}
+{"i": "cash-amount", "q": "cash available"}
+{"i": "cash-amount", "q": "how much cash was in my account {TIME}"}
+{"i": "cash-share", "q": "how much of my account is in cash percentage wise"}
+{"i": "cash-share", "q": "what percentage am I holding in cash"}
+{"i": "cash-share", "q": "Am I holding too much cash? what percent is it"}
+{"i": "cash-share", "q": "what percent is that cash of everything", "f": true}
+{"i": "is-cash-enough", "q": "do I have {USD} in cash"}
+{"i": "is-cash-enough", "q": "can I cover a {USD} bill with my cash"}
+{"i": "is-cash-enough", "q": "I need {USD}, do I have enough without selling anything?"}
+{"i": "is-cash-enough", "q": "is there {USD} available to take out"}
+{"i": "is-cash-enough", "q": "would i have to sell stuff to get {USD}"}
+{"i": "is-cash-enough", "q": "have to pay {USD} this week, is my cash enough"}
+{"i": "percent-of-account", "q": "how much is {PCT} of my portfolio"}
+{"i": "percent-of-account", "q": "{PCT} of my total balance is how much"}
+{"i": "percent-of-account", "q": "calculate {PCT} of everything I have"}
+{"i": "percent-of-account", "q": "if I only want to use {PCT} of my account, how much money is that"}
+{"i": "percent-of-account", "q": "whats {PCT} of my whole account in dollars"}
+{"i": "percent-of-account", "q": "and {PCT} of that total?", "f": true}
+{"i": "usd-share", "q": "how much of my account is {USD} in percent"}
+{"i": "usd-share", "q": "{USD} is what percentage of my portfolio"}
+{"i": "usd-share", "q": "if I have {USD} in something what percent of my account is that"}
+{"i": "usd-share", "q": "Is {USD} a lot compared to my whole account? what percent"}
+{"i": "usd-share", "q": "{USD} as a percentage of my total"}
+{"i": "usd-share", "q": "what % would {USD} be of all my money here"}
+{"i": "half-account", "q": "whats half my portfolio worth"}
+{"i": "half-account", "q": "half of my balance"}
+{"i": "half-account", "q": "How much would 50/50 of my whole account be for each person"}
+{"i": "half-account", "q": "divide my account in half"}
+{"i": "half-account", "q": "if I took half of everything how much is that"}
+{"i": "half-account", "q": "and half of that?", "f": true}
+{"i": "account-high", "q": "whats the highest my account has ever been"}
+{"i": "account-high", "q": "all time high of my portfolio"}
+{"i": "account-high", "q": "When did I have the most money in here?"}
+{"i": "account-high", "q": "most my account was ever worth"}
+{"i": "account-high", "q": "the highest my balance got {TIME}"}
+{"i": "account-high", "q": "what did my account top out at {TIME}"}
+{"i": "account-low", "q": "whats the lowest my account has been"}
+{"i": "account-low", "q": "lowest balance ever"}
+{"i": "account-low", "q": "When was my account at its lowest?"}
+{"i": "account-low", "q": "how low did my portfolio get {TIME}"}
+{"i": "account-low", "q": "what was the least amount I had {TIME}"}
+{"i": "account-low", "q": "all time low for my account"}
+{"i": "off-peak", "q": "how far am I from my all time high"}
+{"i": "off-peak", "q": "how much am I down from my highest"}
+{"i": "off-peak", "q": "Am I close to my all time high?"}
+{"i": "off-peak", "q": "how much less do I have now than at my highest point"}
+{"i": "off-peak", "q": "percent below my ATH"}
+{"i": "off-peak", "q": "whats the difference between my account now and its high"}
+{"i": "back-to-peak", "q": "how much do I have to gain to get back to my all time high"}
+{"i": "back-to-peak", "q": "what percent up do I need to be at my high again"}
+{"i": "back-to-peak", "q": "What would it take to get back to my highest balance?"}
+{"i": "back-to-peak", "q": "how much does my account have to go up to hit its old high"}
+{"i": "back-to-peak", "q": "gain needed to reach my ath again"}
+{"i": "back-to-peak", "q": "how much more to make a new all time high"}
+{"i": "drawdown", "q": "whats the most I've dropped from a high"}
+{"i": "drawdown", "q": "biggest drop my account has had from top to bottom"}
+{"i": "drawdown", "q": "How bad was my worst dip?"}
+{"i": "drawdown", "q": "largest fall from peak {TIME}"}
+{"i": "drawdown", "q": "what was the biggest loss from high to low {TIME}"}
+{"i": "drawdown", "q": "whats my max drawdown been"}
+{"i": "days-over", "q": "count the days my account was over {USD}"}
+{"i": "days-over", "q": "How many days did I have more than {USD} {TIME}"}
+{"i": "days-over", "q": "days my balance was higher than {USD}"}
+{"i": "days-over", "q": "how many days was I at more than {USD} {TIME}"}
+{"i": "days-over", "q": "number of days above {USD}"}
+{"i": "ever-over", "q": "did my account ever hit {USD}"}
+{"i": "ever-over", "q": "Has my balance ever gone over {USD}?"}
+{"i": "ever-over", "q": "have I ever been above {USD}"}
+{"i": "ever-over", "q": "did I ever reach {USD}"}
+{"i": "ever-over", "q": "was there ever a time I had more than {USD}"}
+{"i": "is-account-over", "q": "do I have over {USD} right now"}
+{"i": "is-account-over", "q": "is my balance above {USD}"}
+{"i": "is-account-over", "q": "Am I over {USD}?"}
+{"i": "is-account-over", "q": "is my portfolio worth more than {USD}"}
+{"i": "is-account-over", "q": "did I pass {USD} yet"}
+{"i": "is-account-over", "q": "have I got at least {USD} in my account today"}
+{"i": "goal-gap", "q": "how much more do I need to get to {USD}"}
+{"i": "goal-gap", "q": "how far away am i from {USD}"}
+{"i": "goal-gap", "q": "What do I still need to hit {USD}?"}
+{"i": "goal-gap", "q": "how much until I have {USD}"}
+{"i": "goal-gap", "q": "my goal is {USD}, how much is left"}
+{"i": "goal-gap", "q": "am I close to {USD}"}
+{"i": "history-reach", "q": "whats the earliest date you have data for"}
+{"i": "history-reach", "q": "How much history do you have on my account?"}
+{"i": "history-reach", "q": "how old is the oldest data on my account"}
+{"i": "history-reach", "q": "what day does my account history start"}
+{"i": "history-reach", "q": "how many days of history are saved"}
+{"i": "summary", "q": "hows my portfolio doing"}
+{"i": "summary", "q": "give me a quick overview"}
+{"i": "summary", "q": "How's my account looking?"}
+{"i": "summary", "q": "sum up my account"}
+{"i": "summary", "q": "tell me about my portfolio"}
+{"i": "withdraw-rate", "q": "if I take out {PCT} every year how much money is that"}
+{"i": "withdraw-rate", "q": "how much could I live on at {PCT} a year"}
+{"i": "withdraw-rate", "q": "{PCT} withdrawal rate, how much per month"}
+{"i": "withdraw-rate", "q": "What does {PCT} a year come out to if I withdraw it"}
+{"i": "withdraw-rate", "q": "whats the {PCT} rule on my account"}
+{"i": "withdraw-rate", "q": "how much a year would I get pulling out {PCT} annually"}
+{"i": "account-plus", "q": "if I add {USD} how much will I have"}
+{"i": "account-plus", "q": "what would my balance be if I put in {USD} more"}
+{"i": "account-plus", "q": "How much will my account be after a {USD} deposit?"}
+{"i": "account-plus", "q": "my total plus {USD}"}
+{"i": "account-plus", "q": "I'm about to deposit {USD}, whats my new total"}
+{"i": "account-plus", "q": "adding {USD} brings me to what"}
+{"i": "account-minus", "q": "if I take out {USD} how much is left"}
+{"i": "account-minus", "q": "what will my balance be after withdrawing {USD}"}
+{"i": "account-minus", "q": "How much would I have left if I pull {USD}?"}
+{"i": "account-minus", "q": "my account minus {USD}"}
+{"i": "account-minus", "q": "taking {USD} out, whats my new total"}
+{"i": "account-minus", "q": "I want to withdraw {USD}, what does that leave"}
+{"i": "value-now-vs-then", "q": "do I have more money now than {TIME}"}
+{"i": "value-now-vs-then", "q": "my balance now vs {TIME}"}
+{"i": "value-now-vs-then", "q": "Is my account higher or lower than it was {TIME}?"}
+{"i": "value-now-vs-then", "q": "compare my account today to {TIME}"}
+{"i": "value-now-vs-then", "q": "how much more do I have than {TIME}"}
+{"i": "value-now-vs-then", "q": "account value {TIME} compared to now"}
+{"i": "holding-value", "q": "how much {SYM} do I have in dollars"}
+{"i": "holding-value", "q": "whats my {SYM} position worth"}
+{"i": "holding-value", "q": "What's the total I'm holding in {SYM}?"}
+{"i": "holding-value", "q": "total value of my {SYM} shares"}
+{"i": "holding-value", "q": "what are my {SYM} shares worth right now"}
+{"i": "holding-value", "q": "value of my {SYM} shares {TIME}"}
+{"i": "holding-shares", "q": "how many shares of {SYM} do I own"}
+{"i": "holding-shares", "q": "how many {SYM} shares do I have"}
+{"i": "holding-shares", "q": "{SYM} how many shares"}
+{"i": "holding-shares", "q": "Number of shares I have in {SYM}"}
+{"i": "holding-shares", "q": "how many {SYM} shares did I own {TIME}"}
+{"i": "share-price", "q": "whats {SYM} at right now"}
+{"i": "share-price", "q": "How much does one share of {SYM} cost?"}
+{"i": "share-price", "q": "what is {SYM} going for"}
+{"i": "share-price", "q": "{SYM} stock price {TIME}"}
+{"i": "holding-weight", "q": "how much of my portfolio is {SYM}"}
+{"i": "holding-weight", "q": "what percentage is {SYM} of my account"}
+{"i": "holding-weight", "q": "Do I have too much {SYM}? what percent is it"}
+{"i": "holding-weight", "q": "{SYM} % of my portfolio"}
+{"i": "holding-weight", "q": "how big a part of my account is {SYM}"}
+{"i": "holding-weight", "q": "what percent of my account is it", "f": true}
+{"i": "two-values", "q": "how much do I have in {SYM} and {SYM2} combined"}
+{"i": "two-values", "q": "{SYM} and {SYM2} total value"}
+{"i": "two-values", "q": "What's my {SYM} plus my {SYM2} worth?"}
+{"i": "two-values", "q": "add my {SYM} and {SYM2} together, how much is it"}
+{"i": "two-values", "q": "how much money is in {SYM} and {SYM2} together"}
+{"i": "two-values", "q": "value of {SYM} and {SYM2} combined"}
+{"i": "two-weights", "q": "how much of my portfolio is {SYM} and {SYM2} combined"}
+{"i": "two-weights", "q": "{SYM} and {SYM2} what percent of my account"}
+{"i": "two-weights", "q": "What percentage do {SYM} and {SYM2} make up together?"}
+{"i": "two-weights", "q": "combined percent of {SYM} plus {SYM2}"}
+{"i": "two-weights", "q": "is half my account just {SYM} and {SYM2}"}
+{"i": "two-weights", "q": "what percent of my account are they both", "f": true}
+{"i": "two-value-diff", "q": "which do I have more of in dollars, {SYM} or {SYM2}"}
+{"i": "two-value-diff", "q": "do I have more money in {SYM} than {SYM2}"}
+{"i": "two-value-diff", "q": "How much more is my {SYM} worth than my {SYM2}?"}
+{"i": "two-value-diff", "q": "difference in value between my {SYM} and my {SYM2}"}
+{"i": "two-value-diff", "q": "which position is bigger {SYM} or {SYM2}"}
+{"i": "two-value-diff", "q": "is my {SYM} position larger than my {SYM2} position"}
+{"i": "two-ratio", "q": "how many times more {SYM} do I have than {SYM2} in value"}
+{"i": "two-ratio", "q": "is my {SYM} twice as big as my {SYM2}"}
+{"i": "two-ratio", "q": "How many times larger is {SYM} than {SYM2} in my account?"}
+{"i": "two-ratio", "q": "my {SYM} position is how many times my {SYM2} position"}
+{"i": "two-ratio", "q": "{SYM} to {SYM2} ratio in my portfolio"}
+{"i": "two-ratio", "q": "do I have double the money in {SYM} that I have in {SYM2}"}
+{"i": "n-shares-cost", "q": "how much would {SHARES} shares of {SYM} cost"}
+{"i": "n-shares-cost", "q": "{SHARES} shares of {SYM} price"}
+{"i": "n-shares-cost", "q": "What does it cost to buy {SHARES} {SYM} shares?"}
+{"i": "n-shares-cost", "q": "how much for {SHARES} shares of {SYM} right now"}
+{"i": "n-shares-cost", "q": "total price to get {SHARES} {SYM}"}
+{"i": "n-shares-cost", "q": "how much money do I need for {SHARES} shares of {SYM}"}
+{"i": "usd-to-shares", "q": "how many {SYM} shares can I get for {USD}"}
+{"i": "usd-to-shares", "q": "if I have {USD} how many shares of {SYM} is that"}
+{"i": "usd-to-shares", "q": "How many shares does {USD} buy me of {SYM}?"}
+{"i": "usd-to-shares", "q": "with {USD} how many {SYM} could I buy"}
+{"i": "usd-to-shares", "q": "{USD} in {SYM} how many shares"}
+{"i": "holding-rank", "q": "where does {SYM} rank in my holdings"}
+{"i": "holding-rank", "q": "is {SYM} one of my biggest positions"}
+{"i": "holding-rank", "q": "What number is {SYM} by size?"}
+{"i": "holding-rank", "q": "is {SYM} near the top of my holdings by size"}
+{"i": "holding-rank", "q": "how does {SYM} rank by value in my account"}
+{"i": "holding-rank", "q": "{SYM} rank"}
+{"i": "list-holdings", "q": "what do I own"}
+{"i": "list-holdings", "q": "show me all my stocks"}
+{"i": "list-holdings", "q": "What's in my portfolio?"}
+{"i": "list-holdings", "q": "list everything I have"}
+{"i": "list-holdings", "q": "what stocks do I have"}
+{"i": "list-holdings", "q": "show my positions"}
+{"i": "count-holdings", "q": "how many stocks do I own"}
+{"i": "count-holdings", "q": "how many different things am I invested in"}
+{"i": "count-holdings", "q": "How many positions do I have?"}
+{"i": "count-holdings", "q": "number of holdings"}
+{"i": "count-holdings", "q": "how many tickers are in my account"}
+{"i": "count-group", "q": "how many {GROUP} do I own"}
+{"i": "count-group", "q": "how many different {GROUP} are in my account"}
+{"i": "count-group", "q": "What's the count on my {GROUP}?"}
+{"i": "count-group", "q": "number of {GROUP} I have"}
+{"i": "count-group", "q": "how many of those are {GROUP}", "f": true}
+{"i": "list-group", "q": "what are the {GROUP} I own"}
+{"i": "list-group", "q": "show me my {GROUP}"}
+{"i": "list-group", "q": "list all the {GROUP} I have"}
+{"i": "list-group", "q": "What are my {GROUP}?"}
+{"i": "list-group", "q": "which of my holdings are {GROUP}"}
+{"i": "group-value", "q": "total value of my {GROUP}"}
+{"i": "group-value", "q": "What are my {GROUP} worth right now?"}
+{"i": "group-value", "q": "how much {GROUP} do I have in dollars"}
+{"i": "group-value", "q": "value of all my {GROUP}"}
+{"i": "group-value", "q": "and how much in {GROUP}", "f": true}
+{"i": "group-weight", "q": "how much of my portfolio is {GROUP}"}
+{"i": "group-weight", "q": "what percentage is in {GROUP}"}
+{"i": "group-weight", "q": "What percent am I in {GROUP}?"}
+{"i": "group-weight", "q": "{GROUP} percentage of my account"}
+{"i": "group-weight", "q": "how much of my account is {GROUP} in percent"}
+{"i": "group-weight", "q": "what percent is {GROUP}", "f": true}
+{"i": "group-vs-group", "q": "do I have more in {GROUP} or {GROUP2}"}
+{"i": "group-vs-group", "q": "{GROUP} vs {GROUP2} how much in each"}
+{"i": "group-vs-group", "q": "How much money is in my {GROUP} compared to my {GROUP2}?"}
+{"i": "group-vs-group", "q": "compare the value of my {GROUP} and {GROUP2}"}
+{"i": "group-vs-group", "q": "are my {GROUP} worth more than my {GROUP2}"}
+{"i": "group-vs-group", "q": "which is bigger in my account, {GROUP} or {GROUP2}"}
+{"i": "sym-of-group", "q": "how much of the {GROUP} I own is just {SYM}"}
+{"i": "sym-of-group", "q": "{SYM} as a percent of my {GROUP}"}
+{"i": "sym-of-group", "q": "Out of my {GROUP}, what percentage is {SYM}?"}
+{"i": "sym-of-group", "q": "what share of my {GROUP} is just {SYM}"}
+{"i": "sym-of-group", "q": "looking only at {GROUP}, how much is {SYM} in percent"}
+{"i": "mix", "q": "how is my money split up"}
+{"i": "mix", "q": "how much is in stocks vs etfs vs crypto vs cash"}
+{"i": "mix", "q": "What's my asset allocation?"}
+{"i": "mix", "q": "breakdown of my portfolio by type"}
+{"i": "mix", "q": "show my split"}
+{"i": "mix", "q": "stocks etfs crypto cash percentages"}
+{"i": "all-weights", "q": "what percentage of my account is each stock"}
+{"i": "all-weights", "q": "show the percent for every holding"}
+{"i": "all-weights", "q": "How much of my portfolio is each one?"}
+{"i": "all-weights", "q": "list my positions by percentage"}
+{"i": "all-weights", "q": "percent breakdown of all my holdings"}
+{"i": "all-weights", "q": "what percent is each of them", "f": true}
+{"i": "all-values", "q": "how much do I have in each stock"}
+{"i": "all-values", "q": "show me what every position is worth"}
+{"i": "all-values", "q": "What's the value of each of my holdings?"}
+{"i": "all-values", "q": "dollar amount for each holding"}
+{"i": "all-values", "q": "how much money is in each one"}
+{"i": "all-values", "q": "and how much is each worth", "f": true}
+{"i": "biggest-holding", "q": "whats my largest position"}
+{"i": "biggest-holding", "q": "what stock do I have the most money in"}
+{"i": "biggest-holding", "q": "What do I own the most of by value?"}
+{"i": "biggest-holding", "q": "my biggest stock"}
+{"i": "biggest-holding", "q": "which holding is worth the most"}
+{"i": "biggest-holding", "q": "which stock has the most of my money in it"}
+{"i": "smallest-holding", "q": "whats my smallest position"}
+{"i": "smallest-holding", "q": "what stock do I have the least money in"}
+{"i": "smallest-holding", "q": "Which holding is worth the least?"}
+{"i": "smallest-holding", "q": "my lowest value position"}
+{"i": "smallest-holding", "q": "what do I own the least of in dollars"}
+{"i": "smallest-holding", "q": "and the smallest one?", "f": true}
+{"i": "biggest-group", "q": "whats my biggest one in {GROUP}"}
+{"i": "biggest-group", "q": "largest {GROUP} holding"}
+{"i": "biggest-group", "q": "Out of my {GROUP}, which one do I have the most money in?"}
+{"i": "biggest-group", "q": "which of the {GROUP} I own is worth the most"}
+{"i": "biggest-group", "q": "top holding in {GROUP} by value"}
+{"i": "biggest-group", "q": "which of the {GROUP} is largest", "f": true}
+{"i": "top-n", "q": "my top {N} holdings"}
+{"i": "top-n", "q": "what are the {N} largest positions I have"}
+{"i": "top-n", "q": "Show me my {N} biggest stocks"}
+{"i": "top-n", "q": "which {N} do I have the most money in"}
+{"i": "top-n", "q": "top {N} by value"}
+{"i": "top-n", "q": "list my {N} largest holdings"}
+{"i": "nth-biggest", "q": "whats my 2nd largest position"}
+{"i": "nth-biggest", "q": "second largest holding"}
+{"i": "nth-biggest", "q": "Which stock is number 2 in my account by value?"}
+{"i": "nth-biggest", "q": "2nd biggest stock I own"}
+{"i": "top-n-weight", "q": "how much of my account is in my top {N}"}
+{"i": "top-n-weight", "q": "my {N} biggest are what percentage of my portfolio"}
+{"i": "top-n-weight", "q": "What percentage do my {N} largest positions make up?"}
+{"i": "top-n-weight", "q": "top {N} holdings combined percent"}
+{"i": "top-n-weight", "q": "do my top {N} make up more than half of my account"}
+{"i": "top-n-weight", "q": "what percent are those {N} together", "f": true}
+{"i": "most-shares", "q": "what stock do I have the most shares of"}
+{"i": "most-shares", "q": "which one do I own the most shares in"}
+{"i": "most-shares", "q": "Most shares of anything I own"}
+{"i": "most-shares", "q": "highest number of shares I own in one stock"}
+{"i": "most-shares", "q": "what do I have the highest number of shares in"}
+{"i": "most-shares", "q": "which holding has the most shares not the most money"}
+{"i": "holdings-over-pct", "q": "which stocks are more than {PCT} of my portfolio"}
+{"i": "holdings-over-pct", "q": "do I have anything over {PCT} of my account"}
+{"i": "holdings-over-pct", "q": "What positions make up more than {PCT} of my account?"}
+{"i": "holdings-over-pct", "q": "holdings bigger than {PCT} of my portfolio"}
+{"i": "holdings-over-pct", "q": "is any stock above {PCT} of my total"}
+{"i": "holdings-over-pct", "q": "list everything thats over {PCT} of my account"}
+{"i": "concentration", "q": "am I diversified enough"}
+{"i": "concentration", "q": "is too much of my money in a few stocks"}
+{"i": "concentration", "q": "Am I too concentrated?"}
+{"i": "concentration", "q": "how diversified is my portfolio"}
+{"i": "concentration", "q": "do I have too much in one place"}
+{"i": "average-holding", "q": "whats my average position size"}
+{"i": "average-holding", "q": "on average how much do I have in each stock"}
+{"i": "average-holding", "q": "What's the average amount I have in a stock?"}
+{"i": "average-holding", "q": "how big is a typical position on average"}
+{"i": "average-holding", "q": "whats the average value of my positions"}
+{"i": "average-holding", "q": "average $ per stock I own"}
+{"i": "account-without-sym", "q": "what would my account be without {SYM}"}
+{"i": "account-without-sym", "q": "my balance not counting {SYM}"}
+{"i": "account-without-sym", "q": "How much do I have if you take out {SYM}?"}
+{"i": "account-without-sym", "q": "portfolio value excluding {SYM}"}
+{"i": "account-without-sym", "q": "total without {SYM}"}
+{"i": "account-without-sym", "q": "take away {SYM}, what is everything else worth"}
+{"i": "account-without-group", "q": "what would my account be without the {GROUP}"}
+{"i": "account-without-group", "q": "my balance not counting {GROUP}"}
+{"i": "account-without-group", "q": "How much do I have if you leave out {GROUP}?"}
+{"i": "account-without-group", "q": "portfolio value excluding {GROUP}"}
+{"i": "account-without-group", "q": "total without {GROUP}"}
+{"i": "account-without-group", "q": "and without the {GROUP}?", "f": true}
+{"i": "own-any", "q": "do i have any {SYM}"}
+{"i": "own-any", "q": "Is {SYM} in my portfolio?"}
+{"i": "own-any", "q": "am I invested in {SYM}"}
+{"i": "own-any", "q": "do I own {SYM} at all, even in a fund"}
+{"i": "own-any", "q": "have I got {SYM}"}
+{"i": "sym-high", "q": "{SYM} all time high"}
+{"i": "sym-high", "q": "How high has {SYM} gotten {TIME}?"}
+{"i": "sym-high", "q": "what did {SYM} peak at"}
+{"i": "sym-high", "q": "the most {SYM} ever traded for"}
+{"i": "sym-low", "q": "whats the lowest {SYM} has been"}
+{"i": "sym-low", "q": "{SYM} all time low"}
+{"i": "sym-low", "q": "How low has {SYM} gotten {TIME}?"}
+{"i": "sym-low", "q": "what did {SYM} bottom out at"}
+{"i": "sym-low", "q": "the cheapest {SYM} has ever been"}
+{"i": "sym-off-high", "q": "how far is {SYM} off its all time high"}
+{"i": "sym-off-high", "q": "how much is {SYM} down from its high"}
+{"i": "sym-off-high", "q": "What percent below its peak is {SYM}?"}
+{"i": "sym-off-high", "q": "is {SYM} near its high"}
+{"i": "sym-off-high", "q": "{SYM} down from ath"}
+{"i": "sym-off-high", "q": "how close is {SYM} to its all time high"}
+{"i": "dividend-payer-value", "q": "how much money do I have in stocks that pay dividends"}
+{"i": "dividend-payer-value", "q": "total value of my dividend stocks"}
+{"i": "dividend-payer-value", "q": "What are my dividend paying holdings worth?"}
+{"i": "dividend-payer-value", "q": "how much of my account is in dividend stocks"}
+{"i": "dividend-payer-value", "q": "how much am I holding in dividend payers"}
+{"i": "dividend-payer-value", "q": "value of everything I own that pays a dividend"}
+{"i": "index-funds", "q": "how much money do I have in the s&p"}
+{"i": "index-funds", "q": "how much is in my s&p 500 funds"}
+{"i": "index-funds", "q": "What's my S&P 500 fund worth in total?"}
+{"i": "index-funds", "q": "how much am I invested in the s&p 500"}
+{"i": "index-funds", "q": "total in sp500 etfs"}
+{"i": "index-funds", "q": "do I have much in the s&p 500"}
+{"i": "holding-cost", "q": "how much did I spend on the {SYM} I have"}
+{"i": "holding-cost", "q": "how much money did I put into {SYM}"}
+{"i": "holding-cost", "q": "What did my {SYM} cost me?"}
+{"i": "holding-cost", "q": "total cost of my {SYM} shares"}
+{"i": "holding-cost", "q": "what did I pay for it", "f": true}
+{"i": "two-costs", "q": "how much did I spend on {SYM} and {SYM2}"}
+{"i": "two-costs", "q": "total cost of my {SYM} and my {SYM2}"}
+{"i": "two-costs", "q": "What did I put into {SYM} and {SYM2} combined?"}
+{"i": "two-costs", "q": "how much money did I pay for my {SYM} and {SYM2} shares"}
+{"i": "two-costs", "q": "{SYM} and {SYM2} cost basis"}
+{"i": "two-costs", "q": "what did I pay for both", "f": true}
+{"i": "average-cost", "q": "whats my average on {SYM}"}
+{"i": "average-cost", "q": "{SYM} average cost"}
+{"i": "average-cost", "q": "What did I pay per share for {SYM} on average?"}
+{"i": "average-cost", "q": "my avg price for {SYM}"}
+{"i": "average-cost", "q": "how much did I pay for each {SYM} share on average"}
+{"i": "average-cost", "q": "whats my average on it", "f": true}
+{"i": "cost-and-value", "q": "what did I pay for {SYM} and whats it worth now"}
+{"i": "cost-and-value", "q": "how much did I put in {SYM} and how much is it now"}
+{"i": "cost-and-value", "q": "Show me the cost and current value of my {SYM}"}
+{"i": "cost-and-value", "q": "{SYM} what I paid vs what its worth"}
+{"i": "cost-and-value", "q": "how much I spent on {SYM} and how much I have now"}
+{"i": "total-cost", "q": "how much did I pay for everything I own"}
+{"i": "total-cost", "q": "total amount I spent on my current stocks"}
+{"i": "total-cost", "q": "What did all my holdings cost me?"}
+{"i": "total-cost", "q": "how much did my whole portfolio cost to buy"}
+{"i": "total-cost", "q": "my total cost"}
+{"i": "total-cost", "q": "cost of everything im holding"}
+{"i": "group-cost", "q": "how much did I spend on the {GROUP} I have"}
+{"i": "group-cost", "q": "total cost of my {GROUP}"}
+{"i": "group-cost", "q": "What did I put into my {GROUP}?"}
+{"i": "group-cost", "q": "how much money did my {GROUP} cost"}
+{"i": "biggest-cost", "q": "what stock have I put the most money into"}
+{"i": "biggest-cost", "q": "which one did I spend the most on"}
+{"i": "biggest-cost", "q": "What did I pay the most for in total?"}
+{"i": "biggest-cost", "q": "holding with the highest cost"}
+{"i": "biggest-cost", "q": "which position cost me the most"}
+{"i": "biggest-cost", "q": "where did I spend the most money out of what I own"}
+{"i": "price-vs-cost", "q": "how far above my average is {SYM}"}
+{"i": "price-vs-cost", "q": "is {SYM} below my average cost"}
+{"i": "price-vs-cost", "q": "How does {SYM}'s price compare to what I paid per share?"}
+{"i": "price-vs-cost", "q": "{SYM} price vs my avg"}
+{"i": "price-vs-cost", "q": "is {SYM} trading over or under my average"}
+{"i": "price-vs-cost", "q": "difference between {SYM} now and my average price"}
+{"i": "break-even", "q": "what price do I need {SYM} to be to break even"}
+{"i": "break-even", "q": "when do I break even on {SYM}"}
+{"i": "break-even", "q": "How much does {SYM} have to go up for me to break even?"}
+{"i": "break-even", "q": "break even price for {SYM}"}
+{"i": "break-even", "q": "how far is {SYM} from breaking even"}
+{"i": "break-even", "q": "what does {SYM} have to hit so I'm not losing money"}
+{"i": "multiple", "q": "have I doubled my money on {SYM}"}
+{"i": "multiple", "q": "how many times my money have I made on {SYM}"}
+{"i": "multiple", "q": "Did my {SYM} 2x yet?"}
+{"i": "multiple", "q": "is my {SYM} worth double what I put in"}
+{"i": "fund-fees", "q": "how much am I paying in etf fees"}
+{"i": "fund-fees", "q": "what are the fees on my funds"}
+{"i": "fund-fees", "q": "How much do my ETFs charge me every year?"}
+{"i": "fund-fees", "q": "total fund fees per year"}
+{"i": "fund-fees", "q": "yearly cost of my etfs"}
+{"i": "fund-fees", "q": "am I paying a lot in fund fees"}
+{"i": "fund-fee-sym", "q": "how much am I paying for {FUND} in fees"}
+{"i": "fund-fee-sym", "q": "What does {FUND} charge per year?"}
+{"i": "fund-fee-sym", "q": "{FUND} fees"}
+{"i": "fund-fee-sym", "q": "yearly fee for {FUND}"}
+{"i": "fund-fee-sym", "q": "is {FUND} expensive to hold, whats the fee"}
+{"i": "total-gain", "q": "how much have I made"}
+{"i": "total-gain", "q": "am I up or down overall"}
+{"i": "total-gain", "q": "What's my total profit?"}
+{"i": "total-gain", "q": "total return"}
+{"i": "total-gain", "q": "how much money have I made so far"}
+{"i": "total-gain", "q": "am I making money or losing money all time"}
+{"i": "gain-vs-deposits", "q": "how much have I made vs what I put in"}
+{"i": "gain-vs-deposits", "q": "do I have more than I deposited"}
+{"i": "gain-vs-deposits", "q": "What's my account worth compared to all the money I put in?"}
+{"i": "gain-vs-deposits", "q": "total deposited vs what I have now"}
+{"i": "gain-vs-deposits", "q": "how much is my account up over my deposits"}
+{"i": "holding-gain", "q": "am I up or down on {SYM}"}
+{"i": "holding-gain", "q": "how much am I up on {SYM}"}
+{"i": "holding-gain", "q": "What's my profit on {SYM}?"}
+{"i": "holding-gain", "q": "{SYM} total return"}
+{"i": "holding-gain", "q": "how much money have I lost on {SYM}"}
+{"i": "holding-gain", "q": "am I up on it", "f": true}
+{"i": "group-gain", "q": "am I up on my {GROUP}"}
+{"i": "group-gain", "q": "how much money have I made from {GROUP}"}
+{"i": "group-gain", "q": "What's my total return on {GROUP}?"}
+{"i": "group-gain", "q": "how much am I up or down on {GROUP} overall"}
+{"i": "group-gain", "q": "have I lost money on {GROUP}"}
+{"i": "group-gain", "q": "{GROUP} total gain"}
+{"i": "two-gains", "q": "am I up or down on {SYM} and {SYM2}"}
+{"i": "two-gains", "q": "What's my total profit from {SYM} and {SYM2}?"}
+{"i": "two-gains", "q": "{SYM} and {SYM2} gains"}
+{"i": "two-gains", "q": "how much money did {SYM} and {SYM2} make me"}
+{"i": "two-gains", "q": "how much am I up on both", "f": true}
+{"i": "which-did-better", "q": "did I make more on {SYM} or {SYM2}"}
+{"i": "which-did-better", "q": "which one made me more money {SYM} or {SYM2}"}
+{"i": "which-did-better", "q": "Am I up more on {SYM} or {SYM2}?"}
+{"i": "which-did-better", "q": "{SYM} vs {SYM2}, whats been better for me"}
+{"i": "which-did-better", "q": "which was the better investment for me, {SYM} or {SYM2}"}
+{"i": "which-did-better", "q": "has {SYM} made me more than {SYM2}"}
+{"i": "groups-did-better", "q": "did I make more on {GROUP} or {GROUP2}"}
+{"i": "groups-did-better", "q": "which made me more money my {GROUP} or {GROUP2}"}
+{"i": "groups-did-better", "q": "Am I up more on {GROUP} or {GROUP2}?"}
+{"i": "groups-did-better", "q": "have my {GROUP} done better than my {GROUP2}"}
+{"i": "groups-did-better", "q": "{GROUP} or {GROUP2}, which has the better return for me"}
+{"i": "groups-did-better", "q": "are my {GROUP2} or my {GROUP} more profitable"}
+{"i": "gain-without-sym", "q": "how much am I up without {SYM}"}
+{"i": "gain-without-sym", "q": "my total profit not counting {SYM}"}
+{"i": "gain-without-sym", "q": "Would I still be up if I never had {SYM}?"}
+{"i": "gain-without-sym", "q": "total return excluding {SYM}"}
+{"i": "gain-without-sym", "q": "how much have I made on everything except {SYM}"}
+{"i": "gain-without-sym", "q": "take out {SYM}, am I up or down overall"}
+{"i": "gain-of-total-from-sym", "q": "how much of my total profit is from {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "what percentage of my gains came from {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "Is most of my profit just {SYM}?"}
+{"i": "gain-of-total-from-sym", "q": "{SYM} share of my total gains"}
+{"i": "gain-of-total-from-sym", "q": "how much of what I've made is because of {SYM}"}
+{"i": "gain-of-total-from-sym", "q": "is {SYM} most of my gains"}
+{"i": "account-part-gain", "q": "how much of my account is actually profit"}
+{"i": "account-part-gain", "q": "what percentage of my balance is gains"}
+{"i": "account-part-gain", "q": "Is most of my account profit or money I put in?"}
+{"i": "account-part-gain", "q": "what part of my portfolio is profit"}
+{"i": "account-part-gain", "q": "how much of this is gains vs my own money, in percent"}
+{"i": "account-part-gain", "q": "percent of my account that's profit"}
+{"i": "percent-of-gain", "q": "how much is {PCT} of my profit"}
+{"i": "percent-of-gain", "q": "{PCT} of my gains"}
+{"i": "percent-of-gain", "q": "What's {PCT} of what I've made?"}
+{"i": "percent-of-gain", "q": "take {PCT} of my total profit"}
+{"i": "percent-of-gain", "q": "if I set aside {PCT} of my gains how much is it"}
+{"i": "percent-of-gain", "q": "{PCT} of my total return in dollars"}
+{"i": "gain-each", "q": "how much am I up on each stock"}
+{"i": "gain-each", "q": "show my profit for every holding"}
+{"i": "gain-each", "q": "What's my gain or loss on each one?"}
+{"i": "gain-each", "q": "total return for each stock"}
+{"i": "gain-each", "q": "list how much I made or lost on every position"}
+{"i": "gain-each", "q": "how much did each one make me", "f": true}
+{"i": "best-return", "q": "whats my best stock"}
+{"i": "best-return", "q": "What's my biggest winner?"}
+{"i": "best-return", "q": "best performer overall"}
+{"i": "best-return", "q": "which one am I up the most on"}
+{"i": "best-return", "q": "what have I made the most money on"}
+{"i": "worst-return", "q": "whats my worst stock"}
+{"i": "worst-return", "q": "which stock lost me the most"}
+{"i": "worst-return", "q": "What's my biggest loser?"}
+{"i": "worst-return", "q": "worst performer overall"}
+{"i": "worst-return", "q": "which one am I down the most on"}
+{"i": "worst-return", "q": "and the worst?", "f": true}
+{"i": "best-n", "q": "top {N} stocks by return"}
+{"i": "best-n", "q": "my {N} best stocks"}
+{"i": "best-n", "q": "Which {N} holdings am I up the most on?"}
+{"i": "best-n", "q": "what {N} made me the most money"}
+{"i": "best-n", "q": "{N} biggest gainers all time"}
+{"i": "best-n", "q": "show me my {N} best investments"}
+{"i": "worst-n", "q": "my {N} worst stocks"}
+{"i": "worst-n", "q": "which {N} holdings am I down the most on"}
+{"i": "worst-n", "q": "What {N} have lost me the most?"}
+{"i": "worst-n", "q": "{N} worst investments I have"}
+{"i": "worst-n", "q": "show my {N} biggest losers all time"}
+{"i": "worst-n", "q": "and the worst {N}?", "f": true}
+{"i": "best-in-group", "q": "whats my best one in {GROUP}"}
+{"i": "best-in-group", "q": "Out of my {GROUP}, which is up the most?"}
+{"i": "best-in-group", "q": "best performing {GROUP}"}
+{"i": "best-in-group", "q": "top gainer in my {GROUP} overall"}
+{"i": "best-in-group", "q": "which of the {GROUP} did best", "f": true}
+{"i": "worst-in-group", "q": "whats my worst one in {GROUP}"}
+{"i": "worst-in-group", "q": "which of my {GROUP} lost the most"}
+{"i": "worst-in-group", "q": "Out of my {GROUP}, which is down the most?"}
+{"i": "worst-in-group", "q": "worst performing {GROUP}"}
+{"i": "worst-in-group", "q": "and the worst of the {GROUP}", "f": true}
+{"i": "best-and-worst", "q": "whats my best and worst stock"}
+{"i": "best-and-worst", "q": "show me my biggest winner and my biggest loser"}
+{"i": "best-and-worst", "q": "Which holding is up the most and which is down the most overall?"}
+{"i": "best-and-worst", "q": "best and worst performers"}
+{"i": "best-and-worst", "q": "top and bottom performer in my portfolio"}
+{"i": "winners", "q": "what stocks am I up on"}
+{"i": "winners", "q": "which ones am I making money on"}
+{"i": "winners", "q": "Show me everything that's up overall"}
+{"i": "winners", "q": "which of my stocks are profitable"}
+{"i": "winners", "q": "list my winning stocks"}
+{"i": "winners", "q": "what am I in profit on"}
+{"i": "losers", "q": "what stocks am I down on"}
+{"i": "losers", "q": "Show me everything that's down overall"}
+{"i": "losers", "q": "which of my stocks are at a loss"}
+{"i": "losers", "q": "list my losing stocks"}
+{"i": "losers", "q": "what am I in the red on"}
+{"i": "count-winners", "q": "how many stocks am I up on"}
+{"i": "count-winners", "q": "how many of my stocks are making money"}
+{"i": "count-winners", "q": "How many winners do I have?"}
+{"i": "count-winners", "q": "number of positions in profit"}
+{"i": "count-winners", "q": "count of holdings that are up overall"}
+{"i": "count-winners", "q": "how many am I in the green on all time"}
+{"i": "count-losers", "q": "how many stocks am I down on"}
+{"i": "count-losers", "q": "How many losers do I have?"}
+{"i": "count-losers", "q": "number of positions at a loss"}
+{"i": "count-losers", "q": "count of holdings that are down overall"}
+{"i": "count-losers", "q": "and how many are down", "f": true}
+{"i": "winners-total", "q": "how much am I up on just my winners"}
+{"i": "winners-total", "q": "total gains from the stocks that are up"}
+{"i": "winners-total", "q": "Add up all my winners' profits"}
+{"i": "winners-total", "q": "how much have I made not counting the losing stocks"}
+{"i": "winners-total", "q": "total profit on the ones I'm up on"}
+{"i": "winners-total", "q": "sum of my gains only"}
+{"i": "losers-total", "q": "how much am I down on just my losers"}
+{"i": "losers-total", "q": "total losses from the stocks that are down"}
+{"i": "losers-total", "q": "How much have I lost on all my losing stocks combined?"}
+{"i": "losers-total", "q": "add up all my losses"}
+{"i": "losers-total", "q": "how much money am I losing on the red ones overall"}
+{"i": "losers-total", "q": "and how much did the losers lose", "f": true}
+{"i": "biggest-and-return", "q": "how is my biggest position doing"}
+{"i": "biggest-and-return", "q": "am I up on my biggest stock"}
+{"i": "biggest-and-return", "q": "What's the return on my largest holding?"}
+{"i": "biggest-and-return", "q": "how much have I made on my biggest holding"}
+{"i": "biggest-and-return", "q": "is my largest position up or down"}
+{"i": "biggest-and-return", "q": "my biggest stock, how much profit"}
+{"i": "today-change", "q": "am I up today"}
+{"i": "today-change", "q": "How much did I make today?"}
+{"i": "today-change", "q": "did I lose money today, how much"}
+{"i": "today-change", "q": "whats my account doing today"}
+{"i": "today-change", "q": "todays gain or loss"}
+{"i": "account-change", "q": "how much did my account go up {TIME}"}
+{"i": "account-change", "q": "how much is my account up or down {TIME}"}
+{"i": "account-change", "q": "How has my balance changed {TIME}?"}
+{"i": "account-change", "q": "my portfolio {TIME}"}
+{"i": "account-change", "q": "did my account go up or down {TIME}"}
+{"i": "account-change", "q": "and {TIME}?", "f": true}
+{"i": "made-in-period", "q": "how much money did I make {TIME}"}
+{"i": "made-in-period", "q": "what was my profit {TIME}"}
+{"i": "made-in-period", "q": "How much did I earn {TIME} not counting deposits?"}
+{"i": "made-in-period", "q": "how much have my stocks made me {TIME}"}
+{"i": "made-in-period", "q": "gains {TIME} without the money I added"}
+{"i": "made-in-period", "q": "did I actually make money {TIME} or is it just deposits"}
+{"i": "today-sym", "q": "How much did I make on {SYM} today?"}
+{"i": "today-sym", "q": "{SYM} change today"}
+{"i": "today-sym", "q": "is it up today", "f": true}
+{"i": "sym-change", "q": "how much is {SYM} up {TIME}"}
+{"i": "sym-change", "q": "Is {SYM} up or down {TIME}?"}
+{"i": "sym-change", "q": "{SYM} {TIME} performance"}
+{"i": "sym-change", "q": "how much has {SYM} dropped {TIME}"}
+{"i": "sym-change", "q": "how did it do {TIME}", "f": true}
+{"i": "today-group", "q": "How much did my {GROUP} make today?"}
+{"i": "today-group", "q": "{GROUP} today"}
+{"i": "today-group", "q": "how much have I lost on {GROUP} today"}
+{"i": "today-group", "q": "and the {GROUP} today?", "f": true}
+{"i": "group-change", "q": "how much are my {GROUP} up {TIME}"}
+{"i": "group-change", "q": "are my {GROUP} up or down {TIME}"}
+{"i": "group-change", "q": "How have my {GROUP} been doing {TIME}?"}
+{"i": "group-change", "q": "{GROUP} gains {TIME}"}
+{"i": "group-change", "q": "how much did {GROUP} lose {TIME}"}
+{"i": "cash-change", "q": "how much did my cash go up or down {TIME}"}
+{"i": "cash-change", "q": "do I have more cash than I did {TIME}"}
+{"i": "cash-change", "q": "Why is my cash lower {TIME}, how much did it change?"}
+{"i": "cash-change", "q": "change in my cash balance {TIME}"}
+{"i": "cash-change", "q": "how much cash did I use up {TIME}"}
+{"i": "cash-change", "q": "did my cash go down {TIME} and by how much"}
+{"i": "today-biggest-gainer", "q": "which stock is up the most today"}
+{"i": "today-biggest-gainer", "q": "What's my top gainer today?"}
+{"i": "today-biggest-gainer", "q": "best performer today"}
+{"i": "today-biggest-gainer", "q": "which one is up most today", "f": true}
+{"i": "today-biggest-loser", "q": "whats my worst stock today"}
+{"i": "today-biggest-loser", "q": "which stock is down the most today"}
+{"i": "today-biggest-loser", "q": "What's my biggest loser today?"}
+{"i": "today-biggest-loser", "q": "what lost me the most money today"}
+{"i": "today-biggest-loser", "q": "worst performer today"}
+{"i": "period-best", "q": "which stock did best {TIME}"}
+{"i": "period-best", "q": "whats my biggest gainer {TIME}"}
+{"i": "period-best", "q": "What made me the most money {TIME}?"}
+{"i": "period-best", "q": "best performing stock I own {TIME}"}
+{"i": "period-best", "q": "which one went up the most {TIME}"}
+{"i": "period-best", "q": "and the best one {TIME}", "f": true}
+{"i": "period-worst", "q": "which stock did worst {TIME}"}
+{"i": "period-worst", "q": "whats my biggest loser {TIME}"}
+{"i": "period-worst", "q": "What lost me the most money {TIME}?"}
+{"i": "period-worst", "q": "worst performing stock I own {TIME}"}
+{"i": "period-worst", "q": "which one went down the most {TIME}"}
+{"i": "period-worst", "q": "and the worst {TIME}", "f": true}
+{"i": "movers", "q": "why did my account move {TIME}"}
+{"i": "movers", "q": "which stocks moved my portfolio the most {TIME}"}
+{"i": "movers", "q": "What's behind the change in my account {TIME}?"}
+{"i": "movers", "q": "why did my balance change {TIME}, what stocks did it"}
+{"i": "movers", "q": "which holdings had the biggest effect on my account {TIME}"}
+{"i": "movers", "q": "what drove my portfolio {TIME}"}
+{"i": "today-up", "q": "what stocks are up today"}
+{"i": "today-up", "q": "What's going up today in my portfolio?"}
+{"i": "today-up", "q": "show me todays gainers"}
+{"i": "today-up", "q": "what do I own thats up today"}
+{"i": "today-up", "q": "which ones are up today", "f": true}
+{"i": "today-down", "q": "what stocks are down today"}
+{"i": "today-down", "q": "What's going down today in my portfolio?"}
+{"i": "today-down", "q": "show me todays losers"}
+{"i": "today-down", "q": "what do I own thats down today"}
+{"i": "today-down", "q": "which ones are down today", "f": true}
+{"i": "period-up", "q": "which of my stocks are up {TIME}"}
+{"i": "period-up", "q": "Show me everything that gained {TIME}"}
+{"i": "period-up", "q": "my gainers {TIME}"}
+{"i": "period-up", "q": "which stocks made money {TIME}"}
+{"i": "period-up", "q": "which ones are up {TIME}", "f": true}
+{"i": "period-down", "q": "which of my stocks are down {TIME}"}
+{"i": "period-down", "q": "what went down {TIME}"}
+{"i": "period-down", "q": "Show me everything that dropped {TIME}"}
+{"i": "period-down", "q": "my losers {TIME}"}
+{"i": "period-down", "q": "which stocks lost money {TIME}"}
+{"i": "period-down", "q": "which ones are down {TIME}", "f": true}
+{"i": "today-each", "q": "how is each of my stocks doing today"}
+{"i": "today-each", "q": "show todays change for every holding"}
+{"i": "today-each", "q": "What did each stock do today?"}
+{"i": "today-each", "q": "how much did each one go up or down today"}
+{"i": "today-each", "q": "todays gain or loss for all my positions one by one"}
+{"i": "today-each", "q": "how much is each one up or down today", "f": true}
+{"i": "period-each", "q": "show the change for every holding {TIME}"}
+{"i": "period-each", "q": "How much did every stock go up or down {TIME}?"}
+{"i": "period-each", "q": "performance of each position {TIME}"}
+{"i": "period-each", "q": "list all my stocks and how they did {TIME}"}
+{"i": "period-each", "q": "how did each one do {TIME}", "f": true}
+{"i": "today-count-up", "q": "how many of my stocks are up today"}
+{"i": "today-count-up", "q": "How many positions went up today?"}
+{"i": "today-count-up", "q": "count of todays gainers"}
+{"i": "today-count-up", "q": "of my stocks how many are up today"}
+{"i": "today-count-up", "q": "how many of them are up today", "f": true}
+{"i": "today-count-down", "q": "how many of my stocks are down today"}
+{"i": "today-count-down", "q": "How many positions went down today?"}
+{"i": "today-count-down", "q": "count of todays losers"}
+{"i": "today-count-down", "q": "of my stocks how many are down today"}
+{"i": "today-count-down", "q": "and how many down today", "f": true}
+{"i": "today-winners-total", "q": "how much did my winners make today"}
+{"i": "today-winners-total", "q": "total gains today from only the stocks that are up"}
+{"i": "today-winners-total", "q": "Add up everything that went up today"}
+{"i": "today-winners-total", "q": "how much money did todays gainers make me all together"}
+{"i": "today-winners-total", "q": "just the green ones today, whats the total"}
+{"i": "today-winners-total", "q": "how much am I up today counting only the winners"}
+{"i": "today-losers-total", "q": "how much did my losers lose today"}
+{"i": "today-losers-total", "q": "total losses today from only the stocks that are down"}
+{"i": "today-losers-total", "q": "Add up everything that went down today"}
+{"i": "today-losers-total", "q": "how much money did todays losers cost me all together"}
+{"i": "today-losers-total", "q": "just the red ones today, whats the total"}
+{"i": "today-losers-total", "q": "how much am I down today counting only the losers"}
+{"i": "sym-of-today", "q": "how much of my gain today is {SYM}"}
+{"i": "sym-of-today", "q": "is {SYM} the reason my account moved today"}
+{"i": "sym-of-today", "q": "What part of today's move is because of {SYM}?"}
+{"i": "sym-of-today", "q": "how much did {SYM} add to my day out of the total"}
+{"i": "sym-of-today", "q": "percent of todays change thats {SYM}"}
+{"i": "sym-of-today", "q": "am I mostly down today because of {SYM}"}
+{"i": "sym-of-change", "q": "how much of my gains {TIME} came from {SYM}"}
+{"i": "sym-of-change", "q": "what percent of my account's move {TIME} was {SYM}"}
+{"i": "sym-of-change", "q": "Was it mostly {SYM} that moved my account {TIME}?"}
+{"i": "sym-of-change", "q": "{SYM} part of my profit {TIME}"}
+{"i": "sym-of-change", "q": "how much did {SYM} contribute to my account {TIME}"}
+{"i": "change-without-sym", "q": "how much was I up {TIME} not counting {SYM}"}
+{"i": "change-without-sym", "q": "how did my account do {TIME} without {SYM}"}
+{"i": "change-without-sym", "q": "What would my gain {TIME} be if I didn't have {SYM}?"}
+{"i": "change-without-sym", "q": "my return {TIME} excluding {SYM}"}
+{"i": "change-without-sym", "q": "how did everything except {SYM} do {TIME}"}
+{"i": "change-without-sym", "q": "take out {SYM}, how much did I make or lose {TIME}"}
+{"i": "change-without-group", "q": "how much was I up {TIME} not counting {GROUP}"}
+{"i": "change-without-group", "q": "how did my account do {TIME} without the {GROUP}"}
+{"i": "change-without-group", "q": "What would my gain {TIME} be if I didn't have {GROUP}?"}
+{"i": "change-without-group", "q": "my return {TIME} minus {GROUP}"}
+{"i": "change-without-group", "q": "how did everything except my {GROUP} do {TIME}"}
+{"i": "change-without-group", "q": "leave out {GROUP}, how much did I make or lose {TIME}"}
+{"i": "period-over-usd", "q": "was I up more than {USD} {TIME}"}
+{"i": "period-over-usd", "q": "Did my account gain more than {USD} {TIME}?"}
+{"i": "period-over-usd", "q": "have I made at least {USD} {TIME}"}
+{"i": "period-over-usd", "q": "was my profit over {USD} {TIME}"}
+{"i": "period-over-usd", "q": "is my gain {TIME} bigger than {USD}"}
+{"i": "compare-periods", "q": "was {TIME} better than {TIME2} for me"}
+{"i": "compare-periods", "q": "How did my account do {TIME} compared to {TIME2}?"}
+{"i": "compare-periods", "q": "compare my gains {TIME} and {TIME2}"}
+{"i": "compare-periods", "q": "which was better for my portfolio, {TIME} or {TIME2}"}
+{"i": "compare-periods", "q": "my performance {TIME} vs {TIME2}"}
+{"i": "best-day", "q": "whats the most I've made in one day"}
+{"i": "best-day", "q": "when was my best day"}
+{"i": "best-day", "q": "What day did my account go up the most?"}
+{"i": "best-day", "q": "which was my best day {TIME}, and how much"}
+{"i": "best-day", "q": "my biggest gain in a single day {TIME}"}
+{"i": "best-day", "q": "most money I ever made in a day"}
+{"i": "worst-day", "q": "whats the most I've lost in one day"}
+{"i": "worst-day", "q": "when was my worst day"}
+{"i": "worst-day", "q": "What day did my account drop the most?"}
+{"i": "worst-day", "q": "which was my worst day {TIME}, and how much"}
+{"i": "worst-day", "q": "my biggest loss in a single day {TIME}"}
+{"i": "worst-day", "q": "most money I ever lost in a day"}
+{"i": "last-loss-over", "q": "when was the last time I was down more than {USD} in a day"}
+{"i": "last-loss-over", "q": "last time I lost over {USD} in one day"}
+{"i": "last-loss-over", "q": "When did my account last drop {USD} or more in a day?"}
+{"i": "last-loss-over", "q": "what was the last day I lost more than {USD}"}
+{"i": "last-loss-over", "q": "how long since I lost over {USD} in a single day"}
+{"i": "last-loss-over", "q": "most recent day with a loss bigger than {USD}"}
+{"i": "today-vs-worst", "q": "is this my worst day ever"}
+{"i": "today-vs-worst", "q": "is today the most I've ever lost in a day"}
+{"i": "today-vs-worst", "q": "Have I ever lost more in a day than today?"}
+{"i": "today-vs-worst", "q": "was there ever a worse day than today"}
+{"i": "today-vs-worst", "q": "is today the worst its been"}
+{"i": "days-up", "q": "how many green days have I had"}
+{"i": "days-up", "q": "How many days did I make money {TIME}?"}
+{"i": "days-up", "q": "count my up days {TIME}"}
+{"i": "days-up", "q": "number of days my account was up"}
+{"i": "days-up", "q": "how many positive days {TIME}"}
+{"i": "days-down", "q": "how many days did my account go down"}
+{"i": "days-down", "q": "how many red days have I had"}
+{"i": "days-down", "q": "How many days did I lose money {TIME}?"}
+{"i": "days-down", "q": "count my down days {TIME}"}
+{"i": "days-down", "q": "number of days my account was down"}
+{"i": "days-down", "q": "and how many red days", "f": true}
+{"i": "streak-down", "q": "how many days straight have I been losing money"}
+{"i": "streak-down", "q": "how many days in a row is my account down"}
+{"i": "streak-down", "q": "Am I on a losing streak? how many days"}
+{"i": "streak-down", "q": "current losing streak"}
+{"i": "streak-down", "q": "how many red days straight now"}
+{"i": "streak-down", "q": "consecutive down days right now"}
+{"i": "average-day", "q": "average daily gain or loss"}
+{"i": "average-day", "q": "What's a normal day for my account?"}
+{"i": "average-day", "q": "how much do I make or lose per day on average"}
+{"i": "average-day", "q": "on average how much does my balance change each day {TIME}"}
+{"i": "average-day", "q": "average move per day {TIME}"}
+{"i": "vs-market", "q": "how am I doing compared to the s&p 500 {TIME}"}
+{"i": "vs-market", "q": "Did I do better than the market {TIME}?"}
+{"i": "vs-market", "q": "my portfolio vs the market {TIME}"}
+{"i": "vs-market", "q": "am I outperforming the s&p {TIME}"}
+{"i": "vs-market", "q": "did the market do better than me {TIME}"}
+{"i": "market-change", "q": "how much is the s&p 500 up {TIME}"}
+{"i": "market-change", "q": "hows the market been {TIME}"}
+{"i": "market-change", "q": "Did the market go up or down {TIME}?"}
+{"i": "market-change", "q": "how much did the market drop {TIME}"}
+{"i": "market-change", "q": "whats the market done {TIME}"}
+{"i": "account-vs-sym", "q": "my portfolio vs {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "Did {SYM} do better than my whole account {TIME}?"}
+{"i": "account-vs-sym", "q": "am I beating {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "how did I do compared to {SYM} {TIME}"}
+{"i": "account-vs-sym", "q": "is {SYM} up more than my account {TIME}"}
+{"i": "sym-vs-sym-period", "q": "did {SYM} or {SYM2} do better {TIME}"}
+{"i": "sym-vs-sym-period", "q": "which went up more {TIME}, {SYM} or {SYM2}"}
+{"i": "sym-vs-sym-period", "q": "Has {SYM} beaten {SYM2} {TIME}?"}
+{"i": "sym-vs-sym-period", "q": "{SYM} or {SYM2} {TIME}, which was up more"}
+{"i": "sym-vs-sym-period", "q": "how did {SYM} do vs {SYM2} {TIME}"}
+{"i": "beat-market-period", "q": "what do I own that beat the s&p 500 {TIME}"}
+{"i": "beat-market-period", "q": "Did any of my stocks beat the market {TIME}?"}
+{"i": "beat-market-period", "q": "stocks I have that outperformed the s&p {TIME}"}
+{"i": "beat-market-period", "q": "show me the ones that beat the market {TIME}"}
+{"i": "beat-market-period", "q": "which ones beat the market {TIME}", "f": true}
+{"i": "since-last-sale", "q": "how much has {SYM} gone up since I sold"}
+{"i": "since-last-sale", "q": "is {SYM} higher or lower than when I last sold it"}
+{"i": "since-last-sale", "q": "What has {SYM} done since I sold it?"}
+{"i": "since-last-sale", "q": "{SYM} since my last sale"}
+{"i": "since-last-sale", "q": "has {SYM} dropped since I sold some"}
+{"i": "since-last-sale", "q": "did {SYM} go up after I sold"}
+{"i": "div-received", "q": "how much have I made in dividends"}
+{"i": "div-received", "q": "total dividends I've received"}
+{"i": "div-received", "q": "How much dividend money did I get {TIME}?"}
+{"i": "div-received", "q": "dividends {TIME}"}
+{"i": "div-received", "q": "how much did I earn from dividends {TIME}"}
+{"i": "div-received", "q": "how much in dividends have I been paid so far"}
+{"i": "div-from-sym", "q": "how much have I gotten in dividends from {SYM}"}
+{"i": "div-from-sym", "q": "{SYM} dividends so far"}
+{"i": "div-from-sym", "q": "What have I earned in dividends from {SYM} {TIME}?"}
+{"i": "div-from-sym", "q": "total dividends paid to me by {SYM}"}
+{"i": "div-from-sym", "q": "how much dividend money did {SYM} give me {TIME}"}
+{"i": "div-from-group", "q": "how much have I gotten in dividends from my {GROUP}"}
+{"i": "div-from-group", "q": "{GROUP} dividends {TIME}"}
+{"i": "div-from-group", "q": "Total dividends paid by my {GROUP}?"}
+{"i": "div-from-group", "q": "how much dividend money came from {GROUP} {TIME}"}
+{"i": "div-from-group", "q": "what have my {GROUP} paid me in dividends"}
+{"i": "div-from-group", "q": "and dividends from the {GROUP}", "f": true}
+{"i": "div-two-syms", "q": "how much have {SYM} and {SYM2} paid me in dividends"}
+{"i": "div-two-syms", "q": "{SYM} and {SYM2} dividends {TIME}"}
+{"i": "div-two-syms", "q": "Total dividends I got from {SYM} and {SYM2}?"}
+{"i": "div-two-syms", "q": "what did I earn in dividends from {SYM} and {SYM2} combined {TIME}"}
+{"i": "div-two-syms", "q": "how much dividend money from both {SYM} and {SYM2}"}
+{"i": "div-two-syms", "q": "how much did both pay me in dividends", "f": true}
+{"i": "div-share-sym", "q": "how much of my dividends is {SYM}"}
+{"i": "div-share-sym", "q": "what percentage of my dividends come from {SYM}"}
+{"i": "div-share-sym", "q": "Do most of my dividends come from {SYM}?"}
+{"i": "div-share-sym", "q": "{SYM} share of my total dividends {TIME}"}
+{"i": "div-share-sym", "q": "out of all my dividends what percent did {SYM} pay"}
+{"i": "div-share-sym", "q": "percent of dividends from {SYM} {TIME}"}
+{"i": "div-expected", "q": "how much dividends will I get {TIME}"}
+{"i": "div-expected", "q": "what dividends are coming {TIME}"}
+{"i": "div-expected", "q": "How much should I expect in dividends {TIME}?"}
+{"i": "div-expected", "q": "how much dividend money am I getting {TIME}"}
+{"i": "div-expected", "q": "upcoming dividend total {TIME}"}
+{"i": "div-expected-sym", "q": "how much will I get from {SYM} in dividends {TIME}"}
+{"i": "div-expected-sym", "q": "expected {SYM} dividend {TIME}"}
+{"i": "div-expected-sym", "q": "What will {SYM} pay me {TIME}?"}
+{"i": "div-expected-sym", "q": "how much dividend is {SYM} going to pay {TIME}"}
+{"i": "div-expected-sym", "q": "how much will it pay {TIME}", "f": true}
+{"i": "div-next", "q": "whens the next dividend coming"}
+{"i": "div-next", "q": "What's my next dividend payment?"}
+{"i": "div-next", "q": "next dividend date"}
+{"i": "div-next", "q": "who's paying me a dividend next"}
+{"i": "div-next", "q": "when am I getting paid dividends next and how much"}
+{"i": "div-next-sym", "q": "when does {SYM} pay its next dividend"}
+{"i": "div-next-sym", "q": "when is the next {SYM} dividend"}
+{"i": "div-next-sym", "q": "When do I get paid by {SYM} next?"}
+{"i": "div-next-sym", "q": "{SYM} next dividend date"}
+{"i": "div-next-sym", "q": "how much is the next {SYM} dividend and when"}
+{"i": "div-last", "q": "when was my last dividend"}
+{"i": "div-last", "q": "Which stock paid me a dividend last?"}
+{"i": "div-last", "q": "most recent dividend payment"}
+{"i": "div-last", "q": "last dividend I was paid"}
+{"i": "div-last", "q": "how much was my last dividend"}
+{"i": "div-last-sym", "q": "whats the last dividend I got from {SYM}"}
+{"i": "div-last-sym", "q": "when was my last {SYM} dividend"}
+{"i": "div-last-sym", "q": "How much was the last {SYM} dividend I got?"}
+{"i": "div-last-sym", "q": "most recent {SYM} dividend payment"}
+{"i": "div-last-sym", "q": "when did {SYM} last pay a dividend"}
+{"i": "div-pending", "q": "do I have any pending dividends"}
+{"i": "div-pending", "q": "dividends that haven't been paid yet"}
+{"i": "div-pending", "q": "What dividends am I waiting on?"}
+{"i": "div-pending", "q": "show my pending dividends"}
+{"i": "div-pending", "q": "which announced dividends haven't hit my account"}
+{"i": "div-pending", "q": "are there dividends on the way that have been declared already"}
+{"i": "div-yearly", "q": "how much dividend income do I make per year"}
+{"i": "div-yearly", "q": "yearly dividends"}
+{"i": "div-yearly", "q": "What's my annual dividend income?"}
+{"i": "div-yearly", "q": "how much will my stocks pay me a year in dividends"}
+{"i": "div-yearly", "q": "dividends per year for my whole account"}
+{"i": "div-yearly", "q": "about how much do I make a year from dividends"}
+{"i": "div-monthly", "q": "how much do I make a month in dividends"}
+{"i": "div-monthly", "q": "average monthly dividends"}
+{"i": "div-monthly", "q": "What's my monthly dividend income on average?"}
+{"i": "div-monthly", "q": "per month how much am I getting in dividends"}
+{"i": "div-monthly", "q": "dividends per month {TIME} on average"}
+{"i": "div-monthly", "q": "monthly average of my dividends {TIME}"}
+{"i": "div-yearly-sym", "q": "how much dividend do I get from {SYM} per year"}
+{"i": "div-yearly-sym", "q": "yearly dividends from {SYM}"}
+{"i": "div-yearly-sym", "q": "What's my annual {SYM} dividend income?"}
+{"i": "div-yearly-sym", "q": "how much will my {SYM} shares pay me in a year"}
+{"i": "div-yearly-sym", "q": "{SYM} dividends per year for what I own"}
+{"i": "div-yearly-sym", "q": "how much does it pay me per year", "f": true}
+{"i": "div-by-month", "q": "how much did I get in dividends each month"}
+{"i": "div-by-month", "q": "monthly dividend history"}
+{"i": "div-by-month", "q": "Show me dividends for every month {TIME}"}
+{"i": "div-by-month", "q": "dividends month by month"}
+{"i": "div-by-month", "q": "break down my dividends per month {TIME}"}
+{"i": "div-by-month", "q": "can you split that by month", "f": true}
+{"i": "div-by-holding", "q": "how much did each stock pay me in dividends"}
+{"i": "div-by-holding", "q": "dividends from each holding"}
+{"i": "div-by-holding", "q": "Show me dividends per stock {TIME}"}
+{"i": "div-by-holding", "q": "break down my dividends by stock"}
+{"i": "div-by-holding", "q": "which stocks paid me dividends and how much each {TIME}"}
+{"i": "div-by-holding", "q": "how much was that from each stock", "f": true}
+{"i": "div-top-payer", "q": "which stock pays me the most dividends"}
+{"i": "div-top-payer", "q": "who paid me the most dividends {TIME}"}
+{"i": "div-top-payer", "q": "What's my biggest dividend payer?"}
+{"i": "div-top-payer", "q": "who pays me the biggest total in dividends"}
+{"i": "div-top-payer", "q": "top dividend stock by how much its paid me"}
+{"i": "div-top-payer", "q": "which holding gave me the most dividend money {TIME}"}
+{"i": "div-least-payer", "q": "which stock pays me the least dividends"}
+{"i": "div-least-payer", "q": "who paid me the least in dividends {TIME}"}
+{"i": "div-least-payer", "q": "What's my smallest dividend payer?"}
+{"i": "div-least-payer", "q": "lowest total dividends from one stock"}
+{"i": "div-least-payer", "q": "of the ones that pay, which gave me the least dividend money"}
+{"i": "div-least-payer", "q": "and which paid the least", "f": true}
+{"i": "div-count", "q": "how many times did I get paid dividends {TIME}"}
+{"i": "div-count", "q": "How many dividends have I received?"}
+{"i": "div-count", "q": "number of dividend payments {TIME}"}
+{"i": "div-biggest", "q": "whats the biggest dividend I ever got"}
+{"i": "div-biggest", "q": "largest dividend payment I've received"}
+{"i": "div-biggest", "q": "What's the most I got from one dividend?"}
+{"i": "div-biggest", "q": "biggest dividend {TIME}"}
+{"i": "div-biggest", "q": "biggest dividend payment {TIME}, just one"}
+{"i": "div-biggest", "q": "which one dividend payment was the largest"}
+{"i": "div-best-month", "q": "what month did I make the most in dividends"}
+{"i": "div-best-month", "q": "my best dividend month"}
+{"i": "div-best-month", "q": "Which month paid me the most dividends?"}
+{"i": "div-best-month", "q": "highest dividend month ever"}
+{"i": "div-best-month", "q": "month with the biggest dividend total"}
+{"i": "div-best-quarter", "q": "what quarter did I make the most in dividends"}
+{"i": "div-best-quarter", "q": "my best dividend quarter"}
+{"i": "div-best-quarter", "q": "Which quarter paid me the most dividends?"}
+{"i": "div-best-quarter", "q": "highest quarter for dividends ever"}
+{"i": "div-best-quarter", "q": "quarter with the biggest dividend total"}
+{"i": "div-best-quarter", "q": "and the best quarter for dividends?", "f": true}
+{"i": "div-compare", "q": "how do my dividends {TIME} compare to {TIME2}"}
+{"i": "div-compare", "q": "Did I make more in dividends {TIME} than {TIME2}?"}
+{"i": "div-compare", "q": "were my dividends higher {TIME} or {TIME2}"}
+{"i": "div-compare", "q": "which had more dividends {TIME} or {TIME2}"}
+{"i": "div-payers", "q": "what do I own that pays dividends"}
+{"i": "div-payers", "q": "Do any of my stocks pay dividends?"}
+{"i": "div-payers", "q": "list my dividend stocks"}
+{"i": "div-payers", "q": "show me the dividend paying ones"}
+{"i": "div-non-payers", "q": "which of my stocks don't pay dividends"}
+{"i": "div-non-payers", "q": "what do I own that pays no dividend"}
+{"i": "div-non-payers", "q": "Which holdings have no dividend?"}
+{"i": "div-non-payers", "q": "list the stocks that dont pay a dividend"}
+{"i": "div-non-payers", "q": "show me the non dividend ones"}
+{"i": "div-non-payers", "q": "and which ones don't pay", "f": true}
+{"i": "div-how-often", "q": "how many times a year does {SYM} pay dividends"}
+{"i": "div-how-often", "q": "is {SYM} dividend monthly or quarterly"}
+{"i": "div-how-often", "q": "Does {SYM} pay every quarter?"}
+{"i": "div-how-often", "q": "how frequently does {SYM} pay"}
+{"i": "div-how-often", "q": "{SYM} dividend schedule, monthly or quarterly"}
+{"i": "div-trend", "q": "is my dividend income growing"}
+{"i": "div-trend", "q": "are my dividends going up or down"}
+{"i": "div-trend", "q": "Am I getting more dividends than a year ago?"}
+{"i": "div-trend", "q": "have my dividends increased"}
+{"i": "div-trend", "q": "did my dividend income go up compared to last year"}
+{"i": "div-trend", "q": "hows my dividend growth"}
+{"i": "div-per-share", "q": "{SYM} dividend per share"}
+{"i": "div-per-share", "q": "What's the dividend on one share of {SYM}?"}
+{"i": "div-per-share", "q": "how much dividend do I get for each {SYM} share"}
+{"i": "div-per-share", "q": "whats {SYM} paying per share"}
+{"i": "div-per-share", "q": "how much is it per share", "f": true}
+{"i": "yield-account", "q": "whats the dividend yield on my portfolio"}
+{"i": "yield-account", "q": "my average dividend yield"}
+{"i": "yield-account", "q": "What yield am I getting on everything?"}
+{"i": "yield-account", "q": "what percent does my whole portfolio pay in dividends"}
+{"i": "yield-account", "q": "total dividend yield for my account"}
+{"i": "yield-sym", "q": "whats {SYM}'s dividend yield"}
+{"i": "yield-sym", "q": "How much does {SYM} yield?"}
+{"i": "yield-sym", "q": "what percent dividend does {SYM} have"}
+{"i": "yield-sym", "q": "is {SYM}'s yield any good, what is it"}
+{"i": "yield-rank", "q": "which of my stocks has the highest yield"}
+{"i": "yield-rank", "q": "whats my highest yielding stock"}
+{"i": "yield-rank", "q": "What do I own with the best dividend yield?"}
+{"i": "yield-rank", "q": "top dividend yield in my portfolio"}
+{"i": "yield-rank", "q": "which one pays the highest percent dividend"}
+{"i": "yield-on-cost", "q": "whats my dividend yield based on what I paid"}
+{"i": "yield-on-cost", "q": "what percent do I earn in dividends on the money I put in"}
+{"i": "yield-on-cost", "q": "yield on cost for my portfolio"}
+{"i": "yield-on-cost", "q": "My dividend yield on my original cost"}
+{"i": "yield-on-cost", "q": "yearly dividends divided by what I paid for everything"}
+{"i": "yield-on-cost", "q": "what about on what I paid", "f": true}
+{"i": "yield-on-cost-sym", "q": "whats my {SYM} yield based on what I paid"}
+{"i": "yield-on-cost-sym", "q": "{SYM} yield on cost"}
+{"i": "yield-on-cost-sym", "q": "What percent is {SYM} paying me on my original cost?"}
+{"i": "yield-on-cost-sym", "q": "how much does {SYM} yield on my purchase price"}
+{"i": "yield-on-cost-sym", "q": "my dividend yield on {SYM} from what I bought it at"}
+{"i": "yield-on-cost-sym", "q": "whats the yield on what I paid for it", "f": true}
+{"i": "div-over", "q": "did I make over {USD} in dividends {TIME}"}
+{"i": "div-over", "q": "were my dividends more than {USD} {TIME}"}
+{"i": "div-over", "q": "Have I gotten at least {USD} in dividends {TIME}?"}
+{"i": "div-over", "q": "did my dividends hit {USD} {TIME}"}
+{"i": "div-over", "q": "is my dividend total {TIME} above {USD}"}
+{"i": "div-over", "q": "dividends {TIME}, was it more than {USD}"}
+{"i": "div-goal", "q": "how many shares of {SYM} do I need to make {USD} a month in dividends"}
+{"i": "div-goal", "q": "how much {SYM} to get {USD} per month"}
+{"i": "div-goal", "q": "What would it take in {SYM} to earn {USD} monthly from dividends?"}
+{"i": "div-goal", "q": "how much do I have to invest in {SYM} for {USD} a month in dividends"}
+{"i": "div-goal", "q": "{USD} a month in dividends from {SYM}, how many shares"}
+{"i": "div-goal", "q": "I want {USD} a month from {SYM} dividends how much do I need"}
+{"i": "div-from-usd", "q": "if I put {USD} in {SYM} how much dividends would I get"}
+{"i": "div-from-usd", "q": "how much would I make in dividends from {USD} of {SYM}"}
+{"i": "div-from-usd", "q": "What does {USD} invested in {SYM} pay in dividends per year?"}
+{"i": "div-from-usd", "q": "{USD} in {SYM} yearly dividend"}
+{"i": "div-from-usd", "q": "dividends on {USD} worth of {SYM}"}
+{"i": "div-from-usd", "q": "yearly dividend income if I buy {USD} of {SYM}"}
+{"i": "div-if-sold", "q": "how much dividends would I lose if I sold {SYM}"}
+{"i": "div-if-sold", "q": "if I get rid of {SYM} how much less dividend money do I make"}
+{"i": "div-if-sold", "q": "What happens to my dividends if I sell my {SYM}?"}
+{"i": "div-if-sold", "q": "dividend income lost from selling {SYM}"}
+{"i": "div-if-sold", "q": "would selling {SYM} hurt my dividends, by how much"}
+{"i": "div-if-sold", "q": "how much dividend income would I lose if I sold it", "f": true}
+{"i": "div-swap", "q": "if I sell {SYM} and buy {SYM2} how much more dividends do I get"}
+{"i": "div-swap", "q": "would I get more dividends if I switched from {SYM} to {SYM2}"}
+{"i": "div-swap", "q": "How would my dividends change if I moved my {SYM} to {SYM2}?"}
+{"i": "div-swap", "q": "difference in dividends if my {SYM} was in {SYM2} instead"}
+{"i": "div-swap", "q": "swap {SYM} for {SYM2}, do I make more in dividends"}
+{"i": "div-swap", "q": "how much extra dividend income from trading {SYM} for {SYM2}"}
+{"i": "interest", "q": "how much interest did I earn {TIME}"}
+{"i": "interest", "q": "How much interest did my cash make {TIME}?"}
+{"i": "interest", "q": "total interest I've gotten"}
+{"i": "interest", "q": "what have I made in interest"}
+{"i": "interest", "q": "and how much in interest", "f": true}
+{"i": "lending", "q": "how much have I made from stock lending"}
+{"i": "lending", "q": "stock lending income {TIME}"}
+{"i": "lending", "q": "How much did lending my shares make me?"}
+{"i": "lending", "q": "did I get anything from share lending {TIME}"}
+{"i": "lending", "q": "total earned from lending out stocks"}
+{"i": "lending", "q": "and from stock lending?", "f": true}
+{"i": "income-all", "q": "whats my total income from dividends and interest"}
+{"i": "income-all", "q": "how much income did I make {TIME}"}
+{"i": "income-all", "q": "How much have I been paid from dividends, interest and lending?"}
+{"i": "income-all", "q": "total passive income {TIME}"}
+{"i": "income-all", "q": "dividends plus interest total"}
+{"i": "income-all", "q": "all the income my account has made me"}
+{"i": "deposits", "q": "how much have I put in"}
+{"i": "deposits", "q": "total deposits"}
+{"i": "deposits", "q": "How much money did I add {TIME}?"}
+{"i": "deposits", "q": "how much have I deposited so far"}
+{"i": "deposits", "q": "how much money did I transfer from my bank {TIME}"}
+{"i": "deposits", "q": "deposits {TIME}"}
+{"i": "withdrawals", "q": "total withdrawals"}
+{"i": "withdrawals", "q": "How much money did I withdraw {TIME}?"}
+{"i": "withdrawals", "q": "how much have I moved back to my bank"}
+{"i": "withdrawals", "q": "withdrawals {TIME}"}
+{"i": "withdrawals", "q": "and how much did I take out", "f": true}
+{"i": "net-deposits", "q": "how much have I put in minus what I took out"}
+{"i": "net-deposits", "q": "net deposits"}
+{"i": "net-deposits", "q": "What are my deposits after subtracting withdrawals?"}
+{"i": "net-deposits", "q": "net deposits {TIME}"}
+{"i": "net-deposits", "q": "how much of my own money is in here after withdrawals"}
+{"i": "net-deposits", "q": "total I put in less what I pulled out {TIME}"}
+{"i": "money-in", "q": "how much money came into my account {TIME}"}
+{"i": "money-in", "q": "total money in {TIME}"}
+{"i": "money-in", "q": "How much came in {TIME} with deposits and dividends together?"}
+{"i": "money-in", "q": "all the money I got into the account {TIME}"}
+{"i": "money-in", "q": "deposits plus dividends and interest {TIME}"}
+{"i": "money-in", "q": "money added {TIME} from everything, deposits and income"}
+{"i": "money-in-out", "q": "how much came in and how much went out {TIME}"}
+{"i": "money-in-out", "q": "Show me money in and money out {TIME}"}
+{"i": "money-in-out", "q": "what went in and what came out of my account {TIME}"}
+{"i": "money-in-out", "q": "total in and total out {TIME}"}
+{"i": "money-in-out", "q": "how much money moved in and out of here {TIME}"}
+{"i": "deposits-list", "q": "show me my deposits"}
+{"i": "deposits-list", "q": "all my deposits"}
+{"i": "deposits-list", "q": "When did I make deposits and how much was each?"}
+{"i": "deposits-list", "q": "list of all the deposits I made"}
+{"i": "deposits-list", "q": "show my deposits {TIME}"}
+{"i": "deposits-list", "q": "list them with dates", "f": true}
+{"i": "withdrawals-list", "q": "show me my withdrawals"}
+{"i": "withdrawals-list", "q": "all my withdrawals"}
+{"i": "withdrawals-list", "q": "When did I take money out and how much each time?"}
+{"i": "withdrawals-list", "q": "list of all the withdrawals I made"}
+{"i": "withdrawals-list", "q": "show my withdrawals {TIME}"}
+{"i": "withdrawals-list", "q": "every time I took money out {TIME}"}
+{"i": "deposit-last", "q": "when did I last deposit money"}
+{"i": "deposit-last", "q": "whats the last deposit I made"}
+{"i": "deposit-last", "q": "When did I last put money in?"}
+{"i": "deposit-last", "q": "most recent deposit"}
+{"i": "deposit-last", "q": "last deposit, when and how much"}
+{"i": "deposit-last", "q": "did my last deposit go through, when was it"}
+{"i": "withdrawal-last", "q": "when did I last withdraw money"}
+{"i": "withdrawal-last", "q": "whats the last withdrawal I made"}
+{"i": "withdrawal-last", "q": "When was the last time I took money out?"}
+{"i": "withdrawal-last", "q": "most recent withdrawal"}
+{"i": "withdrawal-last", "q": "and my last withdrawal?", "f": true}
+{"i": "deposit-first", "q": "when did I first deposit money"}
+{"i": "deposit-first", "q": "whats the first deposit I made"}
+{"i": "deposit-first", "q": "When was the very first deposit and how much?"}
+{"i": "deposit-first", "q": "first ever deposit"}
+{"i": "deposit-first", "q": "date I first added money"}
+{"i": "deposit-biggest", "q": "whats the most I ever deposited at once"}
+{"i": "deposit-biggest", "q": "my largest deposit"}
+{"i": "deposit-biggest", "q": "What's the biggest amount I put in at one time?"}
+{"i": "deposit-biggest", "q": "and which was the biggest one", "f": true}
+{"i": "deposit-count", "q": "how many deposits have I made"}
+{"i": "deposit-count", "q": "How many times did I add money {TIME}?"}
+{"i": "deposit-count", "q": "deposit count {TIME}"}
+{"i": "deposit-count", "q": "total number of deposits"}
+{"i": "deposit-monthly", "q": "How much do I usually deposit each month?"}
+{"i": "deposit-monthly", "q": "on average how much am I adding every month"}
+{"i": "deposit-monthly", "q": "average I deposit per month {TIME}"}
+{"i": "deposit-monthly", "q": "my typical monthly deposit {TIME}"}
+{"i": "deposit-by-month", "q": "how much did I deposit each month"}
+{"i": "deposit-by-month", "q": "Show me how much I put in every month {TIME}"}
+{"i": "deposit-by-month", "q": "monthly deposit totals"}
+{"i": "deposit-by-month", "q": "break down my deposits per month {TIME}"}
+{"i": "deposit-by-month", "q": "can I see those deposits per month", "f": true}
+{"i": "deposit-missed", "q": "what months did I not put money in"}
+{"i": "deposit-missed", "q": "which months did I miss a deposit"}
+{"i": "deposit-missed", "q": "Did I skip any months depositing?"}
+{"i": "deposit-missed", "q": "months I didn't deposit"}
+{"i": "deposit-missed", "q": "have I deposited every month"}
+{"i": "deposit-missed", "q": "any month where I added nothing"}
+{"i": "deposit-of-usd", "q": "what day did I deposit {USD}"}
+{"i": "deposit-of-usd", "q": "Did I make a {USD} deposit? when"}
+{"i": "deposit-of-usd", "q": "when was the {USD} deposit"}
+{"i": "deposit-of-usd", "q": "find my {USD} deposit"}
+{"i": "activity-all", "q": "show my account history"}
+{"i": "activity-all", "q": "recent activity"}
+{"i": "activity-all", "q": "What's been going on in my account {TIME}?"}
+{"i": "activity-all", "q": "all my transactions"}
+{"i": "activity-all", "q": "my account activity {TIME}"}
+{"i": "last-n-activity", "q": "show my last {N} transactions"}
+{"i": "last-n-activity", "q": "What are the {N} latest transactions?"}
+{"i": "last-n-activity", "q": "{N} most recent transactions"}
+{"i": "last-n-activity", "q": "my last {N} account activities, not just trades"}
+{"i": "last-n-activity", "q": "give me the latest {N} items from my history"}
+{"i": "bought-list", "q": "what have I bought"}
+{"i": "bought-list", "q": "show me what I bought {TIME}"}
+{"i": "bought-list", "q": "What stocks did I buy {TIME}?"}
+{"i": "bought-list", "q": "my recent buys"}
+{"i": "bought-list", "q": "list everything I bought"}
+{"i": "bought-list", "q": "and what did I buy", "f": true}
+{"i": "sold-list", "q": "what have I sold"}
+{"i": "sold-list", "q": "show me what I sold {TIME}"}
+{"i": "sold-list", "q": "What stocks did I sell {TIME}?"}
+{"i": "sold-list", "q": "my recent sales"}
+{"i": "sold-list", "q": "list everything I sold"}
+{"i": "sold-list", "q": "and what did I sell", "f": true}
+{"i": "trades-list", "q": "trade history"}
+{"i": "trades-list", "q": "What did I buy and sell {TIME}?"}
+{"i": "trades-list", "q": "all my buys and sells"}
+{"i": "trades-list", "q": "trades {TIME}"}
+{"i": "trades-list", "q": "list all the trades I made {TIME}"}
+{"i": "last-trade", "q": "when was my last trade"}
+{"i": "last-trade", "q": "What did I trade last?"}
+{"i": "last-trade", "q": "my last trade, buy or sell"}
+{"i": "last-trade", "q": "last thing I bought or sold"}
+{"i": "last-buy", "q": "what stock did I buy last"}
+{"i": "last-buy", "q": "When was the last time I bought something?"}
+{"i": "last-buy", "q": "most recent purchase"}
+{"i": "last-buy", "q": "my last buy"}
+{"i": "last-buy", "q": "last stock I bought and for how much"}
+{"i": "last-sale", "q": "what stock did I sell last"}
+{"i": "last-sale", "q": "When was the last time I sold something?"}
+{"i": "last-sale", "q": "most recent sale"}
+{"i": "last-sale", "q": "my last sell"}
+{"i": "last-sale", "q": "and my last sale", "f": true}
+{"i": "last-buy-sym", "q": "when was my last {SYM} buy"}
+{"i": "last-buy-sym", "q": "last time I bought {SYM}"}
+{"i": "last-buy-sym", "q": "How much did I pay the last time I bought {SYM}?"}
+{"i": "last-buy-sym", "q": "when did I buy {SYM} most recently"}
+{"i": "last-buy-sym", "q": "my most recent {SYM} purchase"}
+{"i": "last-sale-sym", "q": "when was my last {SYM} sale"}
+{"i": "last-sale-sym", "q": "last time I sold {SYM}"}
+{"i": "last-sale-sym", "q": "What price did I get the last time I sold {SYM}?"}
+{"i": "last-sale-sym", "q": "when did I sell {SYM} most recently"}
+{"i": "last-sale-sym", "q": "my most recent {SYM} sell"}
+{"i": "first-buy-sym", "q": "when did I start buying {SYM}"}
+{"i": "first-buy-sym", "q": "How long have I owned {SYM}?"}
+{"i": "first-buy-sym", "q": "when did I first get {SYM}"}
+{"i": "first-buy-sym", "q": "my first {SYM} purchase"}
+{"i": "first-trade", "q": "whats the first trade I ever made"}
+{"i": "first-trade", "q": "whats the first stock I ever bought"}
+{"i": "first-trade", "q": "What did I trade first in this account?"}
+{"i": "first-trade", "q": "when was my first trade"}
+{"i": "first-trade", "q": "my first ever trade"}
+{"i": "last-n-trades", "q": "show my last {N} trades"}
+{"i": "last-n-trades", "q": "my {N} latest trades"}
+{"i": "last-n-trades", "q": "What were the {N} most recent buys and sells?"}
+{"i": "last-n-trades", "q": "last {N} buys or sells"}
+{"i": "last-n-trades", "q": "list the last {N} times I traded"}
+{"i": "last-n-trades", "q": "what are the last {N} trades I made"}
+{"i": "buys-sym", "q": "show my {SYM} buys"}
+{"i": "buys-sym", "q": "when did I buy {SYM}"}
+{"i": "buys-sym", "q": "How much {SYM} did I buy {TIME}?"}
+{"i": "buys-sym", "q": "all my {SYM} purchases"}
+{"i": "buys-sym", "q": "did I buy any {SYM} {TIME}"}
+{"i": "sales-sym", "q": "show my {SYM} sales"}
+{"i": "sales-sym", "q": "did I sell any {SYM}"}
+{"i": "sales-sym", "q": "How much {SYM} did I sell {TIME}?"}
+{"i": "sales-sym", "q": "all the times I sold {SYM}"}
+{"i": "sales-sym", "q": "how many shares of {SYM} have I sold"}
+{"i": "sales-sym", "q": "my {SYM} sells {TIME}"}
+{"i": "trades-sym", "q": "show me all my {SYM} trades"}
+{"i": "trades-sym", "q": "{SYM} transactions"}
+{"i": "trades-sym", "q": "When did I buy and sell {SYM}?"}
+{"i": "trades-sym", "q": "my {SYM} buy and sell history"}
+{"i": "trades-sym", "q": "what {SYM} trades did I make {TIME}"}
+{"i": "trades-sym", "q": "list every {SYM} trade I made"}
+{"i": "buys-total", "q": "how much have I spent buying stocks"}
+{"i": "buys-total", "q": "total amount of buys {TIME}"}
+{"i": "buys-total", "q": "How much did I spend on stocks {TIME}?"}
+{"i": "buys-total", "q": "how much money did I use to buy stuff {TIME}"}
+{"i": "buys-total", "q": "total spent on purchases"}
+{"i": "buys-total", "q": "how much did all my buys add up to"}
+{"i": "sales-total", "q": "how much money did I get from selling"}
+{"i": "sales-total", "q": "How much did I sell {TIME} in dollars?"}
+{"i": "sales-total", "q": "how much cash did my sales bring in {TIME}"}
+{"i": "sales-total", "q": "total amount I sold"}
+{"i": "sales-total", "q": "how much did I get for those sales", "f": true}
+{"i": "sales-total-sym", "q": "total from my {SYM} sales"}
+{"i": "sales-total-sym", "q": "How much cash did I get for the {SYM} I sold {TIME}?"}
+{"i": "sales-total-sym", "q": "how much did my {SYM} sell for in total"}
+{"i": "sales-total-sym", "q": "total dollars of {SYM} I sold"}
+{"i": "sales-total-sym", "q": "how much did I get for selling it", "f": true}
+{"i": "bought-vs-sold", "q": "did I buy or sell more {TIME}"}
+{"i": "bought-vs-sold", "q": "have I bought more than I've sold"}
+{"i": "bought-vs-sold", "q": "Total bought vs total sold?"}
+{"i": "bought-vs-sold", "q": "how much did I buy compared to how much I sold {TIME}"}
+{"i": "bought-vs-sold", "q": "am I a net buyer or seller"}
+{"i": "bought-vs-sold", "q": "buys vs sells {TIME} in dollars"}
+{"i": "trades-count", "q": "how many trades have I made"}
+{"i": "trades-count", "q": "how many trades did I do {TIME}"}
+{"i": "trades-count", "q": "What's my number of trades {TIME}?"}
+{"i": "trades-count", "q": "total number of trades"}
+{"i": "buys-count", "q": "How many purchases have I made?"}
+{"i": "buys-count", "q": "buy count {TIME}"}
+{"i": "buys-count", "q": "total number of buys"}
+{"i": "buys-count", "q": "number of times I bought stock {TIME}"}
+{"i": "sales-count", "q": "How many sales have I made?"}
+{"i": "sales-count", "q": "sell count {TIME}"}
+{"i": "sales-count", "q": "total number of sells"}
+{"i": "sales-count", "q": "and how many sales", "f": true}
+{"i": "buy-biggest", "q": "whats the most I spent on one buy"}
+{"i": "buy-biggest", "q": "my largest purchase"}
+{"i": "buy-biggest", "q": "What's my biggest single buy {TIME}?"}
+{"i": "buy-biggest", "q": "biggest order I ever bought"}
+{"i": "buy-biggest", "q": "most money I put in a stock in one trade"}
+{"i": "buy-biggest", "q": "which purchase was the largest {TIME}"}
+{"i": "buy-average", "q": "average buy size"}
+{"i": "buy-average", "q": "What's my typical purchase amount?"}
+{"i": "buy-average", "q": "average amount per buy {TIME}"}
+{"i": "buy-average", "q": "when I buy stock how much is it usually"}
+{"i": "buy-average", "q": "avg order size for my buys {TIME}"}
+{"i": "sale-gain-sym", "q": "did I make money selling {SYM}"}
+{"i": "sale-gain-sym", "q": "how much profit did I make when I sold {SYM}"}
+{"i": "sale-gain-sym", "q": "What was my gain on the {SYM} sale?"}
+{"i": "sale-gain-sym", "q": "how much did I make when I sold it", "f": true}
+{"i": "last-buy-gain", "q": "how is my last buy doing"}
+{"i": "last-buy-gain", "q": "am I up on the last thing I bought"}
+{"i": "last-buy-gain", "q": "Is the last stock I bought up or down?"}
+{"i": "last-buy-gain", "q": "how much have I made on my most recent purchase"}
+{"i": "last-buy-gain", "q": "was my last buy a good one, is it up"}
+{"i": "last-buy-gain", "q": "profit on my latest buy"}
+{"i": "last-buy-gain-sym", "q": "hows my last {SYM} buy doing"}
+{"i": "last-buy-gain-sym", "q": "am I up on the {SYM} I bought last"}
+{"i": "last-buy-gain-sym", "q": "How much am I up or down on my latest {SYM} purchase?"}
+{"i": "last-buy-gain-sym", "q": "is my most recent {SYM} buy making money"}
+{"i": "last-buy-gain-sym", "q": "gain on my last {SYM} purchase"}
+{"i": "last-buy-gain-sym", "q": "is the last one I bought up", "f": true}
+{"i": "buy-price-sym", "q": "how much did I pay for {SYM} {TIME}"}
+{"i": "buy-price-sym", "q": "what did I pay per share when I bought {SYM} {TIME}"}
+{"i": "buy-price-sym", "q": "What was my {SYM} buy price {TIME}?"}
+{"i": "buy-price-sym", "q": "price I got {SYM} for {TIME}"}
+{"i": "buy-price-sym", "q": "what did I buy {SYM} at {TIME}"}
+{"i": "buy-price-sym", "q": "{SYM} purchase price {TIME}"}
+{"i": "sell-price-sym", "q": "What did I sell {SYM} at {TIME}?"}
+{"i": "sell-price-sym", "q": "my {SYM} sell price"}
+{"i": "sell-price-sym", "q": "average price I sold {SYM} for {TIME}"}
+{"i": "wash-scan", "q": "did I do any wash sales"}
+{"i": "wash-scan", "q": "do any of my sales count as wash sales"}
+{"i": "wash-scan", "q": "Have I had a wash sale?"}
+{"i": "wash-scan", "q": "check my trades for wash sales"}
+{"i": "wash-scan", "q": "am I in trouble with the wash sale rule"}
+{"i": "wash-scan", "q": "show me my wash sales"}
+{"i": "wash-sym", "q": "can I sell {SYM} for a loss or will it be a wash sale"}
+{"i": "wash-sym", "q": "Is it safe to sell {SYM} with the wash sale rule?"}
+{"i": "wash-sym", "q": "will I get a wash sale if I sell {SYM} today"}
+{"i": "wash-sym", "q": "wash sale if I sell my {SYM}?"}
+{"i": "wash-sym", "q": "would it be a wash sale if I sold it", "f": true}
+{"i": "wash-buy-back", "q": "when is it ok to buy {SYM} back"}
+{"i": "wash-buy-back", "q": "I sold {SYM}, when can I buy it again without a wash sale"}
+{"i": "wash-buy-back", "q": "How long do I have to wait to buy {SYM} again?"}
+{"i": "wash-buy-back", "q": "what date can I buy back {SYM}"}
+{"i": "wash-buy-back", "q": "can I buy {SYM} again yet or is it still in the 30 days"}
+{"i": "if-sym-pct", "q": "what happens if {SYM} drops {PCT}"}
+{"i": "if-sym-pct", "q": "how much money do I lose if {SYM} drops {PCT}"}
+{"i": "if-sym-pct", "q": "If {SYM} falls {PCT} how much is my account worth?"}
+{"i": "if-sym-pct", "q": "{SYM} down {PCT}, how much would that cost me"}
+{"i": "if-sym-pct", "q": "what if {SYM} crashes {PCT}"}
+{"i": "if-sym-rises", "q": "what happens if {SYM} goes up {PCT}"}
+{"i": "if-sym-rises", "q": "how much do I make if {SYM} rises {PCT}"}
+{"i": "if-sym-rises", "q": "If {SYM} is up {PCT} what would my account be?"}
+{"i": "if-sym-rises", "q": "{SYM} up {PCT}, how much would I make"}
+{"i": "if-sym-rises", "q": "what if {SYM} jumps {PCT}"}
+{"i": "if-sym-price", "q": "how much will I have if {SYM} hits {PRICE}"}
+{"i": "if-sym-price", "q": "if {SYM} gets to {PRICE} how much money do I make"}
+{"i": "if-sym-price", "q": "What would my {SYM} be worth at {PRICE}?"}
+{"i": "if-sym-price", "q": "what happens if {SYM} goes to {PRICE}"}
+{"i": "if-sym-price", "q": "if {SYM} reaches {PRICE} how much am I up"}
+{"i": "if-sym-price", "q": "what if it gets to {PRICE}", "f": true}
+{"i": "if-sym-still-up", "q": "if {SYM} goes down {PCT} do I still have a profit on it"}
+{"i": "if-sym-still-up", "q": "would I still be up on {SYM} if it dropped {PCT}"}
+{"i": "if-sym-still-up", "q": "Can {SYM} fall {PCT} without me losing money on it?"}
+{"i": "if-sym-still-up", "q": "{SYM} down {PCT}, am I still in the green on it"}
+{"i": "if-sym-still-up", "q": "do I still make money on {SYM} if it falls {PCT}"}
+{"i": "if-sym-still-up", "q": "would I still be up on it after a {PCT} drop", "f": true}
+{"i": "if-sym-zero", "q": "what if {SYM} goes to 0"}
+{"i": "if-sym-zero", "q": "how much would I have left if {SYM} went to zero"}
+{"i": "if-sym-zero", "q": "If {SYM} goes bankrupt what happens to my account?"}
+{"i": "if-sym-zero", "q": "what if my {SYM} became worthless"}
+{"i": "if-sym-zero", "q": "{SYM} to zero, how much is my account then"}
+{"i": "if-sym-zero", "q": "what if it goes to zero", "f": true}
+{"i": "if-sym-double", "q": "what if {SYM} doubles"}
+{"i": "if-sym-double", "q": "how much would I have if {SYM} doubled"}
+{"i": "if-sym-double", "q": "What would my account be if {SYM} went 2x?"}
+{"i": "if-sym-double", "q": "if {SYM} doubles in price how much money do I make"}
+{"i": "if-sym-double", "q": "{SYM} doubles, whats my new total"}
+{"i": "if-sym-double", "q": "what if it doubles", "f": true}
+{"i": "if-sym-times", "q": "what if {SYM} goes {N}x"}
+{"i": "if-sym-times", "q": "how much would I have if {SYM} went {N}x"}
+{"i": "if-sym-times", "q": "What would my account be worth if {SYM} did a {N}x?"}
+{"i": "if-sym-times", "q": "if {SYM} goes up {N} times how much do I have"}
+{"i": "if-sym-times", "q": "if {SYM} {N}xs from here whats my total"}
+{"i": "if-sym-times", "q": "what if it goes {N}x", "f": true}
+{"i": "if-sym-half", "q": "what if {SYM} drops in half"}
+{"i": "if-sym-half", "q": "how much would I have if {SYM} got cut in half"}
+{"i": "if-sym-half", "q": "What happens to my account if {SYM} loses half its value?"}
+{"i": "if-sym-half", "q": "if {SYM} price halves how much do I lose"}
+{"i": "if-sym-half", "q": "{SYM} falls by half, whats my new total"}
+{"i": "if-sym-half", "q": "what if it gets cut in half", "f": true}
+{"i": "if-all-pct", "q": "what if everything goes down {PCT}"}
+{"i": "if-all-pct", "q": "how much would I lose if my whole portfolio dropped {PCT}"}
+{"i": "if-all-pct", "q": "If all my stocks fell {PCT} what would I have?"}
+{"i": "if-all-pct", "q": "my portfolio down {PCT}, how much is that"}
+{"i": "if-all-pct", "q": "what happens if all my holdings crash {PCT}"}
+{"i": "if-all-rises", "q": "what if everything goes up {PCT}"}
+{"i": "if-all-rises", "q": "how much would I make if my whole portfolio went up {PCT}"}
+{"i": "if-all-rises", "q": "If all my stocks rose {PCT} what would I have?"}
+{"i": "if-all-rises", "q": "my portfolio up {PCT}, how much is that"}
+{"i": "if-all-rises", "q": "how much money is a {PCT} gain on everything I hold"}
+{"i": "if-all-rises", "q": "what if it all goes up {PCT}", "f": true}
+{"i": "if-market", "q": "what if the market drops {PCT}"}
+{"i": "if-market", "q": "how much would I lose if the market fell {PCT}"}
+{"i": "if-market", "q": "If the stock market crashes {PCT} what happens to my account?"}
+{"i": "if-market", "q": "market down {PCT}, how much do I lose"}
+{"i": "if-market", "q": "what happens to me in a {PCT} market drop"}
+{"i": "if-market", "q": "if the s&p goes down {PCT} how much would I have left"}
+{"i": "if-group-pct", "q": "what if my {GROUP} go down {PCT}"}
+{"i": "if-group-pct", "q": "how much would I lose if {GROUP} dropped {PCT}"}
+{"i": "if-group-pct", "q": "If {GROUP} fell {PCT} what would happen to my account?"}
+{"i": "if-group-pct", "q": "my {GROUP} down {PCT}, how much is that"}
+{"i": "if-group-pct", "q": "what happens if {GROUP} crash {PCT}"}
+{"i": "if-group-pct", "q": "what if the {GROUP} drop {PCT}", "f": true}
+{"i": "if-group-rises", "q": "what if my {GROUP} go up {PCT}"}
+{"i": "if-group-rises", "q": "how much would I make if {GROUP} went up {PCT}"}
+{"i": "if-group-rises", "q": "If {GROUP} rose {PCT} what would I have?"}
+{"i": "if-group-rises", "q": "my {GROUP} up {PCT}, how much money is that"}
+{"i": "if-group-rises", "q": "what happens if {GROUP} jump {PCT}"}
+{"i": "if-group-rises", "q": "what if the {GROUP} go up {PCT}", "f": true}
+{"i": "if-two-pct", "q": "what if {SYM} and {SYM2} go down {PCT}"}
+{"i": "if-two-pct", "q": "how much would I lose if {SYM} and {SYM2} both dropped {PCT}"}
+{"i": "if-two-pct", "q": "If {SYM} and {SYM2} fell {PCT} what would my account be?"}
+{"i": "if-two-pct", "q": "{SYM} and {SYM2} down {PCT} each, how much do I lose"}
+{"i": "if-two-pct", "q": "what happens if both {SYM} and {SYM2} crash {PCT}"}
+{"i": "if-two-pct", "q": "what if both drop {PCT}", "f": true}
+{"i": "if-buy-shares", "q": "what if I buy {SHARES} shares of {SYM}"}
+{"i": "if-buy-shares", "q": "I want to buy {SHARES} {SYM}, how would that change my account"}
+{"i": "if-buy-shares", "q": "If I get {SHARES} more shares of {SYM} how much of my account would it be?"}
+{"i": "if-buy-shares", "q": "buy {SHARES} {SYM}, what does my position look like after"}
+{"i": "if-buy-shares", "q": "what happens if I add {SHARES} shares of {SYM}"}
+{"i": "if-buy-shares", "q": "if I bought {SHARES} {SYM} what would I spend and how much cash is left"}
+{"i": "if-buy-usd", "q": "what if I buy {USD} of {SYM}"}
+{"i": "if-buy-usd", "q": "if I put {USD} more in {SYM} what does it do to my position"}
+{"i": "if-buy-usd", "q": "What would happen if I invested {USD} in {SYM}?"}
+{"i": "if-buy-usd", "q": "buy {USD} of {SYM}, what does my position look like after"}
+{"i": "if-buy-usd", "q": "if I add {USD} to {SYM} whats my new average and cash left"}
+{"i": "if-buy-usd", "q": "what if I put {USD} in it", "f": true}
+{"i": "if-buy-average", "q": "what would my average be if I bought {SHARES} more {SYM}"}
+{"i": "if-buy-average", "q": "if I buy {SHARES} {SYM} how much does my average go down"}
+{"i": "if-buy-average", "q": "What's my new {SYM} average if I add {SHARES} shares?"}
+{"i": "if-buy-average", "q": "how would buying {SHARES} shares of {SYM} change my avg cost"}
+{"i": "if-buy-average", "q": "{SYM} average after {SHARES} more shares"}
+{"i": "if-buy-average", "q": "whats my average if I buy {SHARES} more", "f": true}
+{"i": "can-afford-shares", "q": "can I buy {SHARES} {SYM}"}
+{"i": "can-afford-shares", "q": "Do I have the money to buy {SHARES} shares of {SYM}?"}
+{"i": "can-afford-shares", "q": "can I afford {SHARES} more {SYM}"}
+{"i": "can-afford-shares", "q": "is my cash enough to buy {SHARES} {SYM} shares"}
+{"i": "can-afford-shares", "q": "can I afford {SHARES} of it", "f": true}
+{"i": "cash-buys-shares", "q": "how many shares of {SYM} can I afford"}
+{"i": "cash-buys-shares", "q": "how much {SYM} can I buy with the cash I have"}
+{"i": "cash-buys-shares", "q": "If I used all my cash on {SYM} how many shares would I get?"}
+{"i": "cash-buys-shares", "q": "max shares of {SYM} I can buy"}
+{"i": "cash-buys-shares", "q": "how many {SYM} can I get right now with my buying power"}
+{"i": "cash-buys-shares", "q": "how many can I afford", "f": true}
+{"i": "if-split-cash", "q": "if I split my cash between {SYM} and {SYM2} how many shares do I get"}
+{"i": "if-split-cash", "q": "half my cash into {SYM} and the other half into {SYM2}"}
+{"i": "if-split-cash", "q": "How many shares would I get putting my cash evenly in {SYM} and {SYM2}?"}
+{"i": "if-split-cash", "q": "use my cash to buy {SYM} and {SYM2} equally"}
+{"i": "if-split-cash", "q": "cash 50/50 {SYM} and {SYM2}"}
+{"i": "if-split-cash", "q": "how many {SYM} and {SYM2} can I buy if I divide my cash between them"}
+{"i": "shares-to-reach", "q": "how many more {SYM} shares to get to {SHARES}"}
+{"i": "shares-to-reach", "q": "how many shares of {SYM} do I need to buy to own {SHARES}"}
+{"i": "shares-to-reach", "q": "How far am I from {SHARES} shares of {SYM}?"}
+{"i": "shares-to-reach", "q": "I want {SHARES} shares of {SYM}, how many more do I need"}
+{"i": "shares-to-reach", "q": "how close am I to {SHARES} {SYM} shares"}
+{"i": "shares-to-reach", "q": "how many more to get to {SHARES} shares", "f": true}
+{"i": "if-sell-shares", "q": "how much would I get for {SHARES} shares of {SYM}"}
+{"i": "if-sell-shares", "q": "what if I sell {SHARES} {SYM}"}
+{"i": "if-sell-shares", "q": "How much money do I make if I sell {SHARES} shares of {SYM}?"}
+{"i": "if-sell-shares", "q": "if I sold {SHARES} of my {SYM} shares whats my profit"}
+{"i": "if-sell-shares", "q": "sell {SHARES} {SYM}, how much is that"}
+{"i": "if-sell-shares", "q": "how much if I sell {SHARES} of them", "f": true}
+{"i": "if-sell-all-sym", "q": "what if I sell all my {SYM}"}
+{"i": "if-sell-all-sym", "q": "how much would I get if I sold my {SYM}"}
+{"i": "if-sell-all-sym", "q": "How much money would I make selling all of my {SYM} right now?"}
+{"i": "if-sell-all-sym", "q": "if I sell {SYM} today whats my profit"}
+{"i": "if-sell-all-sym", "q": "sell all {SYM} how much do I get"}
+{"i": "if-sell-all-sym", "q": "how much would I get if I sold it all", "f": true}
+{"i": "if-sell-cash-after", "q": "if I sell {SYM} how much cash will I have"}
+{"i": "if-sell-cash-after", "q": "my cash after selling all my {SYM}"}
+{"i": "if-sell-cash-after", "q": "What would my cash balance be if I sold {SYM}?"}
+{"i": "if-sell-cash-after", "q": "total cash if I sell my {SYM}"}
+{"i": "if-sell-cash-after", "q": "cash I have now plus what I'd get from {SYM}"}
+{"i": "if-sell-cash-after", "q": "and how much cash would I have after selling it", "f": true}
+{"i": "if-sell-half", "q": "what if I sell half my {SYM}"}
+{"i": "if-sell-half", "q": "how much would I get for half of my {SYM}"}
+{"i": "if-sell-half", "q": "How much money is it if I sell half of {SYM}?"}
+{"i": "if-sell-half", "q": "sell 50% of my {SYM}, what do I get"}
+{"i": "if-sell-half", "q": "if I sold half my {SYM} shares whats my profit"}
+{"i": "if-sell-half", "q": "what if I sell half of it", "f": true}
+{"i": "if-sell-at", "q": "if I sell {SYM} at {PRICE} whats my profit"}
+{"i": "if-sell-at", "q": "how much would I get if I sold my {SYM} at {PRICE}"}
+{"i": "if-sell-at", "q": "How much do I make selling all my {SYM} at {PRICE}?"}
+{"i": "if-sell-at", "q": "sell {SYM} at {PRICE}, how much money is that"}
+{"i": "if-sell-at", "q": "what do I walk away with if I sell {SYM} when it's {PRICE}"}
+{"i": "if-sell-at", "q": "what if I sell it at {PRICE}", "f": true}
+{"i": "if-sell-everything", "q": "what if I sell everything"}
+{"i": "if-sell-everything", "q": "how much would I get if I sold all my stocks"}
+{"i": "if-sell-everything", "q": "How much money would I walk away with if I sold it all today?"}
+{"i": "if-sell-everything", "q": "sell all my holdings, how much is my profit"}
+{"i": "if-sell-everything", "q": "if I cash out everything right now how much do I get"}
+{"i": "if-sell-everything", "q": "sell everything, how much"}
+{"i": "if-sell-group", "q": "what if I sell all my {GROUP}"}
+{"i": "if-sell-group", "q": "how much would I get for all my {GROUP}"}
+{"i": "if-sell-group", "q": "How much would selling my {GROUP} bring in?"}
+{"i": "if-sell-group", "q": "if I sold my {GROUP} today whats my profit"}
+{"i": "if-sell-group", "q": "sell all {GROUP} how much do I get"}
+{"i": "if-sell-group", "q": "what if I sell all the {GROUP}", "f": true}
+{"i": "if-sell-losers", "q": "what if I sell all my losers"}
+{"i": "if-sell-losers", "q": "how much would I get if I sold everything thats down"}
+{"i": "if-sell-losers", "q": "How much money would I have from selling my losing stocks?"}
+{"i": "if-sell-losers", "q": "if I sold all the red ones how much do I get back"}
+{"i": "if-sell-losers", "q": "sell every stock I'm losing money on, how much is that"}
+{"i": "if-sell-losers", "q": "what if I sold all of those losers", "f": true}
+{"i": "if-sell-two", "q": "what if I sell {SYM} and {SYM2}"}
+{"i": "if-sell-two", "q": "how much would I get if I sold {SYM} and {SYM2}"}
+{"i": "if-sell-two", "q": "How much money would selling both {SYM} and {SYM2} give me?"}
+{"i": "if-sell-two", "q": "sell all my {SYM} and {SYM2}, how much is that"}
+{"i": "if-sell-two", "q": "if I sold my {SYM} and my {SYM2} whats the profit"}
+{"i": "if-sell-two", "q": "how much if I sell both", "f": true}
+{"i": "sell-to-raise", "q": "how many shares of {SYM} should I sell to get {USD}"}
+{"i": "sell-to-raise", "q": "how much {SYM} do I have to sell for {USD}"}
+{"i": "sell-to-raise", "q": "I need {USD}, how many {SYM} shares is that?"}
+{"i": "sell-to-raise", "q": "how many {SYM} shares to sell to make {USD} cash"}
+{"i": "sell-to-raise", "q": "sell enough {SYM} to get {USD}"}
+{"i": "sell-to-raise", "q": "how many would I have to sell to get {USD}", "f": true}
+{"i": "sell-to-weight", "q": "how much {SYM} do I have to sell to get it down to {PCT}"}
+{"i": "sell-to-weight", "q": "how many {SYM} shares to sell so its only {PCT} of my account"}
+{"i": "sell-to-weight", "q": "What do I need to sell to bring {SYM} down to {PCT} of my portfolio?"}
+{"i": "sell-to-weight", "q": "how many shares to sell to reduce {SYM} to {PCT}"}
+{"i": "sell-to-weight", "q": "I want less {SYM}, just {PCT}, how much do I sell"}
+{"i": "sell-to-weight", "q": "how many do I sell to get it to {PCT}", "f": true}
+{"i": "buy-to-weight", "q": "how much {SYM} do I have to buy to get it up to {PCT}"}
+{"i": "buy-to-weight", "q": "how many {SYM} shares to buy so its {PCT} of my account"}
+{"i": "buy-to-weight", "q": "What do I need to buy for {SYM} to be {PCT} of my portfolio?"}
+{"i": "buy-to-weight", "q": "increase {SYM} to {PCT} of my portfolio"}
+{"i": "buy-to-weight", "q": "I want more {SYM}, like {PCT}, how much do I buy"}
+{"i": "buy-to-weight", "q": "how many do I buy to get it to {PCT}", "f": true}
+{"i": "if-swap", "q": "if I sell all my {SYM} how many {SYM2} shares can I buy"}
+{"i": "if-swap", "q": "what if I swap {SYM} for {SYM2}"}
+{"i": "if-swap", "q": "How many shares of {SYM2} would I get for my {SYM}?"}
+{"i": "if-swap", "q": "trade all my {SYM} for {SYM2}"}
+{"i": "if-swap", "q": "move my {SYM} money into {SYM2}, how many shares"}
+{"i": "if-swap", "q": "sell {SYM} buy {SYM2}, how many shares is that"}
+{"i": "gap-to-price", "q": "how much does {SYM} have to go up to get to {PRICE}"}
+{"i": "gap-to-price", "q": "What percent does {SYM} need to reach {PRICE}?"}
+{"i": "gap-to-price", "q": "is {SYM} close to {PRICE}, how much is left"}
+{"i": "gap-to-price", "q": "{SYM} to {PRICE} how much more"}
+{"i": "price-for-account", "q": "what does {SYM} have to be at for my account to hit {USD}"}
+{"i": "price-for-account", "q": "how high does {SYM} need to go for me to have {USD}"}
+{"i": "price-for-account", "q": "At what {SYM} price do I have {USD} total?"}
+{"i": "price-for-account", "q": "{SYM} price for my account to be worth {USD}"}
+{"i": "price-for-account", "q": "if I want {USD} in my account where does {SYM} have to be"}
+{"i": "price-for-account", "q": "what price does it need to be for me to hit {USD} total", "f": true}
+{"i": "if-group-deposit", "q": "if I buy {USD} of {GROUP} what percent would {GROUP} be"}
+{"i": "if-group-deposit", "q": "what percentage would my {GROUP} be if I add {USD} to them"}
+{"i": "if-group-deposit", "q": "How much of my account would be {GROUP} after I put {USD} more in them?"}
+{"i": "if-group-deposit", "q": "put {USD} in {GROUP}, whats the new percent"}
+{"i": "if-group-deposit", "q": "{GROUP} percentage after investing {USD} in them"}
+{"i": "if-group-deposit", "q": "what if I put {USD} in {GROUP}, what percent then", "f": true}
+{"i": "recover-loss", "q": "how much do I need to gain to recover from a {PCT} loss"}
+{"i": "recover-loss", "q": "if I'm down {PCT} what do I need to break even"}
+{"i": "recover-loss", "q": "What gain makes up for a {PCT} drop?"}
+{"i": "recover-loss", "q": "down {PCT}, how much up to get back to even"}
+{"i": "recover-loss", "q": "how much does it take to come back from losing {PCT}"}
+{"i": "recover-loss", "q": "if something falls {PCT} how much does it need to rise to be back"}
+{"i": "growth-rate", "q": "how much will I have in {TIME} at {PCT} a year"}
+{"i": "growth-rate", "q": "if I make {PCT} every year what will I have after {TIME}"}
+{"i": "growth-rate", "q": "What will my account be worth in {TIME} with {PCT} growth?"}
+{"i": "growth-rate", "q": "{PCT} a year for {TIME}, how much is that"}
+{"i": "growth-rate", "q": "my account in {TIME} if it grows {PCT} yearly"}
+{"i": "growth-rate", "q": "what about {TIME} at {PCT}", "f": true}
+{"i": "growth-with-monthly", "q": "how much will I have in {TIME} if I add {USD} a month at {PCT}"}
+{"i": "growth-with-monthly", "q": "if I invest {USD} every month and make {PCT} a year what do I have after {TIME}"}
+{"i": "growth-with-monthly", "q": "What will my account be in {TIME} putting in {USD} monthly with {PCT} returns?"}
+{"i": "growth-with-monthly", "q": "{USD} monthly for {TIME} with {PCT} a year"}
+{"i": "growth-with-monthly", "q": "my account after {TIME}, {USD} a month, {PCT} growth"}
+{"i": "growth-with-monthly", "q": "deposit {USD} each month, {PCT} yearly return, how much in {TIME}"}
+{"i": "monthly-no-growth", "q": "how much will I have in {TIME} if I add {USD} a month with no growth"}
+{"i": "monthly-no-growth", "q": "if I just put in {USD} every month for {TIME} and nothing grows how much is it"}
+{"i": "monthly-no-growth", "q": "What do I have after {TIME} adding {USD} monthly, no gains?"}
+{"i": "monthly-no-growth", "q": "{USD} a month for {TIME} if the market stays flat"}
+{"i": "monthly-no-growth", "q": "my account in {TIME} from only depositing {USD} a month, zero growth"}
+{"i": "monthly-no-growth", "q": "adding {USD} monthly for {TIME} not counting any returns"}
+{"i": "time-to-goal", "q": "how long until I have {USD2} if I add {USD} a month"}
+{"i": "time-to-goal", "q": "if I deposit {USD} every month when will I have {USD2}"}
+{"i": "time-to-goal", "q": "How many months to get to {USD2} adding {USD} a month?"}
+{"i": "time-to-goal", "q": "{USD} a month, when do I hit {USD2}, no growth"}
+{"i": "time-to-goal", "q": "how long to save {USD2} at {USD} per month"}
+{"i": "time-to-goal", "q": "putting in {USD} monthly, how long till {USD2}"}
+{"i": "time-to-goal-growth", "q": "how long until I have {USD2} if I add {USD} a month and make {PCT} a year"}
+{"i": "time-to-goal-growth", "q": "when will I hit {USD2} investing {USD} a month at {PCT}"}
+{"i": "time-to-goal-growth", "q": "If I get {PCT} a year and deposit {USD} monthly, when do I have {USD2}?"}
+{"i": "time-to-goal-growth", "q": "{USD} monthly, {PCT} return, how long to {USD2}"}
+{"i": "time-to-goal-growth", "q": "how many years to get to {USD2} with {USD} a month at {PCT}"}
+{"i": "time-to-goal-growth", "q": "when can I reach {USD2} if I put in {USD} each month with {PCT} yearly growth"}
+{"i": "rate-to-goal", "q": "how long until I have {USD} at {PCT} a year"}
+{"i": "rate-to-goal", "q": "if my account grows {PCT} a year when will I have {USD}"}
+{"i": "rate-to-goal", "q": "How many years to reach {USD} with {PCT} growth?"}
+{"i": "rate-to-goal", "q": "when will I hit {USD} if I make {PCT} every year"}
+{"i": "rate-to-goal", "q": "{USD} at {PCT} yearly, how long does it take"}
+{"i": "rate-to-goal", "q": "growing {PCT} per year with no deposits, when do I get to {USD}"}
+{"i": "runway", "q": "if I take out {USD} a month how long does my money last"}
+{"i": "runway", "q": "how many months can I withdraw {USD}"}
+{"i": "runway", "q": "How long until I run out if I pull {USD} every month?"}
+{"i": "runway", "q": "how long can I live off this at {USD} a month"}
+{"i": "runway", "q": "withdrawing {USD} a month, when does it hit zero"}
+{"i": "runway", "q": "{USD} a month out of my account, how long till its gone"}
+{"i": "target-gap", "q": "am I on target with my allocation"}
+{"i": "target-gap", "q": "how close am I to my target allocation"}
+{"i": "target-gap", "q": "How does my portfolio compare to my targets?"}
+{"i": "target-gap", "q": "show my targets vs what I actually have"}
+{"i": "target-gap", "q": "am I off from my target percentages"}
+{"i": "target-gap", "q": "current allocation vs target"}
+{"i": "target-group", "q": "am I on target with my {GROUP}"}
+{"i": "target-group", "q": "are my {GROUP} over or under target"}
+{"i": "target-group", "q": "How close are my {GROUP} to my target?"}
+{"i": "target-group", "q": "{GROUP} percent now vs my target"}
+{"i": "target-group", "q": "do I have too much {GROUP} compared to my target"}
+{"i": "target-cash", "q": "am I holding more cash than my target"}
+{"i": "target-cash", "q": "is my cash on target"}
+{"i": "target-cash", "q": "How close is my cash to my target?"}
+{"i": "target-cash", "q": "do I have too much cash compared to my target"}
+{"i": "target-cash", "q": "my cash percent vs my target percent"}
+{"i": "target-over", "q": "what am I most over target on"}
+{"i": "target-over", "q": "which category is the most over target"}
+{"i": "target-over", "q": "What do I have too much of compared to my targets?"}
+{"i": "target-over", "q": "where am I the furthest above my target"}
+{"i": "target-over", "q": "which one is highest over its target"}
+{"i": "target-over", "q": "what's most overweight right now"}
+{"i": "target-under", "q": "what am I most under target on"}
+{"i": "target-under", "q": "which category is the most under target"}
+{"i": "target-under", "q": "What do I have too little of compared to my targets?"}
+{"i": "target-under", "q": "where am I the furthest below my target"}
+{"i": "target-under", "q": "which one is lowest under its target"}
+{"i": "target-under", "q": "and the most under?", "f": true}
+{"i": "rebalance", "q": "how do I rebalance"}
+{"i": "rebalance", "q": "what should I move to get back on target"}
+{"i": "rebalance", "q": "How do I get my portfolio back to my target allocation?"}
+{"i": "rebalance", "q": "rebalance my portfolio"}
+{"i": "rebalance", "q": "how much do I need to buy and sell to hit my targets"}
+{"i": "rebalance", "q": "what do I have to change to match my targets"}
+{"i": "rebalance-with", "q": "I have {USD} to invest, how should I split it to get to my targets"}
+{"i": "rebalance-with", "q": "how do I use {USD} to rebalance"}
+{"i": "rebalance-with", "q": "How do I spread {USD} to get closer to my target?"}
+{"i": "rebalance-with", "q": "where should I put {USD} to be on target"}
+{"i": "rebalance-with", "q": "if I add {USD} how much goes in each group to rebalance"}
+{"i": "rebalance-with", "q": "invest {USD} based on my targets"}
+{"i": "group-to-weight", "q": "how much more {GROUP} do I need to buy to be at {PCT}"}
+{"i": "group-to-weight", "q": "how much money to get {GROUP} to {PCT} of my portfolio"}
+{"i": "group-to-weight", "q": "What do I need to add to {GROUP} so they're {PCT}?"}
+{"i": "group-to-weight", "q": "I want {GROUP} to be {PCT} of my account, how much do I put in"}
+{"i": "group-to-weight", "q": "bring {GROUP} up to {PCT}, how much money is that"}
+{"i": "group-to-weight", "q": "how much to get the {GROUP} to {PCT}", "f": true}
+{"i": "cash-to-weight", "q": "how much cash would I need to have {PCT} in cash"}
+{"i": "cash-to-weight", "q": "I want {PCT} of my account in cash, how much is that"}
+{"i": "cash-to-weight", "q": "How much more cash to get to {PCT}?"}
+{"i": "cash-to-weight", "q": "what do I need in cash to be at {PCT} cash"}
+{"i": "cash-to-weight", "q": "get my cash up to {PCT} of my portfolio"}
+{"i": "cash-to-weight", "q": "if I want to hold {PCT} cash how much do I need to have"}
+{"i": "tax-loss", "q": "what can I sell for a tax loss"}
+{"i": "tax-loss", "q": "which stocks could I tax loss harvest"}
+{"i": "tax-loss", "q": "Do I have any losses to harvest?"}
+{"i": "tax-loss", "q": "what losses can I take for taxes"}
+{"i": "tax-loss", "q": "stocks I can sell at a loss to lower my taxes"}
+{"i": "tax-loss", "q": "how much could I write off by selling losers"}
+{"i": "through-funds", "q": "how much {SYM} do I have counting my etfs"}
+{"i": "through-funds", "q": "total {SYM} exposure"}
+{"i": "through-funds", "q": "How much {SYM} do I really own with funds included?"}
+{"i": "through-funds", "q": "my {SYM} shares plus the {SYM} in my etfs"}
+{"i": "through-funds", "q": "how much am I in {SYM} if you add whats in my funds"}
+{"i": "through-funds", "q": "how much is it with my etfs included", "f": true}
+{"i": "through-funds-only", "q": "how much {SYM} do I have in my etfs"}
+{"i": "through-funds-only", "q": "how much {SYM} is inside my funds"}
+{"i": "through-funds-only", "q": "Do my ETFs hold {SYM}, and how much of it is mine?"}
+{"i": "through-funds-only", "q": "{SYM} I own just from my funds"}
+{"i": "through-funds-only", "q": "how much {SYM} do I have through etfs not counting my shares"}
+{"i": "through-funds-only", "q": "how much of it do I have through my funds", "f": true}
+{"i": "in-one-fund", "q": "What percent does {SYM} make up in {FUND}?"}
+{"i": "in-one-fund", "q": "{SYM} percentage in {FUND}"}
+{"i": "in-one-fund", "q": "does {FUND} have {SYM} in it, how much"}
+{"i": "in-one-fund", "q": "how much {SYM} is in it", "f": true}
+{"i": "inside-fund", "q": "what stocks are in {FUND}"}
+{"i": "inside-fund", "q": "whats {FUND} made of"}
+{"i": "inside-fund", "q": "What does {FUND} hold?"}
+{"i": "inside-fund", "q": "{FUND} biggest holdings"}
+{"i": "inside-fund", "q": "what am I actually buying with {FUND}"}
+{"i": "fund-overlap", "q": "do my funds overlap"}
+{"i": "fund-overlap", "q": "how much overlap do my etfs have"}
+{"i": "fund-overlap", "q": "Are my ETFs all holding the same stocks?"}
+{"i": "fund-overlap", "q": "how much are my funds the same"}
+{"i": "fund-overlap", "q": "what stocks are in more than one of my etfs"}
+{"i": "fund-overlap", "q": "do I own the same companies in different etfs"}
+{"i": "two-fund-overlap", "q": "do {FUND} and {FUND2} overlap"}
+{"i": "two-fund-overlap", "q": "Are {FUND} and {FUND2} basically the same thing?"}
+{"i": "two-fund-overlap", "q": "do {FUND} and {FUND2} have the same stocks in them"}
+{"i": "two-fund-overlap", "q": "what stocks are in both {FUND} and {FUND2}"}
+{"i": "two-fund-overlap", "q": "which companies are the same in {FUND} and {FUND2}"}
+{"i": "biggest-inside", "q": "what company do I own the most of counting my etfs"}
+{"i": "biggest-inside", "q": "my biggest stock if you include whats in my funds"}
+{"i": "biggest-inside", "q": "What's my largest company exposure with ETFs included?"}
+{"i": "biggest-inside", "q": "including funds, which company am I most invested in"}
+{"i": "biggest-inside", "q": "biggest company across my stocks and etfs"}
+{"i": "biggest-inside", "q": "and if you count whats inside the funds, which is biggest", "f": true}
+{"i": "earnings-sym", "q": "When are {SYM}'s next earnings?"}
+{"i": "earnings-sym", "q": "when does {SYM} report"}
+{"i": "earnings-sym", "q": "how many days until {SYM} earnings"}
+{"i": "earnings-sym", "q": "when are its earnings", "f": true}
+{"i": "earnings-next", "q": "any earnings coming up for my stocks"}
+{"i": "earnings-next", "q": "What are the next earnings in my portfolio?"}
+{"i": "earnings-next", "q": "upcoming earnings for what I own"}
+{"i": "earnings-next", "q": "who has earnings coming up soonest"}
+{"i": "earnings-next", "q": "when are my stocks reporting earnings next"}
+{"i": "earnings-period", "q": "which of my stocks have earnings {TIME}"}
+{"i": "earnings-period", "q": "any of my stocks reporting {TIME}"}
+{"i": "earnings-period", "q": "Who's reporting earnings {TIME} that I own?"}
+{"i": "earnings-period", "q": "do I have any earnings coming {TIME}"}
+{"i": "earnings-period", "q": "my stocks earnings calendar {TIME}"}
+{"i": "earnings-period", "q": "and who has earnings {TIME}", "f": true}
+{"i": "bill-dividends", "q": "do my dividends cover {USD} a month"}
+{"i": "bill-dividends", "q": "can my dividends pay a {USD} bill every month"}
+{"i": "bill-dividends", "q": "My rent is {USD}, how many months would my dividends pay?"}
+{"i": "bill-dividends", "q": "how many {USD} payments could my dividends cover"}
+{"i": "bill-dividends", "q": "would my dividends {TIME} cover {USD} a month"}
+{"i": "bill-dividends", "q": "how much of a {USD} monthly bill do my dividends pay for"}
+{"i": "bill-cash", "q": "how long would my cash last at {USD} a month"}
+{"i": "bill-cash", "q": "if I spend {USD} a month how many months of cash do I have"}
+{"i": "bill-cash", "q": "How many months can my cash pay {USD}?"}
+{"i": "bill-cash", "q": "my bills are {USD} a month, how long can my cash cover them"}
+{"i": "bill-cash", "q": "months of {USD} my cash would cover"}
+{"i": "bill-cash", "q": "with just my cash how many {USD} rent payments can I make"}
+{"i": "dividend-size", "q": "how much do I need invested to make {USD} a month in dividends"}
+{"i": "dividend-size", "q": "what size portfolio pays {USD} a month in dividends"}
+{"i": "dividend-size", "q": "How much money do I need to get {USD} monthly from dividends?"}
+{"i": "dividend-size", "q": "I want {USD} a month in dividends, how big does my account have to be"}
+{"i": "dividend-size", "q": "how much would I have to have to earn {USD} per month from dividends"}
+{"i": "dividend-size", "q": "portfolio size for {USD} monthly dividends"}
+{"i": "sales-gain", "q": "how much profit have I made from selling"}
+{"i": "sales-gain", "q": "total realized gains"}
+{"i": "sales-gain", "q": "Did I make money on the stocks I sold {TIME}?"}
+{"i": "sales-gain", "q": "realized gain or loss {TIME}"}
+{"i": "sales-gain", "q": "how much have I made or lost on all my sales"}
+{"i": "sales-gain", "q": "overall am I up or down on stuff I already sold"}
+{"i": "last-sale-gain", "q": "did I make money on my last sale"}
+{"i": "last-sale-gain", "q": "how much profit did I make on the last thing I sold"}
+{"i": "last-sale-gain", "q": "Was my last sale a gain or a loss?"}
+{"i": "last-sale-gain", "q": "profit on my most recent sale"}
+{"i": "last-sale-gain", "q": "how much did I make or lose the last time I sold something"}
+{"i": "last-sale-gain", "q": "did I make money on that sale", "f": true}
+{"i": "cash-share-deposit", "q": "if I add {USD} what percent would be cash"}
+{"i": "cash-share-deposit", "q": "what will my cash percentage be after I deposit {USD}"}
+{"i": "cash-share-deposit", "q": "How much of my account would be cash if I put in {USD}?"}
+{"i": "cash-share-deposit", "q": "cash % after a {USD} deposit"}
+{"i": "cash-share-deposit", "q": "depositing {USD}, what percent am I in cash then"}
+{"i": "cash-share-deposit", "q": "what percent cash if I add {USD}", "f": true}
+{"i": "group-share-deposit", "q": "if I deposit {USD} what percent will my {GROUP} be"}
+{"i": "group-share-deposit", "q": "what will my {GROUP} percentage be after I deposit {USD}"}
+{"i": "group-share-deposit", "q": "How much of my account would {GROUP} be if I add {USD} in cash?"}
+{"i": "group-share-deposit", "q": "{GROUP} % after a {USD} deposit"}
+{"i": "group-share-deposit", "q": "if {USD} gets deposited and I dont buy anything, what percent is {GROUP}"}
+{"i": "group-share-deposit", "q": "and what percent would {GROUP} be if I deposit {USD}", "f": true}
+{"i": "move-between-groups", "q": "what if I move {USD} from {GROUP} to {GROUP2}"}
+{"i": "move-between-groups", "q": "if I sell {USD} of {GROUP} and buy {GROUP2} what are my percentages"}
+{"i": "move-between-groups", "q": "What would my split be if I moved {USD} out of {GROUP} and into {GROUP2}?"}
+{"i": "move-between-groups", "q": "move {USD} from my {GROUP} into {GROUP2}"}
+{"i": "move-between-groups", "q": "switch {USD} of {GROUP} to {GROUP2}, what percent is each"}
+{"i": "move-between-groups", "q": "how does my allocation change if {USD} goes from {GROUP} to {GROUP2}"}
+{"i": "move-cash-to-group", "q": "what if I move {USD} of my cash into {GROUP}"}
+{"i": "move-cash-to-group", "q": "if I use {USD} cash to buy {GROUP} what are my percentages"}
+{"i": "move-cash-to-group", "q": "What percent cash and {GROUP} would I have if I put {USD} of my cash in {GROUP}?"}
+{"i": "move-cash-to-group", "q": "invest {USD} of my cash in {GROUP}, whats the new split"}
+{"i": "move-cash-to-group", "q": "take {USD} from cash and buy {GROUP}, how much is each in percent"}
+{"i": "move-cash-to-group", "q": "cash vs {GROUP} percent after moving {USD} over from cash"}
+{"i": "cash-share-buy", "q": "if I buy {USD} of {SYM} how much cash percentage do I have left"}
+{"i": "cash-share-buy", "q": "what percent cash would I be at after buying {USD} of {SYM}"}
+{"i": "cash-share-buy", "q": "How much of my account is still cash if I put {USD} into {SYM}?"}
+{"i": "cash-share-buy", "q": "cash % after buying {USD} of {SYM}"}
+{"i": "cash-share-buy", "q": "buying {USD} {SYM}, what percent cash does that leave me"}
+{"i": "cash-share-buy", "q": "what percent cash would I have if I bought {USD} of it", "f": true}
+{"i": "cash-share-sell", "q": "if I sell {USD} of {SYM} what percentage cash will I have"}
+{"i": "cash-share-sell", "q": "what percent cash would I be at after selling {USD} of {SYM}"}
+{"i": "cash-share-sell", "q": "How much of my account would be cash if I sold {USD} worth of {SYM}?"}
+{"i": "cash-share-sell", "q": "cash % after selling {USD} of {SYM}"}
+{"i": "cash-share-sell", "q": "selling {USD} {SYM}, what percent am I in cash then"}
+{"i": "cash-share-sell", "q": "what percent cash would I have if I sold {USD} of it", "f": true}
+{"i": "sold-worth-sym", "q": "what would the {SYM} I sold be worth today"}
+{"i": "sold-worth-sym", "q": "how much would I have if I never sold my {SYM}"}
+{"i": "sold-worth-sym", "q": "Did I sell {SYM} too early? what would it be worth now"}
+{"i": "sold-worth-sym", "q": "if I kept my {SYM} shares instead of selling how much would they be"}
+{"i": "sold-worth-sym", "q": "how much did I miss out on by selling {SYM}"}
+{"i": "sold-worth-sym", "q": "what would it be worth if I hadn't sold it", "f": true}
+{"i": "sold-worth-all", "q": "what would all the stocks I sold be worth today"}
+{"i": "sold-worth-all", "q": "how much would I have if I never sold anything"}
+{"i": "sold-worth-all", "q": "How much did I miss out on by selling?"}
+{"i": "sold-worth-all", "q": "if I kept everything I sold {TIME} what would it be worth"}
+{"i": "sold-worth-all", "q": "current value of all the shares I sold {TIME}"}
+{"i": "sold-worth-all", "q": "was I better off holding than selling all that stuff"}
+{"i": "company-name", "q": "what is {SYM}"}
+{"i": "company-name", "q": "what company is that, {SYM}"}
+{"i": "company-name", "q": "What's {SYM} the ticker for?"}
+{"i": "company-name", "q": "{SYM} company name"}
+{"i": "company-name", "q": "who is {SYM}"}
+{"i": "company-name", "q": "what company is that", "f": true}
+{"i": "gain-div-sym", "q": "how much have I made on {SYM} including dividends"}
+{"i": "gain-div-sym", "q": "{SYM} total return with dividends"}
+{"i": "gain-div-sym", "q": "What's my {SYM} profit if you add the dividends?"}
+{"i": "gain-div-sym", "q": "am I up on {SYM} counting dividends"}
+{"i": "gain-div-sym", "q": "{SYM} gains plus dividends"}
+{"i": "gain-div-sym", "q": "and with dividends?", "f": true}
+{"i": "gain-div-all", "q": "how much have I made overall including dividends"}
+{"i": "gain-div-all", "q": "my total return with dividends"}
+{"i": "gain-div-all", "q": "What's my total profit if you add in dividends?"}
+{"i": "gain-div-all", "q": "all my gains plus dividends"}
+{"i": "gain-div-all", "q": "am I up overall counting dividends"}
+{"i": "gain-div-all", "q": "total made from stocks and dividends together"}
+{"i": "percent-of-dividends", "q": "how much is {PCT} of my dividends"}
+{"i": "percent-of-dividends", "q": "{PCT} of my dividends {TIME}"}
+{"i": "percent-of-dividends", "q": "I want to set aside {PCT} of my dividends, how much is that?"}
+{"i": "percent-of-dividends", "q": "calculate {PCT} of the dividends I got {TIME}"}
+{"i": "percent-of-dividends", "q": "take {PCT} of my total dividends"}
+{"i": "percent-of-dividends", "q": "whats {PCT} of those dividends", "f": true}
+{"i": "percent-of-income", "q": "how much is {PCT} of my income"}
+{"i": "percent-of-income", "q": "I want to save {PCT} of my dividend and interest income, how much is it?"}
+{"i": "percent-of-income", "q": "{PCT} of all dividends and interest I got {TIME}"}
+{"i": "percent-of-income", "q": "calculate {PCT} of the income from my account"}
+{"i": "percent-of-income", "q": "whats {PCT} of that income", "f": true}
+{"i": "percent-of-dividends-less", "q": "{PCT} of my dividends {TIME} minus {USD}"}
+{"i": "percent-of-dividends-less", "q": "take {PCT} of my dividends {TIME} and subtract {USD}"}
+{"i": "percent-of-dividends-less", "q": "I already paid {USD}, how much is left of {PCT} of my dividends {TIME}?"}
+{"i": "percent-of-dividends-less", "q": "how much is {PCT} of dividends {TIME} after taking off {USD}"}
+{"i": "percent-of-dividends-less", "q": "{PCT} of what I got in dividends {TIME}, less {USD} I already set aside"}
+{"i": "percent-of-dividends-less", "q": "if I owe {PCT} of my dividends {TIME} and paid {USD} what do I still owe"}
+{"i": "average-before-buy", "q": "what was my {SYM} average before I bought more"}
+{"i": "average-before-buy", "q": "my {SYM} avg cost before the last buy"}
+{"i": "average-before-buy", "q": "What was my average on {SYM} before my most recent purchase?"}
+{"i": "average-before-buy", "q": "old {SYM} average before I added"}
+{"i": "average-before-buy", "q": "before I bought {SYM} the last time what was my average"}
+{"i": "average-before-buy", "q": "what was my average before the last buy", "f": true}
+{"i": "buy-changed-average", "q": "did my last {SYM} buy lower my average"}
+{"i": "buy-changed-average", "q": "how much did my {SYM} average go down after my last buy"}
+{"i": "buy-changed-average", "q": "What did my last {SYM} purchase do to my average?"}
+{"i": "buy-changed-average", "q": "did buying more {SYM} raise my average cost"}
+{"i": "buy-changed-average", "q": "change in my {SYM} average from the last buy"}
+{"i": "buy-changed-average", "q": "how much did my last buy change the average", "f": true}
+{"i": "div-changes-sym", "q": "has {SYM} raised its dividend"}
+{"i": "div-changes-sym", "q": "{SYM} dividend changes over time"}
+{"i": "div-changes-sym", "q": "Did my {SYM} dividend go up from the last one?"}
+{"i": "div-changes-sym", "q": "show me each {SYM} dividend and how much it changed"}
+{"i": "div-changes-sym", "q": "is {SYM} paying me more each time"}
+{"i": "div-changes-sym", "q": "{SYM} payments compared to the one before"}
+{"i": "losers-value", "q": "how much money is in my losing stocks"}
+{"i": "losers-value", "q": "what are my losers worth now"}
+{"i": "losers-value", "q": "How much are the stocks I'm down on worth?"}
+{"i": "losers-value", "q": "total value of my losing positions"}
+{"i": "losers-value", "q": "current value of everything thats in the red"}
+{"i": "losers-value", "q": "how much are those losers worth now", "f": true}
+{"i": "losers-cost", "q": "how much did I spend on my losing stocks"}
+{"i": "losers-cost", "q": "what did my losers cost me to buy"}
+{"i": "losers-cost", "q": "How much money did I put into the stocks I'm down on?"}
+{"i": "losers-cost", "q": "total cost of my losing positions"}
+{"i": "losers-cost", "q": "what I originally paid for everything in the red"}
+{"i": "losers-cost", "q": "and what did I pay for those losers", "f": true}
+{"i": "winners-value", "q": "how much money is in my winning stocks"}
+{"i": "winners-value", "q": "what are my winners worth now"}
+{"i": "winners-value", "q": "How much are the stocks I'm up on worth?"}
+{"i": "winners-value", "q": "total value of my winning positions"}
+{"i": "winners-value", "q": "current value of everything thats in the green"}
+{"i": "winners-value", "q": "how much are those winners worth now", "f": true}
+{"i": "winners-cost", "q": "how much did I spend on my winning stocks"}
+{"i": "winners-cost", "q": "what did my winners cost me to buy"}
+{"i": "winners-cost", "q": "How much money did I put into the stocks I'm up on?"}
+{"i": "winners-cost", "q": "total cost of my winning positions"}
+{"i": "winners-cost", "q": "what I originally paid for everything in the green"}
+{"i": "winners-cost", "q": "and what did I pay for those winners", "f": true}
+{"i": "split-groups", "q": "if I keep the {GROUP} and my ex gets the {GROUP2} who owes who"}
+{"i": "split-groups", "q": "I take {GROUP} and they take {GROUP2}, how much to make it even"}
+{"i": "split-groups", "q": "How much would I have to pay to make it fair if I keep {GROUP} and she takes {GROUP2}?"}
+{"i": "split-groups", "q": "splitting up, {GROUP} to me and {GROUP2} to him, whats the difference to even out"}
+{"i": "split-groups", "q": "even it out if I get {GROUP} and my partner gets {GROUP2}"}
+{"i": "split-groups", "q": "I get the {GROUP}, my brother gets the {GROUP2}, how much does one owe the other"}
+{"i": "split-half", "q": "if my ex takes the {GROUP} how much more for half of my account"}
+{"i": "split-half", "q": "if she gets all the {GROUP} is that half"}
+{"i": "split-half", "q": "How much is missing to get to half if he takes my {GROUP}?"}
+{"i": "split-half", "q": "giving away my {GROUP}, how much more to make it half of everything"}
+{"i": "split-half", "q": "if my partner gets the {GROUP}, what else do I owe to make it 50/50 of the account"}
+{"i": "split-half", "q": "{GROUP} go to her, how much more until she has half the account"}
+{"i": "buys-best", "q": "whats the best buy I ever made"}
+{"i": "buys-best", "q": "which purchase is up the most"}
+{"i": "buys-best", "q": "What was my best trade when I bought?"}
+{"i": "buys-best", "q": "my best purchase {TIME}"}
+{"i": "buys-best", "q": "of everything I bought {TIME} which buy did best"}
+{"i": "buys-best", "q": "which single buy has gone up the most since"}
+{"i": "buys-worst", "q": "which purchase is down the most"}
+{"i": "buys-worst", "q": "What was my worst buy?"}
+{"i": "buys-worst", "q": "my worst purchase {TIME}"}
+{"i": "buys-worst", "q": "of everything I bought {TIME} which buy did worst"}
+{"i": "buys-worst", "q": "which single buy has dropped the most since"}
+{"i": "buys-best-sym", "q": "whats the best {SYM} buy I made"}
+{"i": "buys-best-sym", "q": "which {SYM} purchase is up the most"}
+{"i": "buys-best-sym", "q": "When did I make my best {SYM} buy?"}
+{"i": "buys-best-sym", "q": "my best {SYM} purchase"}
+{"i": "buys-best-sym", "q": "of all the times I bought {SYM} which one did best"}
+{"i": "buys-best-sym", "q": "which of those buys did best", "f": true}
+{"i": "account-divided", "q": "split my account {N} ways"}
+{"i": "account-divided", "q": "whats my account divided by {N}"}
+{"i": "account-divided", "q": "How much is my portfolio split between {N} people?"}
+{"i": "account-divided", "q": "if I split my account between {N} people how much does each get"}
+{"i": "account-divided", "q": "my balance / {N}"}
+{"i": "account-divided", "q": "divide everything I have by {N}"}
+{"i": "usd-divided", "q": "{USD} divided by {N}"}
+{"i": "usd-divided", "q": "whats {USD} split {N} ways"}
+{"i": "usd-divided", "q": "How much is {USD} split between {N} people?"}
+{"i": "usd-divided", "q": "divide {USD} by {N}"}
+{"i": "usd-divided", "q": "{USD} split by {N}, how much each"}
+{"i": "usd-divided", "q": "split {USD} into {N} equal parts"}
+{"i": "last-buy-vs-average", "q": "did I buy {SYM} below my average last time"}
+{"i": "last-buy-vs-average", "q": "was my last {SYM} buy cheaper than my average"}
+{"i": "last-buy-vs-average", "q": "Was my most recent {SYM} purchase above or below my average cost?"}
+{"i": "last-buy-vs-average", "q": "last {SYM} buy price vs my average"}
+{"i": "last-buy-vs-average", "q": "did I pay more than my average on my last {SYM} buy"}
+{"i": "last-buy-vs-average", "q": "was my last buy under my average", "f": true}
+{"i": "if-bought-then", "q": "if I bought {SHARES} shares of {SYM} {TIME} what would they be worth"}
+{"i": "if-bought-then", "q": "what if I bought {SHARES} {SYM} {TIME}"}
+{"i": "if-bought-then", "q": "How much would I have if I got {SHARES} {SYM} shares {TIME}?"}
+{"i": "if-bought-then", "q": "{SHARES} shares of {SYM} bought {TIME}, worth how much now"}
+{"i": "if-bought-then", "q": "how much would I be up if I had bought {SHARES} {SYM} {TIME}"}
+{"i": "if-bought-then", "q": "what if I had bought {SHARES} {TIME}", "f": true}
+{"i": "if-put-then", "q": "if I invested {USD} in {SYM} {TIME} how much would I have now"}
+{"i": "if-put-then", "q": "what if I put {USD} in {SYM} {TIME}"}
+{"i": "if-put-then", "q": "How much would {USD} in {SYM} be worth if I bought {TIME}?"}
+{"i": "if-put-then", "q": "{USD} of {SYM} bought {TIME}, worth how much today"}
+{"i": "if-put-then", "q": "how much would I have made with {USD} in {SYM} {TIME}"}
+{"i": "if-put-then", "q": "what if I had put {USD} in {TIME}", "f": true}
+{"i": "if-bought-at-average", "q": "if I bought {SHARES} more {SYM} at my average how much would I have made on them"}
+{"i": "if-bought-at-average", "q": "what if I had {SHARES} more shares of {SYM} at my average price, whats the profit"}
+{"i": "if-bought-at-average", "q": "How much profit would {SHARES} extra {SYM} shares be at my avg cost?"}
+{"i": "if-bought-at-average", "q": "gain on {SHARES} more {SYM} if I got them at my average"}
+{"i": "if-bought-at-average", "q": "if I'd gotten {SHARES} more shares of {SYM} at the same average, how much more would I be up"}
+{"i": "if-bought-at-average", "q": "how much would I be up on {SHARES} more at my average", "f": true}
+{"i": "div-split-cash", "q": "if I put half my cash in {SYM} and half in {SYM2} how much dividends would I get"}
+{"i": "div-split-cash", "q": "how much more dividends if I split my cash into {SYM} and {SYM2}"}
+{"i": "div-split-cash", "q": "What would my cash make in dividends split between {SYM} and {SYM2}?"}
+{"i": "div-split-cash", "q": "yearly dividends from putting my cash 50/50 in {SYM} and {SYM2}"}
+{"i": "div-split-cash", "q": "extra dividend income if my cash goes evenly into {SYM} and {SYM2}"}
+{"i": "div-split-cash", "q": "split cash {SYM} {SYM2}, how much in dividends per year"}
+{"i": "streak-loss", "q": "how much have I lost during this losing streak"}
+{"i": "streak-loss", "q": "how much am I down since this losing streak started"}
+{"i": "streak-loss", "q": "How much money did I lose over these red days in a row?"}
+{"i": "streak-loss", "q": "total loss from my current losing streak"}
+{"i": "streak-loss", "q": "how much did the last few down days in a row cost me"}
+{"i": "streak-loss", "q": "how much did I lose in that streak", "f": true}
+{"i": "today-down-without", "q": "what stocks are down today besides {SYM}"}
+{"i": "today-down-without", "q": "which of my stocks are red today not counting {SYM}"}
+{"i": "today-down-without", "q": "What else is down today other than {SYM}?"}
+{"i": "today-down-without", "q": "down today except {SYM}"}
+{"i": "today-down-without", "q": "show me todays losers without {SYM}"}
+{"i": "today-down-without", "q": "which others are down today besides {SYM}", "f": true}
+{"i": "today-up-without", "q": "what stocks are up today besides {SYM}"}
+{"i": "today-up-without", "q": "which of my stocks are green today not counting {SYM}"}
+{"i": "today-up-without", "q": "What else is up today other than {SYM}?"}
+{"i": "today-up-without", "q": "up today except {SYM}"}
+{"i": "today-up-without", "q": "show me todays gainers without {SYM}"}
+{"i": "today-up-without", "q": "which others are up today besides {SYM}", "f": true}
+{"i": "median-holding", "q": "whats my median position size"}
+{"i": "median-holding", "q": "median holding"}
+{"i": "median-holding", "q": "Which stock is right in the middle by value?"}
+{"i": "median-holding", "q": "what's the median value of my holdings"}
+{"i": "median-holding", "q": "if you line up my stocks by size which one is in the middle"}
+{"i": "median-holding", "q": "median size of what I own"}
+{"i": "gain-by-group", "q": "how much have I made on stocks vs etfs vs crypto"}
+{"i": "gain-by-group", "q": "total return for each type"}
+{"i": "gain-by-group", "q": "What's my profit on stocks, ETFs and crypto separately?"}
+{"i": "gain-by-group", "q": "gains by category"}
+{"i": "gain-by-group", "q": "how much am I up in each group"}
+{"i": "gain-by-group", "q": "break down my total profit by stocks, etfs and crypto"}
+{"i": "groups-then", "q": "how much did I have in stocks, etfs, crypto and cash {TIME} vs now"}
+{"i": "groups-then", "q": "value of each category {TIME} and today"}
+{"i": "groups-then", "q": "What was each group worth {TIME} compared to now?"}
+{"i": "groups-then", "q": "stocks etfs crypto cash, {TIME} vs today"}
+{"i": "groups-then", "q": "compare my groups in dollars {TIME} and now"}
+{"i": "groups-then", "q": "how much was in each type {TIME} and how much is it now"}
+{"i": "group-value-then", "q": "how much were my {GROUP} worth {TIME}, in dollars"}
+{"i": "group-value-then", "q": "how much money did I have in {GROUP} {TIME}"}
+{"i": "group-value-then", "q": "my {GROUP} total {TIME}"}
+{"i": "group-value-then", "q": "how much {GROUP} did I have {TIME}"}
+{"i": "group-value-then", "q": "how much were the {GROUP} worth {TIME}", "f": true}
+{"i": "invested-value-then", "q": "how much did I have invested {TIME} without cash"}
+{"i": "invested-value-then", "q": "what were my stocks and funds worth {TIME} not counting cash"}
+{"i": "invested-value-then", "q": "How much were all my holdings worth {TIME}?"}
+{"i": "invested-value-then", "q": "invested amount {TIME} excluding cash"}
+{"i": "invested-value-then", "q": "and how much of that was invested {TIME}, not cash", "f": true}
+{"i": "price-for-weight", "q": "what price does {SYM} have to hit to be {PCT} of my portfolio"}
+{"i": "price-for-weight", "q": "At what price would {SYM} make up {PCT} of my account?"}
+{"i": "price-for-weight", "q": "{SYM} price where its {PCT} of my portfolio"}
+{"i": "price-for-weight", "q": "where does {SYM} need to trade to become {PCT} of my total"}
+{"i": "price-for-weight", "q": "what price makes it {PCT} of my account", "f": true}
+{"i": "direct-and-funds", "q": "which stocks do I own that are also in my etfs"}
+{"i": "direct-and-funds", "q": "do I own any stocks twice, on their own and in my funds"}
+{"i": "direct-and-funds", "q": "What stocks do I have both directly and through ETFs?"}
+{"i": "direct-and-funds", "q": "am I doubling up on stocks my etfs already hold"}
+{"i": "direct-and-funds", "q": "stocks I hold that are inside my funds too"}
+{"i": "direct-and-funds", "q": "overlap between my individual stocks and my etfs"}
+{"i": "today-moved-under", "q": "which stocks moved less than {PCT} today"}
+{"i": "today-moved-under", "q": "what barely changed today, less than {PCT}"}
+{"i": "today-moved-under", "q": "Which of my holdings stayed within {PCT} today?"}
+{"i": "today-moved-under", "q": "stocks with less than a {PCT} move today up or down"}
+{"i": "today-moved-under", "q": "whats flat today, under {PCT}"}
+{"i": "today-moved-under", "q": "didn't move more than {PCT} today, which ones"}
+{"i": "div-of-amount", "q": "which stock paid me {USD}"}
+{"i": "div-of-amount", "q": "I got a {USD} dividend, who was it from"}
+{"i": "div-of-amount", "q": "What's this {USD} dividend from?"}
+{"i": "div-of-amount", "q": "where did the {USD} dividend come from"}
+{"i": "div-of-amount", "q": "{USD} dividend, which stock"}
+{"i": "div-of-amount", "q": "who paid me {USD} in dividends that one time"}
+{"i": "div-with-expected", "q": "will my dividends {TIME} be more than {TIME2} with whats still coming"}
+{"i": "div-with-expected", "q": "dividends {TIME} including expected ones vs {TIME2}"}
+{"i": "div-with-expected", "q": "Am I going to beat my {TIME2} dividends {TIME}, counting the ones not paid yet?"}
+{"i": "div-with-expected", "q": "received plus upcoming dividends {TIME} compared to {TIME2}"}
+{"i": "div-with-expected", "q": "if you add whats still coming {TIME} are my dividends higher than {TIME2}"}
+{"i": "div-with-expected", "q": "on track for more dividends {TIME} than {TIME2}, with the expected ones added?"}
+{"i": "monthly-needed", "q": "how much a month to get to {USD} in {TIME}"}
+{"i": "monthly-needed", "q": "how much do I have to deposit every month to have {USD} in {TIME}"}
+{"i": "monthly-needed", "q": "What do I need to save per month to reach {USD} in {TIME}?"}
+{"i": "monthly-needed", "q": "I want {USD} in {TIME}, how much should I put in monthly"}
+{"i": "monthly-needed", "q": "monthly deposit to hit {USD} in {TIME}"}
+{"i": "monthly-needed", "q": "to get {USD} in {TIME} how much do I add each month"}
+{"i": "monthly-needed-growth", "q": "how much a month to get to {USD} in {TIME} at {PCT}"}
+{"i": "monthly-needed-growth", "q": "how much do I have to invest every month to have {USD} in {TIME} with {PCT} a year"}
+{"i": "monthly-needed-growth", "q": "If I make {PCT} a year, what do I put in monthly to reach {USD} in {TIME}?"}
+{"i": "monthly-needed-growth", "q": "I want {USD} in {TIME}, making {PCT} yearly, how much per month"}
+{"i": "monthly-needed-growth", "q": "monthly deposit to hit {USD} in {TIME} assuming {PCT} returns"}
+{"i": "monthly-needed-growth", "q": "and how much a month if it grows {PCT} a year", "f": true}
+{"i": "interest-list", "q": "show my interest payments"}
+{"i": "interest-list", "q": "all the interest I got paid with dates"}
+{"i": "interest-list", "q": "When did I get interest and how much each time?"}
+{"i": "interest-list", "q": "show interest payments {TIME}"}
+{"i": "interest-list", "q": "show me each interest payment", "f": true}
+{"i": "up-over-pct", "q": "which stocks am I up more than {PCT} on"}
+{"i": "up-over-pct", "q": "what do I own thats up over {PCT}"}
+{"i": "up-over-pct", "q": "Do I have anything up more than {PCT} overall?"}
+{"i": "up-over-pct", "q": "holdings with more than {PCT} gain"}
+{"i": "up-over-pct", "q": "show me stocks that made me over {PCT}"}
+{"i": "up-over-pct", "q": "which ones are up over {PCT}", "f": true}
+{"i": "down-over-pct", "q": "which stocks am I down more than {PCT} on"}
+{"i": "down-over-pct", "q": "what do I own thats down over {PCT}"}
+{"i": "down-over-pct", "q": "Do I have anything down more than {PCT} overall?"}
+{"i": "down-over-pct", "q": "holdings with more than {PCT} loss"}
+{"i": "down-over-pct", "q": "show me stocks that lost me over {PCT}"}
+{"i": "down-over-pct", "q": "which ones are down over {PCT}", "f": true}
+{"i": "is-up-over", "q": "am I up more than {PCT} on {SYM}"}
+{"i": "is-up-over", "q": "is my {SYM} up over {PCT}"}
+{"i": "is-up-over", "q": "Have I made more than {PCT} on {SYM}?"}
+{"i": "is-up-over", "q": "is my {SYM} gain above {PCT}"}
+{"i": "is-up-over", "q": "did I get at least {PCT} on {SYM} since I bought it"}
+{"i": "buy-highest-price", "q": "whats the most I paid for a share of {SYM}"}
+{"i": "buy-highest-price", "q": "my highest {SYM} buy price"}
+{"i": "buy-highest-price", "q": "What's the most expensive {SYM} I bought?"}
+{"i": "buy-highest-price", "q": "highest price I bought {SYM} at"}
+{"i": "buy-highest-price", "q": "when I bought {SYM} what was the highest I paid per share"}
+{"i": "buy-highest-price", "q": "whats the highest price I paid for it", "f": true}
+{"i": "buy-lowest-price", "q": "whats the least I paid for a share of {SYM}"}
+{"i": "buy-lowest-price", "q": "my lowest {SYM} buy price"}
+{"i": "buy-lowest-price", "q": "What's the cheapest I ever bought {SYM}?"}
+{"i": "buy-lowest-price", "q": "lowest price I ever got {SYM} for"}
+{"i": "buy-lowest-price", "q": "when I bought {SYM} what was the lowest I paid per share"}
+{"i": "buy-lowest-price", "q": "and the lowest price I paid?", "f": true}
+{"i": "best-week", "q": "whats the most I've made in one week"}
+{"i": "best-week", "q": "when was my best week"}
+{"i": "best-week", "q": "Which week did my account go up the most?"}
+{"i": "best-week", "q": "best week ever"}
+{"i": "best-week", "q": "my biggest weekly gain"}
+{"i": "best-week", "q": "and my best week?", "f": true}
+{"i": "worst-week", "q": "whats the most I've lost in one week"}
+{"i": "worst-week", "q": "when was my worst week"}
+{"i": "worst-week", "q": "Which week did my account drop the most?"}
+{"i": "worst-week", "q": "worst week ever"}
+{"i": "worst-week", "q": "my biggest weekly loss"}
+{"i": "worst-week", "q": "and my worst week?", "f": true}
+{"i": "streak-up", "q": "how many days straight have I made money"}
+{"i": "streak-up", "q": "Am I on a winning streak? how many days"}
+{"i": "streak-up", "q": "current winning streak"}
+{"i": "streak-up", "q": "consecutive up days right now"}
+{"i": "streak-up", "q": "and how many green days straight", "f": true}
+{"i": "streak-longest", "q": "whats my longest losing streak ever"}
+{"i": "streak-longest", "q": "most days in a row I've been down"}
+{"i": "streak-longest", "q": "What's the most days straight I've lost money?"}
+{"i": "streak-longest", "q": "longest run of red days"}
+{"i": "streak-longest", "q": "record for down days in a row"}
+{"i": "streak-longest", "q": "whats the longest it's ever been, that losing streak", "f": true}
+{"i": "needed-rate", "q": "what return do I need every year to get to {USD} in {TIME}"}
+{"i": "needed-rate", "q": "how much does my account have to grow a year to be {USD} in {TIME}"}
+{"i": "needed-rate", "q": "What percent a year gets me to {USD} in {TIME}?"}
+{"i": "needed-rate", "q": "to reach {USD} in {TIME} what yearly return do I need"}
+{"i": "needed-rate", "q": "yearly growth needed to have {USD} in {TIME}"}
+{"i": "needed-rate", "q": "how much percent per year to hit {USD} in {TIME}"}
+{"i": "sym-average-price", "q": "whats the average price of {SYM} {TIME}"}
+{"i": "sym-average-price", "q": "{SYM} average price {TIME}"}
+{"i": "sym-average-price", "q": "On average how much was {SYM} trading for {TIME}?"}
+{"i": "sym-average-price", "q": "average {SYM} stock price {TIME}"}
+{"i": "sym-average-price", "q": "what did {SYM} trade at on average {TIME}"}

@@ -44,8 +44,8 @@ All read-only:
 |---|---|
 | `portfolio_snapshot` | Account value, today, cash, holdings with % of portfolio, allocation, concentration, ETF look-through, flags, target allocation and drift, layout warnings |
 | `portfolio_history` | Change against about a day, a week and 30 days ago, split into price moves, buys and sells, and cash, with per-holding detail and allocation drift |
-| `holding_detail` | One holding: market value, shares, average cost, cost basis, total and today's return, key stats, next earnings, dividend history and dates, headlines |
-| `account_activity` | Dividends this month and year, lending and interest income, pending dividends, recent trades and deposits (from the History page) |
+| `holding_detail` | One holding: market value, shares, average cost, cost basis, total and today's return, key stats, next earnings, dividend history and dates, headlines. `full_history` (off by default) adds every item of the page's History |
+| `account_activity` | Dividends this month and year, lending and interest income, pending dividends, recent trades and deposits (from the History page). `full_history` (off by default) scrolls back about a year and adds every item |
 | `chart_period` | A stock or crypto's price change over 1D, 1W, 1M, 3M, YTD, 1Y, 5Y or MAX: clicks that period on its Robinhood chart (only those buttons) and returns Robinhood's figure, plus your average cost and total return since purchase |
 | `dividend_calendar` | Expected payments for the next N days (confirmed pending plus estimates from each holding's pattern) and yield on cost; uses the last Returns & income read |
 

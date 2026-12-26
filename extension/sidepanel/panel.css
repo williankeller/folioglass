@@ -487,8 +487,6 @@ input, select, textarea { background: var(--ground); border-color: var(--border)
 .moves-total-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .moves-total-row .compare-total { margin: 0; }
 .moves-total-row .moves-toggle { margin: 0; flex: none; }
-.model-needed { display: grid; gap: 10px; background: var(--down-bg); border-color: transparent; font-size: 13.5px; }
-.model-needed .btn { justify-self: start; }
 .msg .unchecked { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--down-bg); color: var(--down); font-size: 12.5px; }
 
 /* AI off (code-only mode) and the optional offer */
@@ -532,3 +530,27 @@ input, select, textarea { background: var(--ground); border-color: var(--border)
 #chips .chip:hover { background: var(--sand-200); border-style: solid; }
 #chips .chip .chip-why { display: none; } /* the fact behind it stays in the tooltip */
 #chips .chip[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+
+/* Ask: answers worked out by code. The answer, how the question was read, the working on request. */
+.msg.assistant.calc { max-width: 100%; width: 100%; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin: 12px 0; }
+.calc.pending::after { display: none; } /* the progress line says what's happening */
+.calc .step { margin: 0; font-size: 13px; display: grid; gap: 6px; }
+.calc .step progress { margin: 0; }
+.calc-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.calc-part + .calc-part { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.calc-head { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.35; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.calc-reason { font-size: 14px; line-height: 1.5; }
+.calc-read, .calc-asof, .calc-work .notes { font-size: 12.5px; color: var(--muted); }
+.calc-work summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--accent); width: fit-content; padding: 4px 0; }
+.calc-work ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.calc-work ol li { overflow-wrap: anywhere; }
+.calc-work ol li::marker { color: var(--muted); }
+.calc-work .notes { display: grid; gap: 4px; margin-top: 8px; }
+.calc-warn { padding: 8px 10px; border-radius: 8px; background: var(--down-bg); color: var(--down); font-size: 13px; }
+.calc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.calc-actions .btn { height: auto; min-height: 36px; padding: 7px 14px; text-align: left; }
+.calc-aside { font-size: 12.5px; color: var(--muted); }
+.calc-aside .text-btn { font-size: 12.5px; padding: 2px 4px; }
+.calc .follow-ups { margin-top: 4px; }
+.calc-mean { align-items: center; }
+.calc-mean .calc-read { width: 100%; }
