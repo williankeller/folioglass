@@ -11,7 +11,7 @@ import { calendar } from './calc-time.js';
 import { sum, list, newest, tradeText, historySource, onRecord, onAll, periodOf, periodNotes, fromStart, wholeMonths, groupName } from './calc-ledger.js';
 import { account, KIND } from './calc-whatif.js';
 import { rowsIn } from './calc-returns.js';
-import { remaining, everPaid } from './calc-dividends.js';
+import { remaining, everPaid, pageDates } from './calc-dividends.js';
 import { allYields, yieldNow, yieldSource, HOLDS } from './calc-yield.js';
 import { movesIn, saved } from './calc-moves.js';
 import { tradesOf } from './calc-basis.js';
@@ -199,8 +199,8 @@ function payersIn(q, book) {
   if (to - book.now > 385 * 86400e3) throw new Decline('unclear', 'I can only estimate dividends up to a year ahead.');
   const x = remaining(book, null, to); if (!x) throw new Decline('not-in-data', 'I haven’t seen enough past dividends of your holdings to tell which pay then.');
   const es = x.entries.filter((e) => e.date >= Math.max(t.from, calendar(book.now, 'day')[0])); const by = new Map(); for (const e of es) by.set(e.symbol ?? e.name, r2((by.get(e.symbol ?? e.name) ?? 0) + e.amount));
-  const when = periodText(t); const total = sum(es);
-  return { headline: es.length ? `Expected ${when}: ${joinAnd([...by].map(([s, v]) => `${s} ${money(v)}`))}. That’s about ${money(total)} together.` : `I expect no dividend ${when}.`, values: [num('Holdings', by.size), usd('Together', total), ...[...by].map(([s, v]) => usd(s, v))], steps: es.map((e) => `${day(e.date)} ${e.symbol ?? e.name} ${money(e.amount)} (${e.status})`), notes: ['Estimated payments repeat each holding’s last dividend on its usual schedule. Companies can change them.'], source: historySource(book) };
+  const when = periodText(t); const total = sum(es); const page = pageDates(book, Math.max(t.from, calendar(book.now, 'day')[0]), to);
+  return { headline: es.length ? `Expected ${when}: ${joinAnd([...by].map(([s, v]) => `${s} ${money(v)}`))}. That’s about ${money(total)} together.${page.text}` : `I expect no dividend ${when}.${page.text}`, values: [num('Holdings', by.size), usd('Together', total), ...[...by].map(([s, v]) => usd(s, v)), ...page.values], steps: es.map((e) => `${day(e.date)} ${e.symbol ?? e.name} ${money(e.amount)} (${e.status})`), notes: [...page.notes, 'Estimated payments repeat each holding’s last dividend on its usual schedule. Companies can change them.'], source: historySource(book) };
 }
 
 // ---- Trades and holdings ---------------------------------------------------------------------------------------------

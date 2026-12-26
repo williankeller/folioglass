@@ -612,6 +612,13 @@ function byItself(r, text, book, memory) {
     const list = [...new Set([spelled(plainer(`what is my break even on ${memory.sym}`, r, quiet, (q) => work(q, quiet, null))), r.readAs])].filter((q) => work(q, quiet, null).status !== 'declined' && flat(q) !== flat(text));
     return { status: 'declined', parts: [{ ...declined({ text, corrections: [] }, 'unclear', NOT_IT), suggestions: list, offered: true }], suggestions: list, offered: true, question: text, need: null, memory: { ...(r.memory ?? memory), missed: true, offered: list } };
   }
+  // "Which quarter was the best", after dividends: theirs, which History has, and not one of gains that the snapshots don't reach.
+  const best = r.status === 'declined' && memory?.topic === 'dividend' && !/\b(?:gains?|profits?|made|account|portfolio)\b/i.test(text) && /\b(?:which|what|best|worst)\b/i.test(text) && /\b(?:best|most|strongest|top|highest|worst|least|weakest|lowest)\b/i.test(text) ? text.match(/\b(month|quarter)\b/i)?.[1] : null;
+  if (best) {
+    const as = `Which ${best.toLowerCase()} did I get the ${/\b(?:worst|least|weakest|lowest)\b/i.test(text) ? 'least' : 'most'} dividends${/\bthis year\b/i.test(text) ? ' this year' : ''}?`;
+    const x = work(as, book, null);
+    if (x.status === 'answered') return { ...x, question: text, kind: 'own', readAs: as, parts: x.parts.map((p, i) => (i ? p : { ...p, question: text })), memory: frameOf({ ...x, readAs: as }, as, quiet, memory) };
+  }
   if (r.status !== 'declined' || !r.offered || r.both) return r;
   const advice = wants(text) === 'advice' && readQuestion(text, quiet).syms.length > 0;
   const whole = advice || complete(plain(text), (t) => readQuestion(t, quiet), !!memory, text);
@@ -855,6 +862,8 @@ function bothParts(r, text, memory, book) {
   const who = sym ?? (first.syms.length ? first.syms.map((x) => x.symbol).join(' and ') : first.groups.length === 1 ? `my ${first.tokens.find((t) => t.tag === 'GROUP')?.text ?? ''}` : null);
   const one = (s) => { const x = work(s, quiet, null); return x.status === 'answered' && x.parts.length === 1 ? x.parts[0] : null; };
   const own = second.syms.length || second.groups.length || second.has('CASH', 'PORTFOLIO', 'HOLDINGS');
+  const whole1 = !who && !own && first.has('PORTFOLIO', 'WORTH') && !first.unknown.length && POINTS.test(halves[1]) ? 'my account' : null;
+  if (whole1) { const [x, y] = [one(halves[0]), one(halves[1].replace(POINTS, whole1))]; if (x && y && !(covers(whole, x) && covers(whole, y))) return { ...r, readAs: undefined, parts: covers(y, x) ? [y] : [x, y] }; }
   if (!who && !own && (POINTS.test(halves[1]) || noSubject(second))) { return r; }
   const at = (s) => (sym ? s.replace(/\bare (?:they|those|these)\b/i, `is ${sym}`).replace(/\b(?:they|those|these) are\b/i, `${sym} is`) : s).replace(POINTS, who);
   if (first.has('BUY', 'SELL') && /^(?:and )?(?:what|how much|for how much|at what)\b.*\b(?:pay|paid|spend|cost|get|got|price)\b(?! .*\bnow\b)/i.test(halves[1]) && !own) { const x = one(halves[0]); if (x) return { ...r, readAs: undefined, parts: [x] }; }

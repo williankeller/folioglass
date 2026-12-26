@@ -160,7 +160,7 @@ export function plainer(text, r, book, ask) {
 
 /** "how much am i up on NVDA since Dec 1 2026" -> "How much am I up on NVDA since Dec 1, 2026?" */
 export function spelled(text) {
-  const t = clean(text).replace(/\bi\b/g, 'I').replace(/\bi'(m|ve|d|ll)\b/g, "I'$1").replace(/\b([A-Z][a-z]{2} \d{1,2}) (20\d\d)\b/g, '$1, $2').replace(/ in (?:percent) in percent/i, ' in percent').replace(/\bin (dollars|percent) (this|last|today|since)\b/i, '$2').replace(/^(if .+?) (how much|what|which) /i, '$1, $2 ');
+  const t = clean(text).replace(/\b(?:in|on|over) of (?=(?:the|this|last|past)\b)/gi, 'in ').replace(/\bi\b/g, 'I').replace(/\bi'(m|ve|d|ll)\b/g, "I'$1").replace(/\b([A-Z][a-z]{2} \d{1,2}) (20\d\d)\b/g, '$1, $2').replace(/ in (?:percent) in percent/i, ' in percent').replace(/\bin (dollars|percent) (this|last|today|since)\b/i, '$2').replace(/^(if .+?) (how much|what|which) /i, '$1, $2 ');
   return `${t[0].toUpperCase()}${t.slice(1)}?`;
 }
 

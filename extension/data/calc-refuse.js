@@ -40,6 +40,26 @@ const LINES = {
 
 const known = (word, read) => { const q = read(word); return q.syms.length === 1 && !q.unknown.length && q.tokens.filter((t) => t.tag !== 'FILL').length === 1 ? q.syms[0].symbol : null; };
 
+const THANKS = /\b(?:thanks?|thank you|thx|ty|tysm|cheers|much appreciated|appreciate it|bless you|god bless)\b/;
+const BYE = /\b(?:bye|goodbye|good ?night|see you|see ya|later|that'?s all|that is all|that will do|take care)\b/;
+const HI = /^(?:hi|hiya|hello|hey|yo|good (?:morning|afternoon|evening|day)|morning|evening)\b/;
+/** Words that are only said back: a reaction, a thank-you, a goodbye. */
+const TALK = new Set(`thanks thank you thx ty tysm cheers much appreciated appreciate appreciate it that's thats that is all will do take care bless god lord good bad great nice cool lovely perfect awesome sweet wonderful fantastic amazing excellent helpful helps helped very so really kinda kind of sort pretty quite too
+  ok okay k kk alright right sure yes yeah yep yup no nope nah fine yay woohoo hooray wow whoa damn dang darn oof ouch ugh hmm hm huh oh ah aw aww lol lmao haha hahaha hehe omg wtf phew yikes bummer sad happy glad crazy wild insane funny tiny small big huge
+  bye goodbye goodnight night see ya later tomorrow hi hiya hello hey yo morning afternoon evening day darling dear honey sweetie friend buddy mate man dude bro sir maam a an the i me my i'm im it it's its this and don't dont worry worries problem never mind nevermind got get understood makes sense love hate know what for your help time again there well then now just was be is are not we`.split(/\s+/));
+const FELT = /\b(?:thanks?|thank you|thx|ty|tysm|cheers|appreciate\w*|bless|bye|goodbye|good ?night|see ya|hi|hiya|hello|hey|yo|ok|okay|k|kk|alright|yay|woohoo|hooray|wow|whoa|damn|dang|darn|oof|ouch|ugh|hmm?|huh|aww?|lol|lmao|haha|hahaha|hehe|omg|phew|yikes|bummer|nice|cool|lovely|perfect|awesome|sweet|great|wonderful|fantastic|amazing|excellent|good|worry|worries|never ?mind|nevermind|got it|understood|makes sense|sure|fine|yes|yeah|yep|yup|no|nope|nah)\b/;
+/** A short friendly line for small talk, or null when there is anything in it to answer. */
+export function smallTalk(text) {
+  const s = String(text).toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || /\d/.test(text) || s.split(' ').length > 8 || !FELT.test(s) || !s.split(' ').every((w) => TALK.has(w))) return null;
+  // "Is that good", "what now": those ask something.
+  if (/^(?:is|are|was|what|and (?:the|my|it)|the|my|this|big|small|now|then|tomorrow|today|again|yes|yeah|yep|yup|sure|no|nope|nah)\b(?! (?:thanks?|thank|thx|worries|problem|nice|great|cool|lol))/.test(s) && !THANKS.test(s) && !/^(?:that|the lord)\b/.test(s)) return null;
+  if (THANKS.test(s)) return 'You’re welcome. There’s nothing to work out in that, so ask away whenever you like.';
+  if (BYE.test(s)) return 'Bye for now. Your account is here whenever you want to look again.';
+  if (HI.test(s)) return 'Hello! Ask me anything about your account, like what it’s worth or how today went.';
+  return 'Got it. Ask me anything else about your account whenever you like.';
+}
+
 /**
  * Why a question can't be answered from the account, or null. read: readQuestion
  * for a text, held: 'stock', 'etf' or 'crypto' for a ticker that is held, else null. Returns { code, reason, suggest: [plain questions close to it] }.
@@ -50,6 +70,8 @@ export function notOurs(text, read, held = () => null) {
   const about = (x, list) => (held(x) ? list : []);
   const no = (reason, suggest = []) => ({ code: 'not-in-data', reason, suggest });
   let m;
+  const chat = smallTalk(s);
+  if (chat) return { code: 'chat', reason: chat, suggest: [] };
   // "Dump DIS or O?": one of the two is a choice, not a sum.
   if ((m = s.match(new RegExp(`^(?:(?:so|ok|do i|do we|should i|better to|now) )*(?:sell|dump|drop|ditch|cut|buy|add|get rid of|let go of) (?:my |more |some )?${X} or (?:my |more |some )?${X}$`, 'i'))) && known(m[1], read) && known(m[2], read)) return { code: 'advice', reason: LINES.advice, suggest: [] };
   if (/\b(?:beat|beating|better than|ahead of|doing against) my (?:buddy|friend|brother|sister|neighbou?r|coworker|colleague|boss|roommate|cousin|dad|mom)\b/i.test(s)) return no(LINES.people, ['Am I beating the market since my first snapshot?']);
@@ -97,7 +119,7 @@ export function wants(text) {
   // "How much should I sell to get $500" is a sum, not a choice.
   const toGoal = /\bshould (?:i|we)\b.*\bto (?:get|hit|reach|raise|have|be|cover|break|bring|make|match|keep)\b/i.test(s);
   if (!toGoal && /\b(?:should (?:i|we|my)(?! (?:expect|get|receive|see|have (?:gotten|received)))|(?:whether|if|when) (?:i should|to) (?:hold|sell|buy|keep|dump|get out|add)|(?:hold|keep)(?: it| on(?: to)?| onto)?(?: \w+)? or (?:sell|dump|fold|drop|ditch|cut|let (?:it )?go)|(?:sell|dump|drop|ditch|cut) (?:it |\w+ )?or (?:hold|keep)|(?:is|was) (?:it|now|this) (?:a )?(?:good |bad |right |the right )?time to|worth (?:keeping|holding|selling|buying|adding)|(?:do|would) you (?:recommend|suggest|sell|buy|think i)|\b(?:is|are)(?:n'?t)?\b.*\b(?:a|still a) (?:sell|(?:good |bad )?buy|hold|keeper)(?: right now| now)?\W*$)/i.test(s) && !/^\W*(?:how|what|when|which|list|show|last|biggest|largest|smallest|average|my)\b.*\b(?:buy|sell)\W*$/i.test(s)) return 'advice';
-  const lead = /^\W*(?:(?:hey|hi|ok|okay|yes|now|just|then|so|alright|robinhood|folioglass)[\s,!.]+)*(?:(?:please|pls|plz|kindly)[\s,]+|(?:can|could|would|will) (?:you|u)(?: please| pls| help me(?: to)?| go ahead and)? |(?:i(?:'d| would)? (?:want|like|need)|i wanna)(?: you)? to |go ahead and |let's |lets |help me(?: to)? )*/i;
+  const lead = /^\W*(?:(?:hey|hi|ok|okay|yes|now|just|then|so|alright|robinhood|folioglass)[\s,!.]+)*(?:(?:please|pls|plz|kindly)[\s,]+|(?:can|could|would|will) (?:you|u)(?: please| pls| help me(?: to)?| go ahead and)? |(?:you|u) (?:can|could|will|would) |(?:i(?:'d| would)? (?:want|like|need)|i wanna)(?: you)? to |go ahead and |let's |lets |help me(?: to)? )*/i;
   const asked = s.match(lead)[0];
   const rest = s.slice(asked.length);
   if (!new RegExp(`^${DO_IT}\\b`, 'i').test(rest) || /^(?:buys?|sells?|trades?|deposits?|withdrawals?|transfers?|purchases?|moves?) (?:history|this|last|in|of|by|price|average|orders?)\b/i.test(rest)) return null;
