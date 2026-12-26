@@ -37,7 +37,7 @@ import { joined, withoutChat } from './calc-said.js';
 import { asksFor, misses, repaired } from './calc-guard.js';
 import { isMeant, notOurs, SAYS, wants } from './calc-refuse.js';
 import { because } from './calc-reason.js';
-import { changed, pointed, POSITION, REACTION, THAT_TIME } from './calc-altered.js';
+import { changed, pointed, POSITION, REACTION, remark, THAT_TIME } from './calc-altered.js';
 import { slotsOf } from './reader-slots.js';
 import { cutOut, idle, suggestionsFor } from './calc-suggest.js';
 import { orSuppose } from './calc-suppose.js';
@@ -720,6 +720,8 @@ function looked(question, book, memory, buttons) {
   // Not in the account at all, whatever its words look like.
   const barred = tapped ? null : notOurs(text, (t) => readQuestion(t, quietly(book)), (sym) => book.held(sym)?.kind ?? null);
   if (barred) return { status: 'declined', parts: [{ ...declined({ text: asked, corrections: [] }, barred.code, barred.reason), ...(barred.suggest.length ? { suggestions: barred.suggest.map(spelled) } : {}) }], suggestions: barred.suggest.map(spelled), question: asked, need: null, memory };
+  // Said, not asked, and about something else: whatever was spoken of before stays.
+  if (!tapped && remark(text, readQuestion(text, quietly(book)))) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', NO_QUESTION)], suggestions: [], question: asked, need: null, memory };
   // What it gets when asked alone, and as a follow-up by the rules.
   const last = (x, before) => saysSo(withLimit(guarded(bothParts(x, text, before, book), text, before, book), asked), text, book);
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
@@ -881,6 +883,8 @@ function saysSo(r, text, book) {
   if (r.status === 'declined' || !r.parts.length) return r;
   const kind = wants(text);
   let [p, ...rest] = r.parts;
+  // "Better today or yesterday?" has no yes or no.
+  if (p.id === 'compare-periods' && /\bor\b/i.test(text)) p = { ...p, headline: p.headline.replace(/^(?:Yes|No)\. /, '') };
   if (p.status === 'answered' && /\b(?:which|what|best|worst|biggest|largest|smallest|top)\b[^?]*\b(?:stock|company|companies)\b/i.test(text) && !/\bindividual\b/i.test(text) && RANKED.has(p.id) && (p.id !== 'payers' || /\bthe (?:most|least)\b/.test(p.headline))) {
     const sym = p.values?.[0]?.label?.split(' ')[0];
     if (sym && book.held(sym)?.kind === 'etf' && !/\bfunds?\b|\bETF\b|individual stock/i.test(p.headline)) {
@@ -906,6 +910,7 @@ function monthOnly(text, now) {
 
 const has = (xs) => !!xs?.length;
 const ALSO = 'I took this as a question of its own.';
+const NO_QUESTION = 'There’s no question about your account in that. Ask me about your balance, a holding, dividends or trades.';
 /** Answers about one holding that need nothing else from the question before, and those that a period or a "what if" in it would change. */
 const OF_IT = new Set(['yield', 'break-even', 'dividend-next', 'dividend-status', 'earnings-for', 'last-trade', 'trades-in', 'trade-dates', 'last-payout', 'price-high-low']);
 const OF_IT_NOW = new Set(['holding-return', 'holding', 'today', 'share-price', 'price-extreme', 'to-weight', 'got-for', 'size-against', 'holding-goal', 'payout', 'gain-share', 'what-if-move', 'what-if-sell', 'what-if-buy']);
@@ -923,7 +928,7 @@ function putInFull(text, memory, quiet) {
   const id = r.parts[0].id;
   if (r.parts.length !== 1) return null;
   if (id === 'yield' && /\b(?:month|monthly|often|quarter|quarterly)\b/i.test(text)) return null;
-  if (to.by === 'day' || to.by === 'lot') return { q, r };
+  if (to.by === 'day' || to.by === 'lot' || to.by === 'versus') return { q, r };
   if (lot && (id === 'holding-return' || id === 'doing')) { q = `is my last ${to.of} buy up`; r = work(q, quiet, null); return r.status === 'answered' ? { q, r } : null; }
   if (traded && id !== 'share-price' && !OF_IT.has(id)) return null;
   const free = !memory.whatIf && !memory.period;
@@ -950,7 +955,7 @@ function altered(after, last, text, memory, book) {
   const quiet = quietly(book);
   if (scaleOff(text, memory.text, quiet)) return null;
   const q = changed(text, memory.text, quiet);
-  if (REACTION.test(text)) return { status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', 'There’s no question about your account in that. Ask me about your balance, a holding, dividends or trades.')], suggestions: [], question: text, need: null, memory, leans: true, kind: 'reaction' };
+  if (REACTION.test(text)) return { status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', NO_QUESTION)], suggestions: [], question: text, need: null, memory, leans: true, kind: 'reaction' };
   const to = putInFull(text, memory, quiet);
   if (to) { const r = last({ ...to.r, parts: to.r.parts.map((p) => ({ ...p, restated: to.q })) }, null); if (r.status === 'answered' && !r.guard) return { ...r, readAs: spelled(to.q), kind: 'pointed' }; }
   const x = after();
@@ -1096,7 +1101,7 @@ function inTalk(own, after, last, text, memory, book) {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
     // What a pointing word stands for, put in full, before anything else.
-    const full = pointed(text, memory, quiet)?.q; if (full) put(spelled(full));
+    const full = pointed(text, unsure && holding ? { text: memory.text || holding, answered: true, sym: holding } : memory, quiet)?.q; if (full) put(spelled(full));
     if (best?.sure >= 0.5 && !echo && !edits) put(best.question); first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (echo) put(best.question); if (whole && leaning) put(mine());
     for (let i = list.length; i--;) if (repeats(list[i], text, quiet)) list.splice(i, 1);
     return list;

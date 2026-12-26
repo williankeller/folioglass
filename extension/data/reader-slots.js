@@ -88,6 +88,9 @@ export function dated(text, now) {
 /** What kind of number it is: a slot name. Dollars and prices look the same; the question says which. */
 const kindOf = (num) => ({ usd: 'USD', pct: 'PCT', shares: 'SHARES' }[num.unit] ?? 'N');
 
+/** Capitals that are a word for the best one, and no ticker. */
+const NO_TICKER = /^(?:MVP|GOAT)$/i;
+
 /**
  * { text, slots, points, guessed, odd, blocked }.
  *   text     the wording in small letters, with {SYM}, {SYM2}, {TIME}, {DAY}, {USD}, {PCT}, {N} and {SHARES} in it
@@ -121,6 +124,7 @@ export function slotsOf(text, book, isWord = () => false) {
   };
   for (let i = 0; i < raw.length; i++) {
     const t = raw[i];
+    if (t.tag === 'SYM' && !t.held && NO_TICKER.test(t.text)) { say(t.low, t); continue; }
     if (t.tag === 'SYM') {
       if (t.also?.length) out.blocked = 'shared-name';
       slot('SYM', 'SYM', t.symbol, /^\$/.test(t.text) && !t.held ? `$${t.symbol}` : t.symbol, t, { held: !!t.held, fund: (book.held(t.symbol)?.kind ?? (KNOWN_ETFS.has(t.symbol) ? 'etf' : '')) === 'etf' });

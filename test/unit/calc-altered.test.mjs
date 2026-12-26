@@ -136,7 +136,9 @@ test('a word that points at what the last answer named is put in full, and said'
 test('a pointing word that the reading leaves unused is offered, and a remark is no question', async () => {
   await loadReader(async () => bytes());
   // Yesterday against today, and not today alone.
-  assert.match(talk('how am i doing today', 'was yesterday better').parts[0].headline, /yesterday/);
+  assert.match(talk('how am i doing today', 'was yesterday better').parts[0].headline, /^Yes\. Yesterday .* against today/);
+  assert.match(talk('how am i doing today', 'was yesterday worse').parts[0].headline, /^No\. Yesterday /);
+  assert.notEqual(talk('how is nvda doing today', 'was yesterday better').status, 'answered');
   const whole = talk('price of QQQM', 'whole position up or down');
   assert.equal(whole.status, 'declined');
   assert.ok(whole.suggestions.some((q) => /QQQM/.test(q)), whole.suggestions.join(' / '));
@@ -147,5 +149,15 @@ test('a pointing word that the reading leaves unused is offered, and a remark is
   }
   // It leaves what was spoken of as it was.
   assert.match(talk('how much is my KO worth', 'nice', 'and DIS?').parts[0].headline, /DIS/);
+  useMatcher();
+});
+
+test('a statement about something else is not answered from the day or the sum in it', async () => {
+  await loadReader(async () => bytes());
+  const remarks = ['got my hair done today', 'paid 60 for gas this morning', 'my boss was down today', 'my kid turned 12 yesterday', 'we moved house in october', 'spent 200 on groceries this week', 'my husband lost 10 pounds this month', 'up since 5 this morning', 'bought a sofa for 800 last month', 'worked 12 hours today'];
+  for (const q of remarks) for (const r of [calculate(q, book), talk('how is nvda doing', q)]) assert.notEqual(r.status, 'answered', q);
+  assert.match(talk('how is nvda doing', 'got my hair done today', 'and yesterday').parts[0].headline, /NVDA/);
+  for (const q of ['today?', 'down today', 'up today', 'lost today', 'red today', 'my account was down today', 'so today was bad?', 'cash?', 'made today?']) assert.equal(calculate(q, book).status, 'answered', q);
+  assert.match(calculate("who's my MVP", book).parts[0].headline, /^NVDA made you the most/);
   useMatcher();
 });

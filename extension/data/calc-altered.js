@@ -85,6 +85,21 @@ export function changed(text, past, book) {
 
 /** "Yay", "wow ok": said to the answer, and no question. */
 export const REACTION = /^\W*(?:(?:oh|ah|haha|lol|wow|ok|okay|yes|no|so|well)\W+)*(?:yay+|nice|cool|great|wow|lol|lmao|haha+|hm+|ugh|damn|omg|sweet|awesome|good|ok|okay|phew|yikes|oof|woo+h?o*|hooray|perfect|got it|i see|makes sense|fair enough|not bad|too bad|sad|ouch|excellent|amazing|brilliant|lovely|wonderful)(?: (?:then|ok|good|one|stuff|lol|haha|man|bro|to know))?\W*$/i;
+/** A form of asking: a question mark, a word that asks, or a verb before its subject. */
+const ASKS = /\?|^\W*(?:(?:and|ok|okay|so|hi|hello|hey|please|well|now|but|or|yo)\W+)*(?:how|hows|what|whats|which|when|where|who|whos|why|did|do|does|am|is|are|was|were|have|has|can|could|would|will|should|show|list|give|gimme|tell|if|any|total|name|find|calc|compare|see|check|let)\b|\b(?:how (?:much|many)|what|which|when|tell me|show me|want to (?:know|see))\b/i;
+const DEED = /\b(?:got|had|was|were|went|turned|rained|ran|ate|worked|broke|moved|lost|paid|spent|cost|charged|made|watched|slept|finished|done|raised|won|came|took|left|is|are|gave|met|saw|called|started|quit|visited|fixed)\b/i;
+/** What makes a statement one about an account after all: "lost money on it", "the dividend came". */
+const MONEY = /\b(?:accounts?|portfolio|stocks?|shares?|money|cash|dividends?|divs?|deposit\w*|withdr\w+|gains?|loss(?:es)?|profits?|invest\w*|markets?|funds?|etfs?|crypto|coins?|bought|sold|buy|sell|cover|afford|positions?|holdings?|interest|trades?|earnings|basis|average|avg|balance|worth|ticker|yield|fees?|commissions?|income|return\w*|statement|need|want|costs? of|both|together)\b/i;
+/** Words that say nothing either way. */
+const CHAT = /^(?:lol|lmao+|omg|bro|dude|tho|though|hm+|nah|yeah|yes|no|ok|okay|like|just|so|wow|ugh|haha+|sorry|please|well|way|right|maybe|also|too|then|now|oh|man|really|very|pretty|kinda|sorta|finally|still|out|up|off|on|it|its|some|something)$/i;
+/**
+ * "Got my hair done today", "my boss was down today": a statement about something
+ * else, whatever day or sum is in it. `read` is readQuestion's reading of it.
+ */
+export function remark(text, read) {
+  if (ASKS.test(text) || !DEED.test(text) || MONEY.test(text) || read.syms.length || read.groups.length) return false;
+  return read.unknown.some((w) => w.length > 2 && !CHAT.test(w));
+}
 /** A time told by the question before: "in that time", "since then", "price then". */
 export const THAT_TIME = /\b(?:that|the same|this same) (?:time|period|stretch|day|date|week|month|year|quarter|window|span)\b|\b(?:since|by|back|until) then\b|\b(?:was|were|did|had|price|cost)\b.*\bthen\W*$|\bin between\b|\bat the time\b/i;
 /** The one holding in other words: "the whole position". */
@@ -99,6 +114,7 @@ const DAY = /\b(?:on |at |by )?(?:that|the same|this) (?:day|date|time|point)\b|
 const SINCE = /\bsince (?:then|that (?:day|date|time|point)|it)\b/i;
 /** A stretch of time and no day: "in that time", "over the same period". */
 const SPAN = /\b(?:in|over|during|for|within|through) (?:that|the same|this) (?:time|period|stretch|span|window)\b|\bthe same time\b|\bthat (?:month|week|year|quarter)\b/i;
+const VERSUS = /^\W*(?:(?:and|so|ok) )*(?:was|is) (.+?) (?:any )?(better|worse)\W*$/i;
 const PRICE_THEN = /^\W*(?:and |so |ok )*(?:(?:the|its|share|what was the|what was its) )*price (?:then|that day|on that day|at the time|back then)\W*$|^\W*(?:and |so )*what (?:was|did) (?:it|the price|the share|a share|one share)(?: (?:at|cost|be))? (?:then|that day|on that day|back then|at the time)\W*$/i;
 /** "What drove it?", "why?", after an answer about one day. */
 const CAUSE = /^\W*(?:(?:and|ok|okay|so|wow|oh)\W+)*(?:what (?:drove|caused|moved|made|did|was behind|led to|pushed) (?:it|that)(?: (?:up|down|happen|day|move|drop|jump|gain|loss))?|why(?: (?:is|was) (?:it|that))?|what happened(?: (?:then|there|that day|on that day))?|which (?:one|holding|stock|share)s? (?:drove|caused|moved|did|made|was behind) (?:it|that|most of (?:it|that)))\W*$/i;
@@ -119,6 +135,13 @@ export function pointed(text, memory, book) {
   const has = now.slots.some((s) => s.kind === 'TIME');
   const named = now.slots.some((s) => s.kind === 'SYM' || s.kind === 'GROUP');
   const of = memory.sym ?? (memory.syms?.length === 1 ? memory.syms[0] : null);
+  // "Was yesterday better?", after a question about today: than today, and in that order, so that yes and no are right.
+  const versus = !named && said.match(VERSUS);
+  if (versus && has) {
+    const times = slotsOf(memory.text, book).slots.filter((s) => s.kind === 'TIME');
+    if (!of && times.length === 1 && times[0].fill.toLowerCase() !== versus[1].toLowerCase()) return { q: `was ${versus[1]} ${versus[2]} than ${times[0].fill}`, by: 'versus' };
+    return null;
+  }
   if (memory.day && !has && !SPAN.test(said)) {
     // "Up since then?" after a buy is about that buy; after anything else, since that day.
     if (SINCE.test(said)) {
