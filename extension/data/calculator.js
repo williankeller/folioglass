@@ -720,14 +720,14 @@ function looked(question, book, memory, buttons) {
   // Not in the account at all, whatever its words look like.
   const barred = tapped ? null : notOurs(text, (t) => readQuestion(t, quietly(book)), (sym) => book.held(sym)?.kind ?? null);
   if (barred) return { status: 'declined', parts: [{ ...declined({ text: asked, corrections: [] }, barred.code, barred.reason), ...(barred.suggest.length ? { suggestions: barred.suggest.map(spelled) } : {}) }], suggestions: barred.suggest.map(spelled), question: asked, need: null, memory };
-  // Said, not asked, and about something else: whatever was spoken of before stays.
-  if (!tapped && remark(text, readQuestion(text, quietly(book)))) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', NO_QUESTION)], suggestions: [], question: asked, need: null, memory };
   // What it gets when asked alone, and as a follow-up by the rules.
   const last = (x, before) => saysSo(withLimit(guarded(bothParts(x, text, before, book), text, before, book), asked), text, book);
   const alone = () => last(settled(lookedAtTwice(answer(text, book, null), text, book), text, null, book), null);
   const after = () => last(settled(answer(text, book, memory), text, memory, book), memory);
   let r = tapped ? withLimit(settled({ ...answer(text, book, null), leans: true }, text, null, book), asked) : !memory ? alone() : altered(after, last, text, memory, book) ?? ((memory.text || memory.lost) && talkDoubtsOf() ? inTalk(alone(), after(), last, text, memory, book) : last(settled(lookedAtTwice(answer(text, book, memory), text, book), text, memory, book), memory));
   r = unrepeated(r, text, asked, book, (others) => (!memory || (others && !/\b(?:the lot|them|those|it|that|all of|these)\b/i.test(text)) ? alone() : null));
+  // Said, not asked, and about something else: no answer, and what was spoken of before stays.
+  if (!tapped && r.status !== 'declined' && remark(text, readQuestion(text, quietly(book)))) return { status: 'declined', parts: [declined({ text: asked, corrections: [] }, 'unclear', NO_QUESTION)], suggestions: [], question: asked, need: null, memory };
   const said = owner && r.status !== 'declined' ? r.parts.map((p, i) => (i ? p : { ...p, ...(p.notes ? { notes: [`I took “${owner.as}” to be the owner of this account.`, ...p.notes] } : {}) })) : r.parts;
   const { leans: _, how: __, meant: ___, match, twice, guard, ...out } = r;
   if (!talkDoubtsOf()?.tell) for (const k of ['guarded', 'guardedAs', 'signs', 'stands', 'ruled', 'best', 'leaning', 'list', 'own', 'agree', 'alone']) delete out[k];

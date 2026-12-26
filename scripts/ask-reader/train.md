@@ -72,6 +72,10 @@ node --test test/unit/reader.test.mjs
 
 The first time writer1 was scored 1.7% of the new questions and 1.8% of the follow-ups were clearly wrong, three to four times what the sets left out in turn had promised. Expect a new writer to do worse than this table.
 
+attack7 is a later blind test on the same weights, opened after one scoring; its turns carry key figures (`keys`) and no intent. The rules for pointing words ("that day", "it", "in that time") were then written while looking at it and at the other sets, so these are not fresh figures either. Right / with button / clearly wrong, all sets together (3,599 new questions, 3,277 follow-ups), before and after those rules: new 74.4 / 91.7 / 0.6% and 74.6 / 91.9 / 0.6%; follow-ups 26.9 / 76.0 / 0.8% and 28.4 / 76.3 / 0.5%. attack7 alone: new 61.9 / 81.7 / 3.6% and 67.0 / 85.3 / 3.6%; follow-ups 22.5 / 65.9 / 2.6% and 25.8 / 67.5 / 0.7%.
+
+Of the follow-ups that get only buttons, no large group is safe to answer: a single button is right half the time, a first button at 0.85 or more 60% to 84%. Answered now: a pointing word that stands for the one holding or day the last answer named, when the rules read the whole question; and what rules and matcher read alike, from 0.7 on.
+
 What the level for a first question (`--first`) costs, new questions right and clearly wrong:
 
 | `--first` | writer1 | talk1 | Left out in turn |
