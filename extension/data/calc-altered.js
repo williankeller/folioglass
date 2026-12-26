@@ -15,6 +15,13 @@ const MOVE = /^(?:(?:so|ok|okay|and|but|or|then|now|what|how|about|if|when|say|s
 /** Words a period can start with; any other gets "in" or "on" before it. */
 const DATED = /^(?:in|on|over|for|during|since|between|from|this|last|past|next|the|today|yesterday|ytd|before|after|until|by)\b/i;
 
+/** A period told from the one before: "the month before that". What it is depends on that one, which the rules work out (calc-frame.js). */
+export const FROM_THAT = /\b(?:before|after|following|preceding) (?:that|it|this|those)\b|\b(?:the )?(?:one|month|week|year|quarter|day)s? (?:before|earlier|prior|after)\W*$/i;
+/** "Swap Microsoft for Apple" within a question about several: one out, another in. */
+const SWAP = /^(?:(?:now|ok|okay|and|so|actually|no|please|can you|could you) )*(?:swap|switch|change|replace)(?: out)? \{SYM\} (?:for|with|to|by|into) \{SYM2\}(?: in (?:that|it|there))?(?: please| instead| then)?$/;
+/** "What if I just use the cash", after an amount. */
+const FROM_CASH = /\b(?:use|using|take it (?:out )?(?:of|from)|pay (?:it |for it )?(?:with|from|out of)|spend)\b.*\bcash\b/i;
+
 const plain = (s) => s.replace(/[’‘]/g, "'");
 
 /**
@@ -25,9 +32,21 @@ export function changed(text, past, book) {
   if (!past) return null;
   const now = slotsOf(plain(text), book);
   const old = slotsOf(plain(past), book);
-  if (now.blocked || old.blocked || now.odd.length || !now.slots.length) return null;
+  if (now.blocked || old.blocked || now.odd.length) return null;
+  if (!now.slots.length) {
+    const sums = old.slots.filter((s) => s.name === 'USD');
+    return FROM_CASH.test(text) && old.slots.length === 1 && sums.length === 1 ? `If I spend ${sums[0].fill} do I have enough cash?` : null;
+  }
+  if (FROM_THAT.test(text)) return null;
   const said = now.text.replace(/[?!.,;:…]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   const syms = old.slots.filter((s) => s.kind === 'SYM');
+  // Only where the question is about several holdings: after one about a single holding it may well be a trade.
+  if (SWAP.test(said) && syms.length > 1 && now.slots.length === 2) {
+    const [a, b] = now.slots; const out = syms.find((s) => s.value === a.value) ?? syms.find((s) => s.value === b.value);
+    const into = out?.value === a.value ? b : a;
+    if (!out || syms.some((s) => s.value === into.value)) return null;
+    return old.slots.reduce((q, s) => (s.shown.startsWith('{') ? q.replace(s.shown, s === out ? into.value : s.kind === 'SYM' ? s.value : s.fill) : q), old.text);
+  }
   const move = said.match(MOVE);
   if (move) {
     // Only within a "what if" about one holding: "falls to 200" alone could be about the account.

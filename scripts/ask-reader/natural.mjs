@@ -70,7 +70,7 @@ if (!isMainThread) {
     if (arg('learned')) writeFileSync(arg('learned'), JSON.stringify({ set, learned }));
   }
   const list = (name, or) => (arg(name) ?? or).split(',').map(Number);
-  const metaOf = (x, l) => ({ judge: x.first, sure: l.first, doubt: { other: l.doubt }, talk: { judge: x.judge, own: x.own, sure: l.sure, stands: l.stands, wary: l.wary, other: 0.6 } });
+  const metaOf = (x, l) => ({ judge: x.first, sure: l.first, close: 0.86, doubt: { other: l.doubt }, talk: { judge: x.judge, own: x.own, sure: l.sure, stands: l.stands, wary: l.wary, other: 0.6 } });
   let pick = null;
   for (const first of list('first', '0.9')) for (const stands of list('stands', '0.85')) for (const sure of list('sure', '0.93')) for (const wary of list('wary', '0')) for (const doubt of list('doubt', String(shipped.doubt?.other ?? 0.95))) {
     const l = { first, stands, sure, wary, doubt };

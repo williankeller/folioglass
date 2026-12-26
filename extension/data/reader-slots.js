@@ -59,7 +59,7 @@ export function dated(text, now) {
   const year = new Date(now).getFullYear();
   // "In a year" is how long money grows, or how much comes in each year.
   const grows = /%|percent|\b(?:grow\w*|add|adding|put|putting|save|saving|invest\w*)\b/i.test(text);
-  return String(text).replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ').replace(/\bgrand (?=(?:totals?|sums?)\b)/gi, '')
+  return String(text).replace(/\b(?:td|tdy|2day)\b/gi, 'today').replace(/\bw\/o\b/gi, 'without').replace(/\bw\/ ?/gi, 'with ').replace(/\bgrand (?=(?:totals?|sums?)\b)/gi, '')
     // "Since summer": from its end until today, as the rules take it.
     .replace(/\bsince (?:the |this |last |this past )?(?:end of (?:the )?)?(spring|summer|autumn|fall|winter)\b/gi, (_, name) => {
       const [m, d, m2, d2] = SEASONS[name.toLowerCase()];

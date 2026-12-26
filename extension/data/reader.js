@@ -148,6 +148,20 @@ export function written(intent, { fill }) {
 
 const odds = (p) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4));
 /** What a match's sureness is made of, for the weights in the file's `judge` (calibrate.mjs sets them). */
+/**
+ * What a question says that its plain one contradicts, however alike the words: money put in or taken out, what
+ * was paid or what it costs now, what was sold or would be, a day to come. Null when nothing does.
+ */
+export function against(text, plain) {
+  const says = (re) => re.test(text); const is = (re) => re.test(plain);
+  if (says(/\b(?:put(?:ting)? (?:\S+ ){0,2}in|add(?:ing)?|deposit(?:ing)?)\b/i) && !says(/\b(?:withdr\w+|tak(?:e|ing|en)|took|out)\b/i) && is(/\bwithdr[ae]w/i)) return 'in, not out';
+  if (says(/\b(?:withdraw(?:ing)?|(?:tak(?:e|ing)|pull(?:ing)?) (?:\S+ ){0,2}out)\b/i) && !says(/\b(?:put|add|deposit\w*)\b/i) && is(/^if I deposit/i)) return 'out, not in';
+  if (says(/\bcost me\b|\bdid\b.*\bcost\b|\b(?:i|we) paid\b|\bdid (?:i|we) pay\b/i) && is(/^how much (?:are|would) [\d.,]+ shares/i)) return 'what was paid, not the price now';
+  if (says(/\bif\b.*\b(?:sell|sold)\b/i) && !says(/n['’]?t\b|\bnot\b|\b(?:kept|keep|held|hold)\b/i) && is(/\b(?:everything )?I sold\b/)) return 'a sale to come, not one made';
+  if (says(/\btomorrow'?s?\b/i) && !is(/\b(?:tomorrow|will|if|next|when)\b/i)) return 'a day to come';
+  if (says(/\brule of thumb\b|\b(?:a|the) normal\b/i)) return 'what is usual, not what is yours';
+  return null;
+}
 export const featuresOf = ({ p, next, none, other, agree, strange, said, carried, guessed, hard, noCue, theirs, first, among }) => [1, odds(p), Math.log(p / Math.max(next, 1e-4)), odds(none), odds(other), agree ? 1 : 0, Math.min(strange, 4), Math.min(said, 25) / 10, said <= 2 ? 1 : 0, Math.min(carried, 1), Math.min(guessed, 1),
   hard ? 1 : 0, noCue ? 1 : 0, theirs ? 1 : 0, first ? 0 : 1, odds(among), Math.min(odds(p), odds(other))];
 
@@ -246,14 +260,16 @@ export function makeMatcher(weights, { keep = 50 } = {}) {
         id: intent.id, p, sure: sureness(x, limits.judge), features: x, question: written(intent, larger ?? fit), carried: fit.carried, leans, timed: !!intent.timed,
         // Reasons not to answer, however sure.
         periodOpen: open,
-        no: points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && fit.carried.filter((k) => k === 'SYM' || k === 'GROUP').length < 2 && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
-          : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null,
+        no: against(question, written(intent, larger ?? fit)) ?? (about && /\b(?:before|after) (?:that|it|this)\b/i.test(fit.fill.TIME?.fill ?? '') ? 'a period told from another one' : points.noCue && points.theirs ? 'means the opposite' : larger ? 'an amount that may be in thousands' : open ? 'the period before may go on or not' : /^(?:div|income|interest|lending)/.test(intent.id) && /\bi (?:pay|paid|owe|give|gave)\b/.test(read.text) ? 'paid by them, not to them' : !intent.even && fit.carried.filter((k) => k === 'SYM' || k === 'GROUP').length < 2 && swap > p * 0.15 && swap < p * 0.85 ? 'two that could swap'
+          : read.odd.length ? 'something unread' : ranked.cut ? 'too long' : null),
       });
     }
     // Two plain questions can come to the same words.
     const seen = list.filter((x, k) => list.findIndex((y) => y.question === x.question) === k);
     const [best] = seen;
-    const status = !best ? 'none' : !best.no && best.sure >= limits.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
+    // Hardly ahead of another reading: surer than otherwise.
+    const close = seen.length > 1 && seen[0].p < seen[1].p * 3 && best?.sure < (limits.close ?? 0);
+    const status = !best ? 'none' : !best.no && !close && best.sure >= limits.sure ? 'sure' : best.p >= meta.maybe && none < 0.5 ? 'maybe' : 'none';
     return { status, none, list: seen, read, said, leans, goesBack, talk: !!about };
   }
   /** Whether a question already is one of the plain ones, word for word. */

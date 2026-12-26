@@ -635,6 +635,8 @@ function byItself(r, text, book, memory) {
   // "Which stock helped the most", after a question about this year: not the best of today.
   if (['what-moved', 'movers', 'movers-today', 'extremes'].includes(own.parts[0].id) && memory?.period && !memory.period.today && !readQuestion(text, quiet).time && /\btoday\b/.test(own.parts[0].headline) && !/\bcost you|up or down\b/.test(text)) return echoed ? without() : r;
   if (own.readAs && twice) return r;
+  // In a conversation the matcher, which knows the question before, has to see the same in it.
+  if (memory && talkDoubtsOf() && !(matchQuestion(text, quiet, memory)?.list ?? []).slice(0, 2).some((x) => x.sure >= 0.4 && !x.carried.length && sameAnswer(own, work(x.question, quiet, null)))) return echoed ? without() : r;
   const x = saysSo(withLimit(answer(asOwner(text)?.text ?? text, book, null), text), text, book);
   const known = frameOf(x, text, quiet, memory);
   const { how: _, meant: __, match: ___, leans: ____, ...out } = x;
@@ -896,14 +898,29 @@ function monthOnly(text, now) {
 const has = (xs) => !!xs?.length;
 const ALSO = 'I took this as a question of its own.';
 /** What the rules make of a follow-up that changes one thing in the question just answered. The matcher has no say in these. */
-const ONE_CHANGE = new Set(['swap', 'time', 'number', 'figure', 'more', 'last', 'what-if']);
+const UNIT_BEFORE = /\b(?:month|week|year|quarter|day) before (?:that|it)\b/i;
+const EDITS = /^\W*(?:now |ok |okay |and |so |actually )*(?:swap|switch|change|replace)\b/i;
+const COMPARES = /\b(?:better|worse|more|less|bigger|smaller|vs|versus|than|compare[ds]?|together|between)\b/i;
+const ONE_CHANGE = new Set(['swap', 'time', 'number', 'figure', 'more', 'last']);
+const TENS = { ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+/** "Fifteen", after "ten thousand": thousands, most likely. Not to be answered as $15. */
+function scaleOff(text, past, book) {
+  const now = slotsOf(text, book).slots.filter((s) => s.kind === 'NUM');
+  const old = slotsOf(past ?? '', book).slots.filter((s) => s.name === 'USD');
+  const word = text.toLowerCase().match(/^\W*(?:and |or |what about |make it )*(ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty)\W*$/);
+  const n = word ? TENS[word[1]] : now.length === 1 && now[0].name === 'N' ? now[0].value : null;
+  return n && old.length === 1 && old[0].value >= 1000 && n * 50 <= old[0].value ? { n, old: old[0] } : null;
+}
 function altered(after, last, text, memory, book) {
   if (memory.lost || memory.missed || memory.gap || memory.answered === false) return null;
   const quiet = quietly(book);
+  if (scaleOff(text, memory.text, quiet)) return null;
   const q = changed(text, memory.text, quiet);
   const x = after();
-  if (x.status === 'answered' && (ONE_CHANGE.has(x.kind) || (q && sameAnswer(x, work(q, quiet, null))))) return x;
-  if (!q) return null;
+  // "Am I beating SPY this month", "and this year": not whether any is held.
+  if (x.status === 'answered' && /^You don’t hold any/.test(x.parts[0].headline ?? '') && !readQuestion(text, quiet).syms.length) return null;
+  if (x.status === 'answered' && (ONE_CHANGE.has(x.kind) || UNIT_BEFORE.test(text) || (q && sameAnswer(x, work(q, quiet, null))))) return x;
+  if (!q || (EDITS.test(text) && !COMPARES.test(memory.text))) return null; // offered instead (inTalk)
   const y = work(q, quiet, null);
   const r = y.status === 'answered' ? last({ ...y, parts: y.parts.map((p) => ({ ...p, restated: q })) }, null) : null;
   return r?.status === 'answered' && !r.guard ? { ...r, kind: 'change' } : null;
@@ -914,6 +931,8 @@ const MIDWAY = /^[\s"'.]*(?:(?:wow|ok|okay|oh|no|yes|yeah|so|hmm|sorry)\W+)*(?:a
 const ELIDED = /\b(?:buy|bought|buying|sell|sold|avg|average|cost|paid|pays?|divs?|dividends?|earnings|reports?|shares?|break ?even|gain|yield|since when|hold(?:ing)? it|own it)\b/i;
 const IN_ALL = /\b(?:total|overall|altogether|all|everything|account|portfolio|holdings?|positions?|stocks?|etfs?|funds?|crypto|cash|deposits?|deposited|interest|market|last|biggest|largest|best|worst|which|who|any(?:thing)?|something|a (?:day|week|month|year)|per (?:day|week|month|year)|monthly|yearly|next|did i get in)\b/i;
 const POINTERS = /\b(?:it|its|that|those|them|these|they|then)\b/i;
+const BARE_DAY = /^\W*(?:and |ok |so )*(?:today|now|yesterday|currently)\W*$/i;
+const PART = /^\W*(?:(?:ugh|ok|okay|oh|hm+)\W+)*(?:and|or|plus|also|anything|everything|any|only|just|without|besides|but|nothing)\b/i;
 /** 1 for the best, the highest, the most; -1 for the worst, the lowest, the least; 0 for neither, or both. */
 const sideOf = (text) => { const up = /\b(?:best|highest|top|biggest|winners?|gained the most)\b/i.test(text ?? ''); const down = /\b(?:worst|lowest|smallest|losers?|lost me the most|least)\b/i.test(text ?? ''); return up === down ? 0 : up ? 1 : -1; };
 /** Whether a plain question is the one that was asked, word for word but for capitals, stops and names. */
@@ -966,7 +985,7 @@ function inTalk(own, after, last, text, memory, book) {
   const echo = !!says && says.status !== 'declined' && says.parts[0].id === memory.intent && has(memory.values) && main(says) === main({ parts: [{ values: memory.values }] });
   // "Swap KO for SCHD in that", about dividends from KO: the question with another holding, and no trade. The rules would sell KO.
   const [from] = readQuestion(text, quiet).syms;
-  const edits = !!from && /^\W*(?:now |ok |and )*(?:swap|switch|change|replace)\b/i.test(text) && readQuestion(memory.text, quiet).syms.some((s) => s.symbol === from.symbol);
+  const edits = !!from && EDITS.test(text) && readQuestion(memory.text, quiet).syms.some((s) => s.symbol === from.symbol);
   // "From Tesla only" after money from sales.
   const drops = /\b(?:sales|sold|sell|selling)\b/i.test(memory.text) && /\bdividends\b/i.test(after.parts[0].restated ?? '') && !/\b(?:div|yield|pa(?:y|id))/i.test(text);
   // "How far is it from 80k", after a question about Bitcoin, isn't about the account.
@@ -989,23 +1008,30 @@ function inTalk(own, after, last, text, memory, book) {
   // "Median?", after returns or after values.
   const dangling = (/^\W*(?:and )?(?:the )?(?:median|mean|average|avg|total|sum)\W*$/i.test(text) && !best?.carried.length) || /\b(?:since|after|afterwards|before)\W*$/i.test(text) && !best?.carried.includes('TIME');
   const whole = own.status === 'answered' && !edits && !(about && said < 12) && !drops1 && !adrift && !dangling;
-  const kept = drops1 || adrift || dangling || (about && !named(best?.question ?? '')) || (!!best?.carried.length && best.sure >= 0.5);
+  // "And how much I took out", "anything green at all?", "everything but Nvidia?", after a question about a period: of that one, or in all?
+  const when = PART.test(text) && said <= 8 && !readQuestion(text, quiet).time && !/\b(?:today|now|ever|overall|total)\b/i.test(text) ? slotsOf(memory.text ?? '', quiet).slots.find((s) => s.kind === 'TIME')?.fill ?? null : null;
+  const timed = when ? (m?.list ?? []).slice(0, 5).filter((x) => x.carried.includes('TIME')).map((x) => x.question).concat([`${bareText(text)} ${when}`]) : [];
+  const then = timed.find((q) => { const x = ask(q); return x.status === 'answered' && own.status === 'answered' && !sameAnswer(own, x); }) ?? null;
+  const off = scaleOff(text, memory.text, quiet);
+  // "List them with weights": them, and not everything.
+  const crowd = !!best && !best.carried.length && /\b(?:them|those|these)\b/i.test(text) && said <= 6;
+  const kept = !!then || !!off || edits || drops1 || adrift || dangling || (about && !named(best?.question ?? '')) || (!!best?.carried.length && best.sure >= 0.5);
   const other = (m?.list ?? []).find((x) => x.carried.length && !sameAnswer(own, ask(x.question)));
   // Does it stand by itself? Weighed from all of this, by weights learned from conversations (scripts/ask-reader/talk.mjs).
   // A bare name, a word that points back, a start in the middle: never by itself, whatever the matcher makes of it.
   // "Which one", "the ones in profit" and "in there" don't point back; "those" and "it" do, unless the question names it first.
-  const leaning = !!m && (m.said === 0 || (m.said <= 5 && MIDWAY.test(text)) || (m.said <= 6 && m.goesBack && /\b(?:it|its|that|those|them|these|they|em)\b|\b(?:too|also|as well|then|though)\W*$/i.test(text)));
+  const leaning = !!m && (m.said === 0 || BARE_DAY.test(text) || (!!(memory.lost || memory.missed || memory.gap) && m.said <= 2) || /\bthis (?:money|one|amount)\b/i.test(text) || (m.said <= 5 && MIDWAY.test(text)) || (m.said <= 6 && m.goesBack && /\b(?:it|its|that|those|them|these|they|em)\b|\b(?:too|also|as well|then|though)\W*$/i.test(text)));
   const signs = whole && !leaning && ownSigns({ text, m, best, agrees: agrees(own), other, alone: matchQuestion(text, quiet)?.list?.[0], own, says: (q) => { const x = ask(q); return x.status !== 'declined' && main(x) === main(own); }, after: after.status !== 'answered' ? 0 : sameAnswer(own, after) ? 1 : -1, unsure, echo });
   const stands = signs ? sureOf(limits.own, signs) : 0;
   const tell = (r) => (limits.tell ? { ...r, signs, stands, ruled: after, best, leaning } : r);
   const wary = (x) => (unsure ? x + (1 - x) * (limits.wary ?? 0) : x); // surer still after a question without an answer
-  if (whole && stands >= wary(limits.stands)) {
+  if (whole && !then && stands >= wary(limits.stands)) {
     const x = other && other.sure >= limits.other ? ask(other.question) : null;
     return tell(x && x.status !== 'declined' ? { ...own, kind: 'own', parts: own.parts.map((p, i) => (i ? p : { ...p, notes: [...(p.notes ?? []), ALSO] })), suggestions: [other.question] } : { ...own, kind: 'own' });
   }
   const same = whole && agrees(own) && !(best.sure >= limits.sure); // what was just found not to stand by itself
-  if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !(same && sameAnswer(own, after))) return tell(after);
-  if (sure && !same && !dangling && best.sure >= wary(limits.sure)) {
+  if (after.status === 'answered' && agrees(after) && best.sure >= 0.8 && !edits && !drops && !unsure && !off && !(same && sameAnswer(own, after))) return tell(after);
+  if (sure && !same && !dangling && !off && !crowd && !(then && !best.carried.length) && best.sure >= wary(limits.sure)) {
     const known = matched(m, own, book, [best.question]);
     if (known) {
       const r = last(known, memory);
@@ -1020,13 +1046,13 @@ function inTalk(own, after, last, text, memory, book) {
   const buttons = (first) => {
     const list = [];
     const put = (q) => { if (!q || list.length > 2) return; const x = ask(q); if ((x.status !== 'declined' || x.need) && !list.some((y) => sameAnswer(ask(y), x))) list.push(q); };
-    if (best?.sure >= 0.5 && !echo) put(best.question); first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (echo) put(best.question); if (whole && leaning) put(mine());
+    if (best?.sure >= 0.5 && !echo && !edits) put(best.question); first.forEach(put); (m?.list ?? []).slice(0, 4).forEach((x) => { if (!echo || x !== best) put(x.question); }); (after.suggestions ?? []).forEach(put); (own.suggestions ?? []).forEach(put); if (echo) put(best.question); if (whole && leaning) put(mine());
     for (let i = list.length; i--;) if (repeats(list[i], text, quiet)) list.splice(i, 1);
     return list;
   };
   // A question of its own is declined with its own reason, too: "how much moola do I have in KO".
   if (own.status === 'declined' && (own.suggestions?.length || !['unclear', 'unknown-words'].includes(own.parts[0].code)) && !leaning && !best?.carried.length) return tell(own);
-  const list = buttons([drops1 ? ofIt : null, after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
+  const list = buttons([then, off ? String(memory.text).replace(off.old.fill, `$${(off.n * 1000).toLocaleString('en-US')}`) : null, edits ? changed(text, memory.text, quiet) : null, drops1 ? ofIt : null, after.status !== 'declined' ? after.parts[0].restated ?? null : null, whole && !leaning ? mine() : null].filter(Boolean));
   if (!list.length) return after.status === 'declined' ? tell(after) : { ...after, status: 'declined', parts: [declined({ text, corrections: [] }, 'unclear', LEANS)], suggestions: [], memory: null };
   return tell({ status: 'declined', kind: 'talk', ...(kept ? { both: true } : {}), parts: [{ ...declined({ text, corrections: [] }, 'unclear', WHY_OFFERED), suggestions: list, offered: true }], suggestions: list, offered: true, question: own.question, need: null, memory: null, leans: true });
 }
