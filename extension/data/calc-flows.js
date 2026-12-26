@@ -10,7 +10,7 @@ import {
   sum, list, newest, nameOf, lows, cap, historySource, forever, YES_NO, onRecord, readNote, fromStart, sinceText, onAll, readBack, periodOf, periodNotes,
   wholeMonths, monthName, byMonth, ofGroup, groupName, FLOWS, itemLine, SAYS, saysOf,
 } from './calc-ledger.js';
-import { entryLine, remaining } from './calc-dividends.js';
+import { entryLine, pageDates, remaining } from './calc-dividends.js';
 import { allYields } from './calc-yield.js';
 
 // ---- Money received or moved: dividends, interest, lending, deposits, withdrawals -------
@@ -107,6 +107,8 @@ export const flow = (kind) => (q, book) => {
       coming = `, and about ${money(left.total)}${items.length ? ' more' : ''} is expected by ${day(time.calendarTo)}`;
       values.push(usd('Still expected', left.total), usd('With what’s expected', total + left.total));
       steps.push(...left.entries.map((e) => `Still expected: ${entryLine(e)}`));
+      const page = pageDates(book, book.now, time.calendarTo, sym);
+      if (page.text) notes.push(`${page.text.trim()} ${page.notes[0]}`);
     }
   }
   if (kind === 'deposit') {

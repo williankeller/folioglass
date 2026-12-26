@@ -45,6 +45,24 @@ const number = (s) => new Set((clean(s).replace(/(\d),(?=\d{3})/g, '$1').match(/
 const LEAVES_OUT = /\b(?:without|except|excluding|besides|(?<!\b(?:or|in) )minus (?!(?:my |the |its )?(?:cost|what|price))(?=[a-z])|not counting|not including|leaving out|leave out|apart from|aside from|other than|ignoring|ignore|forget(?:ting)?|take away|taking out|setting aside|if you (?:ignore|forget|leave out|take out))\b/;
 const FROM_THEN = new RegExp(`\\b(?:since|after) (?:the )?(?:(?:start|beginning|middle|end|mid|early|late|last|this) )?(?:of )?(?:\\d|yesterday|week\\b|month\\b|year\\b|(?:${MONTHS})[a-z]*\\b(?! i\\b)|(?:mon|tues|wednes|thurs|fri|satur|sun)day\\b)`);
 
+/**
+ * What the asking part of a "what if" asks about, and what its answer must then
+ * speak of: "if I sell 10, how does its weight change" isn't the proceeds.
+ */
+const CLAUSE = [
+  [/\b(?:weight(?:ing)?|allocation|percent(?:age)? of (?:my |the )?(?:account|portfolio)|share of (?:my |the )?(?:account|portfolio)|position size)\b/, /\d[\d.,]* ?%.*\b(?:of (?:your|it)|portfolio|account)\b|\bno .*\bleft\b/i, 'the share of the account'],
+  [/\b(?:average|avg) (?:cost|price)\b/, /average cost|\ba share\b/i, 'the average cost'],
+  [/\bdividends?\b|\byield\b/, /dividend|yield|\ba year\b/i, 'the dividends'],
+  [/\bcash\b/, /cash/i, 'the cash'],
+  [/\btargets?\b/, /target/i, 'the target'],
+];
+/** The part of a conditional question after its condition, or null when it has none. */
+function askingPart(s) {
+  if (!/\b(?:if|suppose|say|when) i\b|^if\b/.test(s)) return null;
+  const m = s.match(/^(?:.*?)\bif\b.*?[,;:]? (?=(?:how|what|which|would|will|do|does|is|am|by how)\b)(.+)$/) ?? s.match(/^((?:how|what|which|by how).+?),? \bif\b/);
+  return m?.[1] ?? null;
+}
+
 /** Conditions of the question that the plainer question it was read as has lost: 'without', 'since', 'part of a month', 'a number', 'half'. */
 function lost(text, as) {
   const [s, t] = [clean(text), clean(as)];
@@ -91,6 +109,10 @@ const PAST_IT = [
   [['today'], /\btoday\b.*\b(?:overall|all[- ]time|in total)\b|\b(?:overall|all[- ]time|in total)\b.*\btoday\b/i, 'both'],
   [['who-pays'], /\b(?:money|how much|value|worth|total)\b/i, 'the value'],
   [['yield', 'dividends-received'], /\b(?:free|another|extra|new) share\b/i, 'the shares it takes'],
+  // "How much money did Nvidia give me" is what it made, not what it's worth.
+  [['holding', 'just-the-name', 'share-price'], /\bhow much\b.*\b(?:give|gives|gave|given|earn|earns|earned|made|make|makes|bring|brings|brought) (?:me|us)\b/i, 'what it made'],
+  // "If I sell only VOO, how many shares": how many it takes for something, not all of them.
+  [['what-if-suppose', 'what-if-sell'], /\bif (?:i|we) sell\b(?!.*\d).*\bhow many(?: shares)?\W*$/i, 'how many it takes'],
   [['not-bought'], /\bno longer\b|\banymore\b/i, 'what is gone'],
 ];
 
@@ -111,6 +133,11 @@ export function misses(asked, r, before, book) {
   // "The day with the highest amount" is not the day with the biggest gain.
   if (r.parts[0].id === 'best-day' && /\b(?:highest|lowest|most|least|biggest|largest|smallest) (?:amount|balance|value|total|money|worth)\b/i.test(text)) return 'the amount';
   if (r.readAs) { const [gone] = lost(text, r.readAs); if (gone && !(gone === 'without' && /\bleaving out\b/i.test(said))) return gone; }
+  // The part of a "what if" that asks, not used.
+  const part = askingPart(clean(text));
+  if (part && r.parts.length === 1) for (const [re, must, name] of CLAUSE) if (re.test(part) && !must.test(`${said} ${r.parts[0].values?.map((v) => v.label).join(' ') ?? ''}`)) return name;
+  // Something is left out, and the plainer question leaves out something else.
+  if (r.readAs) { const m = clean(text).match(/\b(?:without|excluding|except|not counting|leaving out|ex) (?:my |the |any )?(cash|etfs?|funds?|crypto|stocks|deposits?|dividends?)\b/); if (m && !clean(r.readAs).includes(m[1].replace(/s$/, '')) && !(/^deposit/.test(m[1]) && /price moves|leaving out/i.test(said))) return 'what is left out'; }
   // One word that changes what is asked, and an answer that went past it.
   for (const [ids, re, name, only] of PAST_IT) if (ids.includes(r.parts[0].id) && re.test(text) && r.parts.length === 1 && (!only || only.test(said))) return name;
   // "Fourth place by value", read as the second.
