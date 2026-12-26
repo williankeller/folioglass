@@ -74,9 +74,12 @@ if (!isMainThread) {
   let pick = null;
   for (const first of list('first', '0.9')) for (const stands of list('stands', '0.85')) for (const sure of list('sure', '0.93')) for (const wary of list('wary', '0')) for (const doubt of list('doubt', String(shipped.doubt?.other ?? 0.95))) {
     const l = { first, stands, sure, wary, doubt };
-    const rows = (await Promise.all(folds.map((f, i) => { const meta = metaOf(set[i], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flat();
+    const rows = (await Promise.all(folds.map((f, i) => { f.whole = f.dir.endsWith('final'); const meta = metaOf(arg('learned') && f.whole ? learned : set[i], l); meta.talk.tell = true; return ask(f, { op: 'replay', meta }); }))).flatMap((x, i) => x.map((y) => ({ ...y, set: folds[i].dir.endsWith('final') ? folds[i].sets.join('+') : 'left out in turn' })));
     const share = (kind, what, of = kind) => { const x = rows.filter((r) => groupOf(r) === of); return (count(x)[what] ?? 0) / x.length; };
-    console.log(`first ${first}, stands ${stands}, sure ${sure}, wary ${wary}, doubt ${doubt}\n${table(rows)}`);
+    console.log(`first ${first}, stands ${stands}, sure ${sure}, wary ${wary}, doubt ${doubt}`);
+    // Each group of sets by itself: the weights that ship on the sets they never saw, and the folds on theirs.
+    const parts = arg('parts') ? [...new Set(rows.map((x) => x.set))].map((n) => [n, rows.filter((x) => x.set === n)]) : [['', rows]];
+    for (const [name, x] of parts) { if (name) console.log(` ${name}`); console.log(table(x)); }
     const firsts = rows.filter((r) => groupOf(r) === 'new'); for (const [name, x] of [['first in a session', firsts.filter((r) => !r.k)], ['later', firsts.filter((r) => r.k)]]) { const c = count(x); console.log(`    new, ${name} ${x.length}: right ${((((c.right ?? 0) + (c.told ?? 0) + (c.fair ?? 0)) / x.length) * 100).toFixed(1)}%, wrong ${c.wrong ?? 0} (${(((c.wrong ?? 0) / x.length) * 100).toFixed(1)}%)`); }
     if (arg('dump')) writeFileSync(arg('dump'), JSON.stringify(rows));
     for (const x of rows) if ((arg('show') ?? '').split(',').includes(x.mark)) print(x);

@@ -91,5 +91,5 @@ export const groupOf = (x) => (x.t.i === 'missing' ? 'missing' : x.t.i === 'none
 export const table = (rows) => ['new', 'follow', 'missing', 'none'].map((k) => {
   const x = rows.filter((r) => groupOf(r) === k); const c = count(x); const n = x.length; const right = (c.right ?? 0) + (c.told ?? 0) + (c.fair ?? 0);
   if (k === 'none' || k === 'missing') return `  ${k} ${n}: answered ${(c.wrong ?? 0) + (c.right ?? 0)} (${pct((c.wrong ?? 0) + (c.right ?? 0), n)})${c.right ? `, ${c.right} of them rightly` : ''}`;
-  return `  ${k} ${n}: right ${pct(right, n)}, with the button ${pct(right + (c.offered ?? 0), n)}, wrong ${c.wrong ?? 0} (${pct(c.wrong ?? 0, n)})${c.fair ? `; ${c.fair} of the right ones are another fair reading` : ''}`;
+  return `  ${k} ${n}: right ${pct(right, n)}, with the button ${pct(right + (c.offered ?? 0), n)}, wrong ${c.wrong ?? 0} (${pct(c.wrong ?? 0, n)})${c.fair ? `; ${(c.wrong ?? 0) + c.fair} (${pct((c.wrong ?? 0) + c.fair, n)}) strictly` : ''}`;
 }).join('\n');
