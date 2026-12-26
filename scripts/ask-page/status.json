@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "Newest blind test: 197 new questions",
+      "name": "Newest blind test, on the twelfth version: 197 new questions",
       "right": 123,
       "wrong": 7,
       "declined": 67,
@@ -9,7 +9,7 @@
       "note": "A new helper wrote 110 sessions as 110 different people without seeing the calculator, and it was run once on this version. “Wrong” counts 3 clearly wrong answers and 4 doubtful ones. “Declined” includes 2 partial answers. In 39 more, one of the “Did you mean” buttons was the right question; when those are pressed, 163 come out right (83%)."
     },
     {
-      "name": "Newest blind test: 302 follow-ups",
+      "name": "Newest blind test, on the twelfth version: 302 follow-ups",
       "right": 69,
       "wrong": 8,
       "declined": 225,
@@ -17,7 +17,7 @@
       "note": "“Wrong” counts 5 clearly wrong answers and 3 doubtful ones. When the right button is pressed where there is one, 208 come out right (69%)."
     },
     {
-      "name": "Newest blind test: 52 questions it should decline, or small talk",
+      "name": "Newest blind test, on the twelfth version: 52 questions it should decline, or small talk",
       "right": 33,
       "wrong": 0,
       "declined": 19,
@@ -42,13 +42,11 @@
     }
   ],
   "known": [
-    "Most follow-ups get buttons instead of an answer. “That”, “those” and “the one” often don’t reach what was just answered.",
-    "Of the 208 answers it gave in the newest blind test, 8 were wrong (3.8%). Usually it answered a neighbouring question, or left out a word like “yesterday” or “in that time”.",
-    "“When is my next dividend” can give an estimated date although the holding’s page shows the real one.",
-    "Some reasons for not answering are untrue. It says its snapshots don’t reach back far enough for dividends in Q3, though your History has them.",
-    "One harmless word it doesn’t know, like “wedding” or “fine”, can stop a clear question.",
-    "A few complete questions are taken for follow-ups, and some ordinary questions are refused as advice, such as “flex my best stock”.",
-    "Small talk often gets a reason that doesn’t fit, with money buttons under it.",
+    "Most follow-ups still get buttons instead of an answer.",
+    "In the newest blind test 8 of the 208 answers it gave were wrong (3.8%). The known ones have been worked on since, but new wordings will turn up others. Usually it answers a neighbouring question.",
+    "The dividend calendar goes by past payments. If a holding’s page gives another pay date, Ask shows both.",
+    "“Largest position excluding cash” isn’t answered, and its button isn’t the right question.",
+    "A word it doesn’t know can still stop a clear question.",
     "Sectors, beta, P/E and tax lots: Robinhood’s pages don’t give Folioglass the numbers, so it says so.",
     "It hasn’t been tried on a real Robinhood account yet."
   ],
@@ -67,6 +65,7 @@
     }
   ],
   "log": [
+    "Thirteenth version, and the last round of building. It only fixes mistakes: real pay dates are shown beside estimates, untrue reasons about dividends are gone, and “was yesterday better” and “what drove it?” are read properly. Small talk gets a short reply without buttons. The scores below are from the version before, because no new blind test has been run.",
     "Twelfth version. The word matcher learned from 600 sessions of naturally written questions, and shows buttons when it isn’t sure. Simple follow-ups like “what about PLTR” are now answered. Then a fresh blind test put 62% of new questions right, or 83% with the right button pressed. That is well short of 87%, and 8 of all 551 were wrong (1.5%), over the 1% limit. The next round only fixes mistakes.",
     "Eleventh version. “P&l by ticker” now lists every holding, not only the ones that are up. “Since yesterday” explains why Snapshot can show another figure. There are 29 more kinds of question, such as “top 3 without ETFs” and week-by-week gains. Its helper asked 195 fresh questions before fixing anything: 10 answers were wrong, all of them now fixed. The scores below are still the ninth version’s.",
     "Tenth version. It works out 57 more kinds of question, such as holdings that fit conditions you give, gains with sold shares counted, and your return since the first saved day. The reasons for not answering fit better, and questions about someone else’s account are declined. A new check compares Ask with Snapshot over 24 hours, 7 days and 30 days, so the same period gives the same number. The scores below are still the ninth version’s: the word matcher is learning the new questions now, and a test on questions it hasn’t seen comes after that.",
